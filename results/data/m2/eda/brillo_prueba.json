@@ -1,0 +1,25 @@
+{
+  "n": 7276,
+  "k": 5,
+  "gl": 4,
+  "H": 186.48793760861372,
+  "p": 3.012398650536094e-39,
+  "epsilon_cuadrado": 0.025634080770943465,
+  "sensibilidad_una_por_grupo_y_clase": {
+    "n": 570,
+    "k": 5,
+    "gl": 4,
+    "H": 8.309460705163474,
+    "p": 0.08087782919791466,
+    "epsilon_cuadrado": 0.014603621625946351
+  },
+  "prueba": "Kruskal-Wallis entre clases",
+  "variable": "brillo medio de la imagen",
+  "coeficientes_rgb": [
+    0.299,
+    0.587,
+    0.114
+  ],
+  "formula": "Y = c_R·R + c_G·G + c_B·B por píxel (BT.601); brillo = media de Y sobre las imágenes 224x224 versionadas",
+  "nota": "Describe diferencias de brillo entre clases; las imágenes de un grupo de casi duplicados no son independientes (ver sensibilidad_una_por_grupo_y_clase)."
+}

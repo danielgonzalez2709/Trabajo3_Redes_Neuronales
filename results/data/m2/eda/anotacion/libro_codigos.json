@@ -1,0 +1,32 @@
+{
+  "fecha": "2026-11-28",
+  "aprobado_por": "José (28-nov-2026)",
+  "anotador": "IA pre-anota (analista-experimentos, mirando cada imagen por separado y sin ver la clase) y José revisa y corrige en vehiculo_humano / angulo_humano",
+  "categorias": {
+    "vehiculo": [
+      "bus",
+      "automovil",
+      "no_determinable"
+    ],
+    "angulo": [
+      "lateral",
+      "diagonal",
+      "frontal",
+      "no_determinable"
+    ]
+  },
+  "criterios": {
+    "vehiculo": {
+      "bus": "volante grande casi horizontal, pasamanos o avisos",
+      "automovil": "consola, asiento tapizado, cinturón",
+      "no_determinable": "ante la duda"
+    },
+    "angulo": {
+      "lateral": "perfil del conductor (se ve un ojo)",
+      "diagonal": "desde el acompañante, más de media cara visible",
+      "frontal": "desde el tablero, cara de frente",
+      "no_determinable": "ante la duda (p. ej. cara oculta por la mano, el cabello, una bebida o la postura)"
+    }
+  },
+  "nota": "La IA no vio la clase al etiquetar: las imágenes se le presentaron con nombres neutros y en orden aleatorio (semilla 1)."
+}
