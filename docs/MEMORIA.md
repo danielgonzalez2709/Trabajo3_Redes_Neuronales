@@ -80,7 +80,8 @@
   `pinball` (evaluación y pérdidas) tienen orden opuesto de argumentos.
 - M2: el artículo declara 400×600 y «October 2024», pero lo medido es 640×480 en el 91 % y fechas de 2019 y septiembre de 2024 (hallazgos de datos para el blog de M2). El entrenamiento de M2 usa JPEG
   85 y la app no recomprime (diferencia declarada).
-- M2: la máquina de José no tiene GPU NVIDIA (afecta JO-6).
+- M2: la máquina de José (desde JO-5) tiene RTX 3050 Ti Laptop, 4 GB de VRAM (driver CUDA 13.2): torch 2.15.0+cu132 en `.venv`
+  y torchvision 0.29.2 de PyPI (no hay rueda cu132 de 0.29.2). Con 4 GB hay que vigilar el lote. JO-1..JO-4 se corrieron en otro equipo.
 - M2 (JO-3): `m2-datos` con `datos.yaml` vacía `grupo_duplicado` y `split`; correr después la partición con `particion.yaml`.
 - M2 (JO-4): la demo con `--set` pisa lo versionado; redirigir `salida.carpeta`, `salida.summary` y `salida.modelo` a `results/data/m2_demo/` y `models/m2_demo/`, o restaurar con `git checkout -- results/data/m2 models/m2`.
 - M3: la demo en vivo con otra semilla debe redirigir las salidas a `results/data/m3_demo/` (orden en `configs/m3/datos.yaml`); sin redirigir se pisan archivos versionados.
@@ -93,7 +94,7 @@
   `historial[].nombre` son extras que el contrato ignora. Regenerar con `run.py export` (≈ 12 s).
 
 ## Pendientes
-1. Hora de la entrega y fecha de la sustentación; GPU para las 30 semillas de M2.
+1. Hora de la entrega y fecha de la sustentación.
 2. Daniel: DA-6 (espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-8 (M3 ya real), DA-9/DA-10/DA-12; celdas de DA-11.
 3. Juan José:
    - Confirmar columnas de `interacciones.parquet` frente a §5.7 (`fecha_visita`, `id_origen`, `origen`); si se confirman, PR dedicado al núcleo.
@@ -111,7 +112,7 @@
      miembros privados de `RedDosTorres`, mensaje si falta `red.pt`); texto de `aviso`/`modelo` de los JSON y «141 usuarios» a mano en `usuarios.json["modelo"]` (auditor-fugas O1).
    - JJ-9: verificar Bergsma (2013), Romano et al. (2006), Hu et al. (2008; DOI 10.1109/ICDM.2008.22 según el verificador),
      Rendle et al. (2009; BPR, `TODO(cita)`) y la cifra de páginas; `torch.optim.Adam` a la bibliografía si JJ-8 la cita.
-4. José: PR de JO-2 + JO-4; resolver los 5 `<!-- revisar: José -->` del blog 06; lo [PROPUESTO] de JO-2; siguiente JO-5 (CNN propia + ajuste fino); en el blog, que la logística es determinista; ética (C-6, Zenodo frente a CC BY 4.0, rostros) para JO-11; GPU para JO-6.
+4. José: PR de JO-2 + JO-4; resolver los 5 `<!-- revisar: José -->` del blog 06; lo [PROPUESTO] de JO-2; siguiente JO-5 (CNN propia + ajuste fino); en el blog, que la logística es determinista; ética (C-6, Zenodo frente a CC BY 4.0, rostros) para JO-11.
 5. Andrés: confirmar los candidatos de AN-1/AN-2; `TODO(cita)` de MASE, pinball, Poisson y binomial negativa; blog (A7).
 
 ## Cacería

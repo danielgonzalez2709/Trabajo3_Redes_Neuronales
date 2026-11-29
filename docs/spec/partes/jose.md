@@ -117,7 +117,7 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
   Ampliación (José, 28-nov): la misma regla de ≤ 10 s se aplica a los otros dos formatos de nombre con hora que registra JO-1
   (`PATRONES_NOMBRE` de `datos.py`: 183 PNG `AAAA-MM-DDhh-mm-ss` y 11 `photo_AAAA-MM-DD_hh-mm-ss`, resolución de segundos).
 
-### 3.3 Modelos (JO-4, JO-5, JO-6) [PROPUESTO]
+### 3.3 Modelos (JO-4, JO-5, JO-6) [DECIDIDO JO-4 y JO-5; JO-6 PROPUESTO]
 - Referencia: características de una red preentrenada **congelada** (en caché) + regresión logística multinomial (C con búsqueda
   pequeña, contada en el presupuesto).
   **[DECIDIDO, sesión principal por delegación de José, 29-nov] (JO-4).**
@@ -147,6 +147,35 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
   lineal** para que CAM ≡ Grad-CAM en la app (núcleo §3).
 - Búsqueda Optuna: CNN propia 15 y ajuste fino 10 ensayos [PROPUESTO]; 30 semillas finales en GPU; resolución y épocas fijadas
   para que quepa en el tiempo (se reporta).
+
+  **[DECIDIDO, José, 29-nov] (JO-5; Anexo M2, tarea 5: «optimicen arquitectura, aumento de datos, regularización, optimizador
+  y tasa de aprendizaje»).** Cómputo: RTX 3050 Ti Laptop de José (4 GB), torch 2.15.0+cu132.
+  - D1. Entrada: las 224×224 versionadas, RGB, escala 0–1, media/desviación de ImageNet (el `preprocesado` de `MetaM2`, el mismo
+    de la logística). Train/validación precargados una vez en memoria como uint8; aumentos en el dispositivo; `num_workers` = 0.
+  - D2. CNN propia: bloques conv3×3–BN–ReLU–maxpool 2×2; se buscan bloques ∈ {3, 4, 5} y ancho base ∈ {16, 32} (se duplica por
+    bloque); cabeza **GAP + dropout + lineal(5)**; la última conv queda accesible (mapas del ONNX en JO-9, CAM en JO-7).
+  - D3. Ajuste fino: ResNet-18 ImageNet con los pesos locales de JO-3/JO-4 (ruta y SHA-256 validados, sin internet); `fc` →
+    dropout + lineal(5) (el GAP ya es el de la red); se busca qué se descongela ∈ {`layer4`, `layer3+layer4`, `todo`}.
+  - D4. Aumento como hiperparámetro, **solo en train** (validación y prueba sin aumento): `aumento` ∈ {`ninguno`, `suave`,
+    `fuerte`}; `suave` = volteo horizontal + recorte redimensionado (escala 0,8–1) + rotación ±10° + brillo/contraste ±0,2;
+    `fuerte` = volteo + escala 0,6–1 + rotación ±20° + brillo/contraste ±0,4. El volteo se incluye (José): el artículo declara
+    volteos en el propio conjunto y `turning` no distingue lado; se declara que crea cabinas con volante a la derecha.
+  - D5. `CrossEntropyLoss` sobre logits (sin softmax previo); sin pesos por clase (razón 1,42, como JO-4). `optimizador` ∈
+    {`adamw`, `sgd` con momento 0,9}; en el ajuste fino, lr de la cabeza = factor × lr de la base (factor buscado).
+  - D6. Optuna TPE, `seed` = 2026; 15 ensayos (CNN propia) y 10 (ajuste fino) = `n_configuraciones_busqueda`. Criterio: **F1
+    macro de validación** (como JO-4). Rangos de lr **condicionados al optimizador** (corrección de la sesión principal: SGD
+    necesita un lr mayor): AdamW CNN log [1e-4, 3e-3], base del ajuste fino log [1e-5, 1e-3]; SGD CNN log [1e-3, 3e-2], base log
+    [1e-4, 1e-2]; `weight_decay` log [1e-6, 1e-3]; dropout [0, 0,5]; lote ∈ {32, 64}. Épocas máximas fijas (30 CNN, 15 ajuste
+    fino) con parada temprana por F1 macro de validación (paciencia 5). Todos los rangos en la config; si el mejor valor de un
+    hiperparámetro continuo queda en el borde, se declara.
+  - D7. Pesos ajustados solo con train; validación solo para elegir y para la parada temprana; **prueba no se toca en JO-5** (una
+    evaluación en JO-6/JO-7). Huella de la partición y del preprocesamiento en la `evidencia`.
+  - D8. Semillas con `src/comun/seeds.py`; `cudnn.deterministic` = True, `benchmark` = False; `device: auto`; AMP (fp16) en CUDA
+    para caber en 4 GB. Se registran dispositivo y tiempo (`tiempo_total_s` de la búsqueda).
+  - D9. `python run.py m2 --config configs/m2/cnn_propia.yaml` y `configs/m2/ajuste_fino.yaml` (`etapa: busqueda` en el despacho
+    de `experimento.py`). Salidas: `results/data/m2/hpo_ensayos.json` (§5.9; ambas familias), `arquitectura/<modelo>.json` y
+    `curvas/<modelo>.json` del mejor ensayo; la mejor configuración se copia a la config (`hiperparametros_desde: config`, patrón
+    de M3) para que JO-6 la consuma.
 
 ### 3.4 Evaluación, interpretabilidad y alertas (JO-7, JO-8)
 Métricas sobre test; galería de 10 aciertos y 10 errores; Grad-CAM (Selvaraju et al., cita verificada) sobre aciertos y errores;
