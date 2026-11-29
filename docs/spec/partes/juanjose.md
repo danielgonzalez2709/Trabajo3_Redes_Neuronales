@@ -194,6 +194,31 @@ Métricas @K para K ∈ {1, 3, 5, 10} [PROPUESTO], cobertura, Gini o HHI de las 
   Resultados por grupo de actividad (pocas ≤ 2, muchas ≥ 3). «Acierto por lugar» solo para K ∈ {1, 3} y siempre junto a su línea
   base del azar. K ∈ {1, 3, 5, 10} (`evaluacion.k`).
 
+### 3.3b Exportación a la app (JJ-7)
+`run.py export` → `src/m3_recomendacion/exportar.py::main(None)` (sin `--config`, núcleo §4.1): carga `models/m3/red.{pt,json}`
+sin reentrenar, descarta prueba al leer `interacciones.parquet` y escribe los 4 JSON de `app/public/model/m3/` (núcleo §5.8,
+`juguete: false`) y `results/data/m3/embeddings_2d.json`. Decisiones [DECIDIDO, Juan José, 28-nov]:
+- **D20. Modelo exportado:** `models/m3/red.pt`, semilla 0 (no es de las casi degeneradas 8, 10, 13, 16: `fraccion_mismo_top1`
+  0,344 y 133 listas top-10 distintas en validación; la prueba reproduce esos diagnósticos con el modelo cargado). El exportador
+  recalcula los índices de id solo con train y exige que coincidan con `red.json["mapa_ids"]`.
+- **D21. Perfil nuevo:** una preferencia «Tipos de destino que te interesan» con las 5 opciones de `Preferences` en el orden del
+  entrenamiento (`columnas_usuario`: Aventura, Playas, Ciudad, Historia, Naturaleza; ids `adventure … nature`), one-hot, sin
+  demografía. `torre_usuario` = la MLP de usuario (5→64 ReLU→32; el id se suma a la salida, así que con índice 0 la torre es la
+  MLP sola). Pesos con la representación float32 más corta (con 6 decimales el vector se desviaba 3,0e-6; así, 6,2e-8 frente a
+  `vector_usuario_sin_id`). En los datos solo hay 3 combinaciones de preferencias: el `aviso` dice que cualquier otra es una
+  extrapolación de la red.
+- **D22. `destinos.json`:** 1 000 destinos (id texto, `nombre`, v_i, b_i, `atributos {tipo, lugar}`); `embedding_2d` = t-SNE de
+  scikit-learn 1.9.1 sobre los v_i (perplexity 30, `init="pca"`, `learning_rate="auto"`, 1 000 iteraciones, Barnes-Hut,
+  `random_state` 2026), redondeado a 4 decimales; las mismas coordenadas en `results/data/m3/embeddings_2d.json` para JJ-6.
+- **D23. `usuarios.json`:** 999 usuarios «Usuario <id>» (D6), historial = train ∪ validación con `origen` y `nombre` del
+  destino como campos extra (el contrato los ignora), `top_k` = 10 con la red y el índice de id del usuario, sin el historial;
+  los 141 sin interacciones, historial vacío y top-K de la torre sin id (sus preferencias). Puntajes a 6 decimales.
+- **D24.** `k_defecto` 5, `k_max` 10, puntaje ⟨u, v⟩ + b, `excluir_vistos` true; desempate por id ascendente comparado como
+  texto, el de `app/lib/recomendar.ts::puntuar` (leído del código).
+- **D25. `casos_paridad.json`:** 14 casos (3 combinaciones reales, 5 preferencias solas, las 5 juntas, 2 combinaciones no
+  reales, 3 con vistos; K ∈ {1, 5, 10}); sin caso «ninguna», que el contrato prohíbe (`validarCasosM3` exige ≥ 1 opción).
+  Vector y puntajes en float64 desde los números escritos (paridad a 1e-9 con la app).
+
 ### 3.4 Fundamentación común (JJ-8) y bibliografía (JJ-9)
 Lista cerrada el vie 27 a partir de las configs finales de todos. Cada ecuación revisada por el `verificador-matematico`.
 `references.bib` solo con BibTeX oficial del DOI contrastado con Crossref (`investigador-fuentes` + `cazador-alucinaciones`).
@@ -207,7 +232,7 @@ Lista cerrada el vie 27 a partir de las configs finales de todos. Cada ecuación
 | JJ-4 | Popularidad + FC clásico + métricas @K | jue 26 | implementador (Sonnet) | verificador-matematico (Opus) | Métricas contra cálculo a mano | ✅ 27-nov |
 | JJ-5 | Red con contenido, negativos, pérdida, búsqueda, 30 semillas | jue 26–vie 27 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | `summary.json` completo | ✅ 27-nov |
 | JJ-6 | Negocio, 5 usuarios, embeddings 2D | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tablas y figuras mínimas de M3 | ⬜ |
-| JJ-7 | Exportación para la app + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Top-K igual en Python y en los casos de paridad | ⬜ |
+| JJ-7 | Exportación para la app + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Top-K igual en Python y en los casos de paridad | ✅ 28-nov |
 | JJ-8 | Fundamentación matemática común | mié 25–dom 29 | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Cubre todo lo usado por los tres módulos | ⬜ |
 | JJ-9 | Bibliografía APA 7 verificada | continuo–dom 29 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Toda entrada con DOI o URL que resuelve y citada en el texto | ⬜ |
 | JJ-10 | Demo < 2 min, notebook 05, blog M3 | dom 29 | implementador (Sonnet) + redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Corre en CPU < 2 min | ⬜ |

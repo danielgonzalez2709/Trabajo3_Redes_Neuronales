@@ -9,7 +9,7 @@ evidencia no cuenta.
 |---|---|---|---|---|---|
 | M1 | 3 menores sin número (AN-1/AN-2, docstrings) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
 | M2 | | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) |
-| M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
+| M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
 
 ## Hallazgos
@@ -430,6 +430,34 @@ evidencia no cuenta.
   `frios_por_lista`.»
 - **6. Lección aprendida:** no convertir un resultado de una corrida (0 fríos en el top-10) en una propiedad del modelo.
 - **Estado:** candidato menor (orquestador Opus; el implementador lo copió).
+
+### H-?? (JJ-7) — «Las opciones de `exportar.py` sirven para pruebas» (el `__main__` las descartaba y escribía en lo versionado)
+- **Módulo / categoría / quién lo encontró:** M3 / **Código** (menor) / `revisor-spec` (Sonnet), R1 de JJ-7.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-7-implementador.md`, X2 (orquestador → implementador: «`main(argv=None) -> int`
+  que la llama»).
+- **2. Respuesta relevante de la IA:** el implementador escribió `parse_args([] if argv is None else argv)` con el docstring «las
+  opciones sirven para pruebas» y `if __name__ == "__main__": raise SystemExit(main())`: por la línea de comandos las opciones
+  `--app`, `--datos`, `--modelo` y `--embeddings-2d` se descartaban en silencio.
+- **3. Cómo se sospechó:** R1 corrió `python -m src.m3_recomendacion.exportar --app <scratch>` y se sobrescribieron los 4 JSON de
+  `app/public/model/m3/` y `embeddings_2d.json` (mismo contenido: la exportación es determinista).
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-7/cli_main.md` (código antes y después, hashes y fechas).
+- **5. Corrección:** `main(sys.argv[1:])` en `__main__`; `main(None)` sigue sin leer `sys.argv` (`run.py export`). R1 lo confirmó.
+- **6. Lección aprendida:** probar la ruta de línea de comandos que el docstring anuncia, no solo la función.
+- **Estado:** candidato menor (implementador Sonnet).
+
+### H-?? (JJ-7) — «La prueba se salta porque faltan los datos crudos» (el salto era otro)
+- **Módulo / categoría / quién lo encontró:** M3 / **Código** (menor) / orquestador (Opus), al contrastar los informes de R1 y R2.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-7-revisor-spec.md`, punto 6 (correr `pytest -q tests/test_export_m3.py
+  tests/test_fuga_m3.py tests/test_juguetes_app.py`).
+- **2. Respuesta relevante de la IA:** «133 pasados, 1 saltado, 60 s. El salto es de `test_export_m3.py:488`, porque faltan los
+  datos crudos no versionados (`data/raw`)».
+- **3. Cómo se sospechó:** `data/raw/m3/Final_Updated_Expanded_Users.csv` existe en la máquina; el implementador y el
+  auditor-fugas informaron que esa prueba corrió.
+- **4. Evidencia:** salida real de `pytest -q -m "not lento" -rs` del cierre (28-nov): `SKIPPED [1] tests	est_juguetes_app.py:92:
+  m3 servido es real (juguete: false): no se compara con el fixture`, el único salto; `pytest -k correos` → 4 passed, 0 skipped.
+- **5. Corrección:** ninguna en el código (la prueba estaba bien); el informe de R1 no se usa como evidencia de ese salto.
+- **6. Lección aprendida:** pedir `-rs` y citar la línea de `SKIPPED` en lugar de inferir el motivo.
+- **Estado:** candidato menor (revisor-spec Sonnet); débil, sin consecuencia en el código.
 
 ### H-?? (CA-3d) — «R1: 15,5 / 0,6 · … ≠ 31» en el comentario de una prueba (la carga real es 16,5)
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** (cifra falsa en el comentario de una prueba; menor) / lo señaló

@@ -8,19 +8,19 @@
 - M3 en `main` (Juan José): JJ-1..JJ-3 (PR #6: datos de Kaggle `amanmehra23/travel-recommendation-dataset`, 999 usuarios,
   1 000 destinos en 5 lugares, 1 998 interacciones; descriptivo con 9 hipótesis; partición 1 066 / 326 / 606, huella `b35cd70b…`,
   SIN FUGA) y JJ-4/JJ-5 (PR #9: popularidad, MF-ALS, aleatorio y red de dos torres; 20 ensayos y 30 semillas; todos al nivel
-  del azar, p. ej. Recall@10 ≈ 0,010 frente a 0,0100 esperado; métricas también por lugar). Demo `configs/m3/demo.yaml` (< 2 min).
-  Detalle en `juanjose.md` y `results/data/m3/summary.json`.
+  del azar, p. ej. Recall@10 ≈ 0,010 frente a 0,0100 esperado; métricas también por lugar). Demo `configs/m3/demo.yaml` (< 2 min). Detalle en `juanjose.md` y `results/data/m3/summary.json`.
+- JJ-7 en PR #11: `run.py export` (`src/m3_recomendacion/exportar.py`, red de la semilla 0 sin reentrenar) escribe los 4 JSON reales de
+  `app/public/model/m3/` (1,10 MB) y `results/data/m3/embeddings_2d.json`; 14 casos de paridad; SIN FUGA (auditor-fugas).
 - M1 en `main` (Camila, PR #7): CA-1..CA-4 ✅ y CA-5 🟨. CA-3: `run.py m1-operacion` escribe `results/data/m1/operacion/` (incl. `nomina_semanal.csv`); m_r por ruta (por corredor como sensibilidad,
   `calibracion.multiplicador`).
 - M1 (Andrés): AN-1 ✅ (arnés `src/m1_demanda/evaluacion.py`, resultados en `results/data/m1/evaluacion/`) y AN-2 ✅ (`src/m1_demanda/perdidas.py`). MASE de prueba: ingenuo 1,357; regresión 1,099. Guía:
   `src/m1_demanda/README_evaluacion.md`.
-- M2 en PR #8 (José): JO-1 (`run.py m2-datos`, Mendeley con SHA-256; 7 276 imágenes 224×224 versionadas, 10 ilegibles) y JO-3 (`configs/m2/particion.yaml`: pHash con espejo d_H ≤ 2, ResNet-18 coseno ≥
+- M2 en `main` (José, PR #8): JO-1 (`run.py m2-datos`, Mendeley con SHA-256; 7 276 imágenes 224×224 versionadas, 10 ilegibles) y JO-3 (`configs/m2/particion.yaml`: pHash con espejo d_H ≤ 2, ResNet-18 coseno ≥
   0,95 o ráfaga ≤ 10 s → 341 grupos; 5 095 / 1 091 / 1 090 estratificado; 0 pares cruzan; huella `e0a6b55a…`). Fuga residual por conductor declarada en `resumen.json` (`fuga_residual`). Pesos y caché
   no versionados (`scripts/descargar_pesos_m2.py`). Detalle en `jose.md` §3.1–§3.2.
 - Adelantado: blog 01, 03, 08, 11 y 13; guion del video (`video/guion.md`, 2:30). Entrega: mar 1-dic-2026 (hora por confirmar).
 
 ## Decisiones vigentes
-- Git: solo Daniel fusiona a `main` por PR; cada quien en `dev/<nombre>`; push permitido a otras ramas, nunca a `main`.
 - App en Vercel (Next.js estático). Blog en MkDocs Material + hook del Trabajo 2.
 - Plantilla común de análisis descriptivo para los 3 módulos (núcleo §5.12); veredicto `pendiente` hasta modelar.
 - M1: conjunto `eh75-8ah6` (Supertransporte); DIVIPOLA DANE `gdxc-w37w` (corte 30-dic-2024).
@@ -42,8 +42,7 @@
   como implícita (no comparten pares); destino = los 1 000 `DestinationID`, con `lugar` (5 lugares) para el análisis
   complementario; partición por usuario (JJ-3; `VisitDate` solo descriptiva: 3 valores ligados al número de fila, 2 de ellos
   (666 de 999 filas) posteriores a la creación de la versión 1 en Kaggle, 2024-01-23); datos generados según la fuente («generated for educational and research purposes»);
-  licencia MIT del campo formal con contradicción documentada; `Name`, `Email` y `ReviewText` no pasan a procesados ni a
-  resultados.
+  licencia MIT del campo formal con contradicción documentada; `Name`, `Email` y `ReviewText` no pasan a procesados ni a resultados.
 - M3 [DECIDIDO, Juan José, 26-nov; `juanjose.md` §3.1, D8–D10]: una sola partición en la columna `split` del parquet para
   todos los modelos, con su huella en la `evidencia`; HPO y parada temprana con validación, modelos finales solo con train y
   una evaluación en prueba; toda estadística de interacciones solo con train (`popularidad_train`); candidatos = catálogo
@@ -63,12 +62,15 @@
   destino: `tipo` one-hot + id opcional; MLP con ReLU; ids sumados a la salida, índice 0 = «sin id» para perfiles nuevos y destinos
   fríos, «dropout de id»); ninguna popularidad en la red; pérdida `bce` o `bpr` (la búsqueda eligió BCE); negativos uniformes sobre
   catálogo − train; d ∈ {4, 8, 16, 32}; parada temprana por NDCG@5 de validación; la red lee los bloques
-  `modelo/perdida/entrenamiento/regularizacion` y en `_presupuesto` «config» gana a `ejecutar_en_experimento`; guarda
-  `AJUSTES_SIN_PRUEBA`; `contenido.py` solo lee destinos y usuarios.
+  `modelo/perdida/entrenamiento/regularizacion` y en `_presupuesto` «config» gana a `ejecutar_en_experimento`; guarda `AJUSTES_SIN_PRUEBA`; `contenido.py` solo lee destinos y usuarios.
+- M3 [DECIDIDO, Juan José, 28-nov; `juanjose.md` §3.3b, D20–D25]: se exporta la red de la semilla 0; perfil nuevo = 5 preferencias
+  one-hot en el orden del entrenamiento con la MLP de usuario sin id; `destinos.json` con v_i, b_i, `atributos {tipo, lugar}` y
+  t-SNE (perplexity 30, PCA, `random_state` 2026); usuarios «Usuario <id>» con historial train ∪ validación (`origen` y `nombre`
+  como campos extra) y top-10 de la red sin el historial; `k_defecto` 5, `k_max` 10, desempate por id como texto (el de
+  `recomendar.ts`); 14 casos de paridad sin caso «ninguna» (el contrato exige ≥ 1 opción).
 - [PROPUESTO por el analista, pendiente de Juan José] umbral de actividad pocas ≤ 2 / muchas ≥ 3; efectos mínimos y criterio de
-  veredicto en `configs/m3/eda.yaml` (convención nuestra); emparejamiento léxico preferencia→tipo (Beaches→Beach, etc.); K = 5 por
-  defecto y K ∈ {1, 3, 5, 10}; diagnósticos de `resumen.json` (destinos fríos, coincidencia de lugar con su esperado por azar),
-  guardas `AJUSTES_SOLO_TRAIN` para JJ-4/JJ-5 y nombre `particion.semilla` = 2026.
+  veredicto en `configs/m3/eda.yaml`; emparejamiento léxico preferencia→tipo (Beaches→Beach, etc.); K = 5 por defecto y
+  K ∈ {1, 3, 5, 10}; diagnósticos de `resumen.json`, guardas `AJUSTES_SOLO_TRAIN` para JJ-4/JJ-5 y `particion.semilla` = 2026.
 
 ## Avisos para el equipo
 - Windows: clonar en una ruta corta (p. ej. `C:\proy\`); en rutas profundas `pip install` falla por el límite de 260 caracteres.
@@ -78,56 +80,58 @@
 - M1 operación (Camila → Daniel, 27-nov): `dimensionar()` de Python (CA-3d) usa ρ_r = min(1, ρ·m_r) con m_r por ruta calibrado en train, tripulación k = max(k_norma, ⌈t/J_ef⌉), conductores por piernas
   y nómina semanal N\*; los parámetros por ruta llevan `multiplicador_ocupacion`. `app/lib/dimensionar.ts` sigue con la fórmula de juguete de DA-5: los casos de paridad (CA-8) fallarán hasta que DA-6
   la actualice.
-- M1 calendario (Camila → Andrés, 27-nov): `fin_de_anio` empieza el 10-dic (Res. 264/2020); nuevo SHA-256 de `calendario.parquet` `c29dc412…ae2fb9` (antes `7478d74a…baecec6`). Reentrenar o reevaluar
-  lo que lo use.
 - M1 (Andrés → Camila): CA-5 ya se puede cerrar con `metricas_desde_archivo`; por hablar: 48 orígenes de prueba (primero 2023-01-06). AN-3: cada red en `FABRICAS` de `test_fuga_m1.py`. Las dos
   `pinball` (evaluación y pérdidas) tienen orden opuesto de argumentos.
-- M3: la demo en vivo con otra semilla debe redirigir las salidas a `results/data/m3_demo/` (orden en `configs/m3/datos.yaml`);
-  sin redirigir se pisan archivos versionados.
 - M2: el artículo declara 400×600 y «October 2024», pero lo medido es 640×480 en el 91 % y fechas de 2019 y septiembre de 2024 (hallazgos de datos para el blog de M2). El entrenamiento de M2 usa JPEG
   85 y la app no recomprime (diferencia declarada).
 - M2: la máquina de José no tiene GPU NVIDIA (afecta JO-6).
 - M2 (JO-3): `m2-datos` con `datos.yaml` vacía `grupo_duplicado` y `split`; correr después la partición con `particion.yaml`.
+- M3: la demo en vivo con otra semilla debe redirigir las salidas a `results/data/m3_demo/` (orden en `configs/m3/datos.yaml`); sin redirigir se pisan archivos versionados.
 - M3/JJ-5: la red se agrega con una entrada en `referencias.MODELOS`, una en `hpo.BUSQUEDAS` y un bloque `<nombre>:` en la config,
   sin tocar `experimento.py`; su `diagnosticos()` debe traer `degenerado`; el bloque `busqueda:` es de la MF y la red tiene el suyo.
 - M3: `base.yaml` usa `hiperparametros_desde: config` (mejor ensayo); si se repite `m3-hpo`, volver a copiarlo (lo vigilan
   pruebas). Máquina de Juan José: ~0,8 GB libres; un solo proceso con torch a la vez.
+- M3/JJ-7 (Daniel, DA-8): los 4 JSON de `app/public/model/m3/` ya son reales; solo hay 3 combinaciones de preferencias en los
+  datos (las otras son extrapolación, lo dice el `aviso`); nombres repetidos con `nombresParaMostrar`; `historial[].origen` y
+  `historial[].nombre` son extras que el contrato ignora. Regenerar con `run.py export` (≈ 12 s).
+
 ## Pendientes
-1. Hora de la entrega y fecha de la sustentación.
-2. GPU para las 30 semillas de M2.
-3. Daniel: DA-11 (notebook 00), DA-6/DA-7/DA-8 cuando lleguen las exportaciones reales (sáb 28), grabación del video.
-4. Juan José:
-   - Confirmar columnas de `interacciones.parquet` frente a §5.7 (`fecha_visita`, `id_origen`,
-     `origen`); si se confirman, PR dedicado al núcleo.
+1. Hora de la entrega y fecha de la sustentación; GPU para las 30 semillas de M2.
+2. Daniel: DA-6 (espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-8 (M3 ya real), DA-9/DA-10/DA-12; celdas de DA-11.
+3. Juan José:
+   - Confirmar columnas de `interacciones.parquet` frente a §5.7 (`fecha_visita`, `id_origen`, `origen`); si se confirman, PR dedicado al núcleo.
    - Decidir lo [PROPUESTO]: JJ-2 (umbral, efectos mínimos, `en_el_limite`); JJ-3 (diagnósticos, guardas, nombre de la semilla);
-     JJ-4 (rangos, tope λ = 5,0, tolerancia 1e-8, semilla del sampler 2026, `n_parametros` = 1 000 conteos, respaldo MF 16/0,1/10/10,
-     grupo vacío `{"n_usuarios": 0}`). Lo [PROPUESTO] de JJ-5 ya es [DECIDIDO, Juan José, 27-nov].
-   - Alcance de D10 sobre los 141 usuarios sin interacciones (sin verdad de terreno: solo ejemplos; los nuevos de la pregunta de
-     negocio 1 se simulan en JJ-6 y deben reentrenar sin sus interacciones: poner índice 0 no oculta el historial, auditor-fugas).
+     JJ-4 (rangos, tope λ = 5,0, tolerancia 1e-8, semilla del sampler 2026, `n_parametros` = 1 000 conteos, respaldo MF
+     16/0,1/10/10, grupo vacío `{"n_usuarios": 0}`). Lo [PROPUESTO] de JJ-5 ya es [DECIDIDO, 27-nov].
+   - Alcance de D10 sobre los 141 usuarios sin interacciones (sin verdad de terreno; los nuevos de la pregunta de negocio 1 se
+     simulan en JJ-6 y deben reentrenar sin sus interacciones: poner índice 0 no oculta el historial, auditor-fugas).
    - JJ-4/JJ-5: registrar cada ajuste en `AJUSTES_SOLO_TRAIN` y copiar la huella a `evidencia`; reportar el acierto por lugar
-     frente al azar (K = 3: red 0,2308 frente a 0,4883). JJ-4: guarda de auditor-fugas en `test_fuga_m3.py` y `Aleatorio` en
+     frente al azar (K = 3: red 0,2308 frente a 0,4883); JJ-4: guarda de auditor-fugas en `test_fuga_m3.py` y `Aleatorio` en
      `AJUSTES_SOLO_TRAIN`; menores N1 (precedencia de `ejecutar_en_experimento` frente a `hiperparametros_desde`), N3
      (`diagnosticos["degenerado"]` obligatorio), N5, N6–N8; el mejor λ quedó cerca del límite inferior (1e-3).
-   - JJ-5, no bloqueante (Juan José: no se aplican por ahora): R-1 a R-19 del revisor-calidad, 2.ª vuelta (`juanjose.md` §3.2).
+   - JJ-5, no bloqueante (no se aplican por ahora): R-1 a R-19 del revisor-calidad, 2.ª vuelta (`juanjose.md` §3.2).
+   - JJ-7, no bloqueante: hallazgos 2–5 y 9–20 del revisor-calidad (partir `exportar()`, duplicación con `generar_juguetes_app.py`,
+     miembros privados de `RedDosTorres`, mensaje si falta `red.pt`); texto de `aviso`/`modelo` de los JSON y «141 usuarios» a mano en `usuarios.json["modelo"]` (auditor-fugas O1).
    - JJ-9: verificar Bergsma (2013), Romano et al. (2006), Hu et al. (2008; DOI 10.1109/ICDM.2008.22 según el verificador),
      Rendle et al. (2009; BPR, `TODO(cita)`) y la cifra de páginas; `torch.optim.Adam` a la bibliografía si JJ-8 la cita.
-5. José: JO-1 y JO-3 en PR #8; JO-2 (descriptivo de M2) como siguiente tarea (el blog de M2 reporta la fuga residual con las cifras de `fuga_residual`); ética (C-6: acuerdo de uso de Zenodo frente a CC BY 4.0 de Mendeley, rostros visibles) para JO-11; GPU para JO-6.
-6. Andrés: confirmar los candidatos de AN-1/AN-2; `TODO(cita)` de MASE, pinball, Poisson y binomial negativa; blog (A7).
+4. José: JO-1 y JO-3 en `main` (PR #8); JO-2 (descriptivo de M2) como siguiente tarea (el blog de M2 reporta la fuga residual con las cifras de `fuga_residual`); ética (C-6: acuerdo de uso de Zenodo frente a CC BY 4.0 de Mendeley, rostros visibles) para JO-11; GPU para JO-6.
+5. Andrés: confirmar los candidatos de AN-1/AN-2; `TODO(cita)` de MASE, pinball, Poisson y binomial negativa; blog (A7).
 
 ## Cacería
 - Hallazgos confirmados: 0 / meta ≥ 5 (≥ 3 categorías, ≥ 1 por módulo). Candidatos: H-01 (Código, común: la marca `\bibliografia` del blog guardada con un backspace por el agente de DA-1b; evidencia y
   pruebas listas).
 - Candidatos de M3 (sin número; evidencia en `alucinaciones/evidencias/JJ-<n>/`):
-  - JJ-1 (Datos del mundo real): «las tres licencias piden citar la fuente»; «Preferences y Type no comparten vocabulario».
+  - JJ-1 (Datos): «las tres licencias piden citar la fuente»; «Preferences y Type no comparten vocabulario».
   - JJ-2 (3): método de los p e IC mal descrito en el blog (Matemáticas); regla de veredicto distinta de la implementada (Código,
     menor); «no son umbrales de la literatura» (Conceptos, condicionado a fuente primaria).
-  - JJ-3 (2): «acierto por lugar trivial» (Matemáticas; premisa del prompt humano convertida en hecho por orquestador e
-    implementador-experto Opus; 204 observados frente a 198,0 por azar); «los 3 valores de VisitDate son posteriores» (Datos, menor).
+  - JJ-3 (2): «acierto por lugar trivial» (Matemáticas; premisa humana convertida en hecho por orquestador e implementador-experto
+    Opus; 204 observados frente a 198,0 por azar); «los 3 valores de VisitDate son posteriores» (Datos, menor).
   - JJ-4 (3): «la mejor MF era X = Y = 0» (Matemáticas; origen en el prompt del orquestador Opus); «la tolerancia 1e-8 detecta el
-    colapso / la cota es suficiente, no necesaria» (Código, menor); afirmaciones numéricas del redactor en la lectura de resultados.
+    colapso / la cota es suficiente, no necesaria» (Código, menor); afirmaciones numéricas del redactor.
   - JJ-5 (3): «personalización = desviación entre usuarios de s_ui» (Matemáticas; origen en el prompt del orquestador Opus);
-    «la fracción es 0 si S es constante / está en [0, 1]» en punto flotante (Código, menor); «los fríos quedan por debajo de los
-    destinos con train» (Conceptos, menor).
+    «la fracción es 0 si S es constante / está en [0, 1]» en punto flotante (Código, menor); «los fríos quedan por debajo de los destinos con train» (Conceptos, menor).
+  - JJ-7 (2): `__main__` de `exportar.py` descartaba las opciones y escribía en lo versionado (Código, menor; implementador);
+    salto de prueba atribuido a datos crudos faltantes (Código, menor; revisor-spec).
 - Candidatos de M1 (sin número): AN-1 (Código, menor: prueba de perturbación); AN-2 (Código: gradiente en k = 1e4; 3 menores de docstring). Evidencia en `alucinaciones/evidencias/AN-{1,2}/`.
 - Candidatos de M2 (sin número; evidencia en `alucinaciones/evidencias/JO-<n>/`):
   - JO-1 (Código, menor; orquestador Opus): «coherente con el preprocesado fijo de la app» omitía la recompresión JPEG.
@@ -136,15 +140,11 @@
 - Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
-- 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro.
-- 2026-11-28 · Daniel · PR #6, #10, #7 y #9 fusionados; conflictos de #7, #9 y #8 resueltos en sus ramas. Revisión de #7 y #8 → arreglos de infraestructura: CI con torchvision de CPU (fallaba el #8),
-  `results/**` y `*.csv` byte a byte en `.gitattributes` (huellas SHA-256 en Windows) y `test_no_network` ya no reescribe las figuras versionadas. En clones de Windows existentes: borrar `results/` y
-  `tests/fixtures/` y luego `git checkout -- results tests/fixtures`.
-- 2026-11-28 · José · JO-3 ✅: partición sin fuga de M2 (341 grupos, 70/15/15 por clase, huella `e0a6b55a…`, 0 pares cruzados), D1–D9 en `jose.md` §3.2; fuga residual por conductor declarada; 3
-  candidatos a la cacería.
-- 2026-11-27 · Juan José · JJ-4 ✅ (referencias @K; MF colapsada a X = Y = 0 detectada y corregida; D11–D14) y JJ-5 ✅ (red de
-  dos torres, BCE/BPR, 20 ensayos y 30 semillas, al nivel del azar; D15–D19; [PROPUESTO] → [DECIDIDO]); 6 candidatos.
-- 2026-11-27 · Camila · CA-1, CA-2, CA-3 (CA-3d/e: tripulación, m_r por ruta, nómina N\*) y CA-4 ✅; CA-5 🟨 (falta arnés AN-1); CA-6/CA-6a (horizonte, temporada alta, costos y marco legal) y CA-1c
-  (`fin_de_anio` desde el 10-dic); 2 candidatos.
-- 2026-11-27 · José · JO-1 ✅: descarga verificada (SHA-256), 7 276 imágenes 224×224 versionadas, ficha/calidad/diccionario de M2, D1–D5 en `jose.md` §3.1; 1 candidato a la cacería.
+- 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro. Daniel fusiona #12 y #13.
+- 2026-11-28 · Juan José · JJ-7 ✅: exportación de M3 a la app (4 JSON reales, paridad 1e-9, t-SNE); D20–D25; 2 candidatos.
+- 2026-11-28 · Daniel · PR #6, #10, #7, #9 y #8 fusionados y conflictos resueltos; arreglos de CI (torchvision de CPU), `.gitattributes` (CSV byte a byte)
+  y `test_no_network`. Clones de Windows: borrar `results/` y `tests/fixtures/` y luego `git checkout -- results tests/fixtures`.
+- 2026-11-28 · José · JO-3 ✅: partición sin fuga de M2 (341 grupos, huella `e0a6b55a…`); D1–D9; fuga residual declarada; 3 candidatos.
+- 2026-11-27 · Juan José JJ-4/JJ-5 ✅ (D11–D19, 6 candidatos) · Camila CA-1..CA-4 ✅, CA-5 🟨, CA-6/CA-6a y CA-1c (2 candidatos) ·
+  José JO-1 ✅ (7 276 imágenes, D1–D5, 1 candidato).
 - 2026-11-23..26 · Spec v0.1–v0.7; Daniel DA-1..DA-5c, DA-7 (CAM) y DA-11 (PR #1–#5); Juan José JJ-1..JJ-3 (PR #6, 27-nov). Detalle en `git log` y en la sección Estado.
