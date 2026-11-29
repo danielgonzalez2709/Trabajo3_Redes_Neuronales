@@ -127,8 +127,8 @@ def test_auditoria_cache_se_invalida_si_cambia_la_normalizacion(tmp_path):
                                "pesos": str(tmp_path / "no_existe.pth"), "media": list(car["media"]),
                                "desviacion": list(car["desviacion"]), "lote": 2, "dispositivo": "cpu"}}
     indice = pd.DataFrame({"id": ids, "archivo": ["a.jpg", "b.jpg"]})
-    z, desde_cache, _ = particion._caracteristicas(cfg, tmp_path, indice, "huella")
+    z, desde_cache, _ = particion.caracteristicas(cfg, tmp_path, indice, "huella")
     assert desde_cache and z.shape == (2, 4)
     cfg["caracteristicas"]["media"] = [0.0, 0.0, 0.0]
     with pytest.raises(FileNotFoundError):
-        particion._caracteristicas(cfg, tmp_path, indice, "huella")
+        particion.caracteristicas(cfg, tmp_path, indice, "huella")
