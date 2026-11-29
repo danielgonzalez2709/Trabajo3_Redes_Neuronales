@@ -16,7 +16,9 @@ Puntos donde podría haber fuga y qué prueba los descarta (`tests/test_fuga_m1.
 - Los parámetros podrían estimarse con datos > fin de train. Un parámetro fijo que los use lo detecta la perturbación con
   origen = fin de train; uno reestimado en cada origen con todo lo <= origen (rompe D2) ESCAPA a esa perturbación y lo detecta
   otra: alterar los días entre el fin de train y el origen que ya no entran en la ventana (`entre_train_y_la_ventana`).
-- El arnés no conoce el fin de train de cada modelo y no puede imponerlo: solo estas pruebas y la de la config lo vigilan.
+- Evaluar un modelo entrenado hasta otra fecha (p. ej. el final en la validación) → el arnés impone el `fin` DECLARADO por el
+  modelo (regla 6, A6): debe ser el de la fase de los orígenes, antes y después de `ajustar()`. No impone que sea verdad: un
+  modelo que declare un `fin` y use otros datos pasa; eso lo buscan las perturbaciones anteriores.
 - Columnas descriptivas como entrada (`anomalo`, `despachos`) → lista blanca `COLUMNAS_SERIE` y espía.
 - Escala de MASE con datos evaluados → en `metricas`, `fin_escala` solo puede ser uno de los dos cortes de la partición, los
   orígenes deben ser exactamente los de su fase (A2) y es un error que algún objetivo sea <= `fin_escala`.
@@ -69,6 +71,7 @@ class Pronosticador(Protocol):
     """Lo que debe ofrecer un modelo de M1 para que el arnés lo evalúe (núcleo §5.3)."""
 
     nombre: str
+    fin: date  # último día objetivo usado para estimar parámetros y preprocesamiento (se admite pd.Timestamp sin hora)
 
     def ajustar(self, serie: pd.DataFrame, calendario: pd.DataFrame) -> None:
         """Estima los parámetros; `serie` trae solo `COLUMNAS_SERIE`, con NaN donde no hay registro."""
@@ -356,6 +359,57 @@ def _unir_observado(pred: pd.DataFrame, observada: pd.DataFrame) -> pd.DataFrame
     return unido.drop(columns="_merge")
 
 
+def _fase(origenes: Sequence[date], particion: Particion) -> tuple[str, str]:
+    """Fase de los orígenes y atributo de `particion` con su fin de train (núcleo §5.3, regla 6):
+
+        origen < fin_entrenamiento  → ("validación", "fin_busqueda")
+        origen >= fin_entrenamiento → ("prueba", "fin_entrenamiento")
+
+    ValueError si se mezclan fases. No exige la lista exacta de orígenes (eso lo hace `metricas`).
+    """
+    corte = particion.fin_entrenamiento
+    n_validacion = sum(o < corte for o in origenes)
+    if 0 < n_validacion < len(origenes):
+        raise ValueError(f"Los orígenes mezclan fases: {n_validacion} de validación (< {corte}) y "
+                         f"{len(origenes) - n_validacion} de prueba (>= {corte}). Evalúa cada fase por separado, con el "
+                         "modelo entrenado para ella")
+    return ("validación", "fin_busqueda") if n_validacion else ("prueba", "fin_entrenamiento")
+
+
+def _exigir_origenes_desde_fin(origenes: Sequence[date], atributo: str, exigido: date) -> None:
+    """ValueError si algún origen es anterior al fin de train: algunos de sus objetivos serían de entrenamiento."""
+    primero = min(origenes)
+    if primero < exigido:
+        raise ValueError(f"El origen {primero} es anterior a fin = {exigido} (particion.{atributo}): parte de sus objetivos se "
+                         f"usó para entrenar. Usa orígenes >= {exigido}")
+
+
+def _exigir_fin_declarado(modelo: Pronosticador, fase: str, atributo: str, exigido: date, momento: str) -> None:
+    """modelo.fin = fin de train de la fase, comparado por día (A6). ValueError si falta, si no es `date`/`Timestamp` (un
+    entero o un texto no se adivinan) o si no coincide. Impone lo DECLARADO; no comprueba que sea verdad."""
+    fin = getattr(modelo, "fin", None)
+    if pd.isna(fin):
+        raise ValueError(f"{modelo.nombre}: falta `fin`, el último día objetivo usado para estimar sus parámetros. "
+                         f"Declara modelo.fin = {exigido} (date o Timestamp) y entrena hasta ahí")
+    if not isinstance(fin, date):  # pd.Timestamp es subclase de date
+        raise ValueError(f"{modelo.nombre}: `fin` debe ser date o Timestamp y es {fin!r}. Declara modelo.fin = {exigido}")
+    if _fecha(fin) != exigido:
+        raise ValueError(f"{modelo.nombre}: {momento} de ajustar() declara fin = {_fecha(fin)}, pero los orígenes son de {fase} "
+                         f"y exigen fin = {exigido} (particion.{atributo}). Entrena con objetivos <= {exigido} o evalúa los "
+                         "orígenes de la fase de este modelo")
+
+
+def _ajustar_con_fin_verificado(modelo: Pronosticador, observada: pd.DataFrame, calendario: pd.DataFrame,
+                                origenes: Sequence[date], particion: Particion) -> None:
+    """Llama `ajustar()` UNA vez y exige `modelo.fin` antes y después: un modelo no puede cambiarlo al ajustarse."""
+    fase, atributo = _fase(origenes, particion)
+    exigido = getattr(particion, atributo)
+    _exigir_origenes_desde_fin(origenes, atributo, exigido)
+    _exigir_fin_declarado(modelo, fase, atributo, exigido, "antes")
+    modelo.ajustar(_entrada_de_ajustar(observada), calendario.copy(deep=True))
+    _exigir_fin_declarado(modelo, fase, atributo, exigido, "después")
+
+
 def _pronosticar_origen(modelo: Pronosticador, origen: date, horizonte: int, cuantiles: Sequence[float]) -> pd.DataFrame:
     """Pronóstico de un origen con solo las columnas del contrato (todavía sin `y`)."""
     columnas = [nombre_cuantil(q) for q in cuantiles]
@@ -366,19 +420,22 @@ def _pronosticar_origen(modelo: Pronosticador, origen: date, horizonte: int, cua
 
 
 def evaluar_origen_rodante(modelo: Pronosticador, serie: pd.DataFrame, calendario: pd.DataFrame,
-                           origenes: Sequence[date], horizonte: int = 30, cuantiles: Sequence[float] = CUANTILES) -> pd.DataFrame:
+                           origenes: Sequence[date], horizonte: int = 30, cuantiles: Sequence[float] = CUANTILES,
+                           *, particion: Particion) -> pd.DataFrame:
     """Evaluación con origen rodante SIN reentrenar (D2): `ajustar()` una vez y `pronosticar()` en cada origen.
 
     `ajustar()` recibe copias de `ruta_id, fecha, pasajeros` (NaN donde `sin_registro`) y del calendario, con la serie
-    completa: es el modelo quien corta por su fin de entrenamiento y por el origen (contrato de `Pronosticador`), y
-    `tests/test_fuga_m1.py` lo comprueba por perturbación. Devuelve `origen, ruta_id, fecha, h, y, punto, q…`, ordenado por
+    completa: es el modelo quien corta por su `fin` y por el origen (contrato de `Pronosticador`). El arnés impone que el `fin`
+    DECLARADO sea el de la fase de los orígenes según `particion` (regla 6), antes y después de `ajustar()`; que sea verdad lo
+    busca `tests/test_fuga_m1.py` por perturbación. Devuelve `origen, ruta_id, fecha, h, y, punto, q…`, ordenado por
     (origen, ruta_id, h), con y = NaN donde `sin_registro`. ValueError/KeyError si la salida rompe el contrato.
+    ValueError si falta `fin` o no coincide, si un origen es anterior a `fin` o si se mezclan validación y prueba.
     """
     origenes = [_fecha(o) for o in origenes]
     if not origenes or len(set(origenes)) != len(origenes):
         raise ValueError("Se necesita al menos uno y sin repetir: revisa los orígenes")
     observada = mascara_observada(serie)
-    modelo.ajustar(_entrada_de_ajustar(observada), calendario.copy(deep=True))
+    _ajustar_con_fin_verificado(modelo, observada, calendario, origenes, particion)
     pred = pd.concat([_pronosticar_origen(modelo, o, horizonte, cuantiles) for o in origenes], ignore_index=True)
     _exigir_contrato(pred, set(observada["ruta_id"]), horizonte)
     pred = _unir_observado(pred, observada).sort_values(CLAVE_PRED, ignore_index=True)

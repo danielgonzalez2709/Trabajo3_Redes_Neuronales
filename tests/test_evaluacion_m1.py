@@ -124,8 +124,9 @@ class Constante:
 
     nombre = "constante"
 
-    def __init__(self, c: float = 50.0) -> None:
+    def __init__(self, c: float = 50.0, fin=PARTICION.fin_entrenamiento) -> None:
         self.c = c
+        self.fin = fin
 
     def ajustar(self, serie, calendario) -> None:
         self.rutas = sorted(serie["ruta_id"].unique())
@@ -150,7 +151,7 @@ class Danado(Constante):
 
 def evaluar(modelo=None, serie=None, origenes=PARTICION.origenes_prueba, horizonte=3, **kw) -> pd.DataFrame:
     return ev.evaluar_origen_rodante(modelo or Constante(), hacer_serie() if serie is None else serie,
-                                     hacer_calendario(), origenes, horizonte, **kw)
+                                     hacer_calendario(), origenes, horizonte, **{"particion": PARTICION} | kw)
 
 
 def evaluar_metricas(pred=None, serie=None, particion=PARTICION, **kw) -> pd.DataFrame:
@@ -728,6 +729,133 @@ def test_origen_rodante_sin_origenes_o_repetidos_es_error(origenes):
         evaluar(origenes=origenes)
 
 
+# ================================================================================================= modelo.fin (regla 6, A6)
+
+FIN_VAL, FIN_PRU = PARTICION.fin_busqueda, PARTICION.fin_entrenamiento  # 2023-01-31 y 2023-03-31
+
+
+def mensaje_fin(momento: str, fin: date, fase: str, atributo: str, exigido: date) -> str:
+    return (f"constante: {momento} de ajustar() declara fin = {fin}, pero los orígenes son de {fase} y exigen fin = {exigido} "
+            f"(particion.{atributo}). Entrena con objetivos <= {exigido} o evalúa los orígenes de la fase de este modelo")
+
+
+class SinAjustar(Constante):
+    """Falla si el arnés llega a ajustarlo: el rechazo debe ocurrir ANTES."""
+
+    def ajustar(self, serie, calendario):
+        raise AssertionError("no se debía llamar a ajustar()")
+
+
+class CambiaFinAlAjustar(Constante):
+    """Se declara bien y cambia `fin` dentro de `ajustar()`."""
+
+    def __init__(self, nuevo) -> None:
+        super().__init__()
+        self.nuevo = nuevo
+
+    def ajustar(self, serie, calendario):
+        super().ajustar(serie, calendario)
+        if self.nuevo is None:
+            del self.fin
+        else:
+            self.fin = self.nuevo
+
+
+def test_la_particion_es_obligatoria_y_solo_por_nombre():
+    argumentos = (Constante(), hacer_serie(), hacer_calendario(), PARTICION.origenes_prueba, 3, (0.5,))
+    with pytest.raises(TypeError, match="particion"):
+        ev.evaluar_origen_rodante(*argumentos)
+    with pytest.raises(TypeError, match="positional"):
+        ev.evaluar_origen_rodante(*argumentos, PARTICION)
+
+
+@pytest.mark.parametrize("quitar", ["sin atributo", None, pd.NaT])
+def test_fin_ausente_es_error_antes_de_ajustar(quitar):
+    modelo = SinAjustar(fin=quitar)
+    if quitar == "sin atributo":
+        del modelo.fin
+    mensaje = ("constante: falta `fin`, el último día objetivo usado para estimar sus parámetros. "
+               f"Declara modelo.fin = {FIN_PRU} (date o Timestamp) y entrena hasta ahí")
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar(modelo)
+
+
+@pytest.mark.parametrize("fin", ["2023-03-31", 20230331, np.datetime64("2023-03-31")])
+def test_fin_que_no_es_date_ni_timestamp_es_error(fin):
+    """Un entero se leería como nanosegundos desde 1970: no se adivina."""
+    mensaje = f"constante: `fin` debe ser date o Timestamp y es {fin!r}. Declara modelo.fin = {FIN_PRU}"
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar(SinAjustar(fin=fin))
+
+
+@pytest.mark.parametrize("fin", [FIN_PRU, pd.Timestamp(FIN_PRU)])
+def test_fin_de_prueba_acepta_date_y_timestamp(fin):
+    pd.testing.assert_frame_equal(evaluar(Constante(fin=fin)), evaluar())
+
+
+@pytest.mark.parametrize("fin", [FIN_VAL, pd.Timestamp(FIN_VAL)])
+def test_fin_de_busqueda_en_validacion_acepta_date_y_timestamp(fin):
+    assert len(evaluar(Constante(fin=fin), origenes=PARTICION.origenes_validacion)) == 2 * 2 * 3
+
+
+@pytest.mark.parametrize("fin", [FIN_PRU + timedelta(days=1), FIN_PRU - timedelta(days=1), date(2023, 12, 31)])
+def test_fin_posterior_o_anterior_al_de_la_prueba_es_error(fin):
+    mensaje = mensaje_fin("antes", fin, "prueba", "fin_entrenamiento", FIN_PRU)
+    for declarado in (fin, pd.Timestamp(fin)):
+        with pytest.raises(ValueError, match=error_exacto(mensaje)):
+            evaluar(SinAjustar(fin=declarado))
+
+
+def test_modelo_de_busqueda_evaluado_en_prueba_es_error():
+    mensaje = mensaje_fin("antes", FIN_VAL, "prueba", "fin_entrenamiento", FIN_PRU)
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar(SinAjustar(fin=FIN_VAL))
+
+
+def test_modelo_final_evaluado_en_validacion_es_error():
+    """El caso grave: el modelo final ya vio los objetivos de la validación."""
+    mensaje = mensaje_fin("antes", FIN_PRU, "validación", "fin_busqueda", FIN_VAL)
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar(SinAjustar(fin=FIN_PRU), origenes=PARTICION.origenes_validacion)
+
+
+@pytest.mark.parametrize("fin", [FIN_VAL, FIN_PRU])
+def test_fases_mezcladas_es_error_con_cualquier_fin(fin):
+    mensaje = (f"Los orígenes mezclan fases: 2 de validación (< {FIN_PRU}) y 2 de prueba (>= {FIN_PRU}). "
+               "Evalúa cada fase por separado, con el modelo entrenado para ella")
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar(SinAjustar(fin=fin), origenes=(*PARTICION.origenes_prueba, *PARTICION.origenes_validacion))
+
+
+def test_origen_anterior_a_fin_es_error():
+    origen = FIN_VAL - timedelta(days=1)
+    mensaje = (f"El origen {origen} es anterior a fin = {FIN_VAL} (particion.fin_busqueda): parte de sus objetivos se usó para "
+               f"entrenar. Usa orígenes >= {FIN_VAL}")
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar(SinAjustar(fin=FIN_VAL), origenes=(origen, *PARTICION.origenes_validacion))
+
+
+@pytest.mark.parametrize("origen, fin", [(FIN_VAL, FIN_VAL), (FIN_PRU - timedelta(days=1), FIN_VAL), (FIN_PRU, FIN_PRU)],
+                         ids=["origen = fin_busqueda", "un día antes de fin_entrenamiento", "origen = fin_entrenamiento"])
+def test_fronteras_de_las_fases(origen, fin):
+    assert set(evaluar(Constante(fin=fin), origenes=(origen,))["origen"]) == {origen}
+    otro = FIN_PRU if fin == FIN_VAL else FIN_VAL
+    with pytest.raises(ValueError, match="exigen fin"):
+        evaluar(SinAjustar(fin=otro), origenes=(origen,))
+
+
+def test_fin_cambiado_dentro_de_ajustar_es_error():
+    mensaje = mensaje_fin("después", date(2023, 12, 31), "prueba", "fin_entrenamiento", FIN_PRU)
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar(CambiaFinAlAjustar(date(2023, 12, 31)))
+    with pytest.raises(ValueError, match="falta `fin`"):
+        evaluar(CambiaFinAlAjustar(None))
+
+
+def test_cambiar_fin_de_date_al_mismo_dia_en_timestamp_no_es_error():
+    pd.testing.assert_frame_equal(evaluar(CambiaFinAlAjustar(pd.Timestamp(FIN_PRU))), evaluar())
+
+
 # ================================================================================================= metricas
 
 def test_metricas_mae_y_rmse_a_mano():
@@ -899,7 +1027,7 @@ def test_metricas_exige_exactamente_los_origenes_de_validacion(origenes, sobran,
 
 
 def test_evaluar_origen_rodante_si_admite_origenes_fuera_de_la_particion():
-    """El arnés no conoce la partición (firma del núcleo §5.3); el control está en `metricas`."""
+    """El arnés no exige la lista exacta de orígenes, solo una fase coherente con `fin`; la lista la exige `metricas`."""
     assert set(evaluar(origenes=(EXTRA,))["origen"]) == {EXTRA}
 
 
@@ -1057,7 +1185,7 @@ def calendario_real() -> pd.DataFrame:
 def test_el_arnes_reproduce_los_pred_test_de_camila(nombre, serie_real, calendario_real, particion_real):
     modelo = {m.nombre: m for m in ref.construir_modelos(load_config(CONFIG_REFERENCIA))}[nombre]
     nuevo = ev.evaluar_origen_rodante(modelo, serie_real, calendario_real, particion_real.origenes_prueba,
-                                      particion_real.horizonte)
+                                      particion_real.horizonte, particion=particion_real)
     guardado = pd.read_parquet(CARPETA_PRED / f"pred_test_{nombre}.parquet")
     clave = ["origen", "ruta_id", "h"]
     guardado = guardado.sort_values(clave).reset_index(drop=True).astype({"y": float})
@@ -1109,7 +1237,8 @@ def cfg_pequena(tmp_path: Path) -> dict:
         "particion.prueba.n_origenes=2", "particion.horizonte=3", "horizontes.tramos=[[1, 1], [2, 3]]",
         "cuantiles=[0.5, 0.9]", f"predicciones=[{tmp_path / 'pred_test_m.parquet'}]",
         f"salida.carpeta={tmp_path / 'salida'}"])
-    pred = ev.evaluar_origen_rodante(Constante(), s, hacer_calendario(), PARTICION.origenes_prueba, 3, (0.5, 0.9))
+    pred = ev.evaluar_origen_rodante(Constante(), s, hacer_calendario(), PARTICION.origenes_prueba, 3, (0.5, 0.9),
+                                     particion=PARTICION)
     pred.to_parquet(tmp_path / "pred_test_m.parquet", index=False)
     return cfg
 

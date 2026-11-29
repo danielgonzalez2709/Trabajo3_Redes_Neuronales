@@ -1,4 +1,4 @@
-"""AN-1: pruebas contra fuga de información de M1 (núcleo §5.3, reglas 1–5; spec de Andrés §3.1).
+"""AN-1: pruebas contra fuga de información de M1 (núcleo §5.3, reglas 1–6; spec de Andrés §3.1).
 
 1. Perturbación: alterar TODO lo posterior al origen no cambia `pronosticar(origen)`. Corre con las dos referencias de Camila
    y los datos reales, y con un modelo de juguete. Tres modelos tramposos demuestran que la prueba detecta, y un control
@@ -13,6 +13,8 @@
    no es exhaustiva y solo se prueban las parejas de `CASOS` (`alucinaciones/evidencias/AN-1/salida_2.txt`: lo que escapa).
 2. Lista blanca: un espía registra lo que llega a `ajustar()`.
 3. Escala de MASE: alterar datos posteriores al corte no la cambia.
+4. Comprobaciones del auditor-fugas y regla 6: el arnés impone el `fin` que el modelo DECLARA; que sea verdad lo buscan las
+   perturbaciones.
 Sin internet.
 """
 
@@ -62,6 +64,9 @@ class UltimoValor:
 
     nombre = "ultimo_valor"
 
+    def __init__(self, fin: date = PARTICION.fin_entrenamiento) -> None:
+        self.fin = fin  # no estima nada, así que cualquier fin es verdad
+
     def ajustar(self, serie, calendario) -> None:
         self.y = {r: g.set_index("fecha")["pasajeros"].astype(float) for r, g in serie.groupby("ruta_id")}
 
@@ -106,6 +111,7 @@ class Espia(UltimoValor):
     nombre = "espia"
 
     def __init__(self) -> None:
+        super().__init__()
         self.llamadas: list[tuple[pd.DataFrame, pd.DataFrame]] = []
         self.origenes: list[date] = []
 
@@ -129,9 +135,9 @@ def _de_camila(nombre: str, fin: date):
 FABRICAS = {
     "ingenuo_estacional": lambda fin: _de_camila("ingenuo_estacional", fin),
     "regresion_calendario": lambda fin: _de_camila("regresion_calendario", fin),
-    "ultimo_valor": lambda fin: UltimoValor(),
+    "ultimo_valor": UltimoValor,
 }
-TRAMPOSOS = {c.__name__: (lambda fin, c=c: c()) for c in (
+TRAMPOSOS = {c.__name__: c for c in (
     TramposoMiraElObjetivo, TramposoRezagoDentroDelHorizonte, TramposoNormalizaConTodaLaSerie)}
 
 # (fin de train del modelo, origen): el origen nunca es anterior al fin de train. La primera pareja de cada fase es
@@ -169,7 +175,8 @@ def borrada(s: pd.DataFrame, filas: pd.Series) -> pd.DataFrame:
 
 def pronostico(fabrica, fin, serie, calendario, origen) -> pd.DataFrame:
     """Solo las columnas del pronóstico: `y` sí cambia al alterar el futuro, y es correcto."""
-    return ev.evaluar_origen_rodante(fabrica(fin), serie, calendario, [origen], PARTICION.horizonte)[COLUMNAS_PRONOSTICO]
+    return ev.evaluar_origen_rodante(fabrica(fin), serie, calendario, [origen], PARTICION.horizonte,
+                                     particion=PARTICION)[COLUMNAS_PRONOSTICO]
 
 
 def cambia(fabrica, fin, serie, calendario, origen, perturbar, posteriores: bool = True) -> bool:
@@ -208,7 +215,8 @@ def test_el_pronostico_de_un_origen_no_depende_de_los_demas_origenes(nombre, ser
     """D2: en cada origen entra solo la historia ≤ origen; haber pronosticado antes otros orígenes no deja rastro."""
     o = PARTICION.origenes_prueba
     fabrica, fin = FABRICAS[nombre], PARTICION.fin_entrenamiento
-    varios = ev.evaluar_origen_rodante(fabrica(fin), serie, calendario, [o[-1], o[0], o[5]], PARTICION.horizonte)
+    varios = ev.evaluar_origen_rodante(fabrica(fin), serie, calendario, [o[-1], o[0], o[5]], PARTICION.horizonte,
+                                       particion=PARTICION)
     solo = varios.loc[varios["origen"] == o[0], COLUMNAS_PRONOSTICO].reset_index(drop=True)
     pd.testing.assert_frame_equal(solo, pronostico(fabrica, fin, serie, calendario, o[0]))
 
@@ -223,7 +231,8 @@ def espiado(serie, calendario):
     s["columna_extra"] = 1.0
     s_antes, c_antes = s.copy(deep=True), c.copy(deep=True)
     espia = Espia()
-    pred = ev.evaluar_origen_rodante(espia, s, c, PARTICION.origenes_prueba[:3], PARTICION.horizonte)
+    pred = ev.evaluar_origen_rodante(espia, s, c, PARTICION.origenes_prueba[:3], PARTICION.horizonte,
+                                     particion=PARTICION)
     return espia, pred, (s, s_antes), (c, c_antes)
 
 
@@ -307,7 +316,8 @@ def test_metricas_la_razon_mae_sobre_mase_no_depende_de_los_datos_evaluados(cort
                         origenes_prueba=PARTICION.origenes_prueba[:2])
 
     def mae_y_escala(s):
-        pred = ev.evaluar_origen_rodante(UltimoValor(), s, calendario, list(origenes)[:2], PARTICION.horizonte)
+        pred = ev.evaluar_origen_rodante(UltimoValor(fin), s, calendario, list(origenes)[:2], PARTICION.horizonte,
+                                         particion=particion)
         t = ev.metricas(pred, s, particion, fin)
         t = t[(t["agrupacion"] == "total") & (t["ruta_id"] != "TODAS")].pivot(index="ruta_id", columns="metrica",
                                                                              values="valor")
@@ -319,11 +329,13 @@ def test_metricas_la_razon_mae_sobre_mase_no_depende_de_los_datos_evaluados(cort
         pd.testing.assert_series_equal(a, b, rtol=1e-9)
 
 
-@pytest.mark.parametrize("corte, origenes", [("fin_busqueda", PARTICION.origenes_prueba),
-                                             ("fin_entrenamiento", PARTICION.origenes_validacion)])
-def test_metricas_no_mezcla_el_corte_de_una_fase_con_los_origenes_de_la_otra(corte, origenes, serie, calendario):
+@pytest.mark.parametrize("corte, origenes, fin", [
+    ("fin_busqueda", PARTICION.origenes_prueba, PARTICION.fin_entrenamiento),
+    ("fin_entrenamiento", PARTICION.origenes_validacion, PARTICION.fin_busqueda)])
+def test_metricas_no_mezcla_el_corte_de_una_fase_con_los_origenes_de_la_otra(corte, origenes, fin, serie, calendario):
     """D1 y A2 con la partición real: prueba con la escala de la validación, o validación con la escala de la prueba."""
-    pred = ev.evaluar_origen_rodante(UltimoValor(), serie, calendario, origenes, PARTICION.horizonte)
+    pred = ev.evaluar_origen_rodante(UltimoValor(fin), serie, calendario, origenes, PARTICION.horizonte,
+                                     particion=PARTICION)
     with pytest.raises(ValueError, match="orígenes de validación|fin_escala"):
         ev.metricas(pred, serie, PARTICION, getattr(PARTICION, corte))
 
@@ -581,8 +593,28 @@ def test_la_prueba_y_la_validacion_contienen_temporada_alta(calendario):
     assert {date(2022, 12, d) for d in range(10, 32)} <= objetivos(PARTICION.origenes_validacion) & alta
 
 
+@pytest.mark.parametrize("origenes, fin_malo", [
+    (PARTICION.origenes_prueba, date(2023, 12, 31)),  # caso real del auditor: evaluaba sin avisar (MASE 1,10 → 0,99)
+    (PARTICION.origenes_prueba, PARTICION.fin_busqueda),
+    (PARTICION.origenes_validacion, PARTICION.fin_entrenamiento)])
+@pytest.mark.parametrize("nombre", ["ingenuo_estacional", "regresion_calendario"])
+def test_el_arnes_rechaza_a_las_referencias_entrenadas_hasta_otro_fin(nombre, origenes, fin_malo, serie, calendario):
+    """Núcleo §5.3, regla 6, con los modelos y los datos reales (`fin` es Timestamp) y las listas completas de orígenes."""
+    modelo = _de_camila(nombre, fin_malo)
+    with pytest.raises(ValueError, match=f"^{nombre}: antes de ajustar\\(\\) declara fin = {fin_malo}, pero"):
+        ev.evaluar_origen_rodante(modelo, serie, calendario, origenes, PARTICION.horizonte, particion=PARTICION)
+
+
+def test_un_fin_mentiroso_pasa_el_arnes_pero_no_la_perturbacion(serie, calendario):
+    """El arnés impone lo DECLARADO, no que sea verdad: este tramposo declara fin_entrenamiento y usa toda la serie."""
+    fin, origen = PARTICION.fin_entrenamiento, PARTICION.fin_entrenamiento
+    assert len(pronostico(TramposoNormalizaConTodaLaSerie, fin, serie, calendario, origen)) == 6 * PARTICION.horizonte
+    assert cambia(TramposoNormalizaConTodaLaSerie, fin, serie, calendario, origen, por_mil)
+
+
 def test_la_config_de_las_referencias_entrena_hasta_el_fin_de_la_particion():
-    """El arnés no conoce el fin de train del modelo: con fin = 2023-12-31 evaluaría sin avisar (MASE 1,10 → 0,99)."""
+    """El arnés comprueba el `fin` declarado al evaluar; esto lo vigila antes, en la config con la que se generan los
+    `pred_test` (que Camila escribe sin pasar por el arnés)."""
     d = CFG_REF["datos"]
     assert ev._fecha(d["fin_entrenamiento"]) == PARTICION.fin_entrenamiento
     assert ev._fecha(d["inicio_entrenamiento"]) == PARTICION.inicio_entrenamiento
