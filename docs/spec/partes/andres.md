@@ -4,7 +4,7 @@
 |---|---|
 | Responsable | **Andrés** |
 | Rama | `dev/andres` |
-| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,evaluacion}.yaml`, `src/m1_demanda/README_evaluacion.md`, `tests/test_{evaluacion,perdidas,fuga}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
+| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,ventanas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,evaluacion}.yaml`, `src/m1_demanda/README_{evaluacion,redes}.md`, `tests/test_{evaluacion,perdidas,fuga,ventanas,redes}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
 | Lee del núcleo | §0, §1.2, §3, §4.1, §5.1–§5.4, §5.9, §5.10, §6, §9. **Anexo:** M1 tareas 1, 6, 7, 8; negocio 3; fundamentación y figuras de M1; Regla de comparación justa; Discusión; Cacería |
 | Arranque | Desde el martes con la serie sintética (§5.11); al llegar las reales (mié 25, 2 p. m.) solo cambia `datos.ruta` |
 
@@ -105,11 +105,43 @@ propia de la búsqueda (la de la partición no cubre `fin_busqueda` ni los oríg
 - Derivaciones (NLL desde su pmf; pinball desde la Laplace asimétrica) verificadas por el `verificador-matematico` (gradiente vs.
   diferencias finitas).
 
-### 3.3 Redes (AN-3) [PROPUESTO]
-- **Modelo global** (una red para todas las rutas, con embedding de ruta) como opción principal; justificar contra por ruta
-  con datos (pocas series, ~cientos de días cada una).
-- MLP sobre ventana de rezagos + calendario del día objetivo; LSTM o GRU sobre la ventana; salida directa multihorizonte (30).
-- Normalización por ruta ajustada solo con train.
+### 3.3 Redes (AN-3) 🧠 [DECIDIDO, Andrés, 29-nov]
+Prompt literal y respuestas: `alucinaciones/prompts/AN-3.md`. R1–R12 salen del prompt; B1–B7 las precisan y mandan donde difieren.
+- **R1 Modelo global** para las 6 rutas con embedding de ruta: en la búsqueda cada ruta aporta 487 − 28 = 459 ventanas; una red por
+  ruta tendría 459 ejemplos y la global, 2 754.
+- **R2 Escala por ventana** = max(1, media de los observados de la ventana). Entradas = y/escala; μ = escala·softplus(z_μ). Entra
+  además log(escala) estandarizado con media y desviación de las ventanas de entrenamiento. Idea: DeepAR, Salinas et al. (2020)
+  `TODO(cita)` [VERIFICAR en JJ-9].
+- **R3 Entrada.** L días (28) × 4 variables: y/escala, sin y cos de 2π·dow/7, `especial` (festivo ∨ puente ∨ semana_santa ∨
+  fin_de_anio). Huecos: último observado anterior dentro de la ventana; si el primer día es NaN, la escala.
+  - *B2.* Ventana sin ningún observado: al pronosticar, escala = max(1, media de train ≤ `fin` de la ruta) y relleno con ella (así
+    la prueba de 35 días de AN-1 queda intacta); al entrenar se descarta.
+- **R4 Ejemplos.** Uno por (ruta, origen t), t de `inicio_entrenamiento + L − 1` a `fin − 1`; objetivos y_{t+1..t+30}; los que caen
+  después de `fin` o son `sin_registro` van enmascarados. `ajustar()` corta la serie en `fin` antes que nada.
+  - *B5.* La regla 3 del núcleo §5.3 dice «2021-06-01 + longitud de ventana»; se usa + L − 1 porque la ventana incluye el día del
+    origen (igual que la referencia). No entra nada anterior al 2021-06-01.
+- **R5 Calendario del objetivo** (13 por h): día de la semana one-hot (7), `festivo`, `puente`, `semana_santa`, `jueves_viernes_santo`,
+  `fin_de_anio` y la vacación del municipio de origen, anulada si su `_conocible_desde` es posterior al origen (= la referencia).
+- **R6 Arquitectura.** Codificador (MLP sobre la ventana aplanada, o GRU/LSTM: último estado oculto de la última capa) +
+  decodificador compartido por horizonte con `[c, embedding, log-escala, calendario_h, h/30]` → 5 salidas: z_μ, z_base, z_inc1..3. Cuantiles =
+  escala·`cuantiles_monotonos`. k por ruta = softplus(θ_ruta). `punto` = μ (media), distinto de `q0.5` (cabeza de cuantiles). Idea:
+  MQ-RNN, Wen et al. (2017) `TODO(cita)` [VERIFICAR].
+  - *B1.* k inicial por ruta con train ≤ `fin`: k₀ = m² / (Var(y_t − y_{t−7})/2 − m), de Var = μ + μ²/k y A3; si el denominador es
+    ≤ 0, `modelo.k_inicial_maximo`. θ sigue siendo aprendible. Motivo (medido): desde 0,69 Adam solo llega a 6,7 en 200 épocas y la
+    parada temprana no se activa.
+  - *B7.* Al pronosticar, cuantiles = max(0, q); no toca la pérdida.
+- **R7 Pérdida** = NLL (binomial negativa por defecto, o Poisson completa) + `peso_cuantiles` (1,0, fijo) · pinball en unidades de escala.
+- **R8 Entrenamiento.** Adam o SGD (momento 0,9), lr, weight decay, lote, dropout, recorte de gradiente y número fijo de épocas.
+- **R9 La parada temprana no vive en `ajustar()`** sino en `curva_de_aprendizaje` (`fin` = `fin_busqueda`; orígenes diarios de validación
+  de `fin_busqueda` a 2022-12-01; objetivos ≤ `fin_entrenamiento`). El modelo evaluado es una red nueva.
+  - *B4.* `mejor_epoca` = la de menor pérdida de validación (con ella se reentrena); `epoca_parada` = última corrida (como M3).
+- **R10 Reproducibilidad exacta:** mismo cfg y serie ⇒ pronóstico idéntico bit a bit; reentrenar `mejor_epoca` épocas reproduce la curva.
+- **R11 Nombres** `red_mlp`, `red_gru`, `red_lstm`. **R12 Archivos**: ver la cabecera.
+- *B3.* Claves del núcleo §4.1: `modelo.tipo: mlp|gru|lstm`, `regularizacion.{dropout, weight_decay}`, `semillas.{base_seed, n}`.
+  [PENDIENTE, AN-5/AN-8] `perdida.cuantil`.
+- *B6.* Prueba de sobreajuste: MAE del punto y pinball bajan ≥ 50 % (la NLL tiene un piso que no depende de la red).
+- **Declaración:** al planear se miraron en validación 4 configuraciones de un prototipo (MLP y GRU, k₀ = 0,69 y 30). Como la época se
+  elige con la validación, la MASE de validación de las redes es optimista frente a las referencias; la comparación válida es la de prueba.
 
 ### 3.4 Búsqueda y semillas (AN-4, AN-5)
 Optuna TPE, semilla fija; presupuesto declarado (núcleo §6): MLP 25 y secuencial 25 ensayos [PROPUESTO]. Configuración final con
@@ -124,7 +156,7 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 |---|---|---|---|---|---|---|
 | AN-1 | Partición, origen rodante y métricas (§3.1) | mar 24–mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | Métricas contra cálculo a mano; `test_fuga_m1.py` en verde | ✅ (29-nov) |
 | AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ✅ (29-nov) |
-| AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador (Sonnet) | revisor-spec (Sonnet) | Entrenan sobre sintéticos; parámetros desde config | ⬜ |
+| AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | 🟨 (29-nov) |
 | AN-4 | Búsqueda Optuna | jue 26 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hpo_ensayos.json` con presupuesto y tiempo | ⬜ |
 | AN-5 | 30 semillas + pronósticos de test | vie 27 (noche)–sáb 28, 12 m. | analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ⬜ |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
