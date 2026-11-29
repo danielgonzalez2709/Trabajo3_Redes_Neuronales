@@ -88,6 +88,13 @@ nunca como variable de entrada. Ojo con el salto de nivel del tránsito en 11001
 
 Toda variable usada en el origen t se conoce en t (rezagos ≤ t; calendario sí, porque es conocible). `test_fuga_m1.py` lo prueba.
 
+**Lista del auditor-fugas para AN-3/AN-4** [PROPUESTO; evidencia en `alucinaciones/evidencias/AN-1/`]: cada red en `FABRICAS` de
+`test_fuga_m1.py` con perturbación en origen = `fin` de las dos fases (es lo único que detecta un `fin` mentiroso); `fin` inmutable y
+usado para cortar las ventanas; prueba de caja blanca de las ventanas; nada anterior a 2021-06-01; rellenos solo con el pasado; `eval()` al
+pronosticar; sin cachés globales ni lecturas de disco; una sola `Particion` desde la config; `pred_test_*` generados con el arnés, con su
+`fin` anotado. AN-4: elegir solo con `metricas(..., fin_escala=fin_busqueda)` sobre los 9 orígenes; modelo final nuevo; huella
+propia de la búsqueda (la de la partición no cubre `fin_busqueda` ni los orígenes de validación).
+
 ### 3.2 Pérdidas (AN-2) 🧠 [DECIDIDO, Andrés, 28-nov]
 - **D7.** Poisson y binomial negativa (media μ, dispersión k, Var = μ + μ²/k) como NLL enmascaradas; pinball para
   q ∈ {0.5, 0.75, 0.9, 0.95}; cuantiles sin cruce por construcción (q0.5 = base; cada siguiente = anterior +
