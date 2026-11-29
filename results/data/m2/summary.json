@@ -32,10 +32,10 @@
     "n_parametros_congelados": 11176512,
     "n_estadisticas_escalador": 1024,
     "n_configuraciones_busqueda": 10,
-    "tiempo_total_s": 261.25492761497736,
+    "tiempo_total_s": 245.20640227100017,
     "tiempo": {
-      "busqueda_s": 82.70084543697885,
-      "ajuste_final_s": 2.254082177998498,
+      "busqueda_s": 67.04626498000016,
+      "ajuste_final_s": 1.860137291000001,
       "extraccion_caracteristicas_s": 176.3
     },
     "device": "cpu",
@@ -47,6 +47,7 @@
     },
     "parametros_elegidos": {
       "c": 0.0001,
+      "c_en_borde": false,
       "solver": "lbfgs",
       "penalizacion": "l2",
       "class_weight": null,

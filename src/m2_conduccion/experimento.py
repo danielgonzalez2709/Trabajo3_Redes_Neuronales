@@ -5,6 +5,8 @@ de las redes sobre este mismo despacho, sin tocar ``run.py``.
 """
 from __future__ import annotations
 
+import importlib
+
 ETAPAS = {"referencia": "src.m2_conduccion.referencia"}
 
 
@@ -13,6 +15,4 @@ def main(cfg: dict) -> int:
     etapa = cfg.get("etapa")
     if etapa not in ETAPAS:
         raise ValueError(f"etapa {etapa!r} desconocida en la config de m2; etapas disponibles: {sorted(ETAPAS)}")
-    import importlib
-
     return importlib.import_module(ETAPAS[etapa]).main(cfg)

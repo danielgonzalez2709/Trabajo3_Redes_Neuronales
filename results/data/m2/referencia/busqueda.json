@@ -2,6 +2,7 @@
   "criterio": "f1_macro",
   "regla_empate": "C menor (más regularizado)",
   "c_elegido": 0.0001,
+  "c_en_borde": false,
   "configuraciones": [
     {
       "c": 1e-07,
@@ -9,7 +10,7 @@
       "exactitud_validacion": 0.230980751604033,
       "iteraciones": 31,
       "convergio": true,
-      "tiempo_s": 3.7848861340025906
+      "tiempo_s": 3.436658577000003
     },
     {
       "c": 1e-06,
@@ -17,7 +18,7 @@
       "exactitud_validacion": 0.230980751604033,
       "iteraciones": 30,
       "convergio": true,
-      "tiempo_s": 3.5570383010199293
+      "tiempo_s": 3.6567305799999303
     },
     {
       "c": 1e-05,
@@ -25,7 +26,7 @@
       "exactitud_validacion": 0.40971585701191565,
       "iteraciones": 23,
       "convergio": true,
-      "tiempo_s": 2.9531700079969596
+      "tiempo_s": 2.8015128850000792
     },
     {
       "c": 0.0001,
@@ -33,7 +34,7 @@
       "exactitud_validacion": 0.5499541704857929,
       "iteraciones": 19,
       "convergio": true,
-      "tiempo_s": 1.8930658969911747
+      "tiempo_s": 2.4228120730000455
     },
     {
       "c": 0.001,
@@ -41,7 +42,7 @@
       "exactitud_validacion": 0.5197066911090742,
       "iteraciones": 35,
       "convergio": true,
-      "tiempo_s": 4.823559798009228
+      "tiempo_s": 3.033476518000043
     },
     {
       "c": 0.01,
@@ -49,7 +50,7 @@
       "exactitud_validacion": 0.459211732355637,
       "iteraciones": 61,
       "convergio": true,
-      "tiempo_s": 9.555104436993133
+      "tiempo_s": 7.295037961000048
     },
     {
       "c": 0.1,
@@ -57,7 +58,7 @@
       "exactitud_validacion": 0.42804766269477545,
       "iteraciones": 100,
       "convergio": true,
-      "tiempo_s": 13.472483820980415
+      "tiempo_s": 11.104203341000016
     },
     {
       "c": 1.0,
@@ -65,7 +66,7 @@
       "exactitud_validacion": 0.3987167736021998,
       "iteraciones": 119,
       "convergio": true,
-      "tiempo_s": 17.75323848699918
+      "tiempo_s": 12.37011184000005
     },
     {
       "c": 10.0,
@@ -73,7 +74,7 @@
       "exactitud_validacion": 0.3950504124656279,
       "iteraciones": 125,
       "convergio": true,
-      "tiempo_s": 17.13503134599887
+      "tiempo_s": 15.101303052999924
     },
     {
       "c": 100.0,
@@ -81,7 +82,7 @@
       "exactitud_validacion": 0.4142988084326306,
       "iteraciones": 55,
       "convergio": true,
-      "tiempo_s": 7.773267207987374
+      "tiempo_s": 5.824418152000021
     }
   ],
   "evidencia": {

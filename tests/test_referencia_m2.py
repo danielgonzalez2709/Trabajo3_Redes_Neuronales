@@ -74,6 +74,11 @@ def _proyecto(tmp_path: Path, n_por_clase: int = 30, semilla: int = 0) -> dict:
     return cfg
 
 
+def sin_tiempo(filas: list[dict]) -> list[dict]:
+    """Filas de la búsqueda sin el tiempo (que cambia entre corridas) para compararlas."""
+    return [{k: v for k, v in f.items() if k != "tiempo_s"} for f in filas]
+
+
 def _datos(tmp_path: Path, **kw) -> tuple[dict, referencia.Datos]:
     cfg = _proyecto(tmp_path, **kw)
     return cfg, referencia.cargar_datos(cfg)
@@ -111,7 +116,7 @@ def test_falla_si_un_split_esta_vacio(tmp_path):
         referencia.cargar_datos(cfg)
 
 
-def test_falla_si_faltan_ids_en_la_cache(tmp_path):
+def test_falla_si_una_fila_no_tiene_split(tmp_path):
     cfg = _proyecto(tmp_path)
     ruta = Path(cfg["entrada"]["carpeta"]) / "indice.csv"
     df = pd.read_csv(ruta)
@@ -128,6 +133,22 @@ def test_alinear_por_id_aunque_cambie_el_orden():
     assert x.ravel().tolist() == [2.0, 1.0, 3.0] and y.tolist() == [0, 1, 0] and split.tolist() == ["train", "validacion", "prueba"]
     with pytest.raises(ValueError, match="ids"):
         referencia.alinear(indice, ["a", "b"], z[:2], ["x", "y"])
+    with pytest.raises(ValueError, match="ids"):               # misma cantidad pero otros ids: caché de otro índice
+        referencia.alinear(indice, ["a", "b", "z"], z, ["x", "y"])
+    with pytest.raises(ValueError, match="ids"):               # ids repetidos
+        referencia.alinear(indice, ["a", "a", "c"], z, ["x", "y"])
+    with pytest.raises(ValueError, match="clases"):
+        referencia.alinear(indice, ["a", "b", "c"], z, ["x"])
+
+
+def test_falla_si_un_split_tiene_nombre_desconocido(tmp_path):
+    cfg = _proyecto(tmp_path)
+    ruta = Path(cfg["entrada"]["carpeta"]) / "indice.csv"
+    df = pd.read_csv(ruta)
+    df.loc[0, "split"] = "test"
+    df.to_csv(ruta, index=False)
+    with pytest.raises(ValueError, match="test"):
+        referencia.cargar_datos(cfg)
 
 
 # ------------------------------------------------------------------------------------------------ D2: escalador
@@ -182,7 +203,7 @@ def test_alterar_prueba_no_cambia_c(tmp_path):
     d2.y = y2
     r2 = referencia.entrenar_y_evaluar(d2, cfg)
     assert r1["c_elegido"] == r2["c_elegido"]
-    assert r1["busqueda"] == [{**f, "tiempo_s": g["tiempo_s"]} for f, g in zip(r2["busqueda"], r1["busqueda"])]
+    assert sin_tiempo(r1["busqueda"]) == sin_tiempo(r2["busqueda"])
     assert r1["metricas"]["exactitud"] != r2["metricas"]["exactitud"]
 
 
@@ -191,6 +212,48 @@ def test_empate_elige_c_menor():
              {"c": 100.0, "f1_macro_validacion": 0.4}]
     assert referencia.mejor_c(filas) == 0.01
     assert referencia.mejor_c(filas[::-1]) == 0.01            # no depende del orden de la rejilla
+
+
+def test_en_borde():
+    rejilla = [1.0e-4, 1.0e-2, 1.0, 1.0e2]
+    assert referencia.en_borde(1.0e-4, rejilla) and referencia.en_borde(1.0e2, rejilla)      # extremos
+    assert not referencia.en_borde(1.0e-2, rejilla) and not referencia.en_borde(1.0, rejilla)  # interior
+    assert referencia.en_borde(1.0, [1.0])                                                   # rejilla de un solo valor
+
+
+def test_c_en_borde_se_escribe_en_las_salidas(tmp_path):
+    cfg = _proyecto(tmp_path)
+    referencia.main(cfg)
+    busq = json.loads((Path(cfg["salida"]["carpeta"]) / "busqueda.json").read_text(encoding="utf-8"))
+    s = json.loads(Path(cfg["salida"]["summary"]).read_text(encoding="utf-8"))["logistica"]["parametros_elegidos"]
+    esperado = referencia.en_borde(busq["c_elegido"], cfg["busqueda"]["rejilla_c"])
+    assert busq["c_en_borde"] is esperado and s["c_en_borde"] is esperado
+    cfg["busqueda"]["rejilla_c"] = [busq["c_elegido"]]            # rejilla de un valor: siempre en el borde
+    referencia.main(cfg)
+    s = json.loads(Path(cfg["salida"]["summary"]).read_text(encoding="utf-8"))["logistica"]["parametros_elegidos"]
+    assert s["c_en_borde"] is True
+
+
+def test_clase_ausente_en_train_falla_antes_de_buscar(tmp_path, monkeypatch):
+    cfg, d = _datos(tmp_path)
+    tr = d.split == "train"
+    y = d.y.copy()
+    y[tr & (y == 4)] = 3                                          # «turning» desaparece de train
+    d.y = y
+    monkeypatch.setattr(referencia, "elegir_c", lambda *a, **k: pytest.fail("no debía buscar C"))
+    with pytest.raises(ValueError, match="turning"):
+        referencia.entrenar_y_evaluar(d, cfg)
+
+
+def test_columna_constante_en_train_tiene_escala_1(tmp_path):
+    _, d = _datos(tmp_path)
+    tr = d.split == "train"
+    x = d.x.copy()
+    x[:, 2] = 7.0
+    media, escala = referencia.ajustar_escalador(x[tr])
+    assert escala[2] == 1.0 and media[2] == 7.0
+    assert np.isfinite((x - media) / escala).all()
+    np.testing.assert_allclose(escala[[0, 1]], StandardScaler().fit(x[tr]).scale_[[0, 1]])
 
 
 def test_modelo_final_solo_con_train(tmp_path):

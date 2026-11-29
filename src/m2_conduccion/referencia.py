@@ -78,15 +78,11 @@ def _validar_splits(split: np.ndarray, nombres: dict) -> None:
             raise ValueError(f"el split {nombre!r} está vacío")
 
 
-def _ruta_tiempos(cfg: dict) -> Path:
-    return particion._ruta_tiempos(cfg)
-
-
 def _tiempo_extraccion(cfg: dict, desde_cache: bool, medido: float, huella: str, dispositivo: str) -> tuple[float, str]:
     """Tiempo de extraer las características: el medido por JO-3 al crear la caché (``.tiempos.json``) o el de esta corrida
     si hubo que recalcular (y se deja guardado para las siguientes)."""
     car = cfg["caracteristicas"]
-    ruta = _ruta_tiempos(cfg)
+    ruta = particion.ruta_tiempos(cfg)
     if not desde_cache:
         t = {"tiempo_caracteristicas_s": round(medido, 1), "tiempo_total_s": round(medido, 1), "dispositivo": dispositivo,
              "huella_imagenes": huella, "sha256_pesos": car["sha256_pesos"]}
@@ -110,7 +106,7 @@ def cargar_datos(cfg: dict) -> Datos:
     _validar_splits(indice["split"].to_numpy(dtype=str), ent["splits"])
     huella = duplicados.huella_imagenes(carpeta, indice["archivo"].tolist())
     t0 = time.perf_counter()
-    z, desde_cache, dispositivo = particion._caracteristicas(cfg, carpeta, indice, huella)
+    z, desde_cache, dispositivo = particion.caracteristicas(cfg, carpeta, indice, huella)
     medido = time.perf_counter() - t0
     x, y, split = alinear(indice, indice["id"].tolist(), z, clases)
     t_ext, disp_ext = _tiempo_extraccion(cfg, desde_cache, medido, huella, dispositivo)
@@ -145,6 +141,11 @@ def mejor_c(filas: list[dict]) -> float:
     """C con mayor F1 macro en validación; empate → el C menor (más regularizado)."""
     mejor = max(f["f1_macro_validacion"] for f in filas)
     return min(f["c"] for f in filas if f["f1_macro_validacion"] == mejor)
+
+
+def en_borde(c: float, rejilla: list[float]) -> bool:
+    """True si ``c`` es el menor o el mayor de la rejilla: el óptimo pudo quedar fuera y la búsqueda no lo encierra."""
+    return bool(c == min(rejilla) or c == max(rejilla))
 
 
 def elegir_c(x_train: np.ndarray, y_train: np.ndarray, x_val: np.ndarray, y_val: np.ndarray, rejilla: list[float],
@@ -198,17 +199,19 @@ def entrenar_y_evaluar(d: Datos, cfg: dict) -> dict:
         raise ValueError(f"criterio {cfg['busqueda']['criterio']!r} no soportado; opciones: {CRITERIOS}")
     nombres = cfg["entrada"]["splits"]
     tr, va, pr = (d.split == nombres[k] for k in NOMBRES_SPLIT)
+    k = len(d.clases)
+    ausentes = sorted(set(range(k)) - set(d.y[tr].tolist()))
+    if ausentes:
+        raise ValueError(f"train no contiene las clases {[d.clases[i] for i in ausentes]}")
     media, escala = ajustar_escalador(d.x[tr])
     xs = (d.x - media) / escala
-    k = len(d.clases)
-    c, filas = elegir_c(xs[tr], d.y[tr], xs[va], d.y[va], [float(v) for v in cfg["busqueda"]["rejilla_c"]], cfg["modelo"], k)
+    rejilla = [float(v) for v in cfg["busqueda"]["rejilla_c"]]
+    c, filas = elegir_c(xs[tr], d.y[tr], xs[va], d.y[va], rejilla, cfg["modelo"], k)
     modelo, iteraciones, convergio, t_final = _ajustar(xs[tr], d.y[tr], c, cfg["modelo"])
-    if modelo.classes_.tolist() != list(range(k)):
-        raise ValueError("train no contiene todas las clases")
     prob = modelo.predict_proba(xs[pr])
     pred = prob.argmax(axis=1)
     return {"media": media, "escala": escala, "coef": modelo.coef_, "intercepto": modelo.intercept_, "c_elegido": c,
-            "busqueda": filas, "metricas": metricas(d.y[pr], pred, d.clases), "prob_prueba": prob, "pred_prueba": pred,
+            "busqueda": filas, "c_en_borde": en_borde(c, rejilla), "metricas": metricas(d.y[pr], pred, d.clases), "prob_prueba": prob, "pred_prueba": pred,
             "indices_prueba": np.flatnonzero(pr), "n_parametros": contar_entrenables(modelo.coef_, modelo.intercept_),
             "final": {"iteraciones": iteraciones, "convergio": convergio},
             "tiempos": {"busqueda_s": float(sum(f["tiempo_s"] for f in filas)), "ajuste_final_s": float(t_final)}}
@@ -245,7 +248,7 @@ def _entrada_summary(cfg: dict, d: Datos, r: dict, evidencia: dict) -> dict:
         "tiempo_total_s": float(sum(t.values())), "tiempo": t,
         "device": cfg["salida"]["device"], "dispositivo_extraccion": d.dispositivo_extraccion,
         "caracteristicas": {"red": cfg["caracteristicas"]["red"], "desde_cache": d.desde_cache, "dimension": int(d.x.shape[1])},
-        "parametros_elegidos": {"c": r["c_elegido"], "solver": m["solver"], "penalizacion": m["penalizacion"],
+        "parametros_elegidos": {"c": r["c_elegido"], "c_en_borde": r["c_en_borde"], "solver": m["solver"], "penalizacion": m["penalizacion"],
                                 "class_weight": m["class_weight"], "max_iter": int(m["max_iter"]),
                                 "criterio": cfg["busqueda"]["criterio"], "convergio": r["final"]["convergio"],
                                 "iteraciones": r["final"]["iteraciones"]},
@@ -270,7 +273,7 @@ def _escribir(cfg: dict, d: Datos, r: dict, evidencia: dict) -> list[Path]:
     clases = d.clases
     save_json(carpeta / "busqueda.json", {
         "criterio": cfg["busqueda"]["criterio"], "regla_empate": "C menor (más regularizado)", "c_elegido": r["c_elegido"],
-        "configuraciones": r["busqueda"], "evidencia": evidencia})
+        "c_en_borde": r["c_en_borde"], "configuraciones": r["busqueda"], "evidencia": evidencia})
     n_prueba = len(r["indices_prueba"])
     save_json(carpeta / "metricas_prueba.json", {"n_prueba": n_prueba, "c": r["c_elegido"], **r["metricas"]})
     orden = np.argsort(d.ids[r["indices_prueba"]], kind="stable")
@@ -305,7 +308,7 @@ def _imprimir(r: dict, d: Datos, archivos: list[Path]) -> None:
         print(f"  C = {f['c']:g}: {f['f1_macro_validacion']:.4f} / {f['exactitud_validacion']:.4f} · {f['iteraciones']} · "
               f"{'sí' if f['convergio'] else 'NO'} · {f['tiempo_s']:.2f}")
     m = r["metricas"]
-    print(f"C elegido = {r['c_elegido']:g} · prueba: exactitud {m['exactitud']:.4f} · F1 macro {m['f1_macro']:.4f} · "
+    print(f"C elegido = {r['c_elegido']:g} (en el borde de la rejilla: {'sí' if r['c_en_borde'] else 'no'}) · prueba: exactitud {m['exactitud']:.4f} · F1 macro {m['f1_macro']:.4f} · "
           f"precisión macro {m['precision_macro']:.4f} · sensibilidad macro {m['sensibilidad_macro']:.4f}")
     t = r["tiempos"]
     print(f"Tiempos: búsqueda {t['busqueda_s']:.2f} s · ajuste final {t['ajuste_final_s']:.2f} s · extracción "
