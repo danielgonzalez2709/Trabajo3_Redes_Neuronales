@@ -14,7 +14,7 @@
 - M1 en `main` (Camila, PR #7): CA-1..CA-4 ✅ y CA-5 🟨. CA-3: `run.py m1-operacion` escribe `results/data/m1/operacion/` (incl. `nomina_semanal.csv`); m_r por ruta (por corredor como sensibilidad,
   `calibracion.multiplicador`).
 - M1 (Andrés): AN-1 ✅ (arnés `src/m1_demanda/evaluacion.py`, resultados en `results/data/m1/evaluacion/`) y AN-2 ✅ (`src/m1_demanda/perdidas.py`). MASE de prueba: ingenuo 1,357; regresión 1,099. Guía:
-  `src/m1_demanda/README_evaluacion.md`. AN-3 ✅ (`ventanas.py`, `redes.py`, guía `README_redes.md`): MASE de validación GRU 1,067 y MLP 1,102 (optimista) frente a regresión 1,221 e ingenuo 1,368; P90 de 11001-15759 ≈ 0,50.
+  `src/m1_demanda/README_evaluacion.md`. AN-3 ✅ (`ventanas.py`, `redes.py`, guía `README_redes.md`): MASE de validación GRU 1,067 y MLP 1,102 (optimista) frente a regresión 1,221 e ingenuo 1,368; cobertura del P90 en 11001-15759 ≈ 0,50.
 - M2 en `main` (José, PR #8): JO-1 (`run.py m2-datos`, Mendeley con SHA-256; 7 276 imágenes 224×224 versionadas, 10 ilegibles) y JO-3 (`configs/m2/particion.yaml`: pHash con espejo d_H ≤ 2, ResNet-18 coseno ≥
   0,95 o ráfaga ≤ 10 s → 341 grupos; 5 095 / 1 091 / 1 090 estratificado; 0 pares cruzan; huella `e0a6b55a…`). Fuga residual por conductor declarada en `resumen.json` (`fuga_residual`). Pesos y caché
   no versionados (`scripts/descargar_pesos_m2.py`). Detalle en `jose.md` §3.1–§3.2.
@@ -132,7 +132,7 @@
     «la fracción es 0 si S es constante / está en [0, 1]» en punto flotante (Código, menor); «los fríos quedan por debajo de los destinos con train» (Conceptos, menor).
   - JJ-7 (2): `__main__` de `exportar.py` descartaba las opciones y escribía en lo versionado (Código, menor; implementador);
     salto de prueba atribuido a datos crudos faltantes (Código, menor; revisor-spec).
-- Candidatos de M1 (sin número): AN-1 (Código, menor: prueba de perturbación); AN-2 (Código: gradiente en k = 1e4; 3 menores de docstring); AN-3 (Código: «bit a bit en CPU»; 3 menores). Evidencia en `alucinaciones/evidencias/AN-{1,2}/`.
+- Candidatos de M1 (sin número): AN-1 (Código, menor: prueba de perturbación); AN-2 (Código: gradiente en k = 1e4; 3 menores de docstring); AN-3 (Código: «bit a bit en CPU»; 3 menores). Evidencia en `alucinaciones/evidencias/AN-{1,2,3}/`.
 - Candidatos de M2 (sin número; evidencia en `alucinaciones/evidencias/JO-<n>/`):
   - JO-1 (Código, menor; orquestador Opus): «coherente con el preprocesado fijo de la app» omitía la recompresión JPEG.
   - JO-3 (3): «la partición elimina las ráfagas casi iguales entre splits» (Datos del mundo real; implementador-experto Opus; lo detectó auditor-fugas); «2 / 0,95 son los umbrales más estrictos que no superan la guarda del 15 %» (Conceptos, menor; orquestador Opus, sin prompt literal); «el auditor no encontró versiones rotadas o recortadas cruzando splits» (Datos del mundo real, menor; orquestador Opus → implementador-experto); evidencia en `alucinaciones/evidencias/JO-3/`.
