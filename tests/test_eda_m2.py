@@ -793,3 +793,133 @@ def test_validar_config_exige_hipotesis_coherente(proyecto):
     malo["hipotesis"]["par_confuso"] = ["a_clase"]
     with pytest.raises(ValueError, match="par_confuso"):
         eda.validar_config(malo)
+
+
+# --------------------------------------------------------------------------- JO-2 correcciones de calidad
+def _insumos_hipotesis(cfg: dict) -> dict:
+    """Los resultados de una corrida del juguete, leídos de disco, como los recibe ``construir_hipotesis``."""
+    out, anot = Path(cfg["salida"]["carpeta"]), Path(cfg["salida"]["anotacion"])
+    leer = lambda r: json.loads(r.read_text(encoding="utf-8"))   # noqa: E731
+    return dict(cfg=cfg, balance=pd.read_csv(out / "balance_clases.csv"), brillo_clase=pd.read_csv(out / "brillo_por_clase.csv"),
+                prueba=leer(out / "brillo_prueba.json"), dispersion=leer(out / "brillo_dispersion.json"),
+                cruces=leer(anot / "cruces.json"), acuerdo=leer(anot / "acuerdo.json"),
+                particion=leer(Path(cfg["entrada"]["particion_resumen"])), rutas=eda.rutas_hipotesis(cfg))
+
+
+def test_construir_hipotesis_con_los_insumos_reales_del_juguete_funciona(proyecto):
+    _, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    hs = eda.construir_hipotesis(**_insumos_hipotesis(cfg))
+    assert len(hs) == 7 and not any(h["resultado"].startswith("No disponible") for h in hs)
+
+
+@pytest.mark.parametrize("insumo, clave", [("prueba", "sensibilidad_una_por_grupo_y_clase"), ("dispersion", "foco_contra_resto"),
+                                           ("particion", "fuga_residual"), ("particion", "pares_entre_clases")])
+def test_clave_mal_escrita_hace_fallar_construir_hipotesis_no_dice_no_disponible(proyecto, insumo, clave):
+    _, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    ins = _insumos_hipotesis(cfg)
+    ins[insumo] = {(k + "_typo" if k == clave else k): v for k, v in ins[insumo].items()}
+    with pytest.raises(KeyError):
+        eda.construir_hipotesis(**ins)
+
+
+def test_clave_mal_escrita_en_cruces_o_acuerdo_tampoco_se_disfraza(proyecto):
+    _, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    for insumo, clave in (("cruces", "cruces"), ("acuerdo", "angulo")):
+        ins = _insumos_hipotesis(cfg)
+        ins[insumo] = {(k + "_typo" if k == clave else k): v for k, v in ins[insumo].items()}
+        with pytest.raises(KeyError):
+            eda.construir_hipotesis(**ins)
+
+
+def test_clase_de_la_config_que_no_existe_falla_con_ValueError(proyecto):
+    _, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    ins = _insumos_hipotesis(cfg)
+    ins["cfg"] = copy.deepcopy(cfg)
+    ins["cfg"]["hipotesis"]["clase_giro"] = "no_existe"
+    with pytest.raises(ValueError, match="no_existe"):
+        eda.construir_hipotesis(**ins)
+
+
+def test_sin_revision_humana_sigue_marcando_no_disponible_por_la_excepcion_propia(proyecto):
+    _, cfg, _ = proyecto
+    eda.main(cfg)
+    hs = _hipotesis(cfg)
+    assert _por_id(hs, "H-M2-2")["resultado"].startswith("No disponible: falta la revisión humana")
+
+
+def test_validar_config_exige_las_categorias_de_las_hipotesis(proyecto):
+    _, cfg, _ = proyecto
+    for quitar in ("vehiculo_bus", "angulo_frontal"):
+        malo = copy.deepcopy(cfg)
+        del malo["hipotesis"]["categorias"][quitar]
+        with pytest.raises(ValueError, match=f"hipotesis.categorias.{quitar}"):
+            eda.validar_config(malo)
+    malo = copy.deepcopy(cfg)
+    malo["hipotesis"]["categorias"]["angulo_lateral"] = malo["hipotesis"]["categorias"]["angulo_frontal"]
+    with pytest.raises(ValueError, match="distintas"):
+        eda.validar_config(malo)
+
+
+def test_categorias_de_las_hipotesis_deben_estar_en_el_libro_de_codigos(proyecto):
+    _, cfg, _ = proyecto
+    cat = {"vehiculo": ["bus", "automovil", "no_determinable"], "angulo": ["lateral", "diagonal", "frontal", "no_determinable"]}
+    eda.validar_categorias_hipotesis(cfg, cat)                                # el libro completo pasa
+    for variable, quitar in (("vehiculo", "bus"), ("angulo", "diagonal")):
+        incompleto = {k: [c for c in v if not (k == variable and c == quitar)] for k, v in cat.items()}
+        with pytest.raises(ValueError, match=quitar):
+            eda.validar_categorias_hipotesis(cfg, incompleto)
+    contraste_malo = copy.deepcopy(cfg)
+    contraste_malo["cruces"]["contrastes"][0]["categoria"] = "trasero"
+    with pytest.raises(ValueError, match="trasero"):
+        eda.validar_categorias_hipotesis(contraste_malo, cat)
+
+
+def test_main_con_libro_incompleto_falla_antes_de_calcular_nada(proyecto):
+    raiz, cfg, _ = proyecto
+    anot = Path(cfg["salida"]["anotacion"])
+    anot.mkdir(parents=True)
+    incompleto = {"vehiculo": ["bus", "automovil"], "angulo": ["lateral", "diagonal"]}          # sin "frontal"
+    (anot / cfg["anotacion"]["libro_codigos"]).write_text(json.dumps({"categorias": incompleto}), encoding="utf-8")
+    with pytest.raises(ValueError, match="frontal"):
+        eda.main(cfg)
+    assert not (Path(cfg["salida"]["carpeta"]) / "balance_clases.csv").exists() and not (anot / "muestra.csv").exists()
+    assert not (raiz / "figuras").exists()
+
+
+def test_main_pre_anotacion_sin_libro_falla_con_un_solo_mensaje(proyecto):
+    _, cfg, _ = proyecto
+    eda.main(cfg)
+    anot = Path(cfg["salida"]["anotacion"])
+    m = pd.read_csv(anot / "muestra.csv", dtype=str, keep_default_na=False)
+    _escribir_pre_ia(cfg, m)
+    with pytest.raises(FileNotFoundError, match="libro de códigos"):
+        eda.main(cfg)
+
+
+def test_main_revision_humana_sin_libro_falla_con_el_mismo_mensaje(proyecto):
+    _, cfg, _ = proyecto
+    m = _humana_completa(cfg)
+    anot = Path(cfg["salida"]["anotacion"])
+    (anot / cfg["anotacion"]["libro_codigos"]).unlink()
+    (anot / cfg["anotacion"]["pre_anotacion"]).unlink()
+    with pytest.raises(FileNotFoundError, match="libro de códigos"):
+        eda.main(cfg)
+
+
+def test_prosa_de_las_hipotesis_sin_juicios_fijos(proyecto):
+    _, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    texto = json.dumps(_hipotesis(cfg), ensure_ascii=False)
+    for frase in ("diferencias chicas", "con la intensidad indicada", "los resolvió todos", "no se puede distinguir un efecto moderado"):
+        assert frase not in texto, frase
+    h3 = _por_id(_hipotesis(cfg), "H-M2-3")["justificacion"]
+    assert "José dejó 0 como no_determinable" in h3

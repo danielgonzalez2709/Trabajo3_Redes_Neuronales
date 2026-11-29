@@ -77,4 +77,10 @@ hipotesis:
   clase_giro: turning                                 # H-M2-2: ¿se asocia a tomas no laterales?
   clase_cajon: other_activities                       # H-M2-3: clase «cajón»; debe coincidir con dispersion_brillo.clase_foco
   clase_seguridad: safe_driving                       # H-M2-4: contraste post hoc de bus (debe estar en cruces.contrastes)
-  alfa: 0.05                                          # para redactar «significativo» / «no concluyente» (no corrige comparaciones múltiples)
+  categorias:                                         # categorías del libro de códigos que usan las hipótesis (se validan contra él)
+    vehiculo_bus: bus
+    vehiculo_otro: automovil
+    angulo_lateral: lateral
+    angulo_diagonal: diagonal
+    angulo_frontal: frontal
+  alfa: 0.05                                         # para redactar «significativo» / «no concluyente» (no corrige comparaciones múltiples)
