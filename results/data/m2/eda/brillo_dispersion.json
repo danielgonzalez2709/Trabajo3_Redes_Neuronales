@@ -1,0 +1,41 @@
+{
+  "n": 7276,
+  "levene_todas_las_clases": {
+    "k": 5,
+    "gl": 4,
+    "W": 16.928160913033746,
+    "p": 7.994681116970973e-14
+  },
+  "foco_contra_resto": {
+    "clase": "other_activities",
+    "n_foco": 1184,
+    "n_resto": 6092,
+    "desviacion_foco": 16.246893001171795,
+    "desviacion_resto": 12.488779896438965,
+    "cociente_de_desviaciones": 1.3009191559060476,
+    "W": 61.76470611401487,
+    "p": 4.428039719887112e-15
+  },
+  "sensibilidad_una_por_grupo_y_clase": {
+    "n": 570,
+    "levene_todas_las_clases": {
+      "k": 5,
+      "gl": 4,
+      "W": 0.9481713259973822,
+      "p": 0.4356427657650722
+    },
+    "foco_contra_resto": {
+      "clase": "other_activities",
+      "n_foco": 210,
+      "n_resto": 360,
+      "desviacion_foco": 18.905597086718398,
+      "desviacion_resto": 20.486890427712996,
+      "cociente_de_desviaciones": 0.922814379928759,
+      "W": 3.05459306449714,
+      "p": 0.08104950812550196
+    }
+  },
+  "prueba": "Brown-Forsythe (Levene con la mediana)",
+  "variable": "brillo medio de la imagen",
+  "nota": "Compara la dispersión del brillo, no su nivel. Las imágenes de un grupo de casi duplicados no son independientes (ver sensibilidad_una_por_grupo_y_clase)."
+}

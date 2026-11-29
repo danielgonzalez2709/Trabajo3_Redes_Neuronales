@@ -72,10 +72,19 @@ def _cfg(raiz: Path, por_clase: int = 5) -> dict:
     cfg["muestra"]["por_clase"] = por_clase
     cfg["revision"].update(por_hoja=5, columnas=5)
     cfg["ejemplos"]["por_clase"] = 3
+    cfg["dispersion_brillo"]["clase_foco"] = "b_clase"
+    cfg["cruces"]["n_permutaciones"] = 300
+    cfg["cruces"]["contrastes"] = [{"clase": "a_clase", "variable": "angulo", "categoria": "lateral", "origen": "juguete"},
+                                   {"clase": "c_clase", "variable": "vehiculo", "categoria": "bus", "origen": "post hoc (juguete)"}]
+    cfg["hipotesis"].update(par_confuso=["a_clase", "b_clase"], par_segundo=["b_clase", "c_clase"], clase_giro="a_clase",
+                            clase_cajon="b_clase", clase_seguridad="c_clase")
     (raiz / "resumen.json").write_text(json.dumps({
         "n_imagenes": 1, "n_grupos": 2, "grupo_mas_grande": {"grupo": "g_1", "tamano": 3, "fraccion": 0.1},
-        "distribucion_tamanos": {"1": 1}, "imagenes_en_grupos_de_2_o_mas": 5, "pares_entre_clases": {"total": 1},
-        "grupos_con_clases_mezcladas": 2, "fuga_residual": {"validacion": {"n": 1}, "prueba": {"n": 1}},
+        "distribucion_tamanos": {"1": 1}, "imagenes_en_grupos_de_2_o_mas": 5,
+        "pares_entre_clases": {"total": 16, "por_par_de_clases": {"a_clase|b_clase": 10, "b_clase|c_clase": 5, "a_clase|c_clase": 1}},
+        "grupos_con_clases_mezcladas": 2, "fuga_residual": {k: {"n": 100, "vecino_en_train_coseno_0_90_a_0_95": 90, "vecino_en_train_coseno_0_94_a_0_95": 20,
+                                                "vecino_en_train_coseno_lt_0_90": 10, "mediana_coseno_vecino_en_train": 0.93,
+                                                "fotos_con_marca_y_una_de_train_a_le_60_s": 7} for k in ("validacion", "prueba")},
         "huella_particion": "abc", "sha256_indice": "def", "umbrales": {"hamming": 2, "coseno": 0.95}}), encoding="utf-8")
     return cfg
 
@@ -437,3 +446,350 @@ def test_real_muestra_cumple_el_contrato():
         for col, cat in (("vehiculo_ia", "vehiculo"), ("angulo_ia", "angulo")):
             assert set(m[col]) <= set(libro["categorias"][cat])
         assert (m["vehiculo_ia"] != "").all() and (m["angulo_ia"] != "").all()
+
+
+# =========================================================================== JO-2 fase B: acuerdo IA-humano, cruces e hipótesis
+# Definiciones que estas pruebas FIJAN:
+#   kappa de Cohen     (p_o - p_e) / (1 - p_e) sobre la unión de categorías; con p_e = 1 no está definido (None).
+#   V de Cramér        sqrt(chi² / (n·(min(filas, columnas) - 1))), chi² de Pearson SIN corrección; solo categorías observadas.
+#   p del cruce        prueba de permutación del chi² de Pearson (celdas esperadas chicas): (1 + #{chi²* >= chi²}) / (1 + B).
+from sklearn.metrics import cohen_kappa_score  # noqa: E402  (solo para contrastar el kappa propio)
+from scipy import stats  # noqa: E402
+
+from src.comun import eda as eda_comun  # noqa: E402
+
+
+def _humana_completa(cfg: dict) -> pd.DataFrame:
+    """Corre m2-eda, llena IA y humano de forma conocida y devuelve la muestra escrita."""
+    eda.main(cfg)
+    anot = Path(cfg["salida"]["anotacion"])
+    m = pd.read_csv(anot / "muestra.csv", dtype=str, keep_default_na=False)
+    _escribir_pre_ia(cfg, m)
+    (anot / cfg["anotacion"]["libro_codigos"]).write_text(json.dumps({"categorias": PRE_VALIDA}), encoding="utf-8")
+    eda.main(cfg)
+    m = pd.read_csv(anot / "muestra.csv", dtype=str, keep_default_na=False)
+    n = len(m)
+    m["vehiculo_ia"] = ["bus" if i % 3 == 0 else "automovil" for i in range(n)]
+    m["vehiculo_humano"] = ["bus" if i % 3 == 0 else "automovil" for i in range(n)]
+    m.loc[1, "vehiculo_humano"] = "bus"                                       # un desacuerdo
+    m["angulo_ia"] = ["lateral", "diagonal", "frontal", "no_determinable", "lateral"] * (n // 5)
+    m["angulo_humano"] = ["lateral", "diagonal", "frontal", "diagonal", "diagonal"] * (n // 5)
+    m["nota"] = ""
+    m.to_csv(anot / "muestra.csv", index=False)
+    m[["id", "vehiculo_ia", "angulo_ia"]].to_csv(anot / cfg["anotacion"]["pre_anotacion"], index=False)   # main las vuelve a fusionar
+    return m
+
+
+def test_kappa_coincide_con_sklearn_y_casos_limite():
+    ia = ["a", "a", "b", "b", "c", "a", "b", "c", "c", "a"]
+    hu = ["a", "b", "b", "b", "c", "a", "a", "c", "b", "a"]
+    r = eda.kappa_cohen(ia, hu)
+    assert r["n"] == 10 and r["acuerdo"] == pytest.approx(0.7)
+    assert r["kappa"] == pytest.approx(cohen_kappa_score(ia, hu))
+    assert eda.kappa_cohen(ia, ia)["kappa"] == pytest.approx(1.0)
+    assert eda.kappa_cohen(["a"] * 5, ["a"] * 5)["kappa"] is None            # p_e = 1: no definido
+    with pytest.raises(ValueError, match="misma longitud"):
+        eda.kappa_cohen(["a"], ["a", "b"])
+
+
+def test_kappa_usa_la_union_de_categorias_aunque_el_humano_no_use_una():
+    ia = ["x", "y", "z", "x", "y", "z"]                                       # la IA usa "z"; el humano nunca
+    hu = ["x", "y", "x", "x", "y", "y"]
+    r = eda.kappa_cohen(ia, hu)
+    assert r["kappa"] == pytest.approx(cohen_kappa_score(ia, hu))
+    assert r["categorias"] == ["x", "y", "z"]
+
+
+def test_matriz_de_confusion_filas_ia_columnas_humano():
+    t = eda.matriz_confusion(["a", "a", "b"], ["a", "b", "b"], ["a", "b", "c"], ["a", "b"])
+    assert t == {"a": {"a": 1, "b": 1}, "b": {"a": 0, "b": 1}, "c": {"a": 0, "b": 0}}
+    with pytest.raises(ValueError, match="fuera de las categorías"):
+        eda.matriz_confusion(["z"], ["a"], ["a"], ["a"])
+
+
+def test_chi2_y_V_de_cramer_contra_scipy():
+    x = np.array(["a"] * 20 + ["b"] * 20 + ["c"] * 20)
+    y = np.array(["u"] * 12 + ["v"] * 8 + ["u"] * 5 + ["v"] * 15 + ["u"] * 9 + ["v"] * 11)
+    tabla = pd.crosstab(x, y).to_numpy()
+    chi2, _, _, _ = stats.chi2_contingency(tabla, correction=False)
+    r = eda.estadistico_cruce(tabla)
+    assert r["chi2"] == pytest.approx(chi2)
+    assert r["V"] == pytest.approx(np.sqrt(chi2 / (60 * 1)))
+    perfecto = eda.estadistico_cruce(np.array([[10, 0], [0, 10]]))
+    assert perfecto["V"] == pytest.approx(1.0)
+
+
+def test_cruce_descarta_categorias_sin_observaciones_y_declara_esperados_chicos():
+    df = pd.DataFrame({"a": ["x"] * 6 + ["y"] * 6, "b": ["u", "u", "u", "v", "v", "u"] * 2})
+    r = eda.cruce(df, "a", "b", n_permutaciones=200, rng=make_rng(1, 0), categorias_b=["u", "v", "w"])
+    assert r["categorias_b"] == ["u", "v"] and r["n"] == 12                  # "w" no aparece: no entra al chi²
+    assert r["esperado_minimo"] == pytest.approx(min(r["esperados"][f][c] for f in r["esperados"] for c in r["esperados"][f]))
+    assert 0 <= r["pct_celdas_esperado_menor_5"] <= 100
+    assert r["pct_celdas_esperado_menor_5"] == 100.0                          # todas las esperadas valen 3 o 3
+    assert set(r["conteos"]) == {"x", "y"} and sum(sum(f.values()) for f in r["conteos"].values()) == 12
+    assert r["pct_fila"]["x"]["u"] == pytest.approx(100 * r["conteos"]["x"]["u"] / 6)
+
+
+def test_cruce_permutacion_detecta_asociacion_y_no_inventa_la_independencia():
+    rng = np.random.default_rng(3)
+    a = np.repeat(["p", "q", "r", "s"], 25)
+    b_asoc = np.array([("u" if i < 20 else "v") if g in ("p", "q") else ("v" if i < 20 else "u")
+                       for g in ["p", "q", "r", "s"] for i in range(25)])
+    b_indep = rng.permutation(np.array(["u", "v"] * 50))
+    asoc = eda.cruce(pd.DataFrame({"a": a, "b": b_asoc}), "a", "b", 2000, make_rng(2, 0))
+    indep = eda.cruce(pd.DataFrame({"a": a, "b": b_indep}), "a", "b", 2000, make_rng(2, 0))
+    assert asoc["p_permutacion"] < 0.01 and asoc["V"] > 0.5
+    assert indep["p_permutacion"] > 0.05 and indep["V"] < 0.3
+
+
+def test_cruce_permutacion_determinista_y_cercano_al_asintotico_si_hay_muestra():
+    rng = np.random.default_rng(5)
+    a = np.repeat(["p", "q", "r"], 200)
+    b = rng.choice(["u", "v"], size=600, p=[0.4, 0.6])
+    b[:200] = rng.choice(["u", "v"], size=200, p=[0.5, 0.5])
+    df = pd.DataFrame({"a": a, "b": b})
+    r1, r2 = eda.cruce(df, "a", "b", 4000, make_rng(9, 0)), eda.cruce(df, "a", "b", 4000, make_rng(9, 0))
+    assert r1 == r2
+    asint = stats.chi2_contingency(pd.crosstab(df["a"], df["b"]).to_numpy(), correction=False)[1]
+    assert abs(r1["p_permutacion"] - asint) < 0.05
+    assert r1["p_permutacion"] >= 1 / 4001                                     # nunca 0: (1 + #)/(1 + B)
+
+
+def test_cruce_con_una_sola_categoria_no_tiene_estadistico():
+    r = eda.cruce(pd.DataFrame({"a": ["x", "y"] * 5, "b": ["u"] * 10}), "a", "b", 100, make_rng(1, 0))
+    assert r["V"] is None and r["p_permutacion"] is None and r["chi2"] is None
+
+
+def test_contraste_fisher_clase_contra_resto():
+    df = pd.DataFrame({"clase": ["t"] * 10 + ["o"] * 30, "ang": ["lat"] * 2 + ["dia"] * 8 + ["lat"] * 20 + ["dia"] * 10})
+    r = eda.contraste_fisher(df, "clase", "t", "ang", "lat")
+    assert (r["a"], r["b"], r["c"], r["d"]) == (2, 8, 20, 10)
+    assert r["p"] == pytest.approx(stats.fisher_exact([[2, 8], [20, 10]])[1])
+    assert r["pct_clase"] == pytest.approx(20.0) and r["pct_resto"] == pytest.approx(100 * 20 / 30)
+    with pytest.raises(ValueError, match="no existe"):
+        eda.contraste_fisher(df, "clase", "zzz", "ang", "lat")
+
+
+def test_dispersion_brillo_levene_y_sensibilidad():
+    rng = np.random.default_rng(4)
+    filas = []
+    for clase, sd in (("a", 5), ("b", 5), ("c", 25)):
+        for g in range(40):
+            for k in range(2):
+                filas.append({"id": f"{clase}{g}{k}", "clase": clase, "grupo_duplicado": f"{clase}{g}",
+                              "brillo": 100 + rng.normal(0, sd)})
+    df = pd.DataFrame(filas)
+    r = eda.prueba_dispersion_brillo(df, make_rng(1, 0), clase_foco="c")
+    assert r["levene_todas_las_clases"]["p"] < 0.01 and r["foco_contra_resto"]["p"] < 0.01
+    assert r["foco_contra_resto"]["clase"] == "c" and r["foco_contra_resto"]["cociente_de_desviaciones"] > 2
+    assert r["sensibilidad_una_por_grupo_y_clase"]["n"] == 120
+    assert r == eda.prueba_dispersion_brillo(df, make_rng(1, 0), clase_foco="c")
+
+
+def test_revision_humana_completa():
+    m = pd.DataFrame({"vehiculo_humano": ["bus", "automovil"], "angulo_humano": ["lateral", ""]})
+    assert eda.revision_humana_completa(m) is False
+    m.loc[1, "angulo_humano"] = "frontal"
+    assert eda.revision_humana_completa(m) is True
+    assert eda.revision_humana_completa(m.iloc[0:0]) is False
+
+
+def test_acuerdo_anotacion_cuenta_correcciones(proyecto):
+    _, cfg, _ = proyecto
+    m = _humana_completa(cfg)
+    ac = eda.acuerdo_anotacion(m, PRE_VALIDA)
+    n = len(m)
+    assert ac["n"] == n
+    veh = ac["vehiculo"]
+    assert veh["correcciones"] == 1 and veh["acuerdo"] == pytest.approx((n - 1) / n)
+    assert veh["kappa"] == pytest.approx(cohen_kappa_score(m["vehiculo_ia"], m["vehiculo_humano"]))
+    ang = ac["angulo"]
+    assert ang["correcciones"] == (n // 5) * 2                                # no_determinable→diagonal y lateral→diagonal
+    assert ang["matriz_confusion_ia_x_humano"]["no_determinable"]["diagonal"] == n // 5
+    assert sum(sum(f.values()) for f in ang["matriz_confusion_ia_x_humano"].values()) == n
+    por_clase = ang["ia_no_determinable_por_clase"]
+    assert sum(por_clase.values()) == ang["ia_no_determinable"] == n // 5 and set(por_clase) == set(m["clase"])
+    assert por_clase == m[m["angulo_ia"] == "no_determinable"].groupby("clase").size().reindex(sorted(set(m["clase"])), fill_value=0).to_dict()
+
+
+def test_main_sin_revision_humana_no_escribe_acuerdo_ni_cruces(proyecto, capsys):
+    _, cfg, _ = proyecto
+    eda.main(cfg)
+    anot = Path(cfg["salida"]["anotacion"])
+    assert not (anot / "acuerdo.json").exists() and not (anot / "cruces.json").exists()
+    assert not list(Path(cfg["figuras"]["carpeta"]).glob("cruces_*.png"))
+    assert "revisión humana" in capsys.readouterr().out
+
+
+def test_main_con_revision_humana_escribe_acuerdo_cruces_y_figura(proyecto):
+    raiz, cfg, _ = proyecto
+    m = _humana_completa(cfg)
+    assert eda.main(cfg) == 0
+    anot = Path(cfg["salida"]["anotacion"])
+    ac = json.loads((anot / "acuerdo.json").read_text(encoding="utf-8"))
+    assert ac["vehiculo"]["correcciones"] == 1
+    cr = json.loads((anot / "cruces.json").read_text(encoding="utf-8"))
+    assert set(cr["cruces"]) == {"clase_x_vehiculo", "clase_x_angulo", "vehiculo_x_angulo"}
+    assert cr["n"] == len(m) and "exploratorio" in cr["aviso"].lower() and "una por grupo" in cr["aviso"]
+    for nombre in ("clase_x_vehiculo", "clase_x_angulo", "vehiculo_x_angulo"):
+        assert (anot / f"cruce_{nombre}.csv").is_file()
+        assert cr["cruces"][nombre]["n_permutaciones"] == cfg["cruces"]["n_permutaciones"]
+    assert [k["clase"] for k in cr["contrastes"]] == ["a_clase", "c_clase"]
+    assert (raiz / "figuras" / "cruces_clase_angulo_vehiculo.png").is_file()
+    assert (Path(cfg["salida"]["carpeta"]) / "brillo_dispersion.json").is_file()
+    # los cruces usan las columnas HUMANAS: las de IA tienen "no_determinable" y las humanas no
+    assert "no_determinable" not in cr["cruces"]["clase_x_angulo"]["categorias_b"]
+
+
+def test_main_con_revision_humana_es_determinista_y_no_toca_las_columnas_humanas(proyecto):
+    raiz, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    antes_muestra = (Path(cfg["salida"]["anotacion"]) / "muestra.csv").read_bytes()
+    primera = _hashes(raiz / "eda"), _hashes(raiz / "figuras")
+    eda.main(cfg)
+    assert (_hashes(raiz / "eda"), _hashes(raiz / "figuras")) == primera
+    assert (Path(cfg["salida"]["anotacion"]) / "muestra.csv").read_bytes() == antes_muestra
+
+
+def test_main_rechaza_etiquetas_humanas_fuera_del_libro(proyecto):
+    _, cfg, _ = proyecto
+    m = _humana_completa(cfg)
+    anot = Path(cfg["salida"]["anotacion"])
+    m.loc[0, "angulo_humano"] = "trasero"
+    m.to_csv(anot / "muestra.csv", index=False)
+    with pytest.raises(ValueError, match="angulo_humano"):
+        eda.main(cfg)
+    assert not (anot / "cruces.json").exists()
+
+
+def test_validar_config_exige_cruces(proyecto):
+    _, cfg, _ = proyecto
+    for clave, valor in (("n_permutaciones", 0), ("semilla", "x"), ("run_id", 1.5)):
+        malo = copy.deepcopy(cfg)
+        malo["cruces"][clave] = valor
+        with pytest.raises(ValueError, match=f"cruces.{clave}"):
+            eda.validar_config(malo)
+
+
+# --------------------------------------------------------------------------- datos reales de la fase B
+EDA_REAL = RAIZ / "results" / "data" / "m2" / "eda"
+HIP = EDA_REAL / "hipotesis.json"
+
+
+@pytest.mark.skipif(not (EDA_REAL / "anotacion" / "cruces.json").is_file(), reason="aún no hay cruces reales")
+def test_real_cruces_cuadran_con_la_muestra():
+    cr = json.loads((EDA_REAL / "anotacion" / "cruces.json").read_text(encoding="utf-8"))
+    m = pd.read_csv(REAL, dtype=str, keep_default_na=False)
+    assert cr["n"] == len(m) == 100
+    for nombre, (a, b) in {"clase_x_vehiculo": ("clase", "vehiculo_humano"), "clase_x_angulo": ("clase", "angulo_humano"),
+                           "vehiculo_x_angulo": ("vehiculo_humano", "angulo_humano")}.items():
+        esperado = pd.crosstab(m[a], m[b])
+        for f in esperado.index:
+            for c in esperado.columns:
+                assert cr["cruces"][nombre]["conteos"][f][c] == esperado.loc[f, c]
+    ac = json.loads((EDA_REAL / "anotacion" / "acuerdo.json").read_text(encoding="utf-8"))
+    assert ac["vehiculo"]["correcciones"] == int((m["vehiculo_ia"] != m["vehiculo_humano"]).sum())
+    assert ac["angulo"]["correcciones"] == int((m["angulo_ia"] != m["angulo_humano"]).sum())
+
+
+@pytest.mark.skipif(not HIP.is_file(), reason="aún no hay hipotesis.json de M2")
+def test_real_hipotesis_validas_pendientes_y_con_su_tabla():
+    hipotesis = eda_comun.leer_hipotesis(HIP)
+    assert len(hipotesis) >= 5
+    assert all(h["id"].startswith("H-M2-") and h["veredicto"] == "pendiente" for h in hipotesis)
+    for h in hipotesis:
+        rutas = [r.strip() for r in h["figura_o_tabla"].split(";") if r.strip()]
+        assert rutas, h["id"]
+        for r in rutas:
+            assert (RAIZ / r).is_file(), f"{h['id']}: no existe {r}"
+        assert all(h[k].strip() for k in ("enunciado", "justificacion", "evidencia_esperada", "resultado", "evidencia"))
+
+
+# --------------------------------------------------------------------------- hipotesis.json lo escribe m2-eda (núcleo §0.7)
+def _hipotesis(cfg: dict) -> list[dict]:
+    return eda_comun.leer_hipotesis(Path(cfg["salida"]["carpeta"]) / "hipotesis.json")
+
+
+def _por_id(hipotesis: list[dict], id_: str) -> dict:
+    return next(h for h in hipotesis if h["id"] == id_)
+
+
+def test_main_escribe_hipotesis_validas_pendientes_y_con_su_tabla(proyecto):
+    _, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    hs = _hipotesis(cfg)
+    assert [h["id"] for h in hs] == [f"H-M2-{i}" for i in range(1, 8)]
+    assert all(h["veredicto"] == "pendiente" for h in hs)
+    for h in hs:
+        rutas = [r.strip() for r in h["figura_o_tabla"].split(";") if r.strip()]
+        assert rutas and all(Path(r).is_file() for r in rutas), (h["id"], rutas)
+        assert all(h[k].strip() for k in ("enunciado", "justificacion", "evidencia_esperada", "resultado", "evidencia"))
+        assert "No disponible" not in h["resultado"], h["id"]
+
+
+def test_hipotesis_es_determinista(proyecto):
+    _, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    ruta = Path(cfg["salida"]["carpeta"]) / "hipotesis.json"
+    antes = ruta.read_bytes()
+    eda.main(cfg)
+    assert ruta.read_bytes() == antes
+
+
+def test_cifra_de_la_hipotesis_cambia_con_el_resultado_del_que_sale(proyecto):
+    _, cfg, _ = proyecto
+    m = _humana_completa(cfg)
+    eda.main(cfg)
+    antes = _por_id(_hipotesis(cfg), "H-M2-2")["resultado"]
+    anot = Path(cfg["salida"]["anotacion"])
+    m.loc[m["clase"] == "a_clase", "angulo_humano"] = "lateral"               # cambia el conteo de tomas laterales de la clase giro
+    m.to_csv(anot / "muestra.csv", index=False)
+    m[["id", "vehiculo_ia", "angulo_ia"]].to_csv(anot / cfg["anotacion"]["pre_anotacion"], index=False)
+    eda.main(cfg)
+    despues = _por_id(_hipotesis(cfg), "H-M2-2")["resultado"]
+    assert antes != despues and "5 lateral" in despues and "0 diagonal" in despues
+    # una cifra del brillo (H-M2-5) sale de brillo_prueba.json de la misma corrida
+    kw = json.loads((Path(cfg["salida"]["carpeta"]) / "brillo_prueba.json").read_text(encoding="utf-8"))
+    assert f"{kw['epsilon_cuadrado']:.3f}".replace(".", ",") in _por_id(_hipotesis(cfg), "H-M2-5")["resultado"]
+
+
+def test_hipotesis_sin_revision_humana_marca_no_disponible_lo_que_depende_de_los_cruces(proyecto):
+    _, cfg, _ = proyecto
+    eda.main(cfg)
+    hs = _hipotesis(cfg)
+    assert len(hs) == 7 and all(h["veredicto"] == "pendiente" for h in hs)
+    for id_ in ("H-M2-2", "H-M2-4", "H-M2-7"):
+        h = _por_id(hs, id_)
+        assert h["resultado"].startswith("No disponible") and "revisión humana" in h["resultado"]
+        assert h["evidencia"].startswith("No disponible")
+    for id_ in ("H-M2-5", "H-M2-6"):
+        assert not _por_id(hs, id_)["resultado"].startswith("No disponible")
+    for h in hs:                                                              # las rutas citadas existen aunque no haya cruces
+        assert all(Path(r.strip()).is_file() for r in h["figura_o_tabla"].split(";") if r.strip()), h["id"]
+
+
+def test_hipotesis_no_usa_el_texto_de_clases_que_no_estan_en_la_config(proyecto):
+    _, cfg, _ = proyecto
+    _humana_completa(cfg)
+    eda.main(cfg)
+    texto = json.dumps(_hipotesis(cfg), ensure_ascii=False)
+    assert "texting_phone" not in texto and "turning" not in texto            # nombres reales: solo con la config real
+
+
+def test_validar_config_exige_hipotesis_coherente(proyecto):
+    _, cfg, _ = proyecto
+    malo = copy.deepcopy(cfg)
+    del malo["hipotesis"]["clase_giro"]
+    with pytest.raises(ValueError, match="hipotesis.clase_giro"):
+        eda.validar_config(malo)
+    malo = copy.deepcopy(cfg)
+    malo["hipotesis"]["clase_cajon"] = "a_clase"                              # distinta de dispersion_brillo.clase_foco
+    with pytest.raises(ValueError, match="clase_cajon"):
+        eda.validar_config(malo)
+    malo = copy.deepcopy(cfg)
+    malo["hipotesis"]["par_confuso"] = ["a_clase"]
+    with pytest.raises(ValueError, match="par_confuso"):
+        eda.validar_config(malo)

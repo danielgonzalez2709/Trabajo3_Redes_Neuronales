@@ -12,7 +12,16 @@ Salida en ``results/data/m2/eda/``:
   duplicados_resumen.json      resumen tomado de ``resumen.json`` de la partición (no se recalcula)
   anotacion/muestra.csv        N imágenes por clase para anotar (vehículo y ángulo); NUNCA pisa lo que escribió José
   anotacion/revision_NN.jpg    hojas de revisión con las etiquetas de IA (solo si existe la pre-anotación de IA)
-y en ``blog/docs/figures/m2/``: ``balance_clases.png``, ``brillo_por_clase.png`` y ``ejemplos_por_clase.png``.
+  brillo_dispersion.json       Brown-Forsythe del brillo entre clases y de la clase foco contra el resto (JO-2, fase B)
+Solo con la revisión humana completa de ``muestra.csv`` (fase B; si falta, no se escribe nada de esto y se avisa):
+  anotacion/acuerdo.json       acuerdo y kappa de Cohen IA vs. humano por variable, matriz de confusión y correcciones
+  anotacion/cruces.json        clase × vehículo, clase × ángulo y vehículo × ángulo (HUMANOS): conteos, %, chi² por permutación, V de
+                               Cramér y contrastes 2x2 de Fisher
+  anotacion/cruce_<a>_x_<b>.csv  conteos y % por fila de cada cruce
+  hipotesis.json               H-M2-1…7 (contrato §5.12, todas ``pendiente``); las cifras salen de esta misma corrida y lo que depende
+                               de la revisión humana se escribe «No disponible: …» si falta (se escribe siempre, al final)
+y en ``blog/docs/figures/m2/``: ``balance_clases.png``, ``brillo_por_clase.png``, ``ejemplos_por_clase.png`` y, en la fase B,
+``cruces_clase_angulo_vehiculo.png``.
 
 Definiciones (las fijan las pruebas de ``tests/test_eda_m2.py``):
   luminancia   Y = 0,299·R + 0,587·G + 0,114·B (ITU-R BT.601, la de ``Image.convert("L")`` de PIL); brillo = media de Y
@@ -20,6 +29,12 @@ Definiciones (las fijan las pruebas de ``tests/test_eda_m2.py``):
                de citarla en el blog.
   muestra      por clase, ``por_clase`` imágenes de grupos de casi duplicados distintos (dentro de la clase y, si hay de sobra,
                también entre clases); se procesan las clases de menos a más grupos y cada una elige entre los grupos aún no usados.
+
+  kappa        (p_o − p_e) / (1 − p_e) sobre la unión de categorías observadas; con p_e = 1 no está definido (None).
+  V de Cramér  sqrt(chi² / (n·(min(filas, columnas) − 1))), chi² de Pearson sin corrección, solo con categorías observadas.
+  p del cruce  permutación del chi² (celdas esperadas chicas): (1 + #{chi²* ≥ chi²}) / (1 + B). La muestra son 100 imágenes, una
+               por grupo de casi duplicados, 20 por clase por diseño: los marginales de clase NO son los del conjunto y todo es
+               exploratorio.
 
 Toda aleatoriedad sale de ``make_rng(semilla, run_id)`` (``src/comun/seeds.py``) con la semilla de la config.
 """
@@ -29,6 +44,7 @@ from __future__ import annotations
 import hashlib
 import math
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +52,7 @@ import pandas as pd
 from PIL import Image, ImageDraw, ImageFont
 from scipy import stats
 
+from src.comun.eda import escribir_hipotesis
 from src.comun.results import load_json, save_json
 from src.comun.seeds import make_rng
 
@@ -70,7 +87,21 @@ def validar_config(cfg: dict) -> None:
     _entero_positivo(cfg["revision"]["por_hoja"], "revision.por_hoja")
     _entero_positivo(cfg["revision"]["columnas"], "revision.columnas")
     _entero_positivo(cfg["ejemplos"]["por_clase"], "ejemplos.por_clase")
-    for bloque in ("prueba_brillo", "muestra"):
+    _entero_positivo(cfg["cruces"]["n_permutaciones"], "cruces.n_permutaciones")
+    hip = cfg["hipotesis"]
+    for clave in ("par_confuso", "par_segundo"):
+        v = hip.get(clave)
+        if not (isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) and x for x in v) and v[0] != v[1]):
+            raise ValueError(f"hipotesis.{clave} {v!r} inválido: deben ser 2 nombres de clase distintos")
+    for clave in ("clase_giro", "clase_cajon", "clase_seguridad"):
+        if not (isinstance(hip.get(clave), str) and hip[clave]):
+            raise ValueError(f"hipotesis.{clave} {hip.get(clave)!r} inválido: debe ser un nombre de clase")
+    if hip["clase_cajon"] != cfg["dispersion_brillo"]["clase_foco"]:
+        raise ValueError(f"hipotesis.clase_cajon {hip['clase_cajon']!r} debe coincidir con dispersion_brillo.clase_foco "
+                         f"{cfg['dispersion_brillo']['clase_foco']!r}")
+    if isinstance(hip.get("alfa"), bool) or not isinstance(hip.get("alfa"), (int, float)) or not 0 < hip["alfa"] < 1:
+        raise ValueError(f"hipotesis.alfa {hip.get('alfa')!r} inválido: debe estar en (0, 1)")
+    for bloque in ("prueba_brillo", "muestra", "cruces", "dispersion_brillo"):
         for clave in ("semilla", "run_id"):
             if isinstance(cfg[bloque][clave], bool) or not isinstance(cfg[bloque][clave], int):
                 raise ValueError(f"{bloque}.{clave} {cfg[bloque][clave]!r} inválido: debe ser un entero")
@@ -160,6 +191,203 @@ def brillo_por_imagen(indice: pd.DataFrame, carpeta: Path, coeficientes) -> pd.D
     salida = indice[["id", "clase", "grupo_duplicado", "split"]].copy()
     salida["brillo"] = brillos
     return salida.reset_index(drop=True)
+
+
+# =========================================================================== fase B: acuerdo, cruces y dispersión
+def revision_humana_completa(muestra: pd.DataFrame, columnas=("vehiculo_humano", "angulo_humano")) -> bool:
+    """Verdadero solo si hay filas y ninguna de ``columnas`` está vacía en ninguna fila."""
+    return len(muestra) > 0 and not any(_vacio(muestra[c]).any() for c in columnas)
+
+
+def validar_etiquetas_humanas(muestra: pd.DataFrame, categorias: dict) -> None:
+    """Las etiquetas humanas solo usan categorías del libro de códigos (el mensaje nombra la columna)."""
+    for col, variable in (("vehiculo_humano", "vehiculo"), ("angulo_humano", "angulo")):
+        malos = sorted(set(muestra[col].fillna("").astype(str).str.strip()) - set(categorias[variable]))
+        if malos:
+            raise ValueError(f"{col}: valores fuera del libro de códigos {malos} (válidos: {list(categorias[variable])})")
+
+
+def kappa_cohen(a, b) -> dict:
+    """Acuerdo observado y kappa de Cohen (sin ponderar) entre dos anotadores, sobre la unión de sus categorías."""
+    a, b = [str(x) for x in a], [str(x) for x in b]
+    if len(a) != len(b):
+        raise ValueError(f"las dos anotaciones deben tener la misma longitud ({len(a)} frente a {len(b)})")
+    if not a:
+        raise ValueError("no hay anotaciones que comparar")
+    cats = sorted(set(a) | set(b))
+    n = len(a)
+    p_o = sum(x == y for x, y in zip(a, b)) / n
+    p_e = sum((a.count(c) / n) * (b.count(c) / n) for c in cats)
+    kappa = None if math.isclose(p_e, 1.0, abs_tol=1e-12) else (p_o - p_e) / (1 - p_e)
+    return {"n": n, "acuerdo": p_o, "acuerdo_esperado_por_azar": p_e, "kappa": kappa, "categorias": cats}
+
+
+def matriz_confusion(ia, humano, cats_ia, cats_humano) -> dict:
+    """Conteos ``{categoría_IA: {categoría_humana: n}}`` (filas = IA, columnas = humano); incluye categorías sin casos."""
+    t = {c: {h: 0 for h in cats_humano} for c in cats_ia}
+    for x, y in zip(ia, humano):
+        if x not in t or y not in t[x]:
+            raise ValueError(f"etiqueta fuera de las categorías del libro de códigos: IA {x!r}, humano {y!r}")
+        t[x][y] += 1
+    return t
+
+
+def acuerdo_anotacion(muestra: pd.DataFrame, categorias: dict) -> dict:
+    """Acuerdo IA vs. humano por variable (``vehiculo``, ``angulo``): kappa, acuerdo, correcciones y matriz de confusión."""
+    salida = {"n": int(len(muestra)),
+              "nota": "Filas = etiqueta de la IA, columnas = etiqueta de José. Las columnas humanas son la verdad del análisis; "
+                      "el kappa mide cuánto de la pre-anotación sobrevivió a la revisión (no es un acuerdo entre anotadores "
+                      "independientes: José vio las etiquetas de la IA al revisar, así que puede estar inflado por anclaje)."}
+    for variable in ("vehiculo", "angulo"):
+        ia, hu = muestra[f"{variable}_ia"].astype(str).tolist(), muestra[f"{variable}_humano"].astype(str).str.strip().tolist()
+        k = kappa_cohen(ia, hu)
+        cats = list(categorias[variable])
+        salida[variable] = {"acuerdo": k["acuerdo"], "acuerdo_esperado_por_azar": k["acuerdo_esperado_por_azar"],
+                            "kappa": k["kappa"], "correcciones": int(sum(x != y for x, y in zip(ia, hu))),
+                            "ia_no_determinable": int(sum(x == "no_determinable" for x in ia)),
+                            "ia_no_determinable_por_clase": {c: int(((muestra["clase"] == c) & (muestra[f"{variable}_ia"] == "no_determinable")).sum())
+                                                             for c in sorted(muestra["clase"].unique())},
+                            "humano_no_determinable": int(sum(y == "no_determinable" for y in hu)),
+                            "categorias": cats, "matriz_confusion_ia_x_humano": matriz_confusion(ia, hu, cats, cats)}
+    return salida
+
+
+def estadistico_cruce(tabla: np.ndarray) -> dict:
+    """chi² de Pearson (sin corrección), gl y V de Cramér de una tabla de conteos sin filas ni columnas vacías."""
+    t = np.asarray(tabla, dtype=float)
+    n = t.sum()
+    esperado = np.outer(t.sum(axis=1), t.sum(axis=0)) / n
+    chi2 = float(((t - esperado) ** 2 / esperado).sum())
+    gl = (t.shape[0] - 1) * (t.shape[1] - 1)
+    return {"chi2": chi2, "gl": gl, "V": float(math.sqrt(chi2 / (n * (min(t.shape) - 1)))), "esperado": esperado}
+
+
+def _suma_cuadrados(codigos_a: np.ndarray, codigos_b: np.ndarray, r: int, c: int, inv_esperado: np.ndarray) -> float:
+    """Σ obs² / esperado de la tabla r×c de los códigos (chi² + n)."""
+    obs = np.bincount(codigos_a * c + codigos_b, minlength=r * c).reshape(r, c).astype(float)
+    return float((obs * obs * inv_esperado).sum())
+
+
+def cruce(df: pd.DataFrame, col_a: str, col_b: str, n_permutaciones: int, rng: np.random.Generator,
+          categorias_a=None, categorias_b=None) -> dict:
+    """Cruce ``col_a × col_b``: conteos, % por fila (de ``col_a``), esperados, chi² por permutación y V de Cramér.
+
+    Solo entran las categorías observadas (las de ``categorias_*`` que no aparecen se descartan: darían esperados 0). Con menos de
+    2 categorías en alguna variable no hay estadístico (``None``)."""
+    a, b = df[col_a].astype(str).str.strip(), df[col_b].astype(str).str.strip()
+    ca = [c for c in (categorias_a if categorias_a is not None else sorted(a.unique())) if (a == c).any()]
+    cb = [c for c in (categorias_b if categorias_b is not None else sorted(b.unique())) if (b == c).any()]
+    ia, ib = pd.Categorical(a, categories=ca).codes, pd.Categorical(b, categories=cb).codes
+    if (ia < 0).any() or (ib < 0).any():
+        raise ValueError(f"valores de {col_a} o {col_b} fuera de las categorías pedidas")
+    n = len(a)
+    tabla = np.zeros((len(ca), len(cb)), dtype=int)
+    np.add.at(tabla, (ia, ib), 1)
+    salida = {"variables": [col_a, col_b], "n": int(n), "categorias_a": ca, "categorias_b": cb,
+              "conteos": {f: {c: int(tabla[i, j]) for j, c in enumerate(cb)} for i, f in enumerate(ca)},
+              "pct_fila": {f: {c: 100.0 * tabla[i, j] / tabla[i].sum() for j, c in enumerate(cb)} for i, f in enumerate(ca)},
+              "prueba": "chi² de Pearson por permutación de una de las variables", "n_permutaciones": int(n_permutaciones)}
+    if len(ca) < 2 or len(cb) < 2:
+        salida.update({"esperados": {}, "esperado_minimo": None, "pct_celdas_esperado_menor_5": None, "chi2": None, "gl": None,
+                       "V": None, "p_permutacion": None})
+        return salida
+    est = estadistico_cruce(tabla)
+    esp = est["esperado"]
+    salida["esperados"] = {f: {c: float(esp[i, j]) for j, c in enumerate(cb)} for i, f in enumerate(ca)}
+    salida["esperado_minimo"] = float(esp.min())
+    salida["pct_celdas_esperado_menor_5"] = 100.0 * float((esp < 5).mean())
+    # Los marginales no cambian al permutar, así que chi² = Σ obs²/esperado − n con el mismo esperado.
+    inv = 1.0 / esp
+    obs_rapido = _suma_cuadrados(ia, ib, len(ca), len(cb), inv)
+    ge = 0
+    for _ in range(int(n_permutaciones)):
+        if _suma_cuadrados(ia, rng.permutation(ib), len(ca), len(cb), inv) >= obs_rapido - 1e-9:
+            ge += 1
+    chi2_obs = est["chi2"]
+    salida.update({"chi2": chi2_obs, "gl": est["gl"], "V": est["V"], "p_permutacion": (1 + ge) / (1 + int(n_permutaciones))})
+    return salida
+
+
+def contraste_fisher(df: pd.DataFrame, col_clase: str, clase: str, col_var: str, categoria: str) -> dict:
+    """2x2 «``clase`` contra el resto» × «``categoria`` contra las demás» con Fisher exacto bilateral."""
+    clases, var = df[col_clase].astype(str), df[col_var].astype(str).str.strip()
+    if not (clases == clase).any():
+        raise ValueError(f"la clase {clase!r} no existe en {col_clase}")
+    if not (var == categoria).any():
+        raise ValueError(f"la categoría {categoria!r} no existe en {col_var}")
+    en, con = clases == clase, var == categoria
+    a, b, c, d = int((en & con).sum()), int((en & ~con).sum()), int((~en & con).sum()), int((~en & ~con).sum())
+    odds, p = stats.fisher_exact([[a, b], [c, d]])
+    pct_c, pct_r = 100.0 * a / (a + b), 100.0 * c / (c + d)
+    return {"clase": clase, "variable": col_var, "categoria": categoria, "a": a, "b": b, "c": c, "d": d,
+            "pct_clase": pct_c, "pct_resto": pct_r, "diferencia_pp": pct_c - pct_r,
+            "razon_de_momios": float(odds) if math.isfinite(odds) else None, "p": float(p), "prueba": "Fisher exacto bilateral"}
+
+
+def _dispersion(df: pd.DataFrame, clase_foco: str) -> dict:
+    grupos = [g["brillo"].to_numpy(dtype=float) for _, g in df.groupby("clase", sort=True)]
+    w, p = stats.levene(*grupos, center="median")
+    foco = df.loc[df["clase"] == clase_foco, "brillo"].to_numpy(dtype=float)
+    resto = df.loc[df["clase"] != clase_foco, "brillo"].to_numpy(dtype=float)
+    if len(foco) < 2 or len(resto) < 2:
+        raise ValueError(f"la clase foco {clase_foco!r} no tiene suficientes imágenes (o no hay otras clases)")
+    wf, pf = stats.levene(foco, resto, center="median")
+    return {"n": int(len(df)),
+            "levene_todas_las_clases": {"k": len(grupos), "gl": len(grupos) - 1, "W": float(w), "p": float(p)},
+            "foco_contra_resto": {"clase": clase_foco, "n_foco": int(len(foco)), "n_resto": int(len(resto)),
+                                  "desviacion_foco": float(foco.std(ddof=1)), "desviacion_resto": float(resto.std(ddof=1)),
+                                  "cociente_de_desviaciones": float(foco.std(ddof=1) / resto.std(ddof=1)),
+                                  "W": float(wf), "p": float(pf)}}
+
+
+def prueba_dispersion_brillo(df: pd.DataFrame, rng: np.random.Generator, clase_foco: str) -> dict:
+    """Brown-Forsythe del brillo (Levene con la mediana) entre clases y de ``clase_foco`` contra el resto; sensibilidad con
+    una imagen por (grupo, clase) elegida con ``rng`` (como ``prueba_brillo``)."""
+    r = _dispersion(df, clase_foco)
+    ordenado = df.sort_values(["clase", "grupo_duplicado", "id"])
+    elegidas = [g.iloc[int(rng.integers(len(g)))] for _, g in ordenado.groupby(["clase", "grupo_duplicado"], sort=True)]
+    r["sensibilidad_una_por_grupo_y_clase"] = _dispersion(pd.DataFrame(elegidas), clase_foco)
+    r.update({"prueba": "Brown-Forsythe (Levene con la mediana)", "variable": "brillo medio de la imagen",
+              "nota": "Compara la dispersión del brillo, no su nivel. Las imágenes de un grupo de casi duplicados no son independientes "
+                      "(ver sensibilidad_una_por_grupo_y_clase)."})
+    return r
+
+
+def _tabla_cruce(c: dict, nombre_a: str) -> pd.DataFrame:
+    filas = []
+    for f in c["categorias_a"]:
+        fila = {nombre_a: f, "n": sum(c["conteos"][f].values())}
+        fila.update({f"n_{k}": c["conteos"][f][k] for k in c["categorias_b"]})
+        fila.update({f"pct_{k}": c["pct_fila"][f][k] for k in c["categorias_b"]})
+        filas.append(fila)
+    return pd.DataFrame(filas)
+
+
+def _aviso_cruces(n: int, por_clase: int) -> str:
+    return (f"Exploratorio: la muestra son {n} imágenes, una por grupo de casi duplicados (grupos distintos dentro de cada clase), "
+            f"{por_clase} por clase por diseño; los marginales por clase no son los del conjunto, las etiquetas son humanas (revisión "
+            "de José sobre una pre-anotación de IA) y los p de la permutación no se corrigen por comparaciones múltiples.")
+
+
+def calcular_cruces(muestra: pd.DataFrame, cfg: dict, categorias: dict) -> dict:
+    """Los tres cruces con las columnas humanas, más los contrastes 2x2 de la config."""
+    c = cfg["cruces"]
+    col_v, col_a = c["columnas"]["vehiculo"], c["columnas"]["angulo"]
+    df = muestra.copy()
+    rng = make_rng(c["semilla"], c["run_id"])
+    clases = sorted(df["clase"].unique())
+    pares = (("clase_x_vehiculo", "clase", col_v, clases, categorias["vehiculo"]),
+             ("clase_x_angulo", "clase", col_a, clases, categorias["angulo"]),
+             ("vehiculo_x_angulo", col_v, col_a, categorias["vehiculo"], categorias["angulo"]))
+    cruces = {nombre: cruce(df, x, y, c["n_permutaciones"], rng, ca, cb) for nombre, x, y, ca, cb in pares}
+    columna = {"vehiculo": col_v, "angulo": col_a}
+    contrastes = []
+    for k in c.get("contrastes", []):
+        r = contraste_fisher(df, "clase", k["clase"], columna[k["variable"]], k["categoria"])
+        r["origen"] = k.get("origen", "")
+        contrastes.append(r)
+    return {"aviso": _aviso_cruces(len(df), cfg["muestra"]["por_clase"]), "n": int(len(df)), "semilla_efectiva": c["semilla"] + c["run_id"], "cruces": cruces,
+            "contrastes": contrastes}
 
 
 # =========================================================================== muestra y anotación
@@ -369,6 +597,293 @@ def figura_ejemplos(muestra: pd.DataFrame, carpeta_procesada: Path, por_clase: i
     return fig
 
 
+def figura_cruces(cruces: dict):
+    """Dos paneles de barras apiladas al 100 % por clase: ángulo (arriba) y vehículo (abajo), con los conteos escritos."""
+    import matplotlib
+
+    matplotlib.use("Agg", force=True)
+    import matplotlib.pyplot as plt
+
+    from src.viz import paleta as p
+    from src.viz.estilo import aplicar_estilo
+
+    aplicar_estilo()
+    fig, ejes = plt.subplots(2, 1, figsize=(8, 6.6))
+    for ax, (nombre, titulo) in zip(ejes, (("clase_x_angulo", "Ángulo de la toma por clase"),
+                                           ("clase_x_vehiculo", "Tipo de vehículo por clase"))):
+        c = cruces[nombre]
+        filas, cats = c["categorias_a"], c["categorias_b"]
+        fondo = np.zeros(len(filas))
+        for k, cat in enumerate(cats):
+            pct = np.array([c["pct_fila"][f][cat] for f in filas])
+            ax.barh(filas, pct, left=fondo, color=p.CATEGORICA[k % len(p.CATEGORICA)], label=cat, height=0.7)
+            for y, (izq, ancho, f) in enumerate(zip(fondo, pct, filas)):
+                n = c["conteos"][f][cat]
+                if n:
+                    ax.text(izq + ancho / 2, y, str(n), ha="center", va="center", color="white", fontsize=9, fontweight="bold")
+            fondo += pct
+        ax.invert_yaxis()
+        ax.set_xlim(0, 100)
+        ax.set_xlabel("% de las imágenes de la clase en la muestra (número = imágenes)")
+        pv = c["p_permutacion"]
+        ax.set_title(f"{titulo}  (V de Cramér = {c['V']:.2f}, p de permutación = {pv:.3f})" if pv is not None else titulo, fontsize=10)
+        ax.legend(ncol=len(cats), loc="upper center", bbox_to_anchor=(0.5, -0.28), frameon=False, fontsize=8)
+        ax.grid(axis="y", visible=False)
+    fig.suptitle("Etiquetas humanas de la muestra (100 imágenes, una por grupo; exploratorio)", fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+# =========================================================================== hipótesis (sección 5 de la plantilla)
+class _NoDisponible(Exception):
+    """Falta algo (p. ej. la revisión humana) para escribir la cifra de una hipótesis."""
+
+
+def _es(texto: str) -> str:
+    """Notación en español: coma decimal y espacio fijo como separador de miles (``1,026`` -> ``1 026``; ``0.5`` -> ``0,5``)."""
+    texto = re.sub(r"(\d),(\d{3})(?!\d)", lambda m: m.group(1) + " " + m.group(2), texto)
+    return re.sub(r"(\d)\.(\d)", lambda m: m.group(1) + "," + m.group(2), texto)
+
+
+def _contraste(cruces: dict, clase: str, categoria: str) -> dict:
+    for k in cruces["contrastes"]:
+        if k["clase"] == clase and k["categoria"] == categoria:
+            return k
+    raise _NoDisponible(f"el contraste de {clase} con {categoria} no está en cruces.contrastes")
+
+
+def _ranking_pares(pares: dict, par: list[str]) -> tuple[int, int, int]:
+    """(conteo del par, puesto del par de mayor a menor, número de pares); la llave es ``a|b`` con las clases en orden alfabético."""
+    llave = "|".join(sorted(par))
+    if llave not in pares:
+        raise _NoDisponible(f"la partición no trae pares casi duplicados para {llave}")
+    orden = sorted(pares, key=lambda k: (-pares[k], k))
+    return pares[llave], orden.index(llave) + 1, len(pares)
+
+
+def construir_hipotesis(cfg: dict, balance: pd.DataFrame, brillo_clase: pd.DataFrame, prueba: dict, dispersion: dict,
+                        cruces: dict | None, acuerdo: dict | None, particion: dict, rutas: dict) -> list[dict]:
+    """Las hipótesis H-M2-1…7 (contrato del núcleo §5.12; ``veredicto`` siempre ``pendiente`` hasta modelar).
+
+    Los enunciados, las justificaciones y la evidencia esperada son texto fijo con las clases de ``cfg['hipotesis']``; TODA cifra
+    (justificación, ``resultado`` y ``evidencia``) sale de los resultados calculados en esta corrida. Si algo falta (p. ej. no hay
+    revisión humana completa, de la que dependen los cruces y el acuerdo) la hipótesis se escribe igual, con la justificación
+    cifrada, el ``resultado`` y la ``evidencia`` marcados «No disponible: <motivo>» (nunca una cifra inventada ni vieja).
+    ``rutas``: ``{'brillo_clase', 'brillo_prueba', 'brillo_dispersion', 'balance', 'duplicados', 'resumen_particion', 'cruces',
+    'acuerdo', 'frontera', 'cruce_clase_x_vehiculo', 'cruce_clase_x_angulo', 'cruce_vehiculo_x_angulo', 'muestra', 'fig_cruces',
+    'fig_brillo'}``; en ``figura_o_tabla`` solo se citan las que existen."""
+    h = cfg["hipotesis"]
+    alfa = h["alfa"]
+    bri, bal = brillo_clase.set_index("clase"), balance.set_index("clase")
+    aviso = ""
+    if cruces is not None:
+        aviso = (f"Muestra exploratoria de {cruces['n']} imágenes (una por grupo de casi duplicados, {cfg['muestra']['por_clase']} por clase, "
+                 "etiquetas humanas de José); los p no se corrigen por comparaciones múltiples.")
+    sin_humana = "falta la revisión humana completa de muestra.csv (vehiculo_humano y angulo_humano)"
+
+    def requiere_cruces():
+        if cruces is None:
+            raise _NoDisponible(sin_humana)
+        return cruces["cruces"]
+
+    def requiere_acuerdo():
+        if acuerdo is None:
+            raise _NoDisponible(sin_humana + " y las etiquetas de la IA")
+        return acuerdo
+
+    def n(c, f, col):
+        return cruces["cruces"][c]["conteos"][f][col]
+
+    def pct(c, f, col):
+        return cruces["cruces"][c]["pct_fila"][f][col]
+
+    pares = particion["pares_entre_clases"]["por_par_de_clases"]
+    fuga = particion["fuga_residual"]
+    sens = prueba["sensibilidad_una_por_grupo_y_clase"]
+    foco, sd_foco = dispersion["foco_contra_resto"], dispersion["sensibilidad_una_por_grupo_y_clase"]["foco_contra_resto"]
+    pc, ps = h["par_confuso"], h["par_segundo"]
+    giro, cajon, seg = h["clase_giro"], h["clase_cajon"], h["clase_seguridad"]
+    a1, b1 = pc
+
+    # ---- H-M2-1
+    def h1():
+        requiere_cruces()
+        n1, r1, tot = _ranking_pares(pares, pc)
+        n2, r2, _ = _ranking_pares(pares, ps)
+        total = particion["pares_entre_clases"]["total"]
+        apoyo = ("los pares casi duplicados no la desmienten" if r1 == 1 else
+                 f"los pares casi duplicados no la apoyan (el par ocupa el puesto {r1} de {tot})")
+        just = (f"Es la candidata de la sesión principal; {apoyo}. De los pares casi duplicados entre clases distintas de la partición, "
+                f"{a1}|{b1} tiene {n1:,} de {total:,} (puesto {r1} de {tot}) y {ps[0]}|{ps[1]} tiene {n2:,} (puesto {r2}): son la misma escena "
+                "segundos después con otra acción, que el propio conjunto etiqueta distinto. "
+                f"Contexto: brillo medio {bri.loc[a1, 'media']:.1f} y {bri.loc[b1, 'media']:.1f} (de 0 a 255), "
+                f"vehículo bus en {n('clase_x_vehiculo', a1, 'bus')} y {n('clase_x_vehiculo', b1, 'bus')} imágenes, "
+                f"ángulo diagonal en {n('clase_x_angulo', a1, 'diagonal')} y {n('clase_x_angulo', b1, 'diagonal')} (de {cfg['muestra']['por_clase']} por clase; "
+                "diferencias chicas con ese n). Una confusión mayor puede deberse también a ruido de etiqueta en esas ráfagas, no solo al parecido visual. " + aviso)
+        res = (f"Pares casi duplicados entre clases: {a1}|{b1} {n1:,} (puesto {r1} de {tot}), {ps[0]}|{ps[1]} {n2:,} (puesto {r2}). "
+               f"Brillo medio {bri.loc[a1, 'media']:.1f} frente a {bri.loc[b1, 'media']:.1f}.")
+        ev = ("El descriptivo no mide separabilidad; solo muestra el contexto de las dos clases y cuántas ráfagas casi iguales con otra etiqueta tienen. "
+              "Se cierra con la matriz de confusión de JO-6.")
+        return just, res, ev
+
+    # ---- H-M2-2
+    def h2():
+        c = requiere_cruces()
+        t = _contraste(cruces, giro, "lateral")
+        ca = c["clase_x_angulo"]
+        sig = t["p"] < alfa
+        veredicto_desc = "significativo" if sig else f"no significativo al {alfa * 100:g} %"
+        just = (f"Candidata de la sesión principal. Con etiquetas humanas, {giro} tiene {n('clase_x_angulo', giro, 'lateral')} de "
+                f"{sum(ca['conteos'][giro].values())} tomas laterales ({pct('clase_x_angulo', giro, 'lateral'):.0f} %) frente a {t['pct_resto']:.1f} % del resto "
+                f"de clases (Fisher exacto bilateral p = {t['p']:.3f}, razón de momios "
+                f"{'no definida' if t['razon_de_momios'] is None else format(t['razon_de_momios'], '.2f')}); el cruce clase × ángulo completo da V de Cramér = "
+                f"{ca['V']:.2f}, p de permutación = {ca['p_permutacion']:.3f}. Con n = {cruces['n']} no se puede distinguir un efecto moderado del azar. " + aviso)
+        res = (f"{giro}: {n('clase_x_angulo', giro, 'lateral')} lateral, {n('clase_x_angulo', giro, 'diagonal')} diagonal, "
+               f"{n('clase_x_angulo', giro, 'frontal')} frontal de {sum(ca['conteos'][giro].values())}; lateral {t['pct_clase']:.0f} % frente a "
+               f"{t['pct_resto']:.1f} % del resto (Fisher p = {t['p']:.3f}).")
+        ev = f"Contraste {veredicto_desc} con {cruces['n']} imágenes; origen del contraste: {t['origen']}."
+        return just, res, ev
+
+    # ---- H-M2-3
+    def h3():
+        ac = requiere_acuerdo()["angulo"]
+        nd = ac["ia_no_determinable_por_clase"]
+        otros = sum(nd.values()) - nd[cajon]
+        sost = sd_foco["p"] < alfa and sd_foco["cociente_de_desviaciones"] > 1
+        just = (f"La candidata pedía más dispersión de brillo y más «no_determinable». Brillo: con todas las imágenes, desviación {foco['desviacion_foco']:.1f} "
+                f"frente a {foco['desviacion_resto']:.1f} del resto (Brown-Forsythe p = {foco['p']:.1e}); con una imagen por (grupo, clase) la desviación es "
+                f"{sd_foco['desviacion_foco']:.1f} frente a {sd_foco['desviacion_resto']:.1f} (p = {sd_foco['p']:.3f}): "
+                f"{'se sostiene' if sost else 'no se sostiene'}. Ángulo «no_determinable» de la IA (cara oculta por la mano, el cabello, una bebida o la postura): "
+                + ", ".join(f"{c} {v}" for c, v in nd.items()) + f" (de {cfg['muestra']['por_clase']} por clase; {cajon} concentra {nd[cajon]} de {sum(nd.values())}). "
+                f"{'José los resolvió todos a una categoría concreta' if ac['humano_no_determinable'] == 0 else 'José dejó ' + str(ac['humano_no_determinable']) + ' como no determinables'}. "
+                f"La clase tiene {bal.loc[cajon, 'n']:,} imágenes ({bal.loc[cajon, 'pct']:.1f} %). " + aviso)
+        res = (f"Dispersión de brillo de {cajon}: {foco['desviacion_foco']:.1f} frente a {foco['desviacion_resto']:.1f} (todas las imágenes; p = {foco['p']:.1e}); "
+               f"{sd_foco['desviacion_foco']:.1f} frente a {sd_foco['desviacion_resto']:.1f} con una por grupo y clase (p = {sd_foco['p']:.3f}). "
+               "Ángulo no determinable de la IA por clase: " + ", ".join(f"{c} {v}" for c, v in nd.items()) + ".")
+        ev = ("Dispersión de brillo " + ("sostenida" if sost else "no sostenida") + " como propia de la clase al contar una imagen por grupo; "
+              "lo «no determinable» por clase está en el resultado.")
+        return just, res, ev
+
+    # ---- H-M2-4
+    def h4():
+        c = requiere_cruces()
+        va, cv, ca = c["vehiculo_x_angulo"], c["clase_x_vehiculo"], c["clase_x_angulo"]
+        s = _contraste(cruces, seg, "bus")
+        nb, na = sum(va["conteos"]["bus"].values()), sum(va["conteos"]["automovil"].values())
+        just = (f"En la muestra, {n('vehiculo_x_angulo', 'bus', 'lateral')} de {nb} imágenes de bus son laterales ({pct('vehiculo_x_angulo', 'bus', 'lateral'):.1f} %) "
+                f"frente a {n('vehiculo_x_angulo', 'automovil', 'lateral')} de {na} de automóvil ({pct('vehiculo_x_angulo', 'automovil', 'lateral'):.1f} %); "
+                f"V de Cramér = {va['V']:.2f}, p de permutación = {va['p_permutacion']:.4f}. Por separado, el vehículo (V = {cv['V']:.2f}, p = {cv['p_permutacion']:.2f}) "
+                f"y el ángulo (V = {ca['V']:.2f}, p = {ca['p_permutacion']:.2f}) se asocian con la clase con la intensidad indicada; con {cfg['muestra']['por_clase']} imágenes "
+                f"por clase la potencia es baja. {seg} tiene bus en {s['pct_clase']:.0f} % frente a {s['pct_resto']:.1f} % del resto (Fisher p = {s['p']:.2f}); "
+                f"origen del contraste: {s['origen']}. Los marginales de la muestra (una imagen por grupo) no son los del conjunto. " + aviso)
+        res = (f"vehículo × ángulo: V = {va['V']:.2f}, p = {va['p_permutacion']:.4f}; clase × vehículo: V = {cv['V']:.2f}, p = {cv['p_permutacion']:.2f}; "
+               f"clase × ángulo: V = {ca['V']:.2f}, p = {ca['p_permutacion']:.2f}.")
+        ev = (f"Asociación vehículo–ángulo {'significativa' if va['p_permutacion'] < alfa else 'no significativa'} al {alfa * 100:g} %; "
+              f"clase × vehículo {'significativa' if cv['p_permutacion'] < alfa else 'no significativa'} y "
+              f"clase × ángulo {'significativa' if ca['p_permutacion'] < alfa else 'no significativa'} (sin corregir comparaciones múltiples).")
+        return just, res, ev
+
+    # ---- H-M2-5
+    def h5():
+        sost = sens["p"] >= alfa
+        just = (f"Kruskal-Wallis con todas las imágenes: H = {prueba['H']:.1f}, p = {prueba['p']:.1e}, épsilon² = {prueba['epsilon_cuadrado']:.3f} (n = {prueba['n']:,}); "
+                f"con una por (grupo, clase): n = {sens['n']}, H = {sens['H']:.1f}, p = {sens['p']:.3f}, épsilon² = {sens['epsilon_cuadrado']:.3f}. "
+                "El p del conjunto completo es optimista por la dependencia entre casi duplicados; "
+                f"las medias van de {bri['media'].min():.1f} a {bri['media'].max():.1f} (de 0 a 255). La clase mayoritaria es {bal['pct'].max():.1f} % "
+                f"y el azar uniforme {100 / len(bal):.0f} %.")
+        res = (f"Con todas las imágenes épsilon² = {prueba['epsilon_cuadrado']:.3f} (p = {prueba['p']:.1e}); con una por grupo y clase "
+               f"épsilon² = {sens['epsilon_cuadrado']:.3f} (p = {sens['p']:.3f}).")
+        ev = ("Con una imagen por grupo la diferencia de brillo entre clases " + ("no es significativa" if sost else "sigue siendo significativa") +
+              f" al {alfa * 100:g} %; la predicción sobre un clasificador solo de brillo se comprueba al modelar.")
+        return just, res, ev
+
+    # ---- H-M2-6
+    def h6():
+        p, v = fuga["prueba"], fuga["validacion"]
+        just = (f"La partición por grupos elimina los pares con coseno ≥ {particion['umbrales']['coseno']:.2f}, pero {p['vecino_en_train_coseno_0_90_a_0_95']:,} de {p['n']:,} "
+                f"imágenes de prueba ({100 * p['vecino_en_train_coseno_0_90_a_0_95'] / p['n']:.0f} %) y {v['vecino_en_train_coseno_0_90_a_0_95']:,} de {v['n']:,} de validación "
+                f"tienen en train un vecino con coseno entre 0,90 y 0,95 (mediana {p['mediana_coseno_vecino_en_train']:.3f} en prueba); "
+                f"{p['fotos_con_marca_y_una_de_train_a_le_60_s']} fotos de prueba tienen una de train a 60 s o menos. Sin identificador de conductor no se puede eliminar; "
+                "es el mismo conductor en otra pose (D5 de JO-3). El riesgo es que la exactitud en prueba sobreestime la de conductores nuevos.")
+        res = (f"Prueba: {p['vecino_en_train_coseno_0_90_a_0_95']:,} de {p['n']:,} con vecino en train a coseno 0,90–0,95; {p['vecino_en_train_coseno_lt_0_90']} con coseno < 0,90; "
+               f"{p['fotos_con_marca_y_una_de_train_a_le_60_s']} fotos a ≤ 60 s de una de train.")
+        ev = (f"El descriptivo mide la cercanía, no su efecto sobre el desempeño; hay {p['vecino_en_train_coseno_0_94_a_0_95']} fotos de prueba con coseno 0,94–0,95 y {p['vecino_en_train_coseno_lt_0_90']} con coseno < 0,90, "
+              "así que la comparación tendrá intervalos anchos.")
+        return just, res, ev
+
+    # ---- H-M2-7
+    def h7():
+        ac = requiere_acuerdo()
+        v, a = ac["vehiculo"], ac["angulo"]
+        kv = "no definido" if v["kappa"] is None else f"{v['kappa']:.2f}"
+        ka = "no definido" if a["kappa"] is None else f"{a['kappa']:.2f}"
+        perfecto = ", y un acuerdo perfecto en vehículo también es compatible con anclaje" if v["acuerdo"] == 1.0 else ""
+        just = (f"Entre la pre-anotación de la IA y la revisión de José, el vehículo coincide en {v['acuerdo'] * 100:.0f} % (kappa = {kv}) y el ángulo en {a['acuerdo'] * 100:.0f} % (kappa = {ka}); "
+                f"la IA marcó {a['ia_no_determinable']} ángulos como no determinables y José dejó {a['humano_no_determinable']}. {a['correcciones']} correcciones de ángulo y "
+                f"{v['correcciones']} de vehículo. José vio las etiquetas de la IA al revisar (anclaje) y no hubo segundo anotador independiente, de modo que el acuerdo "
+                f"no mide la fiabilidad real y puede estar inflado{perfecto}.")
+        res = (f"Acuerdo IA–humano: vehículo {v['acuerdo']:.2f} (kappa {kv}), ángulo {a['acuerdo']:.2f} (kappa {ka}); {a['correcciones']} correcciones de ángulo.")
+        ev = ("El descriptivo cuantifica cuánto de la pre-anotación sobrevivió a la revisión; la fiabilidad real requiere un segundo anotador independiente (no existe).")
+        return just, res, ev
+
+    def fig(*claves):
+        usar = [str(rutas[k].as_posix()) for k in claves if Path(rutas[k]).is_file()]
+        return "; ".join(usar) if usar else Path(rutas["balance"]).as_posix()
+
+    def armar(i, enunciado, evidencia_esperada, figuras, construir, justificacion_base):
+        try:
+            salida = construir()
+            just, res, ev = salida
+        except _NoDisponible as e:
+            just, res, ev = justificacion_base, f"No disponible: {e}.", f"No disponible: {e}."
+        except KeyError as e:
+            just, res, ev = justificacion_base, f"No disponible: falta {e} en los resultados de esta corrida.", \
+                f"No disponible: falta {e} en los resultados de esta corrida."
+        return {"id": f"H-M2-{i}", "enunciado": _es(enunciado), "justificacion": _es(just), "evidencia_esperada": _es(evidencia_esperada),
+                "figura_o_tabla": fig(*figuras), "resultado": _es(res), "veredicto": "pendiente", "evidencia": _es(ev)}
+
+    mayoritaria = bal["pct"].max()
+    return [
+        armar(1, f"Las clases más difíciles de separar serán {a1} y {b1}: comparten el objeto (el teléfono) y el contexto, y solo cambia la posición de la mano; "
+                 f"el modelo las confundirá entre sí más que cualquier otro par de clases. Ajuste: el segundo par a vigilar es {ps[0]}–{ps[1]}.",
+              "Confirmaría: en la matriz de confusión de prueba, la suma de errores mutuos entre las dos clases es la mayor de los pares y sus F1 por clase están entre los más bajos; "
+              "los mapas Grad-CAM de ambas clases caen sobre mano y oído/teléfono. Refutaría: otro par concentra más confusión (p. ej. el segundo par) o las dos clases tienen F1 "
+              "por encima de la media de las demás.",
+              ("resumen_particion", "brillo_clase", "cruce_clase_x_angulo", "cruce_clase_x_vehiculo"), h1,
+              "Las dos clases comparten el objeto y el contexto; solo cambia la posición de la mano."),
+        armar(2, f"{giro} se asocia a tomas no laterales (diagonal o frontal): el modelo podría reconocer el encuadre en vez del gesto (atajo). "
+                 "Se prueba al modelar con el desempeño de la clase por ángulo; en la muestra el contraste decide si el indicio es concluyente.",
+              "Confirmaría: el recall de la clase en prueba difiere entre ángulos (más alto en diagonal/frontal que en lateral, con un intervalo bootstrap por grupo que excluya 0) "
+              "y Grad-CAM cae fuera de manos y volante (cabina, ventana). Refutaría: recall similar entre ángulos y mapas sobre manos y volante.",
+              ("fig_cruces", "cruces", "cruce_clase_x_angulo"), h2, "Candidata de la sesión principal."),
+        armar(3, f"{cajon}, por ser una clase «cajón», será la de mayor error relativo a su tamaño (recall más bajo y más confusión hacia las demás). "
+                 "La dispersión de brillo y lo «no determinable» de la pre-anotación son las dos señales descriptivas de heterogeneidad que se revisan.",
+              "Confirmaría: la clase tiene el recall más bajo y la mayor fracción de sus errores repartida entre las otras clases (matriz de confusión de prueba). "
+              "Refutaría: su recall está entre los más altos o su confusión se concentra en una sola clase.",
+              ("brillo_dispersion", "brillo_clase", "acuerdo", "balance"), h3,
+              "La candidata pedía más dispersión de brillo y más «no_determinable» en la pre-anotación."),
+        armar(4, "El tipo de vehículo y el ángulo definen subgrupos con desempeño distinto, y pueden estar confundidos entre sí: si las tomas de bus son casi siempre diagonales o frontales, "
+                 "un desempeño peor en bus no podrá atribuirse solo al vehículo ni solo al ángulo.",
+              "Confirmaría: exactitud o F1 de prueba que difiere entre bus y automóvil y entre ángulos (intervalo bootstrap por grupo que excluya 0), con el efecto del vehículo que se reduce al condicionar por ángulo. "
+              "Refutaría: desempeño similar entre subgrupos. Requiere anotar vehículo y ángulo en las imágenes de prueba (hoy solo hay una muestra anotada).",
+              ("fig_cruces", "cruces", "cruce_vehiculo_x_angulo", "cruce_clase_x_vehiculo"), h4,
+              "El vehículo y el ángulo son los dos factores de la toma que el análisis anota a mano."),
+        armar(5, "El brillo no es un atajo útil: un clasificador que use solo el brillo medio de la imagen no superará de forma apreciable el azar en prueba, "
+                 "porque la diferencia de brillo entre clases no se sostiene cuando se cuenta una imagen por grupo de casi duplicados.",
+              f"Confirmaría: exactitud de prueba de un modelo solo con brillo (p. ej. regresión logística) cercana a la de la clase mayoritaria ({mayoritaria:.1f} %). "
+              "Refutaría: exactitud claramente por encima (el brillo, o la hora o cámara que refleja, se aprende como atajo).",
+              ("brillo_prueba", "brillo_clase", "fig_brillo", "balance"), h5, "El brillo medio por clase es la medida de iluminación del descriptivo."),
+        armar(6, "La exactitud en prueba será optimista por la fuga residual por conductor: las fotos de prueba cuyo vecino más cercano en train es más parecido se clasificarán mejor "
+                 "que las que no tienen un vecino parecido.",
+              "Confirmaría: la exactitud de prueba sube con el coseno al vecino de train (más alta en las fotos con coseno 0,94–0,95 que en las de coseno < 0,90, con intervalo que excluya 0). "
+              "Refutaría: exactitud sin relación con esa cercanía.",
+              ("resumen_particion", "duplicados", "frontera"), h6, "La partición por grupos no elimina el parecido entre fotos del mismo conductor."),
+        armar(7, "El ángulo es una variable de subgrupo menos fiable que el vehículo: su etiqueta tiene más ruido, así que un análisis de desempeño por ángulo será más ruidoso que uno por vehículo.",
+              "Confirmaría: una segunda anotación humana independiente del ángulo sobre la misma muestra da un kappa claramente menor que el del vehículo. Refutaría: kappa similar en ambas variables.",
+              ("acuerdo", "muestra"), h7, "El acuerdo entre la pre-anotación de la IA y la revisión humana se mide por variable."),
+    ]
+
+
 # =========================================================================== lectura y escritura
 def _leer_indice(cfg: dict) -> pd.DataFrame:
     ruta = Path(cfg["entrada"]["carpeta"]) / cfg["entrada"]["indice"]
@@ -439,6 +954,20 @@ def main(cfg: dict) -> int:
             raise FileNotFoundError(f"hay {pre_ruta} pero falta el libro de códigos {libro_ruta}")
         validar_pre_anotacion(pre, muestra["id"], load_json(libro_ruta)["categorias"])
     final = armar_muestra(muestra, pre, _leer_csv_texto(anot / "muestra.csv"), m["columnas"], m["columnas_humanas"])
+    db = cfg["dispersion_brillo"]
+    dispersion = prueba_dispersion_brillo(brillos, make_rng(db["semilla"], db["run_id"]), db["clase_foco"])
+    humana = revision_humana_completa(final, [c for c in m["columnas_humanas"] if c != "nota"])
+    acuerdo = cruces = fig_c = None
+    if humana:
+        libro_ruta = anot / cfg["anotacion"]["libro_codigos"]
+        if not libro_ruta.is_file():
+            raise FileNotFoundError(f"hay revisión humana pero falta el libro de códigos {libro_ruta}")
+        categorias = load_json(libro_ruta)["categorias"]
+        validar_etiquetas_humanas(final, categorias)
+        if not _vacio(final["vehiculo_ia"]).any() and not _vacio(final["angulo_ia"]).any():
+            acuerdo = acuerdo_anotacion(final, categorias)
+        cruces = calcular_cruces(final, cfg, categorias)
+        fig_c = figura_cruces(cruces["cruces"])
     fig_b, fig_l = figura_balance(balance, cfg["splits"]), figura_brillo(brillos)
     fig_e = figura_ejemplos(final, carpeta, cfg["ejemplos"]["por_clase"])
 
@@ -450,14 +979,36 @@ def main(cfg: dict) -> int:
     _escribir_csv(por_clase, out / "brillo_por_clase.csv")
     save_json(out / "brillo_prueba.json", prueba)
     save_json(out / "duplicados_resumen.json", duplicados)
+    save_json(out / "brillo_dispersion.json", dispersion)
     _escribir_csv(final, anot / "muestra.csv")
+    if cruces is not None:
+        save_json(anot / "cruces.json", cruces)
+        for nombre, c in cruces["cruces"].items():
+            _escribir_csv(_tabla_cruce(c, c["variables"][0]), anot / f"cruce_{nombre}.csv")
+        guardar_figura(fig_c, fig_dir / cfg["figura_cruces"])
+    if acuerdo is not None:
+        save_json(anot / "acuerdo.json", acuerdo)
     for fig, nombre in ((fig_b, "balance_clases.png"), (fig_l, "brillo_por_clase.png"), (fig_e, "ejemplos_por_clase.png")):
         guardar_figura(fig, fig_dir / nombre)
     hojas = []
     if pre is not None:
         r = cfg["revision"]
         hojas = escribir_hojas(final, carpeta, anot, r["por_hoja"], r["columnas"], r["calidad_jpeg"])
+    rutas = {"brillo_clase": out / "brillo_por_clase.csv", "brillo_prueba": out / "brillo_prueba.json",
+             "brillo_dispersion": out / "brillo_dispersion.json", "balance": out / "balance_clases.csv",
+             "duplicados": out / "duplicados_resumen.json", "frontera": Path(cfg["entrada"]["particion_resumen"]).with_name("frontera.csv"),
+             "resumen_particion": Path(cfg["entrada"]["particion_resumen"]),
+             "cruces": anot / "cruces.json", "acuerdo": anot / "acuerdo.json", "muestra": anot / "muestra.csv",
+             "cruce_clase_x_vehiculo": anot / "cruce_clase_x_vehiculo.csv", "cruce_clase_x_angulo": anot / "cruce_clase_x_angulo.csv",
+             "cruce_vehiculo_x_angulo": anot / "cruce_vehiculo_x_angulo.csv", "fig_cruces": fig_dir / cfg["figura_cruces"],
+             "fig_brillo": fig_dir / "brillo_por_clase.png"}
+    hipotesis = construir_hipotesis(cfg, balance, por_clase, prueba, dispersion, cruces, acuerdo,
+                                    load_json(cfg["entrada"]["particion_resumen"]), rutas)
+    escribir_hipotesis(out / "hipotesis.json", hipotesis)
     _imprimir(balance, por_clase, prueba, duplicados, info, final, hojas)
+    _imprimir_fase_b(dispersion, acuerdo, cruces)
+    print(f"Hipótesis: {len(hipotesis)} escritas en {out / 'hipotesis.json'} (no disponibles: "
+          f"{', '.join(h['id'] for h in hipotesis if h['resultado'].startswith('No disponible')) or 'ninguna'})")
     return 0
 
 
@@ -471,3 +1022,21 @@ def _imprimir(balance, por_clase, prueba, duplicados, info, muestra, hojas) -> N
           f"índice coincide con el resumen: {duplicados['indice_coincide_con_resumen']}")
     print(f"Muestra: {len(muestra)} imágenes · grupos compartidos entre clases: {info['grupos_compartidos_entre_clases']} · "
           f"con etiqueta de IA: {int((~_vacio(muestra['vehiculo_ia'])).sum())} · hojas de revisión: {len(hojas)}")
+
+
+def _imprimir_fase_b(dispersion, acuerdo, cruces) -> None:
+    f = dispersion["foco_contra_resto"]
+    print(f"Dispersión del brillo: {f['clase']} sd = {f['desviacion_foco']:.1f} frente a {f['desviacion_resto']:.1f} del resto "
+          f"(Brown-Forsythe p = {f['p']:.3g}; una por grupo y clase: p = "
+          f"{dispersion['sensibilidad_una_por_grupo_y_clase']['foco_contra_resto']['p']:.3g})")
+    if cruces is None:
+        print("Sin revisión humana completa en muestra.csv: no se escriben acuerdo.json, cruces ni la figura de cruces.")
+        return
+    if acuerdo is not None:
+        print("Acuerdo IA vs. humano: " + " · ".join(
+            f"{v}: {acuerdo[v]['acuerdo']:.2f} (kappa {acuerdo[v]['kappa']:.2f}, {acuerdo[v]['correcciones']} correcciones)"
+            if acuerdo[v]["kappa"] is not None else f"{v}: {acuerdo[v]['acuerdo']:.2f} (kappa no definido)"
+            for v in ("vehiculo", "angulo")))
+    for nombre, c in cruces["cruces"].items():
+        print(f"Cruce {nombre}: V = {c['V']:.2f}, p de permutación = {c['p_permutacion']:.4f}, "
+              f"celdas con esperado < 5: {c['pct_celdas_esperado_menor_5']:.0f} %")

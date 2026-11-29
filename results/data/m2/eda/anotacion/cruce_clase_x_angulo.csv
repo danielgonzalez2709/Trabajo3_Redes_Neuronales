@@ -1,0 +1,6 @@
+clase,n,n_lateral,n_diagonal,n_frontal,pct_lateral,pct_diagonal,pct_frontal
+other_activities,20,10,9,1,50.0,45.0,5.0
+safe_driving,20,11,5,4,55.0,25.0,20.0
+talking_phone,20,6,11,3,30.0,55.0,15.0
+texting_phone,20,8,8,4,40.0,40.0,20.0
+turning,20,4,11,5,20.0,55.0,25.0
