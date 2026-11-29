@@ -79,6 +79,13 @@ nunca como variable de entrada. Ojo con el salto de nivel del tránsito en 11001
   (h = 1..30).
 - **D6 Cobertura** unilateral: fracción de días con y ≤ q̂_q por cuantil (ideal q). Pinball por cuantil.
 
+- **A6 `modelo.fin`** [DECIDIDO, Andrés, 29-nov]: el arnés exige que cada modelo declare hasta dónde entrenó y que coincida con la
+  partición (núcleo §5.3, regla 6).
+- **A7 Regla 0.9** [DECIDIDO, Andrés, 29-nov]: «conocible 30 días antes» se lee como «conocible en el origen del pronóstico», igual
+  que Camila (CA-5). Para h < 30 admite datos fijados con menos de 30 días de antelación; medido: solo 3 días de vacaciones de
+  52001 en train (2022-01-03..05). **Se declara en el blog** (AN-9, sección 04, junto con la poca evidencia del fin de año en
+  prueba: del 26 al 31-dic-2023 lo pronostica un solo origen).
+
 Toda variable usada en el origen t se conoce en t (rezagos ≤ t; calendario sí, porque es conocible). `test_fuga_m1.py` lo prueba.
 
 ### 3.2 Pérdidas (AN-2) 🧠 [DECIDIDO, Andrés, 28-nov]
@@ -116,7 +123,7 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |
 | AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ⬜ |
-| AN-9 | Blog: redes de M1 y fundamentación de M1 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ⬜ |
+| AN-9 | Blog: redes de M1 y fundamentación de M1 (incluye las aclaraciones de A7) | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ⬜ |
 | AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ⬜ |
 
 ## 5. Puntos calientes de alucinación

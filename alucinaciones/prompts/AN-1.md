@@ -188,3 +188,9 @@ SIN respuesta. El plan con la opción prudente de cada uno (B1–B4) fue aprobad
 
 ## Respuesta posterior de Andrés (literal, 2026-11-28)
 «sí, deja los dos días anómalos en la pérdida.» → A5 en `andres.md` §3.1 (cierra B1).
+
+## Respuesta de Andrés al cierre de AN-1 (literal, 2026-11-29)
+«1. Sí, empecemos con AN-2, 2. Estoy de acuerdo, modifica el contrato para añadir modelo.fin, es super importante esa validación 3. Estoy
+de acuerdo y debemos hacer esa aclaración en el blog también, 4. Es un buen candidato, añadelo con este comentario: "Lo detectó el subagente
+auditor-fugas al revisar AN-1; yo lo verifiqué corriendo la prueba de evidencia.", explicame como correr la prueba de evidencia, también es
+posible que lo pueda cambiar o añadir otro según considere, asi que dejamelo como pendiente a confirmar de forma definitiva»

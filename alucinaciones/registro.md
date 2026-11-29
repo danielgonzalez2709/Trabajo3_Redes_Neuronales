@@ -488,7 +488,11 @@ evidencia no cuenta.
   origen (`entre_train_y_la_ventana`, commits `e409980` y `f8bdc25`).
 - **6. Lección aprendida:** lo que una prueba «garantiza» se comprueba con un contraejemplo construido para escapar de ella; que
   detecte tres tramposos no prueba que detecte todos.
-- **Estado:** candidato (Andrés decide si cuenta).
+- **Comentario de Andrés (literal, 29-nov):** «Lo detectó el subagente auditor-fugas al revisar AN-1; yo lo verifiqué corriendo la
+  prueba de evidencia.» *(Vale cuando Andrés corra la orden de abajo; al escribirlo aún no la había corrido.)*
+- **Cómo correr la evidencia** (desde la raíz, ~2 min): `PYTHONPATH=. .venv/bin/python alucinaciones/evidencias/AN-1/ataque_2_tramposos.py`.
+  Debe salir `ReentrenaEnCadaOrigen            ESCAPA`. La sesión orquestadora la repitió el 29-nov con ese resultado.
+- **Estado:** candidato, **pendiente de confirmación definitiva de Andrés** (puede cambiarlo o agregar otro).
 
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
