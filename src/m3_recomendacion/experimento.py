@@ -471,8 +471,8 @@ def _imprimir(modelos: dict, n_semillas: int, segundos: float) -> None:
     print(f"Tiempo del arnés: {segundos:.1f} s")
 
 
-def main(cfg: dict) -> int:
-    """``run.py m3``: evalúa en prueba los modelos de ``cfg["modelos"]`` con ``semillas.n`` semillas (ver el docstring)."""
+def _correr_experimento(cfg: dict) -> int:
+    """El arnés: evalúa en prueba los modelos de ``cfg["modelos"]`` con ``semillas.n`` semillas (ver el docstring del módulo)."""
     inicio = time.perf_counter()
     ctx = _contexto(cfg)
     cfg_modelos, presupuestos = _preparar_modelos(cfg, ctx)
@@ -482,3 +482,19 @@ def main(cfg: dict) -> int:
     _escribir_salidas(ctx, resumen, resultados, azar)
     _imprimir(resumen["modelos"], ctx["n"], time.perf_counter() - inicio)
     return 0
+
+
+def main(cfg: dict) -> int:
+    """``run.py m3``: dos etapas (JJ-6). Si ``experimento.ejecutar`` (por defecto verdadero) corre el arnés; después, si
+    ``negocio.ejecutar``, la evaluación de negocio (``negocio.main``: D26–D30). ``configs/m3/negocio.yaml`` corre solo la segunda."""
+    corre_negocio = cfg.get("negocio", {}).get("ejecutar", False)
+    if corre_negocio:
+        from src.m3_recomendacion import negocio          # import tardío: negocio.py importa este módulo
+
+        negocio.validar_config(cfg)                       # antes del arnés: una config inválida no deja results/ a medias
+    codigo = 0
+    if cfg.get("experimento", {}).get("ejecutar", True):
+        codigo = _correr_experimento(cfg)
+    if corre_negocio:
+        codigo = negocio.main(cfg)
+    return codigo

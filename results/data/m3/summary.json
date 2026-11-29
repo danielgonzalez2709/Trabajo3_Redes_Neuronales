@@ -243,8 +243,8 @@
       "n_parametros": 1000,
       "diagnosticos": {},
       "n_configuraciones_busqueda": 1,
-      "tiempo_total_s": 5.743464399827644,
-      "tiempo_corridas_finales_s": 5.743464399827644,
+      "tiempo_total_s": 4.701105000101961,
+      "tiempo_corridas_finales_s": 4.701105000101961,
       "tiempo_busqueda_s": 0.0,
       "hiperparametros": {},
       "hiperparametros_origen": "ninguno",
@@ -533,8 +533,8 @@
         }
       },
       "n_configuraciones_busqueda": 20,
-      "tiempo_total_s": 33.711721599975135,
-      "tiempo_corridas_finales_s": 17.70646630000556,
+      "tiempo_total_s": 29.0585037994897,
+      "tiempo_corridas_finales_s": 13.053248499520123,
       "tiempo_busqueda_s": 16.005255299969576,
       "hiperparametros": {
         "factores": 4,
@@ -800,8 +800,8 @@
       "n_parametros": 0,
       "diagnosticos": {},
       "n_configuraciones_busqueda": 1,
-      "tiempo_total_s": 6.490290300163906,
-      "tiempo_corridas_finales_s": 6.490290300163906,
+      "tiempo_total_s": 4.531257400056347,
+      "tiempo_corridas_finales_s": 4.531257400056347,
       "tiempo_busqueda_s": 0.0,
       "hiperparametros": {},
       "hiperparametros_origen": "ninguno",
@@ -1140,8 +1140,8 @@
         "usuarios_diagnostico": "validacion"
       },
       "n_configuraciones_busqueda": 20,
-      "tiempo_total_s": 97.29280050029047,
-      "tiempo_corridas_finales_s": 58.82574800023576,
+      "tiempo_total_s": 100.082457099983,
+      "tiempo_corridas_finales_s": 61.6154045999283,
       "tiempo_busqueda_s": 38.467052500054706,
       "hiperparametros": {
         "modelo.dim_embedding": 32,

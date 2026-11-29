@@ -4,7 +4,7 @@
   "run_id": 12,
   "split_evaluado": "prueba",
   "n_usuarios_evaluados": 606,
-  "tiempo_s": 0.5903781999950297,
+  "tiempo_s": 0.36957670003175735,
   "hiperparametros": {
     "factores": 4,
     "regularizacion": 0.002104317845122097,
