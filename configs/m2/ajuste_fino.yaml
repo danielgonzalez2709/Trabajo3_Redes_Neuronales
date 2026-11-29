@@ -47,8 +47,7 @@ espacio:                         # D3, D5, D6
   lr:                            # D6: lr de la base (lo descongelado de la ResNet-18), condicionado al optimizador
     adamw: {min: 1.0e-5, max: 1.0e-3, log: true}
     sgd: {min: 1.0e-4, max: 1.0e-2, log: true}
-  # D5: lr de la cabeza = factor × lr de la base. TODO(dato-faltante): D5/D6 no fijan el rango del factor; el de aquí
-  # lo propuso el implementador (PROPUESTO, pendiente de José).
+  # D5/D6: lr de la cabeza = factor × lr de la base; factor en log [1, 10] (DECIDIDO, José, 29-nov).
   factor_lr_cabeza: {tipo: real, min: 1.0, max: 10.0, log: true}
   weight_decay: {tipo: real, min: 1.0e-6, max: 1.0e-3, log: true}
   dropout: {tipo: real, min: 0.0, max: 0.5, log: false}

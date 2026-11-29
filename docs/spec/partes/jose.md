@@ -165,7 +165,9 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
   - D6. Optuna TPE, `seed` = 2026; 15 ensayos (CNN propia) y 10 (ajuste fino) = `n_configuraciones_busqueda`. Criterio: **F1
     macro de validación** (como JO-4). Rangos de lr **condicionados al optimizador** (corrección de la sesión principal: SGD
     necesita un lr mayor): AdamW CNN log [1e-4, 3e-3], base del ajuste fino log [1e-5, 1e-3]; SGD CNN log [1e-3, 3e-2], base log
-    [1e-4, 1e-2]; `weight_decay` log [1e-6, 1e-3]; dropout [0, 0,5]; lote ∈ {32, 64}. Épocas máximas fijas (30 CNN, 15 ajuste
+    [1e-4, 1e-2]; factor del lr de la cabeza (ajuste fino) log [1, 10] (José, 29-nov: la cabeza nueva aprende más rápido que la
+    base preentrenada; < 1 no tiene sentido y el 1 se incluye para poder descubrir que no hace falta diferenciar);
+    `weight_decay` log [1e-6, 1e-3]; dropout [0, 0,5]; lote ∈ {32, 64}. Épocas máximas fijas (30 CNN, 15 ajuste
     fino) con parada temprana por F1 macro de validación (paciencia 5). Todos los rangos en la config; si el mejor valor de un
     hiperparámetro continuo queda en el borde, se declara.
   - D7. Pesos ajustados solo con train; validación solo para elegir y para la parada temprana; **prueba no se toca en JO-5** (una

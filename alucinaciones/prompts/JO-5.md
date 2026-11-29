@@ -12,3 +12,4 @@
 
 Corrección de la sesión principal posterior a la aprobación (avisada a José): rangos de lr condicionados al optimizador (la
 sesión había afirmado que el mismo rango servía para AdamW y SGD; no es así). Decisiones: `docs/spec/partes/jose.md` §3.3.
+8. «sí, apruebo el rango, sigue» (factor del lr de la cabeza en el ajuste fino: log [1, 10], propuesto por el implementador).
