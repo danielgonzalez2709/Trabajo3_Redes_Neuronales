@@ -1,6 +1,8 @@
 """Auditor AN-1, ataque 2: tramposos nuevos contra la batería de test_fuga_m1.py (commit e448da8).
 Uso: PYTHONPATH=. .venv/bin/python <este archivo>"""
 import importlib.util, subprocess, sys, tempfile
+if "_exigir_fin_declarado" in open("src/m1_demanda/evaluacion.py", encoding="utf-8").read():
+    raise SystemExit("El arnés actual ya no es el de e448da8. Corre:  sh alucinaciones/evidencias/AN-1/verificar.sh")
 from datetime import date, timedelta
 import numpy as np, pandas as pd
 src = subprocess.run(["git", "show", "e448da8:tests/test_fuga_m1.py"], capture_output=True, text=True, check=True).stdout

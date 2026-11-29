@@ -184,7 +184,8 @@ def pinball(qhat: Tensor, y: Tensor, q: float, mascara: Tensor | None = None) ->
 
     qhat e y: pasajeros/día, misma forma. NaN: se ignora donde `mascara` es False. Devuelve un escalar del tipo de `qhat`.
     ValueError: q fuera de (0, 1), formas distintas, máscara no booleana, sin observados o NaN/infinito en un día observado.
-    Misma fórmula que `evaluacion.pinball` (numpy; ojo: allí el orden es y, qhat). Referencia: TODO(cita).
+    Misma fórmula que `evaluacion.pinball`. ORDEN: aquí (qhat, y); allí es (y, qhat). Intercambiarlos no da error: equivale a
+    usar 1 − q. Ante la duda, pasa los argumentos por nombre. Referencia: TODO(cita).
     """
     mascara = _mascara_valida(y, mascara)
     _exigir_misma_forma(qhat.shape, y.shape, "qhat")

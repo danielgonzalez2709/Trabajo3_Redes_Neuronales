@@ -7,7 +7,7 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 3 menores sin número (AN-2, docstrings) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
 | M2 | | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
@@ -497,7 +497,7 @@ evidencia no cuenta.
 - **Estado:** candidato, **pendiente de confirmación definitiva de Andrés** (puede cambiarlo o agregar otro).
 
 ### H-?? (AN-2) — Gradiente erróneo de la binomial negativa en k = 1e4 por `clamp`
-- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (o Código; decide Andrés) / lo detectó el `verificador-matematico`
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** [decidido por Andrés, 29-nov] / lo detectó el `verificador-matematico`
   (Opus) en AN-2. Dirige: Andrés.
 - **1. Prompt literal:** `alucinaciones/prompts/AN-2a.md` (`implementador-experto`, Opus, 29-nov-2026): pedía la NLL «en espacio log, estable»;
   no pedía `clamp` ni umbral.

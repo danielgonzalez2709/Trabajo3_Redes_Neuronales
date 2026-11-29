@@ -259,7 +259,8 @@ def pinball(y: ArrayLike, qhat: ArrayLike, q: float) -> float:
     """pinball_q = media max(q·e, (q − 1)·e), con e = y − q̂ (pasajeros).
 
     Quedarse corto (e > 0) pesa q y pasarse (e < 0) pesa 1 − q: con q = 0,9 quedarse corto cuesta 9 veces más. Ignora los
-    días con y NaN; ValueError si q no está en (0, 1). Referencia: TODO(cita).
+    días con y NaN; ValueError si q no está en (0, 1). ORDEN: aquí (y, qhat); en `perdidas.pinball` es (qhat, y).
+    Intercambiarlos no da error: equivale a usar 1 − q. Ante la duda, pasa los argumentos por nombre. Referencia: TODO(cita).
     """
     if not 0 < q < 1:
         raise ValueError(f"q debe estar en (0, 1) y es {q}")
