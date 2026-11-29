@@ -1,6 +1,7 @@
 # M2 — modelo de referencia (JO-4; docs/spec/partes/jose.md §3.3, D1–D6; Anexo M2, tarea 4).
 # Características de ResNet-18 ImageNet congelada (caché de JO-3) + regresión logística multinomial.
-# Uso: .venv/bin/python run.py m2 --config configs/m2/referencia.yaml [--set busqueda.max_iter=2000]
+# Uso: .venv/bin/python run.py m2 --config configs/m2/referencia.yaml [--set modelo.max_iter=2000]
+#      búsqueda completa ≈ 1,5 min en CPU; se acorta con --set 'busqueda.rejilla_c=[0.01,1.0]'
 # Todo parámetro vive aquí; src/m2_conduccion/referencia.py no fija ninguno.
 
 etapa: referencia                # experimento.main despacha por esta clave (JO-6 agregará otras etapas)

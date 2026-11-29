@@ -13,7 +13,7 @@
 ## JO-4 — modelo de referencia (regresión logística sobre ResNet-18 congelada)
 
 - **Comando:** `.venv/bin/python run.py m2 --config configs/m2/referencia.yaml` (`etapa: referencia`; admite `--set`, p. ej.
-  `--set busqueda.max_iter=2000`). Usa la caché de características de JO-3 (`data/processed/m2/cache/`, no versionada); si no
+  `--set modelo.max_iter=2000` o `--set 'busqueda.rejilla_c=[0.01,1.0]'`; la búsqueda completa de 10 valores de C tarda ≈ 1,5 min en CPU y esa rejilla la acorta). Usa la caché de características de JO-3 (`data/processed/m2/cache/`, no versionada); si no
   vale, la recalcula con los pesos locales, sin internet.
 - **Código:** `referencia.py` (escalador solo con train, búsqueda de C con validación, reajuste con train, una evaluación en
   prueba) y `experimento.py` (despacho por `etapa`; JO-6 lo extiende).
