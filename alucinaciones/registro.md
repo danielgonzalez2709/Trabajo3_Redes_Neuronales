@@ -7,7 +7,7 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | | 1 candidato menor sin número (CA-3d, implementador-experto) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M1 | | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
 | M2 | | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
@@ -473,6 +473,22 @@ evidencia no cuenta.
   opción, bajar al nivel de clase de costo y comprobar qué componentes cambia realmente.
 - **Estado:** candidato. Detalle: `docs/investigacion/CA-6_verificacion.md` (V-20). Es un error de razonamiento, no un dato inventado:
   Andrés decide si cuenta en la categoría Conceptos.
+
+### H-?? (AN-1) — «Un modelo que estime parámetros con datos posteriores al entrenamiento queda descubierto» por la perturbación
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** (menor) / lo detectó el `auditor-fugas` (Opus) en AN-1. Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-1a.md` (`implementador-experto`, Opus, 28-nov-2026). Pedía la prueba de
+  perturbación con orígenes ≥ fin de train; no pedía afirmar que cubre los parámetros.
+- **2. Respuesta relevante de la IA:** commit `e448da8`, docstring de `tests/test_fuga_m1.py`: «Incluye el origen = último día de
+  train: ahí la perturbación cubre también los parámetros (un modelo que los estime con fechas > fin_entrenamiento queda
+  descubierto)». El de `src/m1_demanda/evaluacion.py` repite la idea.
+- **3. Cómo se sospechó:** el auditor escribió 17 modelos tramposos nuevos para intentar escapar de la batería.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-1/ataque_2_tramposos.py` → `salida_2.txt`, línea 8: `ReentrenaEnCadaOrigen`, que
+  reestima en cada origen con datos > fin de train, «ESCAPA».
+- **5. Corrección:** los dos docstrings dicen qué detecta la perturbación y qué no; prueba nueva con un tramposo que reentrena por
+  origen (`entre_train_y_la_ventana`, commits `e409980` y `f8bdc25`).
+- **6. Lección aprendida:** lo que una prueba «garantiza» se comprueba con un contraejemplo construido para escapar de ella; que
+  detecte tres tramposos no prueba que detecte todos.
+- **Estado:** candidato (Andrés decide si cuenta).
 
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
