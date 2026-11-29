@@ -31,11 +31,11 @@
     "n_parametros": 2565,
     "n_parametros_congelados": 11176512,
     "n_estadisticas_escalador": 1024,
-    "n_configuraciones_busqueda": 7,
-    "tiempo_total_s": 249.59877509202926,
+    "n_configuraciones_busqueda": 10,
+    "tiempo_total_s": 261.25492761497736,
     "tiempo": {
-      "busqueda_s": 71.20986493502278,
-      "ajuste_final_s": 2.0889101570064668,
+      "busqueda_s": 82.70084543697885,
+      "ajuste_final_s": 2.254082177998498,
       "extraccion_caracteristicas_s": 176.3
     },
     "device": "cpu",

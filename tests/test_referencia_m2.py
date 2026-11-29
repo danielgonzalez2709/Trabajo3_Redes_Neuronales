@@ -84,8 +84,8 @@ def test_config_real_valida():
     cfg = _cfg_base()
     assert cfg["etapa"] == "referencia"
     rejilla = cfg["busqueda"]["rejilla_c"]
-    assert all(isinstance(c, float) for c in rejilla) and len(rejilla) == 7           # D3: 7 valores
-    assert rejilla == sorted(rejilla) and rejilla[0] == 1e-4 and rejilla[-1] == 1e2
+    assert all(isinstance(c, float) for c in rejilla) and len(rejilla) == 10          # D3: 10 valores
+    assert rejilla == sorted(rejilla) and rejilla[0] == 1e-7 and rejilla[-1] == 1e2
     particion = yaml.safe_load((RAIZ / "configs" / "m2" / "particion.yaml").read_text(encoding="utf-8"))
     assert cfg["caracteristicas"] == particion["caracteristicas"]                       # D1: misma red, pesos y normalización
 
@@ -355,5 +355,5 @@ def test_con_la_cache_real(tmp_path):
                           "modelo": str(tmp_path / "logistica.npz")})
     assert referencia.main(cfg) == 0
     s = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))["logistica"]
-    assert s["n_parametros"] == 5 * 512 + 5 and s["n_configuraciones_busqueda"] == 7
+    assert s["n_parametros"] == 5 * 512 + 5 and s["n_configuraciones_busqueda"] == 10
     assert 0.2 < s["metricas"]["exactitud"]["media"] <= 1.0

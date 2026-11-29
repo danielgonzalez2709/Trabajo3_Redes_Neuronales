@@ -30,8 +30,8 @@ modelo:                          # D2: StandardScaler solo con train + regresió
   class_weight: null             # ninguno (razón de balance 1,42, JO-2)
   max_iter: 1000
 
-busqueda:                        # D3: rejilla de C = 10^-4 … 10^2 (7 valores, log)
-  rejilla_c: [1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 1.0, 1.0e+1, 1.0e+2]
+busqueda:                        # D3 (corregida el 29-nov): rejilla de C = 10^-7 … 10^2 (10 valores, log); con 10^-4 el óptimo quedó en el borde
+  rejilla_c: [1.0e-7, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 1.0, 1.0e+1, 1.0e+2]
   criterio: f1_macro             # en validación; empate → C menor (más regularizado)
 
 salida:                          # D6
