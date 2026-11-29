@@ -17,9 +17,9 @@ Puntos donde podría haber fuga y qué prueba los descarta (`test_ventanas_m1.py
 - Una entrada posterior a su origen, aunque esté dentro de train → prueba que altera todo lo posterior a un origen de train.
 - Rellenar un hueco con un valor futuro → `rellenar_con_pasado` solo mira hacia atrás; prueba con un valor futuro distinto.
 - Datos anteriores a `inicio` (regla 3 del núcleo §5.3) → la serie se corta en `inicio`; la misma prueba de caja blanca.
-- Vacaciones que aún no estaban fijadas (regla 0.9) → se anulan comparando `_conocible_desde` con CADA origen. En TRAIN lo descarta
-  `test_regla_0_9_en_train_cada_origen_anula_lo_que_aun_no_conocia` (auditor; `test_fuga_m1.py`, datos reales). Que el calendario es el
-  de la referencia lo comprueba `test_mismo_calendario_que_la_regresion_de_referencia` (cuatro orígenes).
+- Vacaciones que aún no estaban fijadas (regla 0.9) → se anulan comparando `_conocible_desde` con CADA origen. En TRAIN lo
+  descarta `test_regla_0_9_en_train_cada_origen_anula_lo_que_aun_no_conocia` (auditor; `test_fuga_m1.py`, datos reales). Que
+  el calendario es el de la referencia lo comprueba `test_mismo_calendario_que_la_regresion_de_referencia` (cuatro orígenes).
 - Escala con datos futuros → sale solo de la ventana; el respaldo (B2) lo calcula `media_por_ruta` con datos <= fin.
 
 Las funciones son puras: no leen archivos, no guardan estado y no alteran sus entradas.
@@ -400,16 +400,17 @@ def ejemplo_de_origen(serie: pd.DataFrame, calendario: pd.DataFrame | TablaCalen
 def dispersion_inicial(serie_ruta_hasta_fin: np.ndarray, k_maximo: float) -> float:
     """k₀ = m² / (Var(y_t − y_{t−7})/2 − m), recortada en `k_maximo` (pasajeros/día).
 
-    Derivación: la binomial negativa tiene Var(y) = μ + μ²/k. Si y_t e y_{t−7} son INDEPENDIENTES y la media μ es la misma TODOS los
-    días, Var(y_t − y_{t−7}) = 2·(μ + μ²/k); despejando, k = μ²/(Var(…)/2 − μ). Se estima μ con m = media de los observados
+    Derivación: la binomial negativa tiene Var(y) = μ + μ²/k. Si y_t e y_{t−7} son INDEPENDIENTES y la media μ es la misma TODOS
+    los días, Var(y_t − y_{t−7}) = 2·(μ + μ²/k); despejando, k = μ²/(Var(…)/2 − μ). Se estima μ con m = media de los observados
     (m² sustituye a μ²) y la varianza con ddof = 1 sobre los pares con ambos días observados. Cuando los supuestos fallan:
     - Estacionalidad semanal (misma media en t y t−7 pero distinta entre días): E[μ_t²] = m²·(1 + CV²) y k₀ → k/(1 + CV²), con CV
       el coeficiente de variación de las medias diarias. No basta con que μ_t = μ_{t−7}.
-    - Cambios de nivel (simulados: ×1,5 a ×3): bajan k₀. Una tendencia lineal no suma varianza por sí sola (y_t − y_{t−7} se centra), pero m² < media
-      de μ_t² y también la baja.
+    - Cambios de nivel (simulados: ×1,5 a ×3): bajan k₀. Una tendencia lineal no suma varianza por sí sola (y_t − y_{t−7} se
+      centra), pero m² < media de μ_t² y también la baja.
     - Autocorrelación positiva a 7 días: k₀ estima una dispersión CONDICIONAL a lo ocurrido ~7 días antes, mayor que la marginal.
-    Simulaciones del verificador: `alucinaciones/evidencias/AN-3/mat_02_k0.txt`. θ es aprendible, pero con lr 1e-3 casi no se mueve:
-    |k − k₀| <= 1,1 en las 24 épocas de la MLP por defecto (`mat_03_escalado_perdida_l2.txt`, punto 7). El valor inicial importa.
+    Simulaciones del verificador: `alucinaciones/evidencias/AN-3/mat_02_k0.txt`. θ es aprendible, pero con lr 1e-3 casi no se
+    mueve: |k − k₀| <= 0,6 en 24 épocas de la MLP por defecto sin weight decay sobre θ (B8; `mat_03_escalado_perdida_l2.txt`,
+    punto 7, wd=0). El valor inicial importa.
 
     serie_ruta_hasta_fin: (días,), diaria y contigua de una ruta, SOLO con datos <= fin; NaN = sin registro. Denominador <= 0
     (varianza no mayor que la de Poisson) → `k_maximo`. ValueError si hay menos de 2 pares o si m <= 0.

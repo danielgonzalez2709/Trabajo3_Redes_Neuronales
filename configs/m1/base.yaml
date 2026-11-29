@@ -24,7 +24,7 @@ perdida:
 
 regularizacion:
   dropout: 0.1
-  weight_decay: 1e-4           # L2 del optimizador, sobre todos los parámetros
+  weight_decay: 1e-4           # L2 del optimizador, sobre todos los parámetros menos θ_ruta (B8: k no es un peso)
 
 entrenamiento:
   optimizador: adam            # adam | sgd (momento 0,9) (R8)

@@ -658,8 +658,7 @@ def test_reentrenar_con_la_mejor_epoca_reproduce_la_curva_exactamente(tipo, limp
     red.ajustar(limpia, calendario)
     assert red.perdida_train == c["perdida_train"][: c["mejor_epoca"]]
     validacion = rd.a_tensores(rd.ejemplos_de_validacion(cfg, limpia, calendario, PARTICION), "cpu")
-    with rd.hilos_fijos(cfg):
-        val = rd.perdida_de(red.red, validacion, cfg)
+    val = rd.perdida_de(red.red, validacion, cfg)
     assert val.item() == c["perdida_val"][c["mejor_epoca"] - 1]  # los PESOS también son los de esa época
 
 
@@ -722,7 +721,7 @@ def test_la_perdida_de_train_pondera_por_dias_observados(limpia, calendario):
 # ================================================================================================= hilos (R10)
 
 @pytest.fixture
-def con_hilos():
+def cambiar_hilos():
     """Cambia los hilos de torch y los restaura al terminar la prueba."""
     antes = torch.get_num_threads()
     yield torch.set_num_threads
@@ -733,12 +732,12 @@ RECURRENTES = [GRU_POR_DEFECTO, ["modelo.tipo=lstm", "modelo.capas=2", "modelo.u
 
 
 @pytest.mark.parametrize("overrides", RECURRENTES)
-def test_el_resultado_no_depende_de_los_hilos_de_fuera(overrides, limpia, calendario, con_hilos):
+def test_el_resultado_no_depende_de_los_hilos_de_fuera(overrides, limpia, calendario, cambiar_hilos):
     """R10: con 1 y con 8 hilos puestos por fuera, lo mismo bit a bit (pesos, pronóstico y curva). Lote y ventana por defecto."""
     cfg = config(*overrides, "entrenamiento.max_epocas=2", "entrenamiento.epocas=2")
     resultados = []
     for hilos in (1, 8):
-        con_hilos(hilos)
+        cambiar_hilos(hilos)
         curva = rd.curva_de_aprendizaje(cfg, limpia, calendario, PARTICION, 2026)
         red = rd.fabrica_red(cfg, FIN)
         red.ajustar(limpia, calendario)
@@ -751,8 +750,8 @@ def test_el_resultado_no_depende_de_los_hilos_de_fuera(overrides, limpia, calend
     assert all(torch.equal(r1.red.state_dict()[k], r8.red.state_dict()[k]) for k in r1.red.state_dict())
 
 
-def test_los_hilos_de_la_config_se_usan_al_entrenar_y_al_pronosticar(limpia, calendario, con_hilos, monkeypatch):
-    con_hilos(4)
+def test_los_hilos_de_la_config_se_usan_al_entrenar_y_al_pronosticar(limpia, calendario, cambiar_hilos, monkeypatch):
+    cambiar_hilos(4)
     vistos = []
     original = rd._perdida_lote
     monkeypatch.setattr(rd, "_perdida_lote", lambda *a: vistos.append(torch.get_num_threads()) or original(*a))
@@ -765,8 +764,8 @@ def test_los_hilos_de_la_config_se_usan_al_entrenar_y_al_pronosticar(limpia, cal
     assert set(vistos) == {2} and curva["hilos"] == 2 and curva["version_torch"] == torch.__version__
 
 
-def test_los_hilos_se_restauran_aunque_haya_un_error(con_hilos):
-    con_hilos(4)
+def test_los_hilos_se_restauran_aunque_haya_un_error(cambiar_hilos):
+    cambiar_hilos(4)
     with pytest.raises(RuntimeError):
         with rd.hilos_fijos(diminuta("hilos=2")):
             assert torch.get_num_threads() == 2
@@ -774,15 +773,64 @@ def test_los_hilos_se_restauran_aunque_haya_un_error(con_hilos):
     assert torch.get_num_threads() == 4
 
 
+def test_todo_forward_de_la_red_usa_los_hilos_de_la_config(limpia, calendario, cambiar_hilos):
+    """Docstring de `hilos_fijos`: entrenar, medir la pérdida, pronosticar y describir la arquitectura, llamados directamente."""
+    cambiar_hilos(4)
+    cfg, vistos = diminuta("hilos=2"), []
+    red = ajustada(limpia, calendario, "hilos=2", epocas=1)
+    red.red.decodificador.register_forward_hook(lambda *a: vistos.append(torch.get_num_threads()))
+    ejemplos = rd.a_tensores(rd.ejemplos_de_validacion(cfg, limpia, calendario, PARTICION), "cpu")
+    rd.perdida_de(red.red, ejemplos, cfg)
+    rd.arquitectura(red.red, cfg)
+    rd.Entrenador(red.red, ejemplos, cfg, 0).epoca()
+    assert len(vistos) >= 3 and set(vistos) == {2} and torch.get_num_threads() == 4
+
+
+# ================================================================================================= weight decay (B8)
+
+@pytest.mark.parametrize("optimizador", rd.OPTIMIZADORES)
+def test_weight_decay_no_toca_a_theta_y_si_a_los_demas_pesos(optimizador):
+    """Con Poisson la pérdida no depende de θ. Se suma 0·k para que su gradiente sea 0 y no None: con None el optimizador lo
+    saltaría y la prueba pasaría aunque θ llevara weight decay."""
+    cfg = config("perdida.familia=poisson", f"entrenamiento.optimizador={optimizador}", "regularizacion.weight_decay=1000")
+    red = red_suelta()
+    pasado, cal, ruta, escala = entradas(8)
+    entrenador = rd.Entrenador(red, {}, cfg, 0)
+    antes = {n: p.detach().clone() for n, p in red.named_parameters()}
+    salida = red(pasado, cal, ruta, escala)
+    perdida = rd.perdida_total(salida, torch.full((8, 30), 300.0), escala, "poisson", CUANTILES, 1.0)
+    entrenador._paso(perdida + 0.0 * salida["k"].sum())
+    assert (red.theta_ruta.grad == 0).all()
+    assert torch.equal(red.theta_ruta, antes["theta_ruta"])
+    assert not torch.equal(red.decodificador.oculta.weight, antes["decodificador.oculta.weight"])
+
+
+@pytest.mark.parametrize("tipo", rd.TIPOS)
+@pytest.mark.parametrize("optimizador", rd.OPTIMIZADORES)
+def test_los_grupos_del_optimizador_cubren_todos_los_parametros_sin_repetir(optimizador, tipo):
+    red = red_suelta(f"modelo.tipo={tipo}")
+    cfg = config(f"modelo.tipo={tipo}", f"entrenamiento.optimizador={optimizador}", "regularizacion.weight_decay=0.5")
+    con, sin = rd._crear_optimizador(red, cfg).param_groups
+    ids = [id(p) for g in (con, sin) for p in g["params"]]
+    assert len(ids) == len(set(ids)) and set(ids) == {id(p) for p in red.parameters()}
+    assert [id(p) for p in sin["params"]] == [id(red.theta_ruta)]
+    assert (con["weight_decay"], sin["weight_decay"]) == (0.5, 0.0)
+
+
 # ================================================================================================= estandarización y lotes
 
 def test_serie_constante_desviacion_uno_y_log_escala_cero(limpia, calendario):
-    """El redondeo deja una desviación ~1e-15, no 0: dividir por ella amplificaría ruido."""
-    constante = limpia.assign(pasajeros=123.7)
-    ej = ve.construir_ejemplos(constante, calendario, 14, PARTICION.inicio_entrenamiento, FIN)
+    ej = ve.construir_ejemplos(limpia.assign(pasajeros=123.7), calendario, 14, PARTICION.inicio_entrenamiento, FIN)
     media, desviacion = rd._estandarizacion(ej["escala"])
-    assert 0 < np.log(ej["escala"]).std() < rd.DESVIACION_MINIMA and desviacion == 1.0
+    assert desviacion == 1.0
     np.testing.assert_allclose((np.log(ej["escala"]) - media) / desviacion, 0.0, atol=1e-12)
+
+
+def test_escalas_que_difieren_en_el_ultimo_bit_cuentan_como_constantes():
+    """El redondeo deja una desviación minúscula pero > 0: dividir por ella amplificaría ruido."""
+    escala = np.array([123.7, np.nextafter(123.7, np.inf)] * 50)
+    assert 0 < np.log(escala).std() < rd.DESVIACION_MINIMA
+    assert rd._estandarizacion(escala)[1] == 1.0
 
 
 def test_la_desviacion_de_datos_que_varian_es_la_muestral():

@@ -651,6 +651,10 @@ def test_las_variables_de_un_origen_de_train_no_usan_dias_posteriores(t0, serie,
 # ================================================================================================= 5. redes (AN-3; R9)
 
 CFG_RED_CURVA = apply_overrides(CFG_RED, ["entrenamiento.max_epocas=4", "entrenamiento.paciencia=4", "entrenamiento.lr=0.01"])
+# Solo para la tramposa de R9: con pocas épocas la elegida puede coincidir por azar y la prueba no delataría nada. Con estas,
+# se delató en 19–20 de 20 semillas antes de B8 (`alucinaciones/evidencias/AN-3/auditor_6_salida_r9_20semillas.txt`) y en 8 de 8 después.
+CFG_RED_R9 = apply_overrides(CFG_RED, ["entrenamiento.max_epocas=25", "entrenamiento.paciencia=25", "entrenamiento.lr=0.03"])
+SEPARACION_MINIMA_EPOCAS = 2  # avisa antes de que la prueba se vuelva frágil
 FIN_PARADA = PARTICION.fin_busqueda
 
 
@@ -680,27 +684,37 @@ class RedQueEstandarizaConTodaLaSerie(rd.RedM1):
 
 
 @pytest.mark.parametrize("perturbar", [por_mil, aleatoria])
-@pytest.mark.parametrize("tramposa", [RedQueValidaEnAjustar, RedConFinMentiroso, RedQueEstandarizaConTodaLaSerie])
+@pytest.mark.parametrize("tramposa", [RedConFinMentiroso, RedQueEstandarizaConTodaLaSerie])
 def test_la_perturbacion_detecta_a_las_redes_tramposas(tramposa, perturbar, serie, calendario):
     assert cambia(lambda fin: tramposa(CFG_RED_CURVA, fin, 2, 2026), FIN_PARADA, serie, calendario, FIN_PARADA, perturbar)
 
 
-@pytest.mark.parametrize("perturbar", [por_mil, aleatoria])
-def test_la_red_honesta_con_la_misma_config_no_cambia(perturbar, serie, calendario):
-    """Control de la prueba anterior: lo que delata a la tramposa es validar dentro de `ajustar()`, no la config."""
-    assert not cambia(lambda fin: rd.RedM1(CFG_RED_CURVA, fin, 2, 2026), FIN_PARADA, serie, calendario, FIN_PARADA, perturbar)
+@pytest.fixture(scope="module")
+def que_valida_en_ajustar(serie, calendario) -> dict[str, tuple[int, pd.DataFrame]]:
+    """Tramposa de R9 ajustada con la serie real y con cada perturbación de lo > fin: {nombre: (épocas, pronóstico)}."""
+    filas = pd.to_datetime(serie["fecha"]) > pd.Timestamp(FIN_PARADA)
+    series = {"real": serie, "por_mil": por_mil(serie, filas), "aleatoria": aleatoria(serie, filas)}
+    resultado = {}
+    for nombre, s in series.items():
+        red = RedQueValidaEnAjustar(CFG_RED_R9, FIN_PARADA, 1, 2026)
+        pred = pronostico(lambda fin: red, FIN_PARADA, s, calendario, FIN_PARADA)  # se llama aquí mismo
+        resultado[nombre] = (red.epocas, pred)
+    return resultado
 
 
+@pytest.mark.parametrize("perturbada", ["por_mil", "aleatoria"])
+def test_la_perturbacion_detecta_a_la_red_que_valida_en_ajustar(perturbada, que_valida_en_ajustar):
+    """Evidencia de R9: alterar lo > fin cambia la época elegida (con margen) y con ella el pronóstico."""
+    (epocas, pred), (otras_epocas, otro_pred) = que_valida_en_ajustar["real"], que_valida_en_ajustar[perturbada]
+    assert abs(epocas - otras_epocas) >= SEPARACION_MINIMA_EPOCAS
+    assert not pred.equals(otro_pred)
+
+
+@pytest.mark.parametrize("cfg", [CFG_RED_CURVA, CFG_RED_R9], ids=["curva", "r9"])
 @pytest.mark.parametrize("perturbar", [por_mil, aleatoria])
-def test_lo_que_cambia_en_la_tramposa_es_el_numero_de_epocas(perturbar, serie, calendario):
-    """Evidencia de R9: con los mismos datos <= fin, alterar el futuro cambia la época elegida (si no, no probaría nada)."""
-    alterada = perturbar(serie, pd.to_datetime(serie["fecha"]) > pd.Timestamp(FIN_PARADA))
-    epocas = []
-    for s in (serie, alterada):
-        red = RedQueValidaEnAjustar(CFG_RED_CURVA, FIN_PARADA, 1, 2026)
-        directo(red, s, calendario, FIN_PARADA)
-        epocas.append(red.epocas)
-    assert epocas[0] != epocas[1]
+def test_la_red_honesta_con_la_misma_config_no_cambia(perturbar, cfg, serie, calendario):
+    """Control de las pruebas anteriores: lo que delata a la tramposa es validar dentro de `ajustar()`, no la config."""
+    assert not cambia(lambda fin: rd.RedM1(cfg, fin, 2, 2026), FIN_PARADA, serie, calendario, FIN_PARADA, perturbar)
 
 
 def test_la_curva_no_cambia_si_se_altera_la_prueba(serie, calendario):

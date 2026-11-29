@@ -16,8 +16,8 @@ restricción los ordena. Supuestos: días condicionalmente independientes dada l
 
 Puntos donde podría haber fuga y qué prueba los descarta (`test_redes_m1.py`, `test_fuga_m1.py`):
 - `ajustar()` recibe la serie completa → lo primero es cortarla en `fin`; perturbación con origen = fin en las dos fases.
-- Parada temprana dentro de `ajustar()` → no existe: recibe un número FIJO de épocas. El tramposo `RedQueValidaEnAjustar` la tiene y
-  la perturbación lo detecta.
+- Parada temprana dentro de `ajustar()` → no existe: recibe un número FIJO de épocas. El tramposo `RedQueValidaEnAjustar` la
+  tiene y la perturbación lo detecta.
 - Normalización o k₀ con datos de validación → salen de los ejemplos <= fin; prueba de caja blanca con lr ≈ 0.
 - La curva podría mirar la prueba → corta en `fin_entrenamiento`; prueba que altera y trunca lo posterior. Moviendo las fechas
   también se podría: la curva exige la partición de su config y `main`, además, la oficial (`particion_oficial`).
@@ -25,8 +25,9 @@ Puntos donde podría haber fuga y qué prueba los descarta (`test_redes_m1.py`, 
 - Validación optimista: la época se elige con los mismos días con que `main` reporta la validación. Por eso la MASE de validación
   de las redes no es comparable con la de las referencias; la comparación válida es la de prueba (AN-5), que aquí no se toca.
 
-Reproducibilidad (R10): mismo cfg, misma serie y mismo `hilos` ⇒ resultado bit a bit en la misma máquina y versión de torch. El número de
-hilos cambia el redondeo de las sumas y con él los pesos (y hasta la mejor época): por eso lo fija `hilos_fijos`.
+Reproducibilidad (R10): mismo cfg, misma serie y mismo `hilos` ⇒ resultado bit a bit en la misma máquina y versión
+de torch. El número de hilos cambia el redondeo de las sumas y con él los pesos (y hasta la mejor época): por eso
+lo fija `hilos_fijos`.
 
 Solo `main` lee y escribe archivos. Sin red. Ideas: DeepAR, Salinas et al. (2020) y MQ-RNN, Wen et al. (2017), TODO(cita).
 """
@@ -173,7 +174,8 @@ def validar_config(cfg: dict) -> None:
 def hilos_fijos(cfg: dict) -> Iterator[None]:
     """ÚNICO sitio donde se fija `torch.set_num_threads(cfg["hilos"])`; al salir restaura el número anterior (R10).
 
-    Envuelve todo entrenamiento y todo pronóstico. El redondeo de las operaciones en paralelo depende del número de hilos
+    Envuelve toda pasada por la red de este módulo (épocas, pérdida de validación, pronóstico y arquitectura). Se puede
+    anidar. El redondeo de las operaciones en paralelo depende del número de hilos
     (`alucinaciones/evidencias/AN-3/auditor_salida_5.txt`): sin fijarlo, el resultado dependería de cómo se lanzó el proceso.
     """
     anteriores = torch.get_num_threads()
@@ -205,7 +207,8 @@ SIN_FECHAS = f"AN-3 no admite --set de fechas, orígenes ni horizonte: usa los d
 def particion_oficial(cfg: dict) -> ev.Particion:
     """Partición de `cfg`, que debe ser la de `configs/m1/evaluacion.yaml`. ValueError si no, o si una fecha no es texto.
 
-    Una fecha sin comillas en `--set` llega como `date` (YAML) y no se puede guardar en el JSON: se rechaza aquí, antes de entrenar.
+    Una fecha sin comillas en `--set` llega como `date` (YAML) y no se puede guardar en el JSON: se rechaza aquí, antes
+    de entrenar.
     """
     try:
         json.dumps(to_jsonable(cfg), allow_nan=False)
@@ -276,7 +279,8 @@ class Decodificador(nn.Module):
 def softplus_inversa(k: Tensor) -> Tensor:
     """θ = log(e^k − 1) = k + log(1 − e^{−k}) = k + log(−expm1(−k)), de modo que softplus(θ) = k (B1).
 
-    La última forma es estable: e^k desborda con k grande y e^k − 1 pierde cifras con k pequeña. ValueError si k <= 0 o no es finita.
+    La última forma es estable: e^k desborda con k grande y e^k − 1 pierde cifras con k pequeña. ValueError si k <= 0
+    o no es finita.
     """
     if not (torch.isfinite(k) & (k > 0)).all():
         raise ValueError(f"k debe ser positiva y finita y es {k.tolist()}: usa ventanas.dispersion_inicial y un "
@@ -400,7 +404,8 @@ def arquitectura(modelo: RedDemanda, cfg: dict) -> dict:
     ejemplo = [torch.zeros(1, dtype=torch.long, device=d) if c == "ruta" else torch.ones(1, *formas[c], device=d)
                for c in CLAVES_ENTRADA]
     entrenando = modelo.training
-    capas = _capas(modelo.eval(), ejemplo)
+    with hilos_fijos(cfg):
+        capas = _capas(modelo.eval(), ejemplo)
     modelo.train(entrenando)
     return {
         "nombre": f"red_{tipo}", "n_parametros": n_parametros(modelo), "n_rutas": modelo.theta_ruta.numel(),
@@ -422,8 +427,8 @@ def perdida_total(salida: dict[str, Tensor], y: Tensor, escala: Tensor, familia:
 
     salida: `RedDemanda.forward`; y: (lote, 30) en pasajeros, NaN = enmascarado (no aporta pérdida ni gradiente); escala:
     (lote,). La NLL va en pasajeros (la pmf es de conteos) y la pinball en unidades de escala para que las rutas sean
-    comparables: en pasajeros, el error de cada OBSERVACIÓN pesa 1/e. No pesan igual: una ruta más variable respecto a su escala aporta
-    más. Poisson con log y! (`completa`) para poder comparar familias. k se expande a la forma de μ.
+    comparables: en pasajeros, el error de cada OBSERVACIÓN pesa 1/e. No pesan igual: una ruta más variable respecto a
+    su escala aporta más. Poisson con log y! (`completa`) para poder comparar familias. k se expande a la forma de μ.
     ORDEN: `perdidas.pinball_multiple(qhats, y, …)`. ValueError si la familia es desconocida o no hay observados.
     """
     if familia not in FAMILIAS:
@@ -454,22 +459,34 @@ def _perdida_lote(red: RedDemanda, lote: dict[str, Tensor], cfg: dict) -> Tensor
 def perdida_de(red: RedDemanda, ejemplos: dict[str, Tensor], cfg: dict) -> Tensor:
     """Pérdida de todos los `ejemplos` de una vez con dropout apagado y sin gradiente. No consume números aleatorios (R10)."""
     red.eval()
-    with torch.no_grad():
+    with hilos_fijos(cfg), torch.no_grad():
         return _perdida_lote(red, ejemplos, cfg)
 
 
 # ================================================================================================= entrenamiento (R8, R10)
 
-def _crear_optimizador(red: nn.Module, cfg: dict) -> torch.optim.Optimizer:
-    """Adam o SGD con momento 0,9 (R8); weight_decay es L2 sumada al gradiente de todos los parámetros."""
-    comunes = {"lr": cfg["entrenamiento"]["lr"], "weight_decay": cfg["regularizacion"]["weight_decay"]}
+def _grupos_de_parametros(red: RedDemanda, weight_decay: float) -> list[dict]:
+    """Dos grupos que cubren todos los parámetros: los pesos con `weight_decay` y θ_ruta sin él (B8).
+
+    k = softplus(θ) mide el ruido de los datos, no es un peso de la red: L2 sobre θ la empujaría hacia softplus(0) = 0,69.
+    """
+    pesos = [p for p in red.parameters() if p is not red.theta_ruta]
+    return [{"params": pesos, "weight_decay": weight_decay}, {"params": [red.theta_ruta], "weight_decay": 0.0}]
+
+
+def _crear_optimizador(red: RedDemanda, cfg: dict) -> torch.optim.Optimizer:
+    """Adam o SGD con momento 0,9 (R8); weight_decay es L2 sumada al gradiente de todos los parámetros menos θ_ruta (B8)."""
+    grupos = _grupos_de_parametros(red, cfg["regularizacion"]["weight_decay"])
     if cfg["entrenamiento"]["optimizador"] == "adam":
-        return torch.optim.Adam(red.parameters(), **comunes)
-    return torch.optim.SGD(red.parameters(), momentum=MOMENTO_SGD, **comunes)
+        return torch.optim.Adam(grupos, lr=cfg["entrenamiento"]["lr"])
+    return torch.optim.SGD(grupos, lr=cfg["entrenamiento"]["lr"], momentum=MOMENTO_SGD)
 
 
 class Entrenador:
-    """Red, optimizador y orden de los lotes (generador propio; los pesos y el dropout usan el global). La comparten `RedM1.ajustar` y `curva_de_aprendizaje`, sin código duplicado."""
+    """Red, optimizador y orden de los lotes (generador propio; los pesos y el dropout usan el global).
+
+    La comparten `RedM1.ajustar` y `curva_de_aprendizaje`, sin código duplicado.
+    """
 
     def __init__(self, red: RedDemanda, ejemplos: dict[str, Tensor], cfg: dict, semilla: int) -> None:
         self.red, self.ejemplos, self.cfg = red, ejemplos, cfg
@@ -490,8 +507,9 @@ class Entrenador:
         orden = torch.randperm(len(self.ejemplos["ruta"]), generator=self.generador)
         for indices in orden.to(self.ejemplos["ruta"].device).split(self.cfg["entrenamiento"]["tam_lote"]):
             lote = {c: t[indices] for c, t in self.ejemplos.items()}
-            perdida = _perdida_lote(self.red, lote, self.cfg)
-            self._paso(perdida)
+            with hilos_fijos(self.cfg):
+                perdida = _perdida_lote(self.red, lote, self.cfg)
+                self._paso(perdida)
             n = int((~torch.isnan(lote["y"])).sum())
             suma, n_observados = suma + perdida.item() * n, n_observados + n
         return suma / n_observados
@@ -511,7 +529,7 @@ def _preparar_entrenador(cfg: dict, serie: pd.DataFrame, calendario: pd.DataFram
                          semilla: int) -> Entrenador:
     """Red nueva y ejemplos de train, todo con datos <= fin. Fija las semillas ANTES de crear los pesos (R10).
 
-    Quien la llama lo hace dentro de `hilos_fijos`.
+    Quien la llama lo hace dentro de `hilos_fijos` (crear los pesos también queda con esos hilos).
     """
     device = resolver_device(cfg["device"])
     fijar_semillas(semilla)
@@ -527,8 +545,9 @@ def _preparar_entrenador(cfg: dict, serie: pd.DataFrame, calendario: pd.DataFram
 class RedM1:
     """Red que cumple `Pronosticador` (núcleo §5.3): `ajustar()` entrena `epocas` épocas con datos <= `fin`.
 
-    Sin parada temprana aquí (R9). Mismo cfg (incluido `hilos`), serie y semilla ⇒ mismo pronóstico bit a bit en la misma máquina y
-    versión de torch, en CPU (R10). `perdida_train` guarda la pérdida de cada época. ValueError si la config, las épocas o la semilla no son válidas.
+    Sin parada temprana aquí (R9). Mismo cfg (incluido `hilos`), serie y semilla ⇒ mismo pronóstico bit a bit en la misma
+    máquina y versión de torch, en CPU (R10). `perdida_train` guarda la pérdida de cada época. ValueError si la config, las
+    épocas o la semilla no son válidas.
     """
 
     def __init__(self, cfg: dict, fin: date, epocas: int, semilla: int) -> None:
@@ -638,7 +657,10 @@ class ParadaTemprana:
         self.mejor, self.mejor_epoca, self.epoca = math.inf, 0, 0
 
     def debe_parar_tras(self, perdida: float) -> bool:
-        """Anota la pérdida de validación de la época que acaba de terminar y dice si hay que parar. ValueError si no es finita."""
+        """Anota la pérdida de validación de la época que acaba de terminar y dice si hay que parar.
+
+        ValueError si no es finita.
+        """
         if not math.isfinite(perdida):
             raise ValueError(f"La pérdida de validación no es finita ({perdida}) en la época {self.epoca + 1}: baja el lr")
         self.epoca += 1
