@@ -489,7 +489,7 @@ evidencia no cuenta.
 - **6. Lección aprendida:** lo que una prueba «garantiza» se comprueba con un contraejemplo construido para escapar de ella; que
   detecte tres tramposos no prueba que detecte todos.
 - **Comentario de Andrés (literal, 29-nov):** «Lo detectó el subagente auditor-fugas al revisar AN-1; yo lo verifiqué corriendo la
-  prueba de evidencia.» *(Vale cuando Andrés corra la orden de abajo; al escribirlo aún no la había corrido.)*
+  prueba de evidencia.» (Andrés corrió `verificar.sh` el 29-nov y obtuvo `ReentrenaEnCadaOrigen  ESCAPA`.)
 - **Cómo correr la evidencia** (desde la raíz, ~2–5 min): `sh alucinaciones/evidencias/AN-1/verificar.sh`. Usa todo el código de
   `e448da8` en una copia temporal. Debe salir `ReentrenaEnCadaOrigen            ESCAPA`. La sesión orquestadora la corrió el 29-nov
   con salida idéntica a `salida_2.txt`. (La primera orden que se le dio a Andrés ejecutaba las pruebas de `e448da8` con el
