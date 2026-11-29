@@ -14,7 +14,7 @@
 - M1 en `main` (Camila, PR #7): CA-1..CA-4 ✅ y CA-5 🟨. CA-3: `run.py m1-operacion` escribe `results/data/m1/operacion/` (incl. `nomina_semanal.csv`); m_r por ruta (por corredor como sensibilidad,
   `calibracion.multiplicador`).
 - M1 (Andrés): AN-1 ✅ (arnés `src/m1_demanda/evaluacion.py`, resultados en `results/data/m1/evaluacion/`) y AN-2 ✅ (`src/m1_demanda/perdidas.py`). MASE de prueba: ingenuo 1,357; regresión 1,099. Guía:
-  `src/m1_demanda/README_evaluacion.md`.
+  `src/m1_demanda/README_evaluacion.md`. AN-3 ✅ (`ventanas.py`, `redes.py`, guía `README_redes.md`): MASE de validación GRU 1,067 y MLP 1,102 (optimista) frente a regresión 1,221 e ingenuo 1,368; P90 de 11001-15759 ≈ 0,50.
 - M2 en `main` (José, PR #8): JO-1 (`run.py m2-datos`, Mendeley con SHA-256; 7 276 imágenes 224×224 versionadas, 10 ilegibles) y JO-3 (`configs/m2/particion.yaml`: pHash con espejo d_H ≤ 2, ResNet-18 coseno ≥
   0,95 o ráfaga ≤ 10 s → 341 grupos; 5 095 / 1 091 / 1 090 estratificado; 0 pares cruzan; huella `e0a6b55a…`). Fuga residual por conductor declarada en `resumen.json` (`fuga_residual`). Pesos y caché
   no versionados (`scripts/descargar_pesos_m2.py`). Detalle en `jose.md` §3.1–§3.2.
@@ -36,7 +36,7 @@
 - M1 calendario [DECIDIDO, Camila, 27-nov]: `fin_de_anio` = 10-dic a 15-ene (Res. 264/2020 MinTransporte, art. 8); antes supuesto 15-dic. Cambia `calendario.parquet` (aviso a Andrés).
 - M1 [DECIDIDO, Andrés, 28–29-nov; `andres.md` §3.1–§3.2]: D1–D7 y A1–A7. Búsqueda ≤ 2022-09-30 con 9 orígenes de validación (2022-10-06 … 2022-12-01); prueba = 40 orígenes de Camila (huella
   `7b248080…`); `ajustar()` sin `sin_registro` (NaN en `pasajeros`); `mase_12m`; los 2 anómalos de train sí entran en la pérdida; el arnés exige `modelo.fin` (núcleo §5.3, regla 6); regla 0.9 =
-  conocible en el origen (declararlo en el blog).
+  conocible en el origen (declararlo en el blog). Redes: R1–R12 y B1–B8 (`andres.md` §3.3): modelo global con embedding, k₀ por ruta desde train y sin weight decay, parada temprana fuera de `ajustar()`, `hilos: 1`.
 - Serie sintética: códigos ficticios del departamento `00`. JSON de juguete de la app: en DA-5.
 - M3 [DECIDIDO, Juan José, 25-nov; `docs/spec/partes/juanjose.md` §3.1]: interacción = unión de Reviews y UserHistory
   como implícita (no comparten pares); destino = los 1 000 `DestinationID`, con `lugar` (5 lugares) para el análisis
@@ -80,8 +80,8 @@
 - M1 operación (Camila → Daniel, 27-nov): `dimensionar()` de Python (CA-3d) usa ρ_r = min(1, ρ·m_r) con m_r por ruta calibrado en train, tripulación k = max(k_norma, ⌈t/J_ef⌉), conductores por piernas
   y nómina semanal N\*; los parámetros por ruta llevan `multiplicador_ocupacion`. `app/lib/dimensionar.ts` sigue con la fórmula de juguete de DA-5: los casos de paridad (CA-8) fallarán hasta que DA-6
   la actualice.
-- M1 (Andrés → Camila): CA-5 ya se puede cerrar con `metricas_desde_archivo`; por hablar: 48 orígenes de prueba (primero 2023-01-06). AN-3: cada red en `FABRICAS` de `test_fuga_m1.py`. Las dos
-  `pinball` (evaluación y pérdidas) tienen orden opuesto de argumentos.
+- M1 (Andrés → Camila): CA-5 ya se puede cerrar con `metricas_desde_archivo`; por hablar: 48 orígenes de prueba (primero 2023-01-06). AN-4: `n_jobs=1` y `particion_oficial`. Daniel/Juan José: la suite reescribe `app/public/model/m3/*.json` (`test_no_network` corre
+  `export` sin redirigir). Las dos `pinball` (evaluación y pérdidas) tienen orden opuesto de argumentos.
 - M2: el artículo declara 400×600 y «October 2024», pero lo medido es 640×480 en el 91 % y fechas de 2019 y septiembre de 2024 (hallazgos de datos para el blog de M2). El entrenamiento de M2 usa JPEG
   85 y la app no recomprime (diferencia declarada).
 - M2: la máquina de José no tiene GPU NVIDIA (afecta JO-6).
@@ -115,7 +115,7 @@
    - JJ-9: verificar Bergsma (2013), Romano et al. (2006), Hu et al. (2008; DOI 10.1109/ICDM.2008.22 según el verificador),
      Rendle et al. (2009; BPR, `TODO(cita)`) y la cifra de páginas; `torch.optim.Adam` a la bibliografía si JJ-8 la cita.
 4. José: JO-1 y JO-3 en `main` (PR #8); JO-2 (descriptivo de M2) como siguiente tarea (el blog de M2 reporta la fuga residual con las cifras de `fuga_residual`); ética (C-6: acuerdo de uso de Zenodo frente a CC BY 4.0 de Mendeley, rostros visibles) para JO-11; GPU para JO-6.
-5. Andrés: confirmar los candidatos de AN-1/AN-2; `TODO(cita)` de MASE, pinball, Poisson y binomial negativa; blog (A7).
+5. Andrés: confirmar los candidatos de AN-1/AN-2/AN-3; AN-4 (búsqueda) y AN-5; `TODO(cita)` de MASE, pinball, Poisson y binomial negativa; blog (A7).
 
 ## Cacería
 - Hallazgos confirmados: 0 / meta ≥ 5 (≥ 3 categorías, ≥ 1 por módulo). Candidatos: H-01 (Código, común: la marca `\bibliografia` del blog guardada con un backspace por el agente de DA-1b; evidencia y
@@ -132,7 +132,7 @@
     «la fracción es 0 si S es constante / está en [0, 1]» en punto flotante (Código, menor); «los fríos quedan por debajo de los destinos con train» (Conceptos, menor).
   - JJ-7 (2): `__main__` de `exportar.py` descartaba las opciones y escribía en lo versionado (Código, menor; implementador);
     salto de prueba atribuido a datos crudos faltantes (Código, menor; revisor-spec).
-- Candidatos de M1 (sin número): AN-1 (Código, menor: prueba de perturbación); AN-2 (Código: gradiente en k = 1e4; 3 menores de docstring). Evidencia en `alucinaciones/evidencias/AN-{1,2}/`.
+- Candidatos de M1 (sin número): AN-1 (Código, menor: prueba de perturbación); AN-2 (Código: gradiente en k = 1e4; 3 menores de docstring); AN-3 (Código: «bit a bit en CPU»; 3 menores). Evidencia en `alucinaciones/evidencias/AN-{1,2}/`.
 - Candidatos de M2 (sin número; evidencia en `alucinaciones/evidencias/JO-<n>/`):
   - JO-1 (Código, menor; orquestador Opus): «coherente con el preprocesado fijo de la app» omitía la recompresión JPEG.
   - JO-3 (3): «la partición elimina las ráfagas casi iguales entre splits» (Datos del mundo real; implementador-experto Opus; lo detectó auditor-fugas); «2 / 0,95 son los umbrales más estrictos que no superan la guarda del 15 %» (Conceptos, menor; orquestador Opus, sin prompt literal); «el auditor no encontró versiones rotadas o recortadas cruzando splits» (Datos del mundo real, menor; orquestador Opus → implementador-experto); evidencia en `alucinaciones/evidencias/JO-3/`.
@@ -140,7 +140,7 @@
 - Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
-- 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro. Daniel fusiona #12 y #13.
+- 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro; AN-3 ✅ (redes y pruebas contra fuga). Daniel fusiona #12 y #13.
 - 2026-11-28 · Juan José · JJ-7 ✅: exportación de M3 a la app (4 JSON reales, paridad 1e-9, t-SNE); D20–D25; 2 candidatos.
 - 2026-11-28 · Daniel · PR #6, #10, #7, #9 y #8 fusionados y conflictos resueltos; arreglos de CI (torchvision de CPU), `.gitattributes` (CSV byte a byte)
   y `test_no_network`. Clones de Windows: borrar `results/` y `tests/fixtures/` y luego `git checkout -- results tests/fixtures`.
