@@ -545,5 +545,4 @@ criterio**: la protección contra rotaciones y recortes es empírica.
 elimina esta fuga porque no hay con qué identificarla. Todas las cifras de prueba de M2 deben presentarse con esta advertencia y, de
 ser posible, desglosadas por el coseno al vecino de entrenamiento.
 
-<!-- revisar: José — la lectura de que las fotos de coseno 0,90–0,95 son «casi con certeza el mismo conductor» es interpretación del redactor (viene de D5 y de limitacion_conductor en resumen.json, no de un identificador de conductor); valida el tono y que se diga «casi con certeza». -->
 <!-- revisar: José — «el auditor probó» y la cifra de 1 variante y 23 a d_H ≤ 2 salen de fugas_descartadas (resumen.json); esa búsqueda se hizo sobre la partición ANTERIOR a D9, no sobre la final; confirma que así debe quedar escrito. -->
