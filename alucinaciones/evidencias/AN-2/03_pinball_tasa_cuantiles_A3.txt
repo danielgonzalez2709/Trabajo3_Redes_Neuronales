@@ -1,0 +1,50 @@
+== ALD: integral y P(Y<=m)
+0.5 P(Y<=m)=0.50000000 total=1.00000000 | argmin 2194.0 cuantil muestral 2194.0 teorico 2203.2 | grad en argmin -2.50e-05, F(q)-q=-2.50e-05
+0.75 P(Y<=m)=0.75000000 total=1.00000000 | argmin 3063.0 cuantil muestral 3063.0 teorico 3065.7 | grad en argmin 1.25e-05, F(q)-q=1.25e-05
+0.9 P(Y<=m)=0.90000000 total=1.00000000 | argmin 3990.5 cuantil muestral 3990.6 teorico 4008.5 | grad en argmin -4.50e-05, F(q)-q=-4.50e-05
+0.95 P(Y<=m)=0.94999998 total=0.99999998 | argmin 4631.0 cuantil muestral 4630.7 teorico 4652.2 | grad en argmin 2.50e-06, F(q)-q=2.50e-06
+== gradientes: corto/pasado/empate
+torch.float32 0.1 [-0.10000000149011612, 0.8999999761581421, 0.3999999761581421] esperado [-0.1, 0.9, 0.4]
+torch.float32 0.5 [-0.5, 0.5, 0.0] esperado [-0.5, 0.5, 0.0]
+torch.float32 0.9 [-0.8999999761581421, 0.10000000149011612, -0.3999999761581421] esperado [-0.9, 0.09999999999999998, -0.4]
+torch.float32 0.95 [-0.949999988079071, 0.05000000074505806, -0.44999998807907104] esperado [-0.95, 0.050000000000000044, -0.44999999999999996]
+torch.float64 0.1 [-0.1, 0.9, 0.4] esperado [-0.1, 0.9, 0.4]
+torch.float64 0.5 [-0.5, 0.5, 0.0] esperado [-0.5, 0.5, 0.0]
+torch.float64 0.9 [-0.9, 0.09999999999999998, -0.4] esperado [-0.9, 0.09999999999999998, -0.4]
+torch.float64 0.95 [-0.95, 0.050000000000000044, -0.44999999999999996] esperado [-0.95, 0.050000000000000044, -0.44999999999999996]
+pinball 0.5 118.81175119837853 numpy -1.4210854715202004e-14 sklearn -1.4210854715202004e-14 invertida 118.81175119837854
+pinball 0.75 117.53758409495168 numpy 0.0 sklearn 0.0 invertida 120.0859183018054
+pinball 0.9 116.77308383289555 numpy 0.0 sklearn 0.0 invertida 120.85041856386151
+pinball 0.95 116.51825041221018 numpy 0.0 sklearn 0.0 invertida 121.10525198454688
+multiple - media manual 0.0
+== EPSILON_TASA
+torch.float32 2500.0 dif 0.0 rel 0.0
+torch.float32 1000.0 dif 0.0 rel 0.0
+torch.float32 4000.0 dif 0.0 rel 0.0
+torch.float64 2500.0 dif 9.99999883788405e-07 rel 4.0033513960724187e-10
+torch.float64 1000.0 dif 9.999999974752427e-07 rel 1.000837962800208e-09
+torch.float64 4000.0 dif 9.99999883788405e-07 rel 2.502094622545262e-10
+sesgo del optimo: lambda*=media exacta (eps solo desplaza z en 3.9999999999999996e-10 escala); NLL extra 0
+softplus(-200) f32 0.0 f32 umbral de cero: [-104]
+|dλ/dz − escala·σ(z)| max 1.4422305127936852e-08 ; |softplus torch − log1p(e^z)| max 2.0603287964604533e-09
+  dNLL/dz f32 z= -5.0 -2973.216796875
+  dNLL/dz f32 z= -14.0 -2998.55419921875
+  dNLL/dz f32 z= -30.0 -0.7016575932502747
+  dNLL/dz f32 z= -100.0 -2.8376294920516623e-31
+  dNLL/dz f32 z= -200.0 -0.0
+== cuantiles_monotonos sin cruce, 4e6 vectores por caso
+torch.float16 cruces 0
+torch.bfloat16 cruces 0
+torch.float32 cruces 0
+torch.float64 cruces 0
+cumsum CPU f32 cruces 0
+gradcheck cuantiles True
+== A3: razon_residuos por Monte Carlo (usa _dispersion_ruta)
+Poisson iid mu=2500: 1.000 ± 0.003
+Poisson con media por dia de semana: 1.002 ± 0.003
+Poisson con tendencia LINEAL 1500->3300: 1.000 ± 0.003
+Poisson con cambio de nivel 1500->3500: 7.255 ± 0.011
+Poisson con tendencia no lineal (anual): 3.068 ± 0.004
+Poisson con festivos (1 de cada 30): 81.013 ± 0.051
+BN k=5 mu=100 independiente (teorico 1+mu/k=21): 20.958 ± 0.075
+INAR(1) marginal Poisson, rho7=.95^7=0.698 (esperado 1-rho7=0.302): 0.305 ± 0.003

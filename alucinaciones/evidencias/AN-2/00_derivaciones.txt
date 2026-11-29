@@ -1,0 +1,6 @@
+Poisson lambda - y*log(lambda) + loggamma(y + 1) | d/dlam (lambda - y)/lambda | d2 y/lambda**2
+mezcla Gamma-Poisson / pmf = 0 (0 => igual)
+media mu var mu*(k + mu)/k p=k/(k+mu) => scipy nbinom(n=k,p=k/(k+mu))
+NB d/dmu -k*(-mu + y)/(mu*(k + mu)) | d/dk (-mu + y + (k + mu)*(-log(k/(k + mu)) + polygamma(0, k) - polygamma(0, k + y)))/(k + mu)
+ALD normaliza: integral exp(-rho/s) = Piecewise((-sigma/(tau*(tau - 1)), Abs(arg(tau - 1) + pi) < pi/2), ((sigma + tau*Integral(exp(r*(tau - 1)/sigma), (r, 0, oo)))/tau, True)) => const tau(1-tau)/sigma; -log f = rho/s + log s - log(tau(1-tau))
+dE rho/dq = (1-tau)F(q) - tau(1-F(q)) = F(q)-tau => min en F(q)=tau; rho>=0; subgradiente en q=y: [-tau,1-tau]

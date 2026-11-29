@@ -1,0 +1,20 @@
+torch.float32 n 2268
+  k en [0,9000): rel max 8.6e-08 (y,mu,k)=(0, 0.30000001192092896, 3700.0); |err|*k max (grad en log k, nats) 2.9e-04; signos mal 0
+  k en [9000,12000): rel max 8.5e-07 (y,mu,k)=(2, 0.30000001192092896, 9999.9990234375); |err|*k max (grad en log k, nats) 8.7e-05; signos mal 0
+  k en [12000,1e+07): rel max 5.7e-08 (y,mu,k)=(0, 0.30000001192092896, 37000.0); |err|*k max (grad en log k, nats) 2.3e-05; signos mal 0
+  k en [1e+07,1e+10): rel max 5.0e-06 (y,mu,k)=(0, 0.30000001192092896, 3700000000.0); |err|*k max (grad en log k, nats) 1.4e-07; signos mal 0
+  k en [1e+10,1e+13): rel max 5.9e-04 (y,mu,k)=(60, 50.0, 999999995904.0); |err|*k max (grad en log k, nats) 1.4e-10; signos mal 0
+  frontera exacta: (5.331124162447787e-08, 7.669617962818494e-05, 8000, 1000.0, 10000.0)
+torch.float64 n 2268
+  k en [0,9000): rel max 1.3e-07 (y,mu,k)=(0, 0.3, 3700.0); |err|*k max (grad en log k, nats) 1.2e-11; signos mal 0
+  k en [9000,12000): rel max 8.0e-07 (y,mu,k)=(1, 0.3, 9000.0); |err|*k max (grad en log k, nats) 3.1e-11; signos mal 0
+  k en [12000,1e+07): rel max 7.1e-09 (y,mu,k)=(0, 0.3, 3700000.0); |err|*k max (grad en log k, nats) 2.9e-12; signos mal 0
+  k en [1e+07,1e+10): rel max 4.5e-06 (y,mu,k)=(2, 1.0, 3700000000.0); |err|*k max (grad en log k, nats) 3.3e-12; signos mal 0
+  k en [1e+10,1e+13): rel max 1.4e-03 (y,mu,k)=(0, 0.3, 1000000000000.0); |err|*k max (grad en log k, nats) 2.6e-12; signos mal 0
+  frontera exacta: (4.299747138530588e-12, 1.934808819502284e-17, 0, 0.3, 10000.0)
+valor f64: busqueda densa del peor error (k 8e3..1e4)
+  n 1844 peores [(1.3357534814476835e-11, 1, 1.0, 9487.820413957184), (1.3641654096168688e-11, 1, 1.0, 8713.143007538607), (1.3913454794805989e-11, 1, 1.0, 9465.358114527993)]
+where: gradiente en lote mixto [1e-120, 1e4, 1e12]:
+   [-3.333333333333333e+119, 6.549615573315209e-08, 6.669143688705494e-24]
+compartida expand:
+   -1.000029999998625e-05 -1.0000299999999509e-05

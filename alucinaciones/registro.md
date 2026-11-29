@@ -7,7 +7,7 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | | 1 candidato menor sin número (CA-3d, implementador-experto) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
 | M2 | | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
@@ -501,6 +501,59 @@ evidencia no cuenta.
   opción, bajar al nivel de clase de costo y comprobar qué componentes cambia realmente.
 - **Estado:** candidato. Detalle: `docs/investigacion/CA-6_verificacion.md` (V-20). Es un error de razonamiento, no un dato inventado:
   Andrés decide si cuenta en la categoría Conceptos.
+
+### H-?? (AN-1) — «Un modelo que estime parámetros con datos posteriores al entrenamiento queda descubierto» por la perturbación
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** (menor) / lo detectó el `auditor-fugas` (Opus) en AN-1. Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-1a.md` (`implementador-experto`, Opus, 28-nov-2026). Pedía la prueba de
+  perturbación con orígenes ≥ fin de train; no pedía afirmar que cubre los parámetros.
+- **2. Respuesta relevante de la IA:** commit `e448da8`, docstring de `tests/test_fuga_m1.py`: «Incluye el origen = último día de
+  train: ahí la perturbación cubre también los parámetros (un modelo que los estime con fechas > fin_entrenamiento queda
+  descubierto)». El de `src/m1_demanda/evaluacion.py` repite la idea.
+- **3. Cómo se sospechó:** el auditor escribió 17 modelos tramposos nuevos para intentar escapar de la batería.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-1/ataque_2_tramposos.py` → `salida_2.txt`, línea 8: `ReentrenaEnCadaOrigen`, que
+  reestima en cada origen con datos > fin de train, «ESCAPA».
+- **5. Corrección:** los dos docstrings dicen qué detecta la perturbación y qué no; prueba nueva con un tramposo que reentrena por
+  origen (`entre_train_y_la_ventana`, commits `e409980` y `f8bdc25`).
+- **6. Lección aprendida:** lo que una prueba «garantiza» se comprueba con un contraejemplo construido para escapar de ella; que
+  detecte tres tramposos no prueba que detecte todos.
+- **Comentario de Andrés (literal, 29-nov):** «Lo detectó el subagente auditor-fugas al revisar AN-1; yo lo verifiqué corriendo la
+  prueba de evidencia.» (Andrés corrió `verificar.sh` el 29-nov y obtuvo `ReentrenaEnCadaOrigen  ESCAPA`.)
+- **Cómo correr la evidencia** (desde la raíz, ~2–5 min): `sh alucinaciones/evidencias/AN-1/verificar.sh`. Usa todo el código de
+  `e448da8` en una copia temporal. Debe salir `ReentrenaEnCadaOrigen            ESCAPA`. La sesión orquestadora la corrió el 29-nov
+  con salida idéntica a `salida_2.txt`. (La primera orden que se le dio a Andrés ejecutaba las pruebas de `e448da8` con el
+  `evaluacion.py` vigente; Andrés la corrió y falló con `TypeError` porque AN-1c agregó `particion`.)
+- **Estado:** candidato, **pendiente de confirmación definitiva de Andrés** (puede cambiarlo o agregar otro).
+
+### H-?? (AN-2) — Gradiente erróneo de la binomial negativa en k = 1e4 por `clamp`
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** [decidido por Andrés, 29-nov] / lo detectó el `verificador-matematico`
+  (Opus) en AN-2. Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-2a.md` (`implementador-experto`, Opus, 29-nov-2026): pedía la NLL «en espacio log, estable»;
+  no pedía `clamp` ni umbral.
+- **2. Respuesta relevante de la IA:** commit `128f1e6`, `src/m1_demanda/perdidas.py`: rama de Stirling con `k.clamp(min=UMBRAL_STIRLING)`
+  y `>=`. El informe reportó 405 pruebas en verde y 27 mutaciones plantadas, sin
+  advertir el problema en el umbral.
+- **3. Cómo se sospechó:** el verificador comparó ∂NLL/∂k con mpmath a ambos lados del umbral y en el umbral exacto.
+- **4. Evidencia:** `sh alucinaciones/evidencias/AN-2/verificar.sh` (código congelado) termina en «-> DEFECTO»: con y = μ = 2500 el gradiente
+  es −2,6856e-02 y el exacto −1,0000e-05; con (60, 50) y (8000, 5000) sale con el signo contrario. La sesión orquestadora lo reprodujo contra
+  diferencias finitas. Causa medida: `clamp(min=U)` tiene derivada 0 en k = U en torch 2.15.
+- **5. Corrección:** entrada segura y resultado elegidos con la misma condición vía `torch.where`; 30 casos de prueba en el umbral y sus
+  vecinos (6 en rojo antes, 0 después); `verificar_umbral.py` con el código corregido da «-> correcto».
+- **6. Lección aprendida:** si una fórmula cambia de rama, el gradiente se prueba en la frontera exacta; que el valor sea correcto y el
+  gradiente sea finito no prueba que el gradiente sea correcto.
+- **Estado:** candidato, pendiente de confirmación definitiva de Andrés.
+
+### H-?? (AN-2, menores) — Afirmaciones falsas en docstrings
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menores) / `verificador-matematico` (Opus). Dirige: Andrés.
+- **1. Prompt literal:** (a) y (b) `alucinaciones/prompts/AN-2a.md`; (c) `alucinaciones/prompts/AN-1a.md` (pedía documentar el 2 y que es una
+  aproximación).
+- **2. Respuesta relevante de la IA:** (a) «Entradas float64: ≤ 1e-11»; (b) la resta de lgamma «pierde todas las cifras» desde k ≥ 1e4 (commit
+  `128f1e6`); (c) «los cambios de media (festivos, tendencia, cambio de régimen) la suben» (commit `e448da8`, `diagnostico_dispersion`).
+- **3. Cómo se sospechó:** el verificador comprobó cada afirmación numérica del docstring.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-2/02_umbral_y_afirmaciones.txt` ((a) 1,19e-11; (b) error relativo 7,6e-12 en k = 1e4) y
+  `03_pinball_tasa_cuantiles_A3.txt` ((c) con tendencia lineal la razón es 1,000 ± 0,003).
+- **5. Corrección:** los tres docstrings (AN-2b). La cota medida pasó a 1,4e-11.
+- **6. Lección aprendida:** una cota escrita como «≤» debe ser un máximo medido con su rejilla, o una demostración.
+- **Estado:** candidatos menores, pendientes de Andrés.
 
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
