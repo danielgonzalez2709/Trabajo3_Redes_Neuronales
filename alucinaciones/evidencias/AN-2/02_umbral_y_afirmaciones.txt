@@ -1,0 +1,57 @@
+torch 2.15.0+cpu mpmath 1.3.0
+== A. d/dk en k == 1e4
+ derivada de clamp(min) en el empate: 0.0
+  torch.float64 1.0 1.0 autograd -4.999666691665305e-09 exacto -4.999666691664667e-09 dif.finitas(h=0.1) -4.960054589275842e-09
+  torch.float64 60.0 50.0 autograd -1.7433613339036536e-05 exacto 1.9648846719927732e-07 dif.finitas(h=0.1) 1.9654407878988422e-07
+  torch.float64 2500.0 2500.0 autograd -0.026856448685790235 exacto -1.0000299999999509e-05 dif.finitas(h=0.1) -1.0000269412557827e-05
+  torch.float64 8000.0 5000.0 autograd -0.1945348918918356 exacto 0.017656220407691464 dif.finitas(h=0.1) 0.017656220420576574
+  torch.float32 1.0 1.0 autograd -4.999666902705258e-09 exacto -4.999666691664667e-09 dif.finitas(h=0.1) -4.960054589275842e-09
+  torch.float32 60.0 50.0 autograd -1.7433612811146304e-05 exacto 1.9648846719927732e-07 dif.finitas(h=0.1) 1.9654407878988422e-07
+  torch.float32 2500.0 2500.0 autograd -0.026856448501348495 exacto -1.0000299999999509e-05 dif.finitas(h=0.1) -1.0000269412557827e-05
+  torch.float32 8000.0 5000.0 autograd -0.19453489780426025 exacto 0.017656220407691464 dif.finitas(h=0.1) 0.017656220420576574
+ arreglo where -1.0000299999979312e-05 exacto -1.0000299999999509e-05
+ arreglo > -1.0000299997869888e-05 exacto -1.0000299999999509e-05
+ efecto en optimizacion: k=1e4 como parametro compartido, 1 paso; signo y magnitud del gradiente con y~BN(2500,k=5)
+   k0 9999.9 grad 0.003670286210131178
+   k0 10000.0 grad -0.02525164868579024
+   k0 10000.1 grad 0.0036701700566944212
+   Poisson: k0 9999.9 grad -2.954605132630961e-06
+   Poisson: k0 10000.0 grad -0.026928148685790243
+   Poisson: k0 10000.1 grad -2.9544705249964873e-06
+== B. peor error relativo float64 (k en 5e3..1e4, y pequeno) frente a "<= 1e-11"
+ n 11520 n>1e-11 7 peores [(1.0879621906368183e-11, 1, 1.5, 9591.185786163522, 1.190855116289735e-11), (1.1067571840434494e-11, 1, 0.7, 9213.828050314465, 1.1695372379122742e-11), (1.1269506801829775e-11, 1, 0.7, 9591.185786163522, 1.1908740070558445e-11), (1.1694804598175106e-11, 1, 1.0, 9213.828050314465, 1.1695439208538378e-11), (1.190819515794977e-11, 1, 1.0, 9591.185786163522, 1.1908815924848986e-11)]
+ realista (mu 1000-4000): rel max (2.1763638751671895e-12, 8000.0, 4000.0, 3.255405118685032e-05)
+== C. "mu=50,y=60,k=1e9: -850,7" en float32; variantes de la resta directa
+   lg(y+k)-lg(k)-lg(y+1) | log(k/(k+m)) | log(m/(k+m)) -> -791.093
+   lg(y+k)-lg(k)-lg(y+1) | log(k/(k+m)) | logm-log(k+m) -> -791.093
+   lg(y+k)-lg(k)-lg(y+1) | log(k/(k+m)) | log(1-p) -> -801.635
+   lg(y+k)-lg(k)-lg(y+1) | logk-log(k+m) | log(m/(k+m)) -> -850.697
+   lg(y+k)-lg(k)-lg(y+1) | logk-log(k+m) | logm-log(k+m) -> -850.697
+   lg(y+k)-lg(k)-lg(y+1) | logk-log(k+m) | log(1-p) -> -861.24
+   lg(y+k)-lg(k)-lg(y+1) | -log1p(m/k) | log(m/(k+m)) -> -800.697
+   lg(y+k)-lg(k)-lg(y+1) | -log1p(m/k) | logm-log(k+m) -> -800.697
+   lg(y+k)-lg(k)-lg(y+1) | -log1p(m/k) | log(1-p) -> -811.24
+   lg(y+k)-lg(y+1)-lg(k) | log(k/(k+m)) | log(m/(k+m)) -> -979.721
+   lg(y+k)-lg(y+1)-lg(k) | log(k/(k+m)) | logm-log(k+m) -> -979.721
+   lg(y+k)-lg(y+1)-lg(k) | log(k/(k+m)) | log(1-p) -> -990.263
+   lg(y+k)-lg(y+1)-lg(k) | logk-log(k+m) | log(m/(k+m)) -> -1039.325
+   lg(y+k)-lg(y+1)-lg(k) | logk-log(k+m) | logm-log(k+m) -> -1039.325
+   lg(y+k)-lg(y+1)-lg(k) | logk-log(k+m) | log(1-p) -> -1049.868
+   lg(y+k)-lg(y+1)-lg(k) | -log1p(m/k) | log(m/(k+m)) -> -989.325
+   lg(y+k)-lg(y+1)-lg(k) | -log1p(m/k) | logm-log(k+m) -> -989.325
+   lg(y+k)-lg(y+1)-lg(k) | -log1p(m/k) | log(1-p) -> -999.868
+   G directo f32 (codigo sin Stirling): -800.697 ; con x[n>=16] (ruta SIMD): 2048.0  escalar: 2048.0
+   torch.distributions f32 probs: -972.24755859375  logits: -989.325439453125
+== D. sin clamp hay NaN con k=1e-120; fuera de dominio k>1e154:
+  sin clamp grad nan
+  con codigo k=1e-120 280.4045557215104 -1e+120
+  con codigo k=1e+100 3.906793097982842 0.0
+  con codigo k=1e+160 3.906793097982842 nan
+  con codigo k=1e+307 3.906793097982842 nan
+== E. "pierde todas las cifras" la resta para k>=1e4 (float64): cifras correctas de G
+  k=10000 rel 7.555297372274425e-12
+  k=1e+06 rel 3.552207314274269e-07
+  k=1e+09 rel 1.2120314365800922
+  k=1e+12 rel 1068902.532696694
+  k=1e+15 rel 184510561945.16086
+  k=1e+17 rel 1.1941424019552156e+16

@@ -1,0 +1,5 @@
+20 muerta    fuga=3 referencia=0                                ref: medias móviles centradas + sin corte
+21 SOBREVIVE fuga=0 referencia=0                                ref: regresión sin corte + centradas
+22 muerta    fuga=1 referencia=0                                ref: parámetros con toda la serie
+25 muerta    fuga=1 referencia=0                                ref: regla 0.9 ignora el calendario en su _media (normaliza con toda la serie)
+27 muerta    fuga=30 referencia=1                               ref: 20+21 juntas (centrada y sin corte)

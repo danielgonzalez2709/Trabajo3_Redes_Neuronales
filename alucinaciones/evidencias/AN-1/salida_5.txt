@@ -1,0 +1,27 @@
+ 0 muerta    fuga=1 evaluacion=0                                ev: ajustar recibe toda la serie (anomalo, despachos)
+ 1 muerta    fuga=1 evaluacion=0                                ev: sin copia del calendario
+ 2 muerta    fuga=1 evaluacion=0                                ev: ajusta una vez por origen
+ 3 muerta    fuga=4 evaluacion=6                                ev: máscara rellena con el futuro (bfill)
+ 4 muerta    fuga=2 evaluacion=8                                ev: no enmascara
+ 5 muerta    fuga=2 evaluacion=6                                ev: enmascara anómalos
+ 6 muerta    fuga=11 evaluacion=4                               ev: escala con toda la serie
+ 7 muerta    fuga=8 evaluacion=4                                ev: escala un día más allá del corte
+ 8 muerta    fuga=1 evaluacion=0                                ev: metricas ignora fin_escala
+ 9 muerta    fuga=0 evaluacion=2                                ev: sin guarda objetivo <= fin_escala
+10 muerta    fuga=0 evaluacion=1                                ev: guarda con < en vez de <=
+11 muerta    fuga=1 evaluacion=1                                ev: escala permite fin > train
+12 muerta    fuga=95+6err evaluacion=24                         ev: pasa origen + 1 al modelo
+13 muerta    fuga=0 evaluacion=5                                ev: y del modelo en vez de la serie
+14 muerta    fuga=0 evaluacion=3                                ev: no exige los 40 orígenes en el archivo
+15 muerta    fuga=0 evaluacion=1                                ev: validación puede pasar de fin_entrenamiento
+16 muerta    fuga=0+1err evaluacion=7+13err                     ev: validación 1 origen antes de fin_busqueda
+17 muerta    fuga=1 evaluacion=2                                ev: dispersión con toda la serie
+18 muerta    fuga=26 referencia=4                               ref: ingenuo sin corte en el origen y rezago fijo 7
+19 muerta    fuga=13 referencia=2                               ref: errores del ingenuo hasta fin + 30
+20 SOBREVIVE fuga=0 referencia=0                                ref: medias móviles centradas + sin corte
+21 SOBREVIVE fuga=0 referencia=0                                ref: regresión sin corte + centradas
+22 SOBREVIVE fuga=0 referencia=0                                ref: parámetros con toda la serie
+23 muerta    fuga=2 referencia=8                                ref: regla 3 rota (no filtra inicio)
+24 muerta    fuga=1 referencia=2                                ref: regla 0.9 ignorada
+25 SOBREVIVE fuga=0 referencia=0                                ref: regla 0.9 ignora el calendario en su _media (normaliza con toda la serie)
+26 muerta    fuga=31 referencia=1                               ref+: media global sumada al intercepto

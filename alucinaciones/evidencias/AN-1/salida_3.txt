@@ -1,0 +1,30 @@
+validación objetivos 2022-10-07 2022-12-31 | prueba 2023-03-04 2023-12-31 | cruce 0 | huella 7b248080d706
+pares (origen, fecha) de prueba por ruta: 1200 ; fin_de_anio: 46 ; fechas fin_de_anio: 22 ; orígenes con alguna: 4 ; pares 26-31 dic: 6 ; semana_santa: 30
+prueba: fechas de 2023-01-01.. 2023-03-04 sin evaluar: 62
+--- A2 / metricas()
+referencia: prueba/escala prueba 1.0992  validación/escala búsqueda 1.2215
+validación con escala de prueba (defecto): RECHAZADO (ValueError: Hay objetivos desde 2022-10-07, <= fin_escala (2022-12-31): la escala de la MASE usaría días evaluados. Para l)
+prueba con escala de búsqueda: ACEPTADO -> 1.1284
+prueba con fin_escala arbitrario 2022-07-15: ACEPTADO -> 1.0916
+escala con fin_escala 2023-06-30: RECHAZADO (ValueError: fin_escala (2023-06-30) debe estar en (2021-06-01, 2022-12-31]: la escala es de train)
+val + prueba mezcladas con escala de búsqueda: ACEPTADO -> 1.1455
+«validación» con origen 2022-12-15 (objetivos en 2023) y escala de búsqueda: ACEPTADO -> 1.5903
+metricas() con solo 5 orígenes de prueba elegidos (los mejores): ACEPTADO -> 0.8351
+Particion replace(fin_entrenamiento=2023-06-30) con prueba > esa fecha: ACEPTADO -> 1.0124
+  ídem con los 40 orígenes: RECHAZADO (ValueError: Hay objetivos desde 2023-03-04, <= fin_escala (2023-06-30): la escala de la MASE usaría días evaluados. Para l)
+serie con anomalo→sin_registro (regla 2) : ACEPTADO -> (1.0907, 7191, 'n_dias esperado', 7200)
+--- el arnés no conoce el fin de train del modelo
+regresion_calendario con fin=2022-12-31 evaluada en los 40 orígenes: ACEPTADO -> (1.0992, 'mae', 440.8056)
+regresion_calendario con fin=2023-03-03 evaluada en los 40 orígenes: ACEPTADO -> (1.1088, 'mae', 443.9366)
+regresion_calendario con fin=2023-12-01 evaluada en los 40 orígenes: ACEPTADO -> (0.9963, 'mae', 395.9827)
+regresion_calendario con fin=2023-12-31 evaluada en los 40 orígenes: ACEPTADO -> (0.9941, 'mae', 394.9853)
+--- huella: ¿cambia con horizonte / fin_busqueda / origenes_validacion? [False, False, False]
+--- calendario y regla 0.9
+vacaciones_escolares | NaT con valor 0 | días con antelación <30: 0  | pares val+prueba con conocible > origen: 0
+vacaciones_escolares_11001 | NaT con valor 0 | días con antelación <30: 0  | pares val+prueba con conocible > origen: 0
+vacaciones_escolares_76001 | NaT con valor 0 | días con antelación <30: 0  | pares val+prueba con conocible > origen: 0
+vacaciones_escolares_15759 | NaT con valor 0 | días con antelación <30: 0  | pares val+prueba con conocible > origen: 0
+vacaciones_escolares_52001 | NaT con valor 0 | días con antelación <30: 3 ['2022-01-03', '2022-01-05'] | pares val+prueba con conocible > origen: 0
+vacaciones_escolares_52356 | NaT con valor 0 | días con antelación <30: 0  | pares val+prueba con conocible > origen: 0
+--- columnas del calendario que llegan al modelo sin filtro:
+  y_futura llega: True | serie llega desde 2021-01-01 hasta 2023-12-31
