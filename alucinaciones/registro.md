@@ -490,8 +490,10 @@ evidencia no cuenta.
   detecte tres tramposos no prueba que detecte todos.
 - **Comentario de Andrés (literal, 29-nov):** «Lo detectó el subagente auditor-fugas al revisar AN-1; yo lo verifiqué corriendo la
   prueba de evidencia.» *(Vale cuando Andrés corra la orden de abajo; al escribirlo aún no la había corrido.)*
-- **Cómo correr la evidencia** (desde la raíz, ~2 min): `PYTHONPATH=. .venv/bin/python alucinaciones/evidencias/AN-1/ataque_2_tramposos.py`.
-  Debe salir `ReentrenaEnCadaOrigen            ESCAPA`. La sesión orquestadora la repitió el 29-nov con ese resultado.
+- **Cómo correr la evidencia** (desde la raíz, ~2–5 min): `sh alucinaciones/evidencias/AN-1/verificar.sh`. Usa todo el código de
+  `e448da8` en una copia temporal. Debe salir `ReentrenaEnCadaOrigen            ESCAPA`. La sesión orquestadora la corrió el 29-nov
+  con salida idéntica a `salida_2.txt`. (La primera orden que se le dio a Andrés ejecutaba las pruebas de `e448da8` con el
+  `evaluacion.py` vigente; Andrés la corrió y falló con `TypeError` porque AN-1c agregó `particion`.)
 - **Estado:** candidato, **pendiente de confirmación definitiva de Andrés** (puede cambiarlo o agregar otro).
 
 ## Plantilla (copiar por hallazgo)
