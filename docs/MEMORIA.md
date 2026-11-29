@@ -11,8 +11,7 @@
   del azar, p. ej. Recall@10 ≈ 0,010 frente a 0,0100 esperado; métricas también por lugar). Demo `configs/m3/demo.yaml` (< 2 min). Detalle en `juanjose.md` y `results/data/m3/summary.json`.
 - JJ-7 en PR #11: `run.py export` (`src/m3_recomendacion/exportar.py`, red de la semilla 0 sin reentrenar) escribe los 4 JSON reales de
   `app/public/model/m3/` (1,10 MB) y `results/data/m3/embeddings_2d.json`; 14 casos de paridad; SIN FUGA (auditor-fugas).
-- M1 en `main` (Camila, PR #7): CA-1..CA-4 ✅ y CA-5 🟨. CA-3: `run.py m1-operacion` escribe `results/data/m1/operacion/` (incl. `nomina_semanal.csv`); m_r por ruta (por corredor como sensibilidad,
-  `calibracion.multiplicador`).
+- M1 (Camila): CA-1..CA-4 en `main` (PR #7); CA-5 ✅ (29-nov, evaluadas con AN-1); CA-7 y CA-8 🟨 (figura de flota EJEMPLO lista; sensibilidad y operacion.json servido esperan CA-6/AN-8).
 - M1 (Andrés): AN-1 ✅ (arnés `src/m1_demanda/evaluacion.py`, resultados en `results/data/m1/evaluacion/`) y AN-2 ✅ (`src/m1_demanda/perdidas.py`). MASE de prueba: ingenuo 1,357; regresión 1,099. Guía:
   `src/m1_demanda/README_evaluacion.md`.
 - M2 en `main` (José, PR #8): JO-1 (`run.py m2-datos`, Mendeley con SHA-256; 7 276 imágenes 224×224 versionadas, 10 ilegibles) y JO-3 (`configs/m2/particion.yaml`: pHash con espejo d_H ≤ 2, ResNet-18 coseno ≥
@@ -77,10 +76,10 @@
 - Usar siempre `.venv\Scripts\python` (el `python` del PATH puede ser 3.13).
 - M1 (Camila, Andrés): `sin_registro` vale 0 pero no es demanda (enmascarar); `anomalo` nunca como entrada; salto del tránsito en 11001-15759 desde nov-2022; 2021 muy por debajo de 2022–2023. Ver
   `docs/investigacion/DA-3_auditoria_fugas.md`.
-- M1 operación (Camila → Daniel, 27-nov): `dimensionar()` de Python (CA-3d) usa ρ_r = min(1, ρ·m_r) con m_r por ruta calibrado en train, tripulación k = max(k_norma, ⌈t/J_ef⌉), conductores por piernas
-  y nómina semanal N\*; los parámetros por ruta llevan `multiplicador_ocupacion`. `app/lib/dimensionar.ts` sigue con la fórmula de juguete de DA-5: los casos de paridad (CA-8) fallarán hasta que DA-6
-  la actualice.
-- M1 (Andrés → Camila): CA-5 ya se puede cerrar con `metricas_desde_archivo`; por hablar: 48 orígenes de prueba (primero 2023-01-06). AN-3: cada red en `FABRICAS` de `test_fuga_m1.py`. Las dos
+- M1 operación (Camila → Daniel, 29-nov): `src/m1_demanda/exportar.py` (CA-8) genera el `operacion.json` real con 19 casos de
+  paridad; el regreso del corredor va en `parametros` con prefijo `regreso.` (convención decidida por Camila; contrato sin cambios).
+  No se sirve hasta que `pronosticos.json` sea real (AN-8): el exportador no lo sobrescribe (`--forzar`). DA-6: replicar ρ_r = min(1, ρ·m_r), piernas, N\* y ε = 1e-9.
+- M1 (Andrés → Camila): CA-5 ✅: Andrés incluye las 2 referencias en `summary.json` (AN-5; deterministas, desviación 0); por hablar: 48 orígenes de prueba (primero 2023-01-06). AN-3: cada red en `FABRICAS` de `test_fuga_m1.py`. Las dos
   `pinball` (evaluación y pérdidas) tienen orden opuesto de argumentos.
 - M2: el artículo declara 400×600 y «October 2024», pero lo medido es 640×480 en el 91 % y fechas de 2019 y septiembre de 2024 (hallazgos de datos para el blog de M2). El entrenamiento de M2 usa JPEG
   85 y la app no recomprime (diferencia declarada).
@@ -140,6 +139,7 @@
 - Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-11-29 · Camila · CA-5 ✅; spec §3.3 con las ecuaciones finales; CA-7 (figuras de operación) y CA-8 (export a la app) despachados.
 - 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro. Daniel fusiona #12 y #13.
 - 2026-11-28 · Juan José · JJ-7 ✅: exportación de M3 a la app (4 JSON reales, paridad 1e-9, t-SNE); D20–D25; 2 candidatos.
 - 2026-11-28 · Daniel · PR #6, #10, #7, #9 y #8 fusionados y conflictos resueltos; arreglos de CI (torchvision de CPU), `.gitattributes` (CSV byte a byte)

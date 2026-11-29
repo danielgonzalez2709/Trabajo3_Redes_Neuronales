@@ -66,13 +66,22 @@ operación, jornada máxima y descansos de conductores, ausentismo, costo de que
   cita de una IA sin abrir la fuente.
 - Lo que no venga de una norma ni de los datos se marca `supuesto: true` con su justificación.
 
-### 3.3 Modelo de flota y conductores (CA-3) 🧠 [PROPUESTO]
-Propuesta de partida para discutir con el `verificador-matematico` (el dueño la ajusta):
-- despachos(r, d) = ⌈ D(r, d) / (capacidad · ocupación_objetivo) ⌉
-- vueltas(r) = ⌊ horas_operación / tiempo_ciclo(r) ⌋, donde el ciclo incluye ida **y regreso** (así entra el sentido de regreso)
-- vehículos(r, d) = ⌈ max(despachos ida, despachos regreso) / vueltas(r) ⌉
-- conductores = ⌈ vehículos · horas_operación / jornada_efectiva · 1/(1 − ausentismo) ⌉, con descansos dentro de la jornada efectiva
-Cada término justificado en el blog. Sensibilidad: demanda ±10 % y cada parámetro ±x %, para encontrar el más influyente.
+### 3.3 Modelo de flota y conductores (CA-3) 🧠 [DECIDIDO, Camila, 26–27-nov; verificado]
+Implementación: `src/m1_demanda/operacion.py` (encabezado con cada ecuación y su función); decisiones y cifras en las notas de
+`configs/m1/operacion.yaml`. r = ruta, r' = su regreso, c = {r, r'} = corredor, d = día.
+- (1) cap_ef(r) = Σ_j π(r, j) · cap(j), con π = participación de la clase en los despachos de ORIGEN de r en train.
+- (2) despachos(r, d) = ⌈ f(r) · D(r, d) / (cap_ef(r) · ρ_r) ⌉, ρ_r = min(1, ρ · m_r); f = parte de la demanda que sube en
+  origen; ρ = un solo escalar (control de la app); m_r calibrado solo con train (por ruta; por corredor como sensibilidad,
+  `calibracion.multiplicador`).
+- (3) vueltas(r) = H / T_ciclo(r), fraccionaria (el ciclo incluye ida y regreso).
+- (4) vehículos(c, d) = ⌈ max(despachos(r, d), despachos(r', d)) / vueltas(r) ⌉: manda el sentido más cargado.
+- (5a) piernas P = 2 · max(despachos(r, d), despachos(r', d)) (incluye las vacías de reposición); tripulación
+  k_r = max(k_norma(t_r), ⌈t_r / J_ef⌉), k_norma = 2 si t_r > 8 h (Res. 315/2013 art. 6); L_r = ⌊J_ef / (t_r / k_r)⌋;
+  conductores en servicio C_serv = ⌈ k_r · P / L_r ⌉ (supuesto: el relevo a bordo no consume jornada).
+- (5b) nómina diaria (columna `conductores`, §5.4) = ⌈ C_serv / (1 − a) · 7 / (7 − s) ⌉; nómina semanal mínima
+  N\* = ⌈ max(max_d C_serv, Σ_d C_serv / (7 − s)) / (1 − a) ⌉ (construcción de McNaughton; cota inferior en semanas incompletas).
+Verificación: verificador-matematico (CA-3, tres vueltas), revisor-spec y revisor-calidad. Sensibilidad (CA-6): demanda ±10 % y
+cada parámetro ±10 %, para encontrar el más influyente.
 
 ### 3.4 Análisis descriptivo de M1 (CA-4)
 Plantilla común del núcleo §5.12, secciones 3–7 (Daniel hace 1–2). Descomposición STL o MSTL con estacionalidad semanal y anual de
@@ -95,10 +104,10 @@ Limitaciones discutidas con datos cuando sea posible.
 | CA-2 | Normativa y `operacion.yaml` (§3.2) | mar 24–mié 25 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Cada valor normativo con cita primaria; supuestos marcados | ✅ (26-nov) |
 | CA-3 | `dimensionar()` y conductores (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Pruebas con casos hechos a mano; usa ida y regreso | ✅ (27-nov) |
 | CA-4 | Análisis descriptivo M1 secciones 3–7 (§3.4) | mié 25–jue 26 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hipotesis.json` válido; figuras de series y descomposición | ✅ (26-nov) |
-| CA-5 | Modelos de referencia (§3.5) | jue 26 | implementador (Sonnet) | auditor-fugas (Opus) | Evaluados con el arnés común; `summary.json` con presupuesto y parámetros | 🟨 (falta arnés AN-1 y `summary.json`) |
+| CA-5 | Modelos de referencia (§3.5) | jue 26 | implementador (Sonnet) | auditor-fugas (Opus) | Evaluados con el arnés común; `summary.json` con presupuesto y parámetros | ✅ (29-nov; evaluadas con el arnés AN-1; `summary.json` lo consolida Andrés en AN-5) |
 | CA-6 | Negocio 1, 2 y 4 + limitaciones (§3.6) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tablas y figuras de flota, conductores, sensibilidad y temporada alta | ⬜ |
-| CA-7 | Figuras de M1 (datos y operación) | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Todas las figuras mínimas que me tocan, regenerables con `run.py figures` | ⬜ |
-| CA-8 | Exportación de parámetros y casos de paridad para la app | sáb 28 | implementador (Sonnet) | revisor-spec (Sonnet) | Casos de paridad de `dimensionar()` en `app/public/model/m1/` | ⬜ |
+| CA-7 | Figuras de M1 (datos y operación) | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Todas las figuras mínimas que me tocan, regenerables con `run.py figures` |🟨 (flota EJEMPLO; sensibilidad espera CA-6) |
+| CA-8 | Exportación de parámetros y casos de paridad para la app | sáb 28 | implementador (Sonnet) | revisor-spec (Sonnet) | Casos de paridad de `dimensionar()` en `app/public/model/m1/` |🟨 (exportador listo; se sirve con AN-8) |
 | CA-9 | Notebooks 01 (secc. 3–7) y 03 | dom 29 | implementador (Sonnet) | tutor-sustentacion (Sonnet) | Corren en < 2 min; primera celda de parámetros | ⬜ |
 | CA-10 | Blog: descriptivo M1, operación, ética consolidada | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Figuras numeradas y citadas; ética con privacidad, sesgos y riesgos de los 3 sistemas | ⬜ |
 
