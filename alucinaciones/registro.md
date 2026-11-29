@@ -8,7 +8,7 @@ evidencia no cuenta.
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
 | M1 | | | | | |
-| M2 | | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) | 1 candidato menor sin número (JJ-2, analista) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) |
 | Común | | H-01 (candidato) | | | |
 
@@ -330,6 +330,41 @@ evidencia no cuenta.
 - **6. Lección aprendida:** al resumir el informe de un subagente para otro, el orquestador redondeó «casi ninguna, y la única es
   otra cosa» a «ninguna». Pasar las cifras, no la conclusión.
 - **Estado:** candidato menor.
+
+### H-?? (JO-2a) — «74 automóviles y 26 buses; ángulos 36 lateral, 36 diagonal, 13 frontal, 15 no determinable»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas** (o Código), menor / `analista-experimentos` (Sonnet), fase A;
+  lo detectó la sesión principal (Opus) recalculando desde el CSV (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-analista-experimentos.md`.
+- **2. Respuesta relevante de la IA:** el reporte afirmó «74 automóviles y 26 buses» y ángulos «36 lateral, 36 diagonal, 13
+  frontal, 15 no determinable».
+- **3. Cómo se sospechó:** la tabla por clase del mismo reporte suma 70/30, no 74/26.
+- **4. Evidencia:** `results/data/m2/eda/anotacion/pre_anotacion_ia.csv` (commit `c3765c4`): 70 automóviles / 30 buses y 37
+  diagonal / 34 lateral / 17 frontal / 12 no_determinable. Ver `alucinaciones/evidencias/JO-2/README.md`.
+- **5. Corrección:** las cifras vigentes son las recalculadas desde el CSV.
+- **Estado:** candidato menor.
+
+### H-?? (JO-2b) — Pre-anotación de ángulo por IA corregida en 19 de 100 imágenes
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos del mundo real** (visión) / `analista-experimentos` (Sonnet) como
+  pre-anotador; lo detectó la revisión de José (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-analista-experimentos.md` (el mismo de JO-2a).
+- **2. Respuesta relevante de la IA:** pre-anotación de ángulo y vehículo de las 100 imágenes de la muestra.
+- **3. Cómo se sospechó:** revisión de José sobre las hojas `revision_NN.jpg`.
+- **4. Evidencia:** `results/data/m2/eda/anotacion/muestra.csv` (columnas `*_ia`, `*_humano`, `nota`), `acuerdo.json` (matriz de
+  confusión). Ángulo: 19 correcciones (12 `no_determinable` que José resolvió y 7 cambios entre categorías); vehículo: 0.
+- **5. Corrección:** las columnas `*_humano` son la verdad del análisis (D8 de `jose.md` §3.1).
+- **Estado:** candidato. Es error de etiquetado, no afirmación falsa con certeza; el comité decide si cuenta.
+
+### H-?? (JO-2c) — «casi con certeza el mismo conductor en otra pose»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / `redactor-tecnico` (Sonnet) (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** el blog afirmó que las fotos de prueba con vecino de entrenamiento a coseno 0,90–0,95 o a
+  ≤ 60 s son «casi con certeza el mismo conductor en otra pose».
+- **3. Cómo se sospechó:** no hay identificador de conductor que lo sostenga (D5 de JO-3).
+- **4. Evidencia:** blog 06 y el commit `refactor(m2): JO-2 quality fixes…`; `alucinaciones/evidencias/JO-2/README.md`.
+- **5. Corrección:** «probablemente … (sin identificador de conductor no se puede comprobar)».
+- **Estado:** candidato menor.
+- **Nota (no es candidato):** la sesión principal (Opus), con 15 fotos, observó que `safe_driving`/`talking_phone` eran bus y
+  `texting_phone` automóvil, y lo declaró no concluyente; la muestra de 100 lo refutó (buses en las 5 clases).
 
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto

@@ -6,8 +6,8 @@
 - DA-1 (infraestructura) en `main` (PR #1): `src/comun/`, `run.py` con 17 subcomandos, blog, serie sintética, CI.
 - DA-2/DA-3/DA-4 terminados el mar 24 (PR #2): series reales de M1 en `data/processed/m1/` (6 series, 2021-01-01..2023-12-31),
   detalle por tipo de despacho y clase de vehículo, marcas de anómalos, ficha/calidad/diccionario en `results/data/m1/eda/`.
-  Revisados por revisor-spec (APROBADO), auditor-fugas (sin fuga activa) y revisor-calidad (correcciones aplicadas).
-  `run.py m1-datos` regenera todo desde `data/raw/m1/` (no versionado; se reconstruye con `scripts/descargar_m1.py`).
+  Revisados por revisor-spec (APROBADO), auditor-fugas (sin fuga activa) y revisor-calidad. `run.py m1-datos` regenera todo desde
+  `data/raw/m1/` (no versionado; `scripts/descargar_m1.py`).
 - DA-5 (app) en `main` (PR #3) y publicada en https://trabajo3-redes-neuronales.vercel.app/ (Vercel, cuenta
   danielgonzalez2709, Root Directory = `app`; producción desde `main`, vistas previas por rama): Next.js 16.4.6 estático,
   4 páginas con datos de juguete, ONNX de juguete con onnxruntime-web servido desde la app, contratos en
@@ -39,6 +39,13 @@
   declarada en `resumen.json` (`fuga_residual`): ~94 % de validación y prueba tiene en train un vecino a coseno 0,90–0,95 (mismo conductor, D5);
   75 fotos de prueba tienen una de train a ≤ 60 s. Pruebas: `tests/test_fuga_m2.py`, `tests/test_fuga_m2_auditoria.py`, `tests/test_descargar_pesos_m2.py` (112).
   Revisado por revisor-spec (aprobado con observaciones), revisor-calidad (3 vueltas, aplicadas) y auditor-fugas (fuga residual declarada; encontró las ráfagas → D9).
+- JO-2 (descriptivo de M2) terminado en `dev/jose` el sáb 28, pendiente de PR (junto con JO-1 y JO-3): `python run.py m2-eda --config configs/m2/eda.yaml`
+  escribe en `results/data/m2/eda/` (balance, resolución, brillo, duplicados, `hipotesis.json` con H-M2-1…7, `anotacion/`) y 4 figuras en
+  `blog/docs/figures/m2/`. Balance 16,3–23,1 % (razón 1,42); brillo Kruskal-Wallis p = 3,0e-39 con todas las imágenes pero p = 0,081 con una por
+  (grupo, clase); muestra anotada de 100 (pre-anotación IA + revisión de José): acuerdo vehículo 1,00, ángulo 0,81 (κ 0,72, 19 correcciones);
+  vehículo × ángulo asociado (V 0,43, p 0,0001), clase × vehículo y clase × ángulo no significativos; 7 hipótesis en `pendiente` (par más difícil
+  `talking_phone`–`texting_phone`, 5 895 de 17 952 pares casi duplicados entre clases). Revisado por revisor-spec (aprobado con observaciones,
+  aplicadas) y revisor-calidad (aprobado con observaciones; 2 y 3 aplicadas, partición del archivo pospuesta). Blog 06: «Análisis descriptivo» y «Partición».
 - Adelantado: blog 01, 03 (ficha y calidad), 11 (metodología de IA) y 13; guion del video (`video/guion.md`, 2:30).
 - Entrega: mar 1-dic-2026 (hora por confirmar).
 
@@ -71,9 +78,8 @@
 - M2 [DECIDIDO, José, 27–28-nov; `jose.md` §3.2] JO-3 (D1–D9): pHash 64 bits con espejo (d_H ≤ 2) o ResNet-18 ImageNet congelada (coseno ≥ 0,95),
   umbrales = los más permisivos que no superan la guarda del 15 %; arista por marca de tiempo ≤ 10 s (D9); estratificación por conteo de clases del
   grupo; semilla 2026; pares entre clases = misma escena, otra acción (no se corrigen); fuga por conductor declarada (D5, sin id de conductor).
-- M2 [DECIDIDO, José, 27–28-nov; `jose.md` §3.2] JO-3 (D1–D9): pHash 64 bits con espejo (d_H ≤ 2) o ResNet-18 ImageNet congelada (coseno ≥ 0,95),
-  umbrales = los más permisivos que no superan la guarda del 15 %; arista por marca de tiempo ≤ 10 s (D9); estratificación por conteo de clases del
-  grupo; semilla 2026; pares entre clases = misma escena, otra acción (no se corrigen); fuga por conductor declarada (D5, sin id de conductor).
+- M2 [DECIDIDO, José, 28-nov; `jose.md` §3.1] JO-2 (D6–D9): muestra de 100 imágenes (20 por clase, una por grupo) anotada en ángulo y
+  vehículo con libro de códigos, pre-anotación IA revisada por José (no ciega a la clase; `*_humano` es la verdad); partir `eda.py` pospuesto.
 - [PROPUESTO por el analista, pendiente de Juan José] umbral de actividad pocas ≤ 2 / muchas ≥ 3; efectos mínimos y criterio de
   veredicto en `configs/m3/eda.yaml` (convención nuestra); emparejamiento léxico preferencia→tipo (Beaches→Beach, etc.); K = 5 por
   defecto y K ∈ {1, 3, 5, 10}; diagnósticos de `resumen.json` (destinos fríos, coincidencia de lugar con su esperado por azar),
@@ -95,6 +101,8 @@
   `tests/fixtures/m2/`. La máquina de José no tiene GPU NVIDIA (afecta JO-6).
 - Daniel: `tests/test_no_network.py` corre `run.py figures` en la raíz y reescribe las figuras versionadas de M3; debería escribir en un
   directorio temporal. Tras la suite: `git checkout -- blog/docs/figures/m3/`.
+- M2 (JO-2): el PR debe incluir `configs/m2/eda.yaml` y `results/data/m2/eda/` (con `anotacion/`), que las pruebas leen. Las citas de Afridi
+  (conjunto y artículo) no están en `blog/references.bib` (`TODO(cita)` en el blog 06); el `.bib` es compartido → PR o coordinar con Juan José.
 - M2 (JO-3): `m2-datos` con `datos.yaml` vacía `grupo_duplicado` y `split`; correr después la partición con `particion.yaml`. El PR de JO-3
   debe incluir `results/data/m2/particion/` y `configs/m2/particion.yaml` (las pruebas los leen).
 
@@ -109,7 +117,7 @@
    sobre los 141 usuarios sin interacciones (sin verdad de terreno: solo ejemplos; los usuarios nuevos de la pregunta de negocio 1
    se simulan en JJ-6 con usuarios de prueba); en JJ-4/JJ-5 registrar cada ajuste en `AJUSTES_SOLO_TRAIN` y copiar la huella a
    `evidencia`; reportar el acierto por lugar frente a su línea base del azar.
-5. José: PR de JO-1 y JO-3; JO-2 (descriptivo de M2) como siguiente tarea (el blog de M2 reporta la fuga residual con las cifras de `fuga_residual`); ética (C-6: acuerdo de uso de Zenodo frente a CC BY 4.0 de Mendeley, rostros visibles) para JO-11; GPU para JO-6.
+5. José: PR de JO-1 y JO-3; resolver los 5 comentarios `<!-- revisar: José -->` del blog 06; decidir lo [PROPUESTO] del análisis de JO-2; partir `eda.py` si sobra tiempo; siguiente tarea JO-4; ética (C-6: acuerdo de uso de Zenodo frente a CC BY 4.0 de Mendeley, rostros visibles) para JO-11; GPU para JO-6.
 
 ## Cacería
 - Hallazgos confirmados: 0 / meta ≥ 5 (≥ 3 categorías, ≥ 1 por módulo). Candidatos: H-01 (Código, común: la marca
@@ -123,26 +131,20 @@
   redactor Sonnet); evidencia en `alucinaciones/evidencias/JJ-3/`; 1 candidato de M2 de JO-1 (sin número, Código, menor; orquestador Opus): «coherente con el preprocesado fijo de la app» omitía la
   recompresión JPEG (evidencia en `alucinaciones/evidencias/JO-1/`); ver `alucinaciones/registro.md`.
   3 candidatos de M2 de JO-3 (sin número): «la partición elimina las ráfagas casi iguales entre splits» (Datos del mundo real; implementador-experto Opus; lo detectó auditor-fugas); «2 / 0,95 son los umbrales más estrictos que no superan la guarda del 15 %» (Conceptos, menor; orquestador Opus, sin prompt literal); «el auditor no encontró versiones rotadas o recortadas cruzando splits» (Datos del mundo real, menor; orquestador Opus → implementador-experto); evidencia en `alucinaciones/evidencias/JO-3/`.
-- Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya
-  afirmado lo contrario con prompt literal guardado.
+  3 candidatos de M2 de JO-2 (sin número): «74 automóviles y 26 buses…» frente a 70/30 del CSV (Matemáticas o Código, menor; analista Sonnet); pre-anotación de ángulo de la IA corregida en 19 de 100 (Datos del mundo real; analista Sonnet; el comité decide si cuenta); «casi con certeza el mismo conductor» (Conceptos, menor; redactor Sonnet); evidencia en `alucinaciones/evidencias/JO-2/`.
+- Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-11-28 · José · JO-2 ✅: descriptivo de M2 (balance, brillo con y sin duplicados, muestra de 100 pre-anotada por IA y revisada, 7 hipótesis), blog 06 descriptivo + partición; D6–D9; 3 candidatos a la cacería.
 - 2026-11-28 · José · JO-3 ✅: partición sin fuga de M2 (341 grupos, 70/15/15 por clase, huella `e0a6b55a…`, 0 pares cruzados), D1–D9 en `jose.md` §3.2; fuga residual por conductor declarada; 3 candidatos a la cacería.
-- 2026-11-27 · José · JO-1 ✅: descarga verificada (SHA-256), 7 276 imágenes 224×224 versionadas, ficha/calidad/diccionario de M2,
-  D1–D5 en `jose.md` §3.1; 1 candidato a la cacería.
-- 2026-11-26 · Juan José · JJ-3 ✅: partición sin fuga de M3 (1 066 / 326 / 606, semilla 2026, huella en `resumen.json`),
-  `test_fuga_m3.py`, blog 07 «Partición»; D8–D10; 2 candidatos a la cacería.
-- 2026-11-26 · Juan José · JJ-2 ✅: descriptivo de M3 (9 hipótesis, 4 figuras, blog 07 con caso de uso); corrección del rótulo
-  de fecha de JJ-1; 3 candidatos a la cacería.
-- 2026-11-26 · Daniel · DA-7 CAM pintado en la app y CAM ≡ Grad-CAM verificado (verificador-matematico: aprobado con
-  observaciones, aplicadas); DA-11 esqueleto del notebook 00; borrador del blog 08; condiciones del ONNX real en la spec de José.
-- 2026-11-26 · Daniel · DA-5c (aviso de Juan José): juguete como fixture (`app/tests/fixtures/juguete/`), pruebas de lo
-  servido válidas para modelos reales, nombres repetidos de M3 como «Nombre (#id)»; Spec v0.7 (§5.7 columnas reales de M3).
-- 2026-11-25 · Juan José · JJ-1 ✅ (fases A y B): inventario y fuente de M3 verificados, datos procesados de M3,
-  ficha/calidad/diccionario, D1–D7 en `juanjose.md` §3.1; 2 candidatos a la cacería.
+- 2026-11-27 · José · JO-1 ✅: descarga verificada (SHA-256), 7 276 imágenes 224×224 versionadas, ficha/calidad/diccionario de M2, D1–D5; 1 candidato.
+- 2026-11-26 · Juan José · JJ-3 ✅: partición sin fuga de M3 (1 066 / 326 / 606, semilla 2026), `test_fuga_m3.py`, blog 07 «Partición»; D8–D10; 2 candidatos.
+- 2026-11-26 · Juan José · JJ-2 ✅: descriptivo de M3 (9 hipótesis, 4 figuras, blog 07); corrección del rótulo de fecha de JJ-1; 3 candidatos.
+- 2026-11-26 · Daniel · DA-7 CAM en la app y CAM ≡ Grad-CAM verificado; DA-11 esqueleto del notebook 00; borrador del blog 08; ONNX real en la spec de José.
+- 2026-11-26 · Daniel · DA-5c: juguete como fixture (`app/tests/fixtures/juguete/`), nombres repetidos de M3 como «Nombre (#id)»; Spec v0.7 (§5.7).
+- 2026-11-25 · Juan José · JJ-1 ✅ (A y B): fuente de M3 verificada, datos procesados, ficha/calidad/diccionario, D1–D7; 2 candidatos.
 - 2026-11-24 · Daniel · PR #3 fusionado; app publicada en Vercel (DA-5 ✅); URL en README, blog y guion.
 - 2026-11-24 · Daniel · DA-5 app con contratos (Spec v0.6) y PR #3; blog 01/03/11/13 y guion del video adelantados; H-01.
-- 2026-11-24 · Daniel · DA-2/DA-3/DA-4 terminados (series reales de M1) y en PR #2; Spec v0.3–v0.5 (periodo, tránsito,
-  mayo-2021, reglas contra fuga); Pages activo; check `pruebas` obligatorio en `main`.
+- 2026-11-24 · Daniel · DA-2/DA-3/DA-4 (series reales de M1) en PR #2; Spec v0.3–v0.5; Pages activo; check `pruebas` obligatorio en `main`.
 - 2026-11-24 · Daniel · DA-1 fusionado en `main` (PR #1); Spec v0.2.
 - 2026-11-23 · Daniel · Spec v0.1, PLAN, agentes y plantillas del Trabajo 3.

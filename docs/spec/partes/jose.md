@@ -67,6 +67,24 @@ imágenes en 5 carpetas (`other_activities`, `safe_driving`, `talking_phone`, `t
 - Pendiente de ética (JO-11): el `DATA USE AGREEMENT` del depósito en Zenodo prohíbe redistribuir y menciona rostros visibles,
   frente a CC BY 4.0 en Mendeley (C-6 de `JO-1_fuentes_m2.md`).
 
+**[DECIDIDO, José, 28-nov] (JO-2).**
+- D6. Ángulo y tipo de vehículo (la fuente no los etiqueta, F-42): muestra de 100 imágenes, 20 por clase, una por
+  `grupo_duplicado` y sin grupos compartidos entre clases, semilla 2026 (`configs/m2/eda.yaml`, `muestra`).
+- D7. Libro de códigos (`results/data/m2/eda/anotacion/libro_codigos.json`): `vehiculo` ∈ {bus, automovil, no_determinable};
+  `angulo` ∈ {lateral, diagonal, frontal, no_determinable}, con los criterios del archivo.
+- D8. Pre-anotación por IA (a ciegas respecto a la clase) revisada por José; la revisión no fue ciega a la clase (hojas
+  agrupadas por clase). Las columnas `*_humano` de `muestra.csv` son la verdad del análisis; acuerdo y κ en `acuerdo.json`.
+  Limitaciones declaradas en el blog: anclaje, sin segundo anotador, marginales no representativos, n = 100 exploratorio.
+- D9. Partir `src/m2_conduccion/eda.py` (1 042 líneas) como M3 queda pospuesto (observación 1 de revisor-calidad).
+
+**[PROPUESTO por el analista, pendiente de José]** chi² por permutación (20 000, semilla 2026 + run_id 2), V de Cramér sin
+corrección, Fisher para contrastes 2×2 (uno de ellos, `safe_driving` × bus, post hoc y declarado), Brown-Forsythe para la
+dispersión del brillo, luminancia BT.601; `TODO(cita)` para ε² de Kruskal-Wallis y para las pruebas.
+
+Comando y salidas: `python run.py m2-eda --config configs/m2/eda.yaml` → `results/data/m2/eda/` (balance, resolución, brillo,
+duplicados, `hipotesis.json` con H-M2-1…7, `anotacion/`) y figuras `blog/docs/figures/m2/{balance_clases,brillo_por_clase,
+ejemplos_por_clase,cruces_clase_angulo_vehiculo}.png`.
+
 ### 3.2 Partición sin fuga (JO-3) 🧠
 Hash perceptual (pHash/dHash) + similitud coseno de características de la red congelada → grafo de casi duplicados →
 componentes conexas = `grupo_duplicado`. Partición estratificada **por grupo** (70/15/15). Umbrales justificados con ejemplos
@@ -117,7 +135,7 @@ elegido según costo relativo (en `configs/m2/alertas.yaml`).
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
 | JO-1 | Descarga, ficha y lectura del artículo | mar 24 | curador-datos (Sonnet) + investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | `ficha.json`; conteos por clase y resolución medidos | ✅ 27-nov |
-| JO-2 | Descriptivo M2 (plantilla §5.12) | mié 25 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hipotesis.json` con clases difíciles | ⬜ |
+| JO-2 | Descriptivo M2 (plantilla §5.12) | mié 25 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hipotesis.json` con clases difíciles | ✅ 28-nov |
 | JO-3 | Casi duplicados y partición por grupos (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | `test_fuga_m2.py` en verde; figura de pares en la frontera | ✅ 28-nov |
 | JO-4 | Características congeladas + logística | jue 26 | implementador (Sonnet) | revisor-spec (Sonnet) | `summary.json` con presupuesto y parámetros | ⬜ |
 | JO-5 | CNN propia + ajuste fino + búsqueda | jue 26–vie 27 | implementador (Sonnet) | revisor-calidad (Haiku) | Parámetros desde config; `hpo_ensayos.json` | ⬜ |
