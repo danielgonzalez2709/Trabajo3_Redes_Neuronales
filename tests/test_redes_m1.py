@@ -235,6 +235,13 @@ def test_la_red_arranca_en_el_k_inicial_de_cada_ruta():
     np.testing.assert_allclose(red(pasado, cal, torch.tensor([2, 0, 1]), escala)["k"].detach(), [900.0, 0.05, 0.7], rtol=1e-4)
 
 
+def test_los_errores_dicen_como_arreglarlo(mlp):
+    with pytest.raises(ValueError, match="k_inicial_maximo|dispersion_inicial"):
+        rd.softplus_inversa(torch.tensor([0.0]))
+    with pytest.raises(ValueError, match=f"Usa un origen >= {FIN}"):
+        mlp.pronosticar(FIN - timedelta(days=1), 30, CUANTILES)
+
+
 @pytest.mark.parametrize("k", [0.0, -1.0, math.nan, math.inf])
 def test_softplus_inversa_exige_k_positiva(k):
     with pytest.raises(ValueError, match="positiv"):
@@ -320,15 +327,15 @@ def test_gradiente_contra_diferencias_finitas(tipo, familia):
     eps = 1e-5
     for nombre, p in red.named_parameters():
         plano = p.data.view(-1)
-        i = plano.numel() // 2
-        original = plano[i].item()
-        valores = []
-        for signo in (1, -1):
-            plano[i] = original + signo * eps
-            valores.append(perdida().item())
-        plano[i] = original
-        analitico = 0.0 if p.grad is None else p.grad.view(-1)[i].item()
-        assert analitico == pytest.approx((valores[0] - valores[1]) / (2 * eps), abs=2e-6, rel=1e-4), nombre
+        for i in {0, plano.numel() // 2, plano.numel() - 1}:
+            original = plano[i].item()
+            valores = []
+            for signo in (1, -1):
+                plano[i] = original + signo * eps
+                valores.append(perdida().item())
+            plano[i] = original
+            analitico = 0.0 if p.grad is None else p.grad.view(-1)[i].item()
+            assert analitico == pytest.approx((valores[0] - valores[1]) / (2 * eps), abs=2e-6, rel=1e-4), (nombre, i)
 
 
 def test_perdida_total_familia_desconocida():
@@ -372,7 +379,7 @@ def test_sobreajuste_de_un_lote_pequeno(overrides, limpia, calendario):
     ("entrenamiento.lr=0", "lr"), ("entrenamiento.lr=alto", "lr"), ("entrenamiento.tam_lote=0", "tam_lote"),
     ("entrenamiento.epocas=0", "epocas"), ("entrenamiento.max_epocas=0", "max_epocas"),
     ("entrenamiento.paciencia=-1", "paciencia"), ("entrenamiento.recorte_gradiente=0", "recorte_gradiente"),
-    ("semillas.base_seed=-1", "base_seed"), ("semillas.n=0", "semillas.n"), ("device=tpu", "device"),
+    ("hilos=0", "hilos"), ("hilos=1.5", "hilos"), ("hilos=true", "hilos"), ("semillas.base_seed=-1", "base_seed"), ("semillas.n=0", "semillas.n"), ("device=tpu", "device"),
     ("cuantiles=[0.5, 0.9]", "cuantiles"), ("cuantiles=[0.9, 0.5, 0.75, 0.95]", "cuantiles"),
     ("particion.horizonte=14", "horizonte")])
 def test_config_invalida(override, mensaje):
@@ -615,7 +622,7 @@ def test_parada_temprana_a_mano(paciencia, perdidas, mejor, parada):
     corridas = 0
     for v in perdidas:
         corridas += 1
-        if p.registrar(v):
+        if p.debe_parar_tras(v):
             break
     assert (p.mejor_epoca, corridas) == (mejor, parada)
 
@@ -623,7 +630,7 @@ def test_parada_temprana_a_mano(paciencia, perdidas, mejor, parada):
 @pytest.mark.parametrize("mala", [math.nan, math.inf])
 def test_parada_temprana_perdida_no_finita(mala):
     with pytest.raises(ValueError, match="finita"):
-        rd.ParadaTemprana(3).registrar(mala)
+        rd.ParadaTemprana(3).debe_parar_tras(mala)
 
 
 @pytest.fixture(scope="module")
@@ -636,7 +643,9 @@ def test_curva_campos_y_longitudes(curva):
     n = curva["epoca_parada"]
     assert len(curva["perdida_train"]) == len(curva["perdida_val"]) == n <= curva["max_epocas"] == 6
     assert curva["mejor_epoca"] == 1 + int(np.argmin(curva["perdida_val"])) and curva["paciencia"] == 0
-    assert n == 6 or n == curva["mejor_epoca"] + 1  # paciencia 0: la primera época sin mejora
+    val = curva["perdida_val"]
+    sin_mejora = [i + 1 for i in range(1, n) if val[i] >= min(val[:i])]
+    assert sin_mejora == [n] and n == curva["mejor_epoca"] + 1 < 6  # paciencia 0: la PRIMERA época sin mejora, antes del tope
     json.dumps(curva, allow_nan=False)
 
 
@@ -648,7 +657,9 @@ def test_reentrenar_con_la_mejor_epoca_reproduce_la_curva_exactamente(tipo, limp
     red = rd.fabrica_red(cfg, FIN, c["mejor_epoca"], 2026)
     red.ajustar(limpia, calendario)
     assert red.perdida_train == c["perdida_train"][: c["mejor_epoca"]]
-    val = rd.perdida_de(red.red, rd.a_tensores(rd.ejemplos_de_validacion(cfg, limpia, calendario, PARTICION), "cpu"), cfg)
+    validacion = rd.a_tensores(rd.ejemplos_de_validacion(cfg, limpia, calendario, PARTICION), "cpu")
+    with rd.hilos_fijos(cfg):
+        val = rd.perdida_de(red.red, validacion, cfg)
     assert val.item() == c["perdida_val"][c["mejor_epoca"] - 1]  # los PESOS también son los de esa época
 
 
@@ -708,6 +719,128 @@ def test_la_perdida_de_train_pondera_por_dias_observados(limpia, calendario):
     assert red.perdida_train[0] == pytest.approx(rd.perdida_de(red.red, ej, cfg).item(), rel=1e-5)
 
 
+# ================================================================================================= hilos (R10)
+
+@pytest.fixture
+def con_hilos():
+    """Cambia los hilos de torch y los restaura al terminar la prueba."""
+    antes = torch.get_num_threads()
+    yield torch.set_num_threads
+    torch.set_num_threads(antes)
+
+
+RECURRENTES = [GRU_POR_DEFECTO, ["modelo.tipo=lstm", "modelo.capas=2", "modelo.unidades=32"]]
+
+
+@pytest.mark.parametrize("overrides", RECURRENTES)
+def test_el_resultado_no_depende_de_los_hilos_de_fuera(overrides, limpia, calendario, con_hilos):
+    """R10: con 1 y con 8 hilos puestos por fuera, lo mismo bit a bit (pesos, pronóstico y curva). Lote y ventana por defecto."""
+    cfg = config(*overrides, "entrenamiento.max_epocas=2", "entrenamiento.epocas=2")
+    resultados = []
+    for hilos in (1, 8):
+        con_hilos(hilos)
+        curva = rd.curva_de_aprendizaje(cfg, limpia, calendario, PARTICION, 2026)
+        red = rd.fabrica_red(cfg, FIN)
+        red.ajustar(limpia, calendario)
+        pronosticos = [red.pronosticar(o, 30, CUANTILES) for o in PARTICION.origenes_validacion]
+        assert torch.get_num_threads() == hilos  # no deja cambiado el proceso (otros módulos, otras pruebas)
+        resultados.append((curva, red, pd.concat(pronosticos)))
+    (c1, r1, p1), (c8, r8, p8) = resultados
+    assert {k: v for k, v in c1.items() if k != "tiempo_s"} == {k: v for k, v in c8.items() if k != "tiempo_s"}
+    assert r1.perdida_train == r8.perdida_train and p1.equals(p8)
+    assert all(torch.equal(r1.red.state_dict()[k], r8.red.state_dict()[k]) for k in r1.red.state_dict())
+
+
+def test_los_hilos_de_la_config_se_usan_al_entrenar_y_al_pronosticar(limpia, calendario, con_hilos, monkeypatch):
+    con_hilos(4)
+    vistos = []
+    original = rd._perdida_lote
+    monkeypatch.setattr(rd, "_perdida_lote", lambda *a: vistos.append(torch.get_num_threads()) or original(*a))
+    cfg = diminuta("hilos=2", "entrenamiento.max_epocas=1")
+    curva = rd.curva_de_aprendizaje(cfg, limpia, calendario, PARTICION, 2026)
+    red = rd.fabrica_red(cfg, FIN, 1)
+    red.ajustar(limpia, calendario)
+    red.red.decodificador.register_forward_hook(lambda *a: vistos.append(torch.get_num_threads()))
+    red.pronosticar(FIN, 30, CUANTILES)
+    assert set(vistos) == {2} and curva["hilos"] == 2 and curva["version_torch"] == torch.__version__
+
+
+def test_los_hilos_se_restauran_aunque_haya_un_error(con_hilos):
+    con_hilos(4)
+    with pytest.raises(RuntimeError):
+        with rd.hilos_fijos(diminuta("hilos=2")):
+            assert torch.get_num_threads() == 2
+            raise RuntimeError
+    assert torch.get_num_threads() == 4
+
+
+# ================================================================================================= estandarización y lotes
+
+def test_serie_constante_desviacion_uno_y_log_escala_cero(limpia, calendario):
+    """El redondeo deja una desviación ~1e-15, no 0: dividir por ella amplificaría ruido."""
+    constante = limpia.assign(pasajeros=123.7)
+    ej = ve.construir_ejemplos(constante, calendario, 14, PARTICION.inicio_entrenamiento, FIN)
+    media, desviacion = rd._estandarizacion(ej["escala"])
+    assert 0 < np.log(ej["escala"]).std() < rd.DESVIACION_MINIMA and desviacion == 1.0
+    np.testing.assert_allclose((np.log(ej["escala"]) - media) / desviacion, 0.0, atol=1e-12)
+
+
+def test_la_desviacion_de_datos_que_varian_es_la_muestral():
+    escala = np.array([100.0, 200.0, 400.0])
+    assert rd._estandarizacion(escala) == (pytest.approx(math.log(200)), pytest.approx(np.log(escala).std()))
+
+
+def test_el_orden_de_los_lotes_no_es_el_flujo_del_generador_global():
+    red = red_suelta()
+    entrenador = rd.Entrenador(red, {"ruta": torch.zeros(50, dtype=torch.long)}, config(), semilla=2026)
+    propio = torch.randperm(50, generator=entrenador.generador)
+    mismo_flujo = torch.randperm(50, generator=torch.Generator().manual_seed(2026))
+    esperado = torch.randperm(50, generator=torch.Generator().manual_seed(2026 + rd.DESFASE_SEMILLA_LOTES))
+    assert not torch.equal(propio, mismo_flujo) and torch.equal(propio, esperado)
+
+
+# ================================================================================================= una sola partición
+
+@pytest.mark.parametrize("cambio", [
+    {"fin_entrenamiento": date(2023, 12, 31)}, {"fin_busqueda": date(2022, 11, 30)}, {"horizonte": 14},
+    {"inicio_entrenamiento": date(2021, 1, 1)}, {"origenes_validacion": PARTICION.origenes_validacion[:3]},
+    {"origenes_prueba": PARTICION.origenes_prueba[:1]}])
+def test_la_curva_rechaza_una_particion_que_no_es_la_de_la_config(cambio, limpia, calendario):
+    with pytest.raises(ValueError, match=next(iter(cambio))):
+        rd.curva_de_aprendizaje(diminuta(), limpia, calendario, replace(PARTICION, **cambio), 2026)
+
+
+COORDINADAS = ["datos.fin_entrenamiento='2023-12-01'", "datos.fin_busqueda='2023-06-30'",
+               "particion.validacion.ultimo_origen='2023-11-01'", "particion.prueba.n_origenes=1"]
+
+
+@pytest.mark.parametrize("overrides", [
+    COORDINADAS, *[[c] for c in COORDINADAS], ["datos.inicio_entrenamiento='2021-01-01'"],
+    ["particion.validacion.paso_dias=1"], ["particion.prueba.paso_dias=1"],
+    ["datos.fin_busqueda='2022-12-01'"],
+    ["datos.fin_entrenamiento='2023-03-03'", "particion.validacion.ultimo_origen='2023-02-01'"],
+    ["datos.fin_busqueda=2022-09-29"], ["datos.fin_busqueda=2022-09-30"]])  # sin comillas: YAML la vuelve `date`
+def test_main_rechaza_otra_particion_antes_de_entrenar_y_sin_escribir(overrides, tmp_path, serie, calendario, monkeypatch):
+    entrenamientos = []
+    monkeypatch.setattr(rd, "_preparar_entrenador", lambda *a: entrenamientos.append(a))
+    with pytest.raises(ValueError, match="AN-3 no admite --set de fechas"):
+        correr_main(tmp_path, serie, calendario, *overrides)
+    assert not entrenamientos and not (tmp_path / "salida").exists()
+
+
+def test_el_error_de_particion_dice_que_campo_difiere():
+    with pytest.raises(ValueError, match="fin_busqueda.*2022-09-30.*2022-12-01"):
+        rd.particion_oficial(config("datos.fin_busqueda='2022-12-01'"))
+    assert rd.particion_oficial(config()) == PARTICION
+
+
+def test_main_no_deja_archivos_a_medias_si_algo_no_se_puede_escribir(tmp_path, serie, calendario, monkeypatch):
+    monkeypatch.setattr(rd, "_totales", lambda tabla: {"TODAS": {"mase": math.nan}, "por_ruta": {}})
+    with pytest.raises(ValueError):
+        correr_main(tmp_path, serie, calendario)
+    assert not (tmp_path / "salida").exists()
+
+
 # ================================================================================================= main
 
 def correr_main(tmp_path, serie, calendario, *overrides):
@@ -739,6 +872,8 @@ def test_main_escribe_los_tres_archivos_y_nunca_la_prueba(tmp_path, serie, calen
     assert v["n_parametros"] == rd.parametros_teoricos(v["config"]["modelo"], 4)
     assert {"mae", "rmse", "mase", "mase_12m", "pinball_q0.9", "cobertura_q0.9"} <= set(v["metricas"]["TODAS"])
     assert len(v["metricas"]["por_ruta"]) == 4
+    assert (v["evidencia"]["hilos"], v["evidencia"]["version_torch"]) == (1, torch.__version__)
+    assert curva["hilos"] == 1
     assert "tipo: gru" in capsys.readouterr().out  # imprime la config resuelta
 
 

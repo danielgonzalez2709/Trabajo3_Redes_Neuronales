@@ -650,7 +650,7 @@ def test_las_variables_de_un_origen_de_train_no_usan_dias_posteriores(t0, serie,
 
 # ================================================================================================= 5. redes (AN-3; R9)
 
-CFG_RED_CURVA = apply_overrides(CFG_RED, ["entrenamiento.max_epocas=4", "entrenamiento.paciencia=4", "entrenamiento.lr=0.03"])
+CFG_RED_CURVA = apply_overrides(CFG_RED, ["entrenamiento.max_epocas=4", "entrenamiento.paciencia=4", "entrenamiento.lr=0.01"])
 FIN_PARADA = PARTICION.fin_busqueda
 
 

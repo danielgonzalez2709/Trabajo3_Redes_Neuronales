@@ -351,6 +351,13 @@ def test_ejemplo_de_origen_no_mira_despues():
         np.testing.assert_array_equal(a[clave], c[clave])
 
 
+@pytest.mark.parametrize("ruta", ["11001", "11001-", "-11001", "1-2-3", ""])
+def test_municipio_de_ruta(ruta):
+    assert ve.municipio_de_ruta("11001-76001") == "11001"
+    with pytest.raises(ValueError, match="origen.*destino"):
+        ve.municipio_de_ruta(ruta)
+
+
 def test_media_de_train_por_ruta():
     s = serie_juguete(10)
     s.loc[0, "pasajeros"] = NAN
@@ -391,6 +398,15 @@ def test_dispersion_recupera_k_en_una_binomial_negativa_simulada():
     rng, k, mu = np.random.default_rng(1), 25.0, 800.0
     y = rng.negative_binomial(k, k / (k + mu), 40_000).astype(float)
     assert ve.dispersion_inicial(y, 1000) == pytest.approx(k, rel=0.05)
+
+
+@pytest.mark.parametrize("cv", [0.3, 0.8])
+def test_dispersion_con_estacionalidad_semanal_queda_en_k_sobre_uno_mas_cv2(cv):
+    """Docstring: la media debe ser la misma TODOS los días. Igual en t y t−7 no basta: k₀ → k/(1 + CV²)."""
+    patron = np.array([-1, -1, -1, 0, 1, 1, 1.0])
+    mu = 800 * (1 + cv * patron / patron.std())
+    y = np.random.default_rng(2).poisson(np.random.default_rng(1).gamma(25.0, np.resize(mu, 70_000) / 25.0))
+    assert ve.dispersion_inicial(y.astype(float), 1000) == pytest.approx(25 / (1 + cv**2), rel=0.05)
 
 
 def test_dispersion_en_datos_reales_esta_en_el_rango_esperado(real):

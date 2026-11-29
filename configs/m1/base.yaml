@@ -2,7 +2,7 @@
 # Uso (MLP):  python -m src.m1_demanda.redes --config configs/m1/base.yaml
 # Uso (GRU):  … --set modelo.tipo=gru --set modelo.capas=1 --set modelo.unidades=32
 # Entrena hasta fin_busqueda y evalúa SOLO los orígenes de validación; nunca la prueba (AN-5). Sin red.
-# La partición, el horizonte y los cuantiles se heredan: hay una sola `Particion`.
+# La partición, el horizonte y los cuantiles se heredan: hay una sola `Particion` y AN-3 no admite --set de fechas.
 
 hereda: evaluacion.yaml
 
@@ -32,7 +32,7 @@ entrenamiento:
   tam_lote: 64
   epocas: null                 # null: la mejor_epoca de la curva de aprendizaje; un entero la reemplaza
   max_epocas: 200              # tope de la curva (R9)
-  paciencia: 15                # épocas seguidas sin mejorar la pérdida de validación antes de parar (B4)
+  paciencia: 15                # épocas seguidas sin mejorar la pérdida de validación antes de parar (B4); 0 equivale a 1
   recorte_gradiente: 1.0       # norma máxima del gradiente
 
 semillas:
@@ -40,6 +40,8 @@ semillas:
   n: 30                        # AN-5
 
 device: cpu
+
+hilos: 1                       # hilos de torch al entrenar y al pronosticar (R10): el resultado depende de este número
 
 salida:
   carpeta: results/data/m1/redes

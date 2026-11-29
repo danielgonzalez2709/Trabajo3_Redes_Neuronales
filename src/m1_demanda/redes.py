@@ -6,7 +6,8 @@ Formulación (r = ruta, t = origen, h = 1..30; e = escala de la ventana; las ent
     Decodificador z_h = Dec([c, embedding_r, (log e − m)/s, calendario_h, h/30])   → 5 números; la MISMA red para todo h
     Media         μ_h = e·softplus(z_h[0]) + EPSILON_TASA                            [pasajeros/día]   `punto` = μ
     Cuantiles     (q̂_0.5, q̂_0.75, q̂_0.9, q̂_0.95) = e·cuantiles_monotonos(z_h[1], z_h[2..4])            nunca se cruzan
-    Dispersión    k_r = softplus(θ_r) + EPSILON_TASA;   θ_r inicial = softplus⁻¹(k₀_r)   (B1: `ventanas.dispersion_inicial`)
+    Dispersión    k_r = softplus(θ_r) + EPSILON_TASA;   θ_r inicial = softplus⁻¹(k₀_r), así que k_r inicial = k₀_r + EPSILON_TASA
+                  (B1; k₀: `ventanas.dispersion_inicial`)
     Pérdida       L = NLL(y; μ, k) + peso_cuantiles · pinball_multiple(q̂/e, y/e)   sobre los objetivos observados
     Época         se elige FUERA de `ajustar()`: mejor_epoca = argmin de la pérdida de validación (`curva_de_aprendizaje`)
 
@@ -18,10 +19,14 @@ Puntos donde podría haber fuga y qué prueba los descarta (`test_redes_m1.py`, 
 - Parada temprana dentro de `ajustar()` → no existe: recibe un número FIJO de épocas. El tramposo `RedQueValidaEnAjustar` la tiene y
   la perturbación lo detecta.
 - Normalización o k₀ con datos de validación → salen de los ejemplos <= fin; prueba de caja blanca con lr ≈ 0.
-- La curva podría mirar la prueba → corta en `fin_entrenamiento`; prueba que altera y trunca lo posterior.
+- La curva podría mirar la prueba → corta en `fin_entrenamiento`; prueba que altera y trunca lo posterior. Moviendo las fechas
+  también se podría: la curva exige la partición de su config y `main`, además, la oficial (`particion_oficial`).
 - `pronosticar(o)` guarda la historia completa → `ejemplo_de_origen` corta en o; perturbación y truncado.
 - Validación optimista: la época se elige con los mismos días con que `main` reporta la validación. Por eso la MASE de validación
   de las redes no es comparable con la de las referencias; la comparación válida es la de prueba (AN-5), que aquí no se toca.
+
+Reproducibilidad (R10): mismo cfg, misma serie y mismo `hilos` ⇒ resultado bit a bit en la misma máquina y versión de torch. El número de
+hilos cambia el redondeo de las sumas y con él los pesos (y hasta la mejor época): por eso lo fija `hilos_fijos`.
 
 Solo `main` lee y escribe archivos. Sin red. Ideas: DeepAR, Salinas et al. (2020) y MQ-RNN, Wen et al. (2017), TODO(cita).
 """
@@ -31,9 +36,12 @@ from __future__ import annotations
 import argparse
 import copy
 import hashlib
+import json
 import math
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import fields
 from datetime import date
 from numbers import Real
 from pathlib import Path
@@ -45,7 +53,7 @@ import yaml
 from torch import Tensor, nn
 
 from src.comun.config import apply_overrides, load_config
-from src.comun.results import save_json
+from src.comun.results import save_json, to_jsonable
 from src.comun.seeds import fijar_semillas, validar_entero
 from src.comun.torch_utils import DEVICES_VALIDOS, activar_determinismo, resolver_device
 from src.m1_demanda import evaluacion as ev
@@ -59,47 +67,93 @@ OPTIMIZADORES = ("adam", "sgd")
 MOMENTO_SGD = 0.9  # R8
 N_CUANTILES = len(ev.CUANTILES)  # contrato del núcleo §5.3
 N_SALIDAS = 1 + N_CUANTILES  # z_μ, z_base y N_CUANTILES − 1 incrementos
+COMPUERTAS_GRU = 3  # r, z y n: bloques de pesos de la GRU de PyTorch
+COMPUERTAS_LSTM = 4  # i, f, g y o
+DESVIACION_MINIMA = 1e-6  # de log(escala): por debajo es redondeo (una escala constante da ~1e-15) y se usa 1
+DESFASE_SEMILLA_LOTES = 1_000_000  # semilla de los lotes = semilla + esto: otro flujo que el global (pesos y dropout)
+CONFIG_OFICIAL = Path(__file__).resolve().parents[2] / "configs" / "m1" / "evaluacion.yaml"  # la única partición de M1
 CLAVES_ENTRADA = ("pasado", "calendario", "ruta", "escala")  # orden de los argumentos de RedDemanda.forward
 
 
 # ================================================================================================= configuración
 
-def _entero_desde(minimo: int):
-    return lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= minimo
+def _es_entero(v: object, minimo: int) -> bool:
+    """True si v es un entero (no booleano) >= minimo."""
+    return isinstance(v, int) and not isinstance(v, bool) and v >= minimo
 
 
-def _real(condicion):
-    return lambda v: isinstance(v, Real) and not isinstance(v, bool) and math.isfinite(v) and condicion(v)
+def _es_entero_positivo(v: object) -> bool:
+    """Entero >= 1."""
+    return _es_entero(v, 1)
 
 
-def _cuantiles_validos(v: object) -> bool:
-    return (isinstance(v, list) and len(v) == N_CUANTILES and all(_real(lambda q: 0 < q < 1)(q) for q in v)
+def _es_entero_no_negativo(v: object) -> bool:
+    """Entero >= 0."""
+    return _es_entero(v, 0)
+
+
+def _es_nulo_o_entero_positivo(v: object) -> bool:
+    """None (YAML null) o entero >= 1."""
+    return v is None or _es_entero_positivo(v)
+
+
+def _es_real(v: object) -> bool:
+    """Número finito (no booleano)."""
+    return isinstance(v, Real) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _es_positivo(v: object) -> bool:
+    """Número finito > 0."""
+    return _es_real(v) and v > 0
+
+
+def _es_no_negativo(v: object) -> bool:
+    """Número finito >= 0."""
+    return _es_real(v) and v >= 0
+
+
+def _es_dropout(v: object) -> bool:
+    """Número en [0, 1)."""
+    return _es_real(v) and 0 <= v < 1
+
+
+def _son_cuantiles(v: object) -> bool:
+    """Lista de N_CUANTILES números estrictamente crecientes en (0, 1)."""
+    return (isinstance(v, list) and len(v) == N_CUANTILES and all(_es_real(q) and 0 < q < 1 for q in v)
             and v == sorted(set(v)))
 
 
-_POSITIVO, _NO_NEGATIVO = _real(lambda v: v > 0), _real(lambda v: v >= 0)
-_ENTERO_POSITIVO, _ENTERO_NO_NEGATIVO = _entero_desde(1), _entero_desde(0)
-_REGLAS = {  # clave de la config → (condición, texto del error)
-    "modelo.tipo": (lambda v: v in TIPOS, f"uno de {TIPOS}"),
-    **{f"modelo.{c}": (_ENTERO_POSITIVO, "un entero >= 1")
+def _uno_de(opciones: tuple) -> Callable[[object], bool]:
+    """Condición «v está en `opciones`»."""
+    def pertenece(v: object) -> bool:
+        """v es una de las opciones."""
+        return v in opciones
+
+    return pertenece
+
+
+_REGLAS: dict[str, tuple[Callable[[object], bool], str]] = {  # clave de la config → (condición, texto del error)
+    "modelo.tipo": (_uno_de(TIPOS), f"uno de {TIPOS}"),
+    **{f"modelo.{c}": (_es_entero_positivo, "un entero >= 1")
        for c in ("ventana", "capas", "unidades", "dim_embedding", "unidades_decodificador")},
-    "modelo.k_inicial_maximo": (_POSITIVO, "un número > 0"),
-    "perdida.familia": (lambda v: v in FAMILIAS, f"una de {FAMILIAS}"),
-    "perdida.peso_cuantiles": (_NO_NEGATIVO, "un número >= 0"),
-    "regularizacion.dropout": (_real(lambda v: 0 <= v < 1), "un número en [0, 1)"),
-    "regularizacion.weight_decay": (_NO_NEGATIVO, "un número >= 0"),
-    "entrenamiento.optimizador": (lambda v: v in OPTIMIZADORES, f"uno de {OPTIMIZADORES}"),
-    "entrenamiento.lr": (_POSITIVO, "un número > 0"),
-    "entrenamiento.tam_lote": (_ENTERO_POSITIVO, "un entero >= 1"),
-    "entrenamiento.epocas": (lambda v: v is None or _ENTERO_POSITIVO(v), "null o un entero >= 1"),
-    "entrenamiento.max_epocas": (_ENTERO_POSITIVO, "un entero >= 1"),
-    "entrenamiento.paciencia": (_ENTERO_NO_NEGATIVO, "un entero >= 0"),
-    "entrenamiento.recorte_gradiente": (_POSITIVO, "un número > 0"),
-    "semillas.base_seed": (_ENTERO_NO_NEGATIVO, "un entero >= 0"),
-    "semillas.n": (_ENTERO_POSITIVO, "un entero >= 1"),
-    "device": (lambda v: v in DEVICES_VALIDOS, f"uno de {DEVICES_VALIDOS}"),
-    "cuantiles": (_cuantiles_validos, f"{N_CUANTILES} números crecientes en (0, 1)"),
-    "particion.horizonte": (lambda v: v == ve.HORIZONTE, f"{ve.HORIZONTE} (contrato del núcleo §5.3)"),
+    "modelo.k_inicial_maximo": (_es_positivo, "un número > 0"),
+    "perdida.familia": (_uno_de(FAMILIAS), f"una de {FAMILIAS}"),
+    "perdida.peso_cuantiles": (_es_no_negativo, "un número >= 0"),
+    "regularizacion.dropout": (_es_dropout, "un número en [0, 1)"),
+    "regularizacion.weight_decay": (_es_no_negativo, "un número >= 0"),
+    "entrenamiento.optimizador": (_uno_de(OPTIMIZADORES), f"uno de {OPTIMIZADORES}"),
+    "entrenamiento.lr": (_es_positivo, "un número > 0"),
+    "entrenamiento.tam_lote": (_es_entero_positivo, "un entero >= 1"),
+    "entrenamiento.epocas": (_es_nulo_o_entero_positivo, "null o un entero >= 1"),
+    "entrenamiento.max_epocas": (_es_entero_positivo, "un entero >= 1"),
+    "entrenamiento.paciencia": (_es_entero_no_negativo, "un entero >= 0"),
+    "entrenamiento.recorte_gradiente": (_es_positivo, "un número > 0"),
+    "semillas.base_seed": (_es_entero_no_negativo, "un entero >= 0"),
+    "semillas.n": (_es_entero_positivo, "un entero >= 1"),
+    "device": (_uno_de(DEVICES_VALIDOS), f"uno de {DEVICES_VALIDOS}"),
+    "hilos": (_es_entero_positivo, "un entero >= 1"),
+    "cuantiles": (_son_cuantiles, f"{N_CUANTILES} números crecientes en (0, 1)"),
+    "particion.horizonte": (_uno_de((ve.HORIZONTE,)), f"{ve.HORIZONTE} (contrato del núcleo §5.3)"),
 }
 
 
@@ -115,6 +169,52 @@ def validar_config(cfg: dict) -> None:
             raise ValueError(f"{clave} debe ser {esperado} y es {valor!r}")
 
 
+@contextmanager
+def hilos_fijos(cfg: dict) -> Iterator[None]:
+    """ÚNICO sitio donde se fija `torch.set_num_threads(cfg["hilos"])`; al salir restaura el número anterior (R10).
+
+    Envuelve todo entrenamiento y todo pronóstico. El redondeo de las operaciones en paralelo depende del número de hilos
+    (`alucinaciones/evidencias/AN-3/auditor_salida_5.txt`): sin fijarlo, el resultado dependería de cómo se lanzó el proceso.
+    """
+    anteriores = torch.get_num_threads()
+    torch.set_num_threads(cfg["hilos"])
+    try:
+        yield
+    finally:
+        torch.set_num_threads(anteriores)
+
+
+def _entorno(cfg: dict) -> dict:
+    """Lo que hay que igualar para reproducir bit a bit en la misma máquina: hilos y versión de torch."""
+    return {"hilos": cfg["hilos"], "version_torch": str(torch.__version__)}
+
+
+# ================================================================================================= partición
+
+def _exigir_misma_particion(recibida: ev.Particion, esperada: ev.Particion, que_hacer: str) -> None:
+    """ValueError con los campos en que difieren las dos particiones y `que_hacer` para arreglarlo."""
+    diferencias = [f"{c.name} (esperado {getattr(esperada, c.name)}, recibido {getattr(recibida, c.name)})"
+                   for c in fields(ev.Particion) if getattr(recibida, c.name) != getattr(esperada, c.name)]
+    if diferencias:
+        raise ValueError(f"La partición difiere en {'; '.join(diferencias)}. {que_hacer}")
+
+
+SIN_FECHAS = f"AN-3 no admite --set de fechas, orígenes ni horizonte: usa los de configs/m1/{CONFIG_OFICIAL.name}"
+
+
+def particion_oficial(cfg: dict) -> ev.Particion:
+    """Partición de `cfg`, que debe ser la de `configs/m1/evaluacion.yaml`. ValueError si no, o si una fecha no es texto.
+
+    Una fecha sin comillas en `--set` llega como `date` (YAML) y no se puede guardar en el JSON: se rechaza aquí, antes de entrenar.
+    """
+    try:
+        json.dumps(to_jsonable(cfg), allow_nan=False)
+        recibida = ev.construir_particion(cfg)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"{error}. {SIN_FECHAS}") from error
+    _exigir_misma_particion(recibida, ev.construir_particion(load_config(CONFIG_OFICIAL)), SIN_FECHAS)
+    return recibida
+
 # ================================================================================================= módulos (R6)
 
 class CodificadorMLP(nn.Module):
@@ -127,6 +227,7 @@ class CodificadorMLP(nn.Module):
         self.red = nn.Sequential(nn.Flatten(), *bloques)
 
     def forward(self, pasado: Tensor) -> Tensor:
+        """Contexto c de cada ventana del lote."""
         return self.red(pasado)
 
 
@@ -154,6 +255,7 @@ class CodificadorRecurrente(nn.Module):
                                 dropout=dropout if capas > 1 else 0.0)
 
     def forward(self, pasado: Tensor) -> Tensor:
+        """Contexto c = h_L de la última capa."""
         estados, _ = self.recurrente(pasado)  # (lote, L, unidades): h_t de la última capa en cada día
         return estados[:, -1]
 
@@ -167,16 +269,18 @@ class Decodificador(nn.Module):
         self.salida = nn.Linear(unidades, N_SALIDAS)
 
     def forward(self, u: Tensor) -> Tensor:
+        """Las 5 salidas z_h de cada horizonte."""
         return self.salida(self.dropout(self.activacion(self.oculta(u))))
 
 
 def softplus_inversa(k: Tensor) -> Tensor:
     """θ = log(e^k − 1) = k + log(1 − e^{−k}) = k + log(−expm1(−k)), de modo que softplus(θ) = k (B1).
 
-    La segunda forma es estable: e^k desborda con k grande y e^k − 1 pierde cifras con k pequeña. ValueError si k <= 0 o no es finita.
+    La última forma es estable: e^k desborda con k grande y e^k − 1 pierde cifras con k pequeña. ValueError si k <= 0 o no es finita.
     """
     if not (torch.isfinite(k) & (k > 0)).all():
-        raise ValueError("k debe ser positiva y finita")
+        raise ValueError(f"k debe ser positiva y finita y es {k.tolist()}: usa ventanas.dispersion_inicial y un "
+                         "modelo.k_inicial_maximo > 0")
     return k + torch.log(-torch.expm1(-k))
 
 
@@ -241,7 +345,7 @@ def _parametros_codificador(cfg_modelo: dict) -> int:
     if cfg_modelo["tipo"] == "mlp":
         d = cfg_modelo["ventana"] * ve.N_VARIABLES_PASADO
         return (d + 1) * u + (capas - 1) * (u + 1) * u
-    d, compuertas = ve.N_VARIABLES_PASADO, {"gru": 3, "lstm": 4}[cfg_modelo["tipo"]]
+    d, compuertas = ve.N_VARIABLES_PASADO, {"gru": COMPUERTAS_GRU, "lstm": COMPUERTAS_LSTM}[cfg_modelo["tipo"]]
     return compuertas * (u * d + u * u + 2 * u + (capas - 1) * (u * u + u * u + 2 * u))
 
 
@@ -268,9 +372,14 @@ def _capas(modelo: RedDemanda, entradas: Sequence[Tensor]) -> list[dict]:
     """Una fila por capa hoja (nombre, tipo, forma de salida, parámetros), en el orden en que se ejecutan, más θ_ruta."""
     filas: list[dict] = []
 
-    def anotar(nombre: str):
-        return lambda m, _, salida: filas.append({"nombre": nombre, "tipo": type(m).__name__,
-                                                  "forma_salida": _forma_con_lote(salida), "parametros": n_parametros(m)})
+    def anotar(nombre: str) -> Callable[[nn.Module, tuple, Tensor | tuple], None]:
+        """Gancho que agrega la fila de la capa `nombre` cuando se ejecuta."""
+        def gancho(m: nn.Module, _: tuple, salida: Tensor | tuple) -> None:
+            """Anota nombre, tipo, forma de salida y parámetros de la capa."""
+            filas.append({"nombre": nombre, "tipo": type(m).__name__, "forma_salida": _forma_con_lote(salida),
+                          "parametros": n_parametros(m)})
+
+        return gancho
 
     hojas = [(n, m) for n, m in modelo.named_modules() if not list(m.children())]
     ganchos = [m.register_forward_hook(anotar(n)) for n, m in hojas]
@@ -312,8 +421,9 @@ def perdida_total(salida: dict[str, Tensor], y: Tensor, escala: Tensor, familia:
     """L = NLL(familia; μ, k, y) + peso_cuantiles · pinball_multiple(q̂/e, y/e), media sobre los objetivos observados.
 
     salida: `RedDemanda.forward`; y: (lote, 30) en pasajeros, NaN = enmascarado (no aporta pérdida ni gradiente); escala:
-    (lote,). La NLL va en pasajeros (la pmf es de conteos) y la pinball en unidades de escala para que todas las rutas pesen
-    igual. Poisson con log y! (`completa`) para poder comparar familias. k se expande a la forma de μ.
+    (lote,). La NLL va en pasajeros (la pmf es de conteos) y la pinball en unidades de escala para que las rutas sean
+    comparables: en pasajeros, el error de cada OBSERVACIÓN pesa 1/e. No pesan igual: una ruta más variable respecto a su escala aporta
+    más. Poisson con log y! (`completa`) para poder comparar familias. k se expande a la forma de μ.
     ORDEN: `perdidas.pinball_multiple(qhats, y, …)`. ValueError si la familia es desconocida o no hay observados.
     """
     if familia not in FAMILIAS:
@@ -359,12 +469,12 @@ def _crear_optimizador(red: nn.Module, cfg: dict) -> torch.optim.Optimizer:
 
 
 class Entrenador:
-    """Red, optimizador y orden de los lotes. La comparten `RedM1.ajustar` y `curva_de_aprendizaje`, sin código duplicado."""
+    """Red, optimizador y orden de los lotes (generador propio; los pesos y el dropout usan el global). La comparten `RedM1.ajustar` y `curva_de_aprendizaje`, sin código duplicado."""
 
     def __init__(self, red: RedDemanda, ejemplos: dict[str, Tensor], cfg: dict, semilla: int) -> None:
         self.red, self.ejemplos, self.cfg = red, ejemplos, cfg
         self.optimizador = _crear_optimizador(red, cfg)
-        self.generador = torch.Generator().manual_seed(semilla)  # solo baraja: el dropout usa el generador global
+        self.generador = torch.Generator().manual_seed(semilla + DESFASE_SEMILLA_LOTES)  # solo baraja los lotes
 
     def _paso(self, perdida: Tensor) -> None:
         """Gradiente, recorte por norma y actualización."""
@@ -388,14 +498,21 @@ class Entrenador:
 
 
 def _estandarizacion(escala: np.ndarray) -> tuple[float, float]:
-    """Media y desviación de log(escala) en las ventanas de TRAIN (única normalización ajustada, R2); desviación 0 → 1."""
+    """Media y desviación de log(escala) en las ventanas de TRAIN (única normalización ajustada, R2).
+
+    Desviación < DESVIACION_MINIMA (escala constante salvo redondeo) → 1: la log-escala estandarizada queda en 0.
+    """
     log_escala = np.log(escala)
-    return float(log_escala.mean()), float(log_escala.std()) or 1.0
+    desviacion = float(log_escala.std())
+    return float(log_escala.mean()), desviacion if desviacion >= DESVIACION_MINIMA else 1.0
 
 
 def _preparar_entrenador(cfg: dict, serie: pd.DataFrame, calendario: pd.DataFrame | ve.TablaCalendario, fin: date,
                          semilla: int) -> Entrenador:
-    """Red nueva y ejemplos de train, todo con datos <= fin. Fija las semillas ANTES de crear los pesos (R10)."""
+    """Red nueva y ejemplos de train, todo con datos <= fin. Fija las semillas ANTES de crear los pesos (R10).
+
+    Quien la llama lo hace dentro de `hilos_fijos`.
+    """
     device = resolver_device(cfg["device"])
     fijar_semillas(semilla)
     activar_determinismo(device)
@@ -410,8 +527,8 @@ def _preparar_entrenador(cfg: dict, serie: pd.DataFrame, calendario: pd.DataFram
 class RedM1:
     """Red que cumple `Pronosticador` (núcleo §5.3): `ajustar()` entrena `epocas` épocas con datos <= `fin`.
 
-    Sin parada temprana aquí (R9). Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU (R10). `perdida_train`
-    guarda la pérdida de cada época. ValueError si la config, las épocas o la semilla no son válidas.
+    Sin parada temprana aquí (R9). Mismo cfg (incluido `hilos`), serie y semilla ⇒ mismo pronóstico bit a bit en la misma máquina y
+    versión de torch, en CPU (R10). `perdida_train` guarda la pérdida de cada época. ValueError si la config, las épocas o la semilla no son válidas.
     """
 
     def __init__(self, cfg: dict, fin: date, epocas: int, semilla: int) -> None:
@@ -423,6 +540,9 @@ class RedM1:
         self._fin = pd.Timestamp(fin).date()
         self.red: RedDemanda | None = None
         self.perdida_train: list[float] = []
+        self._respaldo: dict[str, float] = {}  # media de train <= fin por ruta (B2)
+        self._historia: pd.DataFrame | None = None  # serie completa; `pronosticar` la corta en el origen
+        self._tabla: ve.TablaCalendario | None = None
 
     @property
     def fin(self) -> date:
@@ -437,8 +557,9 @@ class RedM1:
         self.red, self.perdida_train = None, []
         historia, tabla = ve.leer_serie(serie), ve.tabla_calendario(calendario)
         hasta_fin = historia[historia["fecha"] <= pd.Timestamp(self._fin)]  # todo lo AJUSTADO sale de aquí
-        entrenador = _preparar_entrenador(self.cfg, hasta_fin, tabla, self._fin, self.semilla)
-        self.perdida_train = [entrenador.epoca() for _ in range(self.epocas)]
+        with hilos_fijos(self.cfg):
+            entrenador = _preparar_entrenador(self.cfg, hasta_fin, tabla, self._fin, self.semilla)
+            self.perdida_train = [entrenador.epoca() for _ in range(self.epocas)]
         self._respaldo = ve.media_por_ruta(hasta_fin, self.cfg["datos"]["inicio_entrenamiento"], self._fin)  # B2
         self._historia, self._tabla = historia, tabla
         self.red = entrenador.red.eval()
@@ -452,7 +573,8 @@ class RedM1:
         if list(cuantiles) != self.cfg["cuantiles"]:
             raise ValueError(f"Los cuantiles pedidos {list(cuantiles)} no son los entrenados {self.cfg['cuantiles']}")
         if pd.Timestamp(origen).date() < self._fin:
-            raise ValueError(f"El origen {origen} es anterior a fin = {self._fin}: sus objetivos se usaron para entrenar")
+            raise ValueError(f"El origen {origen} es anterior a fin = {self._fin}: sus objetivos se usaron para entrenar. "
+                             f"Usa un origen >= {self._fin} o entrena con un fin anterior")
 
     def _predecir(self, ejemplo: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
         """μ (rutas, 30) y cuantiles (rutas, 30, 4) en float64; cuantiles = max(0, q̂) (B7). Sin dropout ni gradiente.
@@ -461,7 +583,7 @@ class RedM1:
         """
         self.red.eval()
         tensores = a_tensores(ejemplo, self.red.theta_ruta.device)
-        with torch.no_grad():
+        with hilos_fijos(self.cfg), torch.no_grad():
             salida = self.red(*(tensores[c] for c in CLAVES_ENTRADA))
         mu, cuantiles = (salida[c].cpu().double().numpy() for c in ("mu", "cuantiles"))
         return mu, np.maximum(0.0, cuantiles)
@@ -515,8 +637,8 @@ class ParadaTemprana:
         self.limite = max(paciencia, 1)
         self.mejor, self.mejor_epoca, self.epoca = math.inf, 0, 0
 
-    def registrar(self, perdida: float) -> bool:
-        """Anota la pérdida de una época y dice si hay que parar. ValueError si no es finita."""
+    def debe_parar_tras(self, perdida: float) -> bool:
+        """Anota la pérdida de validación de la época que acaba de terminar y dice si hay que parar. ValueError si no es finita."""
         if not math.isfinite(perdida):
             raise ValueError(f"La pérdida de validación no es finita ({perdida}) en la época {self.epoca + 1}: baja el lr")
         self.epoca += 1
@@ -532,10 +654,16 @@ def ejemplos_de_validacion(cfg: dict, serie: pd.DataFrame, calendario: pd.DataFr
                              particion.fin_busqueda, particion.origenes_validacion[-1], particion.fin_entrenamiento)
 
 
-def _exigir_una_particion(cfg: dict, particion: ev.Particion) -> None:
-    """ValueError si la config y la partición no tienen el mismo `inicio_entrenamiento` (los demás cortes salen de la partición)."""
-    if pd.Timestamp(cfg["datos"]["inicio_entrenamiento"]).date() != particion.inicio_entrenamiento:
-        raise ValueError("datos.inicio_entrenamiento de la config no es el de la partición: usa construir_particion(cfg)")
+def _entrenar_con_parada(entrenador: Entrenador, validacion: dict[str, Tensor],
+                         cfg: dict) -> tuple[list[float], list[float], int]:
+    """Épocas hasta `max_epocas` o hasta la parada temprana: pérdidas de train y de validación por época y mejor época."""
+    parada, perdida_train, perdida_val = ParadaTemprana(cfg["entrenamiento"]["paciencia"]), [], []
+    for _ in range(cfg["entrenamiento"]["max_epocas"]):
+        perdida_train.append(entrenador.epoca())
+        perdida_val.append(perdida_de(entrenador.red, validacion, cfg).item())
+        if parada.debe_parar_tras(perdida_val[-1]):
+            break
+    return perdida_train, perdida_val, parada.mejor_epoca
 
 
 def curva_de_aprendizaje(cfg: dict, serie: pd.DataFrame, calendario: pd.DataFrame, particion: ev.Particion,
@@ -544,26 +672,23 @@ def curva_de_aprendizaje(cfg: dict, serie: pd.DataFrame, calendario: pd.DataFram
 
     `mejor_epoca` = argmin de `perdida_val` (con ella se reentrena); `epoca_parada` = última época corrida. `perdida_train` es
     la media DURANTE la época (con dropout y pesos cambiando) y `perdida_val` se mide al final de la época, sin dropout: no son
-    directamente comparables. Nada posterior a `fin_entrenamiento` entra. ValueError si una pérdida no es finita.
+    directamente comparables. Nada posterior a `fin_entrenamiento` entra. ValueError si una pérdida no es
+    finita o si `particion` no es la de `cfg`.
     """
     comienzo = time.perf_counter()
     validar_config(cfg)
-    _exigir_una_particion(cfg, particion)
+    _exigir_misma_particion(particion, ev.construir_particion(cfg), "Usa construir_particion(cfg): hay una sola partición")
     serie, tabla = ve.leer_serie(serie), ve.tabla_calendario(calendario)
     serie = serie[serie["fecha"] <= pd.Timestamp(particion.fin_entrenamiento)]  # la prueba no pasa de aquí
-    entrenador = _preparar_entrenador(cfg, serie, tabla, particion.fin_busqueda, semilla)
-    validacion = a_tensores(ejemplos_de_validacion(cfg, serie, tabla, particion), resolver_device(cfg["device"]))
-    parada, perdida_train, perdida_val = ParadaTemprana(cfg["entrenamiento"]["paciencia"]), [], []
-    for _ in range(cfg["entrenamiento"]["max_epocas"]):
-        perdida_train.append(entrenador.epoca())
-        perdida_val.append(perdida_de(entrenador.red, validacion, cfg).item())
-        if parada.registrar(perdida_val[-1]):
-            break
+    with hilos_fijos(cfg):
+        entrenador = _preparar_entrenador(cfg, serie, tabla, particion.fin_busqueda, semilla)
+        validacion = a_tensores(ejemplos_de_validacion(cfg, serie, tabla, particion), resolver_device(cfg["device"]))
+        perdida_train, perdida_val, mejor_epoca = _entrenar_con_parada(entrenador, validacion, cfg)
     return {"modelo": f"red_{cfg['modelo']['tipo']}", "semilla": semilla, "fin": str(particion.fin_busqueda),
-            "perdida_train": perdida_train, "perdida_val": perdida_val, "mejor_epoca": parada.mejor_epoca,
+            "perdida_train": perdida_train, "perdida_val": perdida_val, "mejor_epoca": mejor_epoca,
             "epoca_parada": len(perdida_val), "paciencia": cfg["entrenamiento"]["paciencia"],
             "max_epocas": cfg["entrenamiento"]["max_epocas"], "n_train": len(entrenador.ejemplos["ruta"]),
-            "n_val": len(validacion["ruta"]), "tiempo_s": time.perf_counter() - comienzo}
+            "n_val": len(validacion["ruta"]), **_entorno(cfg), "tiempo_s": time.perf_counter() - comienzo}
 
 
 # ================================================================================================= main
@@ -576,6 +701,7 @@ def _totales(tabla: pd.DataFrame) -> dict:
 
 
 def _sha256(ruta: str) -> str:
+    """Ayuda de `main`: huella de un archivo de datos para el bloque `evidencia` (núcleo §5.9)."""
     return hashlib.sha256(Path(ruta).read_bytes()).hexdigest()
 
 
@@ -588,15 +714,24 @@ def _evaluar_en_validacion(red: RedM1, cfg: dict, serie: pd.DataFrame, calendari
                                 tramos=cfg["horizontes"]["tramos"]))
 
 
+def _escribir_todos(carpeta: Path, contenidos: dict[str, dict]) -> None:
+    """Escribe los JSON {nombre: contenido} solo si TODOS se pueden convertir: nunca queda una salida a medias por eso."""
+    for contenido in contenidos.values():
+        json.dumps(to_jsonable(contenido), allow_nan=False)  # TypeError/ValueError antes de tocar el disco
+    for nombre, contenido in contenidos.items():
+        save_json(carpeta / nombre, contenido)
+
+
 def main(cfg: dict) -> int:
     """Curva (semilla base) → red nueva con `mejor_epoca` (o `entrenamiento.epocas`) → métricas de VALIDACIÓN.
 
-    Escribe `curvas/`, `arquitectura/` y `validacion_<modelo>.json` en `salida.carpeta`. Nunca evalúa la prueba.
+    Escribe `curvas/`, `arquitectura/` y `validacion_<modelo>.json` en `salida.carpeta`, al final y los tres juntos. Nunca evalúa
+    la prueba y solo admite la partición oficial (ValueError antes de entrenar).
     """
     print(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True, explicit_start=True, explicit_end=True), end="")
     validar_config(cfg)
+    particion, semilla = particion_oficial(cfg), cfg["semillas"]["base_seed"]
     serie, calendario = pd.read_parquet(cfg["datos"]["diaria"]), pd.read_parquet(cfg["datos"]["calendario"])
-    particion, semilla = ev.construir_particion(cfg), cfg["semillas"]["base_seed"]
     curva = curva_de_aprendizaje(cfg, serie, calendario, particion, semilla)
     red = fabrica_red(cfg, particion.fin_busqueda, cfg["entrenamiento"]["epocas"] or curva["mejor_epoca"], semilla)
     comienzo = time.perf_counter()
@@ -608,13 +743,12 @@ def main(cfg: dict) -> int:
         "metricas": metricas, "tiempos": tiempos,
         "nota": "la época se eligió con estos mismos días de validación: las métricas son optimistas",
         "evidencia": {"particion_sha256": particion.huella(), "demanda_diaria_sha256": _sha256(cfg["datos"]["diaria"]),
-                      "calendario_sha256": _sha256(cfg["datos"]["calendario"])},
+                      "calendario_sha256": _sha256(cfg["datos"]["calendario"]), **_entorno(cfg)},
         "config": cfg,
     }
-    carpeta = Path(cfg["salida"]["carpeta"])
-    save_json(carpeta / "curvas" / f"{red.nombre}.json", curva)
-    save_json(carpeta / "arquitectura" / f"{red.nombre}.json", arquitectura(red.red, red.cfg))
-    save_json(carpeta / f"validacion_{red.nombre}.json", resumen)
+    _escribir_todos(Path(cfg["salida"]["carpeta"]), {f"curvas/{red.nombre}.json": curva,
+                                                     f"arquitectura/{red.nombre}.json": arquitectura(red.red, red.cfg),
+                                                     f"validacion_{red.nombre}.json": resumen})
     print(pd.Series(metricas[ev.TODAS]).to_string())
     print(f"{red.nombre}: {resumen['n_parametros']} parámetros, {red.epocas} épocas (la curva paró en {curva['epoca_parada']}), "
           f"tiempo total: {sum(tiempos.values()):.1f} s")
@@ -623,11 +757,11 @@ def main(cfg: dict) -> int:
 
 def _cli(argv: list[str] | None = None) -> int:
     """Línea de comandos: `--config` y `--set clave.subclave=valor` (repetible)."""
-    ap = argparse.ArgumentParser(description="M1: redes neuronales, curva de aprendizaje y validación (AN-3)")
-    ap.add_argument("--config", required=True)
-    ap.add_argument("--set", dest="overrides", action="append", default=[], metavar="CLAVE.SUBCLAVE=VALOR")
-    a = ap.parse_args(argv)
-    return main(apply_overrides(load_config(a.config), a.overrides))
+    analizador = argparse.ArgumentParser(description="M1: redes neuronales, curva de aprendizaje y validación (AN-3)")
+    analizador.add_argument("--config", required=True)
+    analizador.add_argument("--set", dest="overrides", action="append", default=[], metavar="CLAVE.SUBCLAVE=VALOR")
+    argumentos = analizador.parse_args(argv)
+    return main(apply_overrides(load_config(argumentos.config), argumentos.overrides))
 
 
 if __name__ == "__main__":
