@@ -256,7 +256,8 @@ imágenes**: 20 por clase, **una por grupo de casi duplicados** (grupos distinto
 (`results/data/m2/eda/anotacion/muestra.csv`; `configs/m2/eda.yaml`). El método es una **pre-anotación por IA revisada por un
 integrante**: una IA etiquetó cada imagen por separado, sin ver la clase (las imágenes se le presentaron con nombres neutros y en orden aleatorio), usando el
 libro de códigos de `anotacion/libro_codigos.json`, y José revisó y corrigió esas etiquetas el 28 de noviembre de 2026 mirando las
-imágenes con la etiqueta de la IA a la vista. El libro de códigos define: vehículo = `bus` (volante grande casi horizontal,
+imágenes con la etiqueta de la IA a la vista. Las hojas de revisión mostraban el id y las dos etiquetas de la IA, no el nombre de
+la clase, pero seguían el orden de `muestra.csv` (agrupadas por clase), así que la clase era deducible para quien revisaba. El libro de códigos define: vehículo = `bus` (volante grande casi horizontal,
 pasamanos o avisos), `automovil` (consola, asiento tapizado, cinturón) o `no_determinable`; ángulo = `lateral` (perfil del conductor,
 se ve un ojo), `diagonal` (desde el acompañante, más de media cara visible), `frontal` (desde el tablero, cara de frente) o
 `no_determinable`. La [[fig:m2-ejemplos]] muestra ejemplos por clase de esa muestra.
@@ -295,8 +296,9 @@ Fuente: `results/data/m2/eda/anotacion/acuerdo.json` (`vehiculo` y `angulo`: `ac
 - **n = 100.** Con 20 imágenes por clase la potencia es baja: un efecto moderado no se distingue del azar. Toda conclusión de esta
   subsección es **exploratoria**, y los p de las permutaciones y de Fisher **no se corrigen por comparaciones múltiples**
   (`cruces.json`, `aviso`).
-
-<!-- revisar: José — el método (IA pre-anota sin ver la clase; tú revisas viendo la etiqueta de la IA; sin segundo anotador) y las limitaciones están escritos como se describen en acuerdo.json, libro_codigos.json y cruces.json; confirma que reflejan cómo lo hiciste, en particular si viste o no la clase al revisar. -->
+- **La revisión humana no fue ciega a la clase.** La IA etiquetó sin ver la clase, pero las hojas de revisión iban agrupadas por
+  clase, de modo que José podía deducirla. Si la clase influyó en sus correcciones, los cruces clase × ángulo y clase × vehículo
+  (y la H-M2-7) podrían reflejar en parte esa expectativa y no solo la imagen.
 
 **Cruces con las etiquetas humanas.** La [[fig:m2-cruces]] muestra la clase contra el ángulo y contra el vehículo, y la
 [[tab:m2-vehiculo-angulo]], el vehículo contra el ángulo.

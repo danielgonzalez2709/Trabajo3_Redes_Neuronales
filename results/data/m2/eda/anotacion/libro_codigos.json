@@ -28,5 +28,5 @@
       "no_determinable": "ante la duda (p. ej. cara oculta por la mano, el cabello, una bebida o la postura)"
     }
   },
-  "nota": "La IA no vio la clase al etiquetar: las imágenes se le presentaron con nombres neutros y en orden aleatorio (semilla 1)."
+  "nota": "La IA no vio la clase al etiquetar: las imágenes se le presentaron con nombres neutros y en orden aleatorio (semilla 1). La revisión humana no fue ciega a la clase: las hojas revision_NN.jpg mostraban id y etiquetas de la IA, sin el nombre de la clase, pero en el orden de muestra.csv (agrupadas por clase)."
 }
