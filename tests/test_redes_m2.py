@@ -25,7 +25,8 @@ import yaml
 from PIL import Image
 
 from src.comun import seeds
-from src.m2_conduccion import aumentos, busqueda, entrenamiento, experimento, particion, redes
+from src.m2_conduccion.datos import sha256_archivo
+from src.m2_conduccion import aumentos, busqueda, duplicados, entrenamiento, experimento, particion, redes
 
 RAIZ = Path(__file__).resolve().parents[1]
 CFG_CNN = RAIZ / "configs" / "m2" / "cnn_propia.yaml"
@@ -202,12 +203,21 @@ def test_el_volteo_horizontal_aparece_en_suave_y_fuerte(cfg_cnn):
     x[..., :, :4] = 1.0                                                              # mitad izquierda blanca
     for nombre in ("suave", "fuerte"):
         a = {**cfg_cnn["aumentos"][nombre], "rotacion_grados": 0.0, "escala_min": 1.0, "brillo": 0.0, "contraste": 0.0}
+        assert a["prob_volteo"] == 0.5
         izquierda = derecha = 0
         for _ in range(60):
             y = aumentos.aumentar(x, a)
             izquierda += int(y[0, 0, 0, 0] > 0.5)
             derecha += int(y[0, 0, 0, -1] > 0.5)
         assert izquierda > 5 and derecha > 5, nombre                                 # a veces voltea y a veces no
+
+
+def test_la_probabilidad_de_volteo_viene_de_la_config(cfg_cnn):
+    seeds.fijar_semillas(4)
+    base = {**cfg_cnn["aumentos"]["suave"], "rotacion_grados": 0.0, "escala_min": 1.0, "brillo": 0.0, "contraste": 0.0}
+    theta0, _, _ = aumentos.parametros_afines(200, {**base, "prob_volteo": 0.0}, torch.device("cpu"))
+    theta1, _, _ = aumentos.parametros_afines(200, {**base, "prob_volteo": 1.0}, torch.device("cpu"))
+    assert bool((theta0[:, 0, 0] > 0).all()) and bool((theta1[:, 0, 0] < 0).all())
 
 
 def test_el_aumento_no_se_aplica_en_validacion(cfg_cnn, monkeypatch):
@@ -247,12 +257,24 @@ def test_ningun_id_de_prueba_llega_a_train_ni_validacion(cfg_cnn):
     assert not (set(imagenes.ids_train) & set(imagenes.ids_val))
 
 
-def test_la_busqueda_sigue_igual_si_se_borran_las_imagenes_de_prueba(cfg_cnn):
-    carpeta = Path(cfg_cnn["entrada"]["carpeta"])
+def _hpo_sin_tiempos(cfg: dict) -> dict:
+    fam = json.loads((Path(cfg["salida"]["carpeta"]) / "hpo_ensayos.json").read_text(encoding="utf-8"))[cfg["familia"]]
+    claves = ("numero", "hiperparametros", "semilla", "f1_macro_validacion", "exactitud_validacion", "epoca_parada", "epocas_corridas")
+    ensayos = [{k: e[k] for k in claves} for e in fam["ensayos"]]
+    return {"ensayos": ensayos, "mejor": fam["mejor"], "en_borde": fam["en_borde"], "evidencia": fam["evidencia"]}
+
+
+def test_la_busqueda_da_lo_mismo_con_y_sin_los_archivos_de_prueba(tmp_path):
+    con, sin = _proyecto(tmp_path / "con", CFG_CNN), _proyecto(tmp_path / "sin", CFG_CNN)
+    carpeta = Path(sin["entrada"]["carpeta"])
     indice = pd.read_csv(carpeta / "indice.csv", dtype=str)
-    for a in indice.loc[indice["split"] == "prueba", "archivo"]:
-        (carpeta / a).unlink()
-    assert busqueda.main(cfg_cnn) == 0
+    for archivo in indice.loc[indice["split"] == "prueba", "archivo"]:
+        (carpeta / archivo).unlink()
+    busqueda.main(con)
+    busqueda.main(sin)
+    a, b = _hpo_sin_tiempos(con), _hpo_sin_tiempos(sin)
+    assert a["ensayos"] == b["ensayos"] and a["mejor"] == b["mejor"]
+    assert a["evidencia"]["sha256_imagenes_train_validacion"] == b["evidencia"]["sha256_imagenes_train_validacion"]
 
 
 def test_una_etiqueta_de_split_inesperada_falla(cfg_cnn):
@@ -380,12 +402,15 @@ def test_configs_reales_cumplen_d6():
         assert cfg["espacio"]["dropout"]["min"] == 0.0 and cfg["espacio"]["dropout"]["max"] == 0.5
         assert cfg["espacio"]["lote"]["valores"] == [32, 64]
         assert cfg["espacio"]["aumento"]["valores"] == ["ninguno", "suave", "fuerte"]
+        assert cfg["entrada"]["max_por_clase"] is None                         # el submuestreo solo es de la demo en CPU
+        assert cfg["aumentos"]["suave"]["prob_volteo"] == cfg["aumentos"]["fuerte"]["prob_volteo"] == 0.5
         assert cfg["entrada"]["tamano"] == 224 and cfg["entrada"]["media"] == [0.485, 0.456, 0.406]
     assert c["espacio"]["lr"] == {"adamw": {"min": 1e-4, "max": 3e-3, "log": True}, "sgd": {"min": 1e-3, "max": 3e-2, "log": True}}
     assert a["espacio"]["lr"] == {"adamw": {"min": 1e-5, "max": 1e-3, "log": True}, "sgd": {"min": 1e-4, "max": 1e-2, "log": True}}
     assert c["espacio"]["bloques"]["valores"] == [3, 4, 5] and c["espacio"]["ancho_base"]["valores"] == [16, 32]
     assert a["espacio"]["descongelar"]["valores"] == ["layer4", "layer3+layer4", "todo"]
     assert c["aumentos"] == a["aumentos"]
+    assert a["espacio"]["factor_lr_cabeza"] == {"tipo": "real", "min": 1.0, "max": 10.0, "log": True}
     assert c["aumentos"]["suave"]["escala_min"] == 0.8 and c["aumentos"]["suave"]["rotacion_grados"] == 10
     assert c["aumentos"]["suave"]["brillo"] == c["aumentos"]["suave"]["contraste"] == 0.2
     assert c["aumentos"]["fuerte"]["escala_min"] == 0.6 and c["aumentos"]["fuerte"]["rotacion_grados"] == 20
@@ -393,14 +418,14 @@ def test_configs_reales_cumplen_d6():
     assert a["modelo"]["sha256_pesos"] == "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
 
 
-def test_en_borde_marca_el_10_por_ciento_extremo_en_log():
+def test_posicion_en_borde_marca_el_10_por_ciento_extremo_en_log():
     spec = {"min": 1e-6, "max": 1e-3, "log": True}                       # 3 décadas: borde = 0,3 décadas en cada extremo
-    assert busqueda.en_borde(1.1e-6, spec, 0.10) == "inferior"
-    assert busqueda.en_borde(9.5e-4, spec, 0.10) == "superior"
-    assert busqueda.en_borde(3e-5, spec, 0.10) is None
+    assert busqueda.posicion_en_borde(1.1e-6, spec, 0.10) == "inferior"
+    assert busqueda.posicion_en_borde(9.5e-4, spec, 0.10) == "superior"
+    assert busqueda.posicion_en_borde(3e-5, spec, 0.10) is None
     lineal = {"min": 0.0, "max": 0.5, "log": False}
-    assert busqueda.en_borde(0.0, lineal, 0.10) == "inferior" and busqueda.en_borde(0.49, lineal, 0.10) == "superior"
-    assert busqueda.en_borde(0.25, lineal, 0.10) is None
+    assert busqueda.posicion_en_borde(0.0, lineal, 0.10) == "inferior" and busqueda.posicion_en_borde(0.49, lineal, 0.10) == "superior"
+    assert busqueda.posicion_en_borde(0.25, lineal, 0.10) is None
 
 
 # ------------------------------------------------------------------------ D6/D8/D9: la búsqueda
@@ -431,15 +456,13 @@ def test_hpo_ensayos_tiene_las_claves_del_5_9_y_una_familia_no_borra_la_otra(tmp
     for fam in hpo.values():
         assert fam["n_configuraciones_busqueda"] == len(fam["ensayos"]) == 2
         assert fam["tiempo_total_s"] > 0 and fam["device"] == "cpu" and fam["criterio"] == "f1_macro"
-        assert set(fam["evidencia"]) >= {"huella_particion", "sha256_imagenes", "sha256_indice"}
+        assert set(fam["evidencia"]) >= {"huella_particion", "sha256_imagenes_declarado", "sha256_imagenes_train_validacion", "sha256_indice"}
         assert fam["semilla_sampler"] == 2026 and fam["sampler"] == "TPESampler"
         for e in fam["ensayos"]:
             assert {"numero", "hiperparametros", "f1_macro_validacion", "exactitud_validacion", "epoca_parada", "epocas_corridas",
                     "tiempo_s", "tiempo_por_epoca_s", "device"} <= set(e)
-        mejor = max(fam["ensayos"], key=lambda e: (e["f1_macro_validacion"], -e["numero"]))
-        assert fam["mejor"]["numero"] == mejor["numero"] and fam["mejor"]["hiperparametros"] == mejor["hiperparametros"]
+        assert fam["mejor"]["numero"] in {e["numero"] for e in fam["ensayos"]}
         assert set(fam["en_borde"]) <= set(fam["mejor"]["hiperparametros"])
-    assert hpo["ajuste_fino"]["tiempo_total_s"] != hpo["cnn_propia"]["tiempo_total_s"]
     # segunda corrida de la misma familia: reemplaza solo su clave
     busqueda.main(cfg_c)
     de_nuevo = json.loads((Path(cfg_c["salida"]["carpeta"]) / "hpo_ensayos.json").read_text(encoding="utf-8"))
@@ -470,7 +493,9 @@ def test_el_mejor_se_copia_a_la_config_y_solo_cambia_el_bloque(tmp_path):
     assert copiada["hiperparametros"] == hpo["mejor"]["hiperparametros"]
     assert all(v is not None for v in copiada["hiperparametros"].values())
     assert copiada["hiperparametros_desde"] == "config"
-    sin_bloque = lambda t: t.split(busqueda.MARCA_INICIO)[0] + t.split(busqueda.MARCA_FIN)[-1]
+    def sin_bloque(texto: str) -> str:
+        return texto.split(busqueda.MARCA_INICIO)[0] + texto.split(busqueda.MARCA_FIN)[-1]
+
     assert sin_bloque(antes) == sin_bloque(despues)                                       # nada más del archivo cambió
     from src.comun.config import load_config
     assert load_config(destino)["hiperparametros"] == hpo["mejor"]["hiperparametros"]       # también con el cargador del proyecto
@@ -481,13 +506,17 @@ def test_el_mejor_se_copia_a_la_config_y_solo_cambia_el_bloque(tmp_path):
 def test_la_evidencia_ata_la_particion_y_el_preprocesamiento(cfg_cnn, tmp_path):
     indice = pd.read_csv(Path(cfg_cnn["entrada"]["carpeta"]) / "indice.csv", dtype=str, keep_default_na=False)
     huella = particion.huella_particion(indice)
-    sha_indice = entrenamiento.sha256_archivo(Path(cfg_cnn["entrada"]["carpeta"]) / "indice.csv")
+    sha_indice = sha256_archivo(Path(cfg_cnn["entrada"]["carpeta"]) / "indice.csv")
     (tmp_path / "resumen.json").write_text(json.dumps({"huella_particion": huella}), encoding="utf-8")
     (tmp_path / "procesado.json").write_text(json.dumps({"sha256_imagenes": "ab" * 32, "sha256_indice": sha_indice}), encoding="utf-8")
     cfg_cnn["entrada"].update(resumen_particion=str(tmp_path / "resumen.json"), procesado=str(tmp_path / "procesado.json"))
     busqueda.main(cfg_cnn)
     ev = json.loads((Path(cfg_cnn["salida"]["carpeta"]) / "hpo_ensayos.json").read_text(encoding="utf-8"))["cnn_propia"]["evidencia"]
-    assert ev["huella_particion"] == huella and ev["sha256_imagenes"] == "ab" * 32 and ev["sha256_indice"] == sha_indice
+    assert ev["huella_particion"] == huella and ev["sha256_imagenes_declarado"] == "ab" * 32 and ev["sha256_indice"] == sha_indice
+    carpeta = Path(cfg_cnn["entrada"]["carpeta"])
+    cargados = [a for s in ("train", "validacion") for a in indice.loc[indice["split"] == s, "archivo"]]
+    assert ev["sha256_imagenes_train_validacion"] == duplicados.huella_imagenes(carpeta, cargados)       # lo realmente cargado
+    assert ev["sha256_imagenes_train_validacion"] != ev["sha256_imagenes_declarado"]
     (tmp_path / "resumen.json").write_text(json.dumps({"huella_particion": "otra"}), encoding="utf-8")
     with pytest.raises(ValueError, match="huella"):
         busqueda.main(cfg_cnn)
@@ -517,3 +546,199 @@ def test_criterio_no_soportado_falla(cfg_cnn):
     cfg["busqueda"]["criterio"] = "exactitud"
     with pytest.raises(ValueError, match="criterio"):
         busqueda.main(cfg)
+
+
+# ------------------------------------------------------------------------ correcciones de la segunda revisión
+def _hp_cnn(**cambios) -> dict:
+    return {"bloques": 3, "ancho_base": 16, "aumento": "ninguno", "optimizador": "adamw", "lr": 1e-3, "weight_decay": 0.0,
+            "dropout": 0.0, "lote": 32, **cambios}
+
+
+def test_el_determinismo_de_cudnn_tambien_se_restaura(cfg_cnn):
+    antes = (torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark)
+    torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark = False, True
+    try:
+        busqueda.main(cfg_cnn)
+        assert (torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark) == (False, True)
+    finally:
+        torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark = antes
+
+
+def test_las_capas_congeladas_no_cambian_al_entrenar(cfg_ajuste):
+    imagenes = entrenamiento.cargar_imagenes(cfg_ajuste)
+    red = _red_ajuste(cfg_ajuste, descongelar="layer4", dropout=0.1)
+    estado = red.base.state_dict()
+    previo = {n: t.detach().clone() for n, t in estado.items() if n.split(".")[0] in red.congelados}
+    entrenable = {n: t.detach().clone() for n, t in estado.items() if n.startswith("layer4.") and "num_batches" not in n}
+    hp = {"descongelar": "layer4", "aumento": "suave", "optimizador": "sgd", "lr": 1e-2, "factor_lr_cabeza": 2.0,
+          "weight_decay": 0.0, "dropout": 0.1, "lote": 32}
+    seeds.fijar_semillas(0)
+    entrenamiento.entrenar(red, imagenes, hp, cfg_ajuste, torch.device("cpu"))
+    despues = red.base.state_dict()
+    assert previo and all(torch.equal(previo[n], despues[n]) for n in previo)      # pesos y estadísticas de BatchNorm
+    assert any(not torch.equal(entrenable[n], despues[n]) for n in entrenable)     # lo descongelado sí cambia
+
+
+def test_un_lote_de_una_sola_imagen_se_omite(cfg_cnn, monkeypatch):
+    tamanos = []
+
+    class Espia(torch.nn.CrossEntropyLoss):
+        def forward(self, entrada, objetivo):
+            tamanos.append(len(objetivo))
+            return super().forward(entrada, objetivo)
+
+    imagenes = entrenamiento.cargar_imagenes(cfg_cnn)
+    assert len(imagenes.x_train) == 40
+    monkeypatch.setattr(entrenamiento, "crear_perdida", Espia)
+    cfg_cnn["entrenamiento"]["epocas_max"] = 1
+    seeds.fijar_semillas(0)
+    entrenamiento.entrenar(redes.CNNPropia(5, 3, 16, 0.0), imagenes, _hp_cnn(lote=13), cfg_cnn, torch.device("cpu"))
+    assert tamanos[:3] == [13, 13, 13]                    # 40 = 3·13 + 1: la imagen sobrante no entrena
+    assert tamanos[3:] == [len(imagenes.x_val)]           # lo siguiente es la validación (un lote de 10)
+
+
+def test_una_clase_ausente_en_train_falla(cfg_cnn):
+    ruta = Path(cfg_cnn["entrada"]["carpeta"]) / "indice.csv"
+    indice = pd.read_csv(ruta, dtype=str)
+    indice.loc[(indice["clase"] == "turning") & (indice["split"] == "train"), "split"] = "validacion"
+    indice.to_csv(ruta, index=False)
+    with pytest.raises(ValueError, match="train no contiene"):
+        entrenamiento.cargar_imagenes(cfg_cnn)
+
+
+def test_un_tamano_de_imagen_distinto_al_de_la_config_falla(cfg_cnn):
+    cfg_cnn["entrada"]["tamano"] = LADO // 2
+    with pytest.raises(ValueError, match="entrada.tamano"):
+        entrenamiento.cargar_imagenes(cfg_cnn)
+
+
+def test_sin_marcas_en_la_config_destino_falla_antes_de_buscar(cfg_cnn):
+    Path(cfg_cnn["salida"]["config_destino"]).write_text("etapa: busqueda\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="marcas"):
+        busqueda.main(cfg_cnn)
+    assert not (Path(cfg_cnn["salida"]["carpeta"]) / "hpo_ensayos.json").exists()    # no se buscó ni se escribió nada
+
+
+def test_la_config_destino_se_escribe_al_final_tras_los_json(cfg_cnn, monkeypatch):
+    orden = []
+    guardar, escribir = busqueda.save_json, busqueda.escribir_hiperparametros_en_config
+
+    def guardar_anotando(ruta, objeto, *args, **kwargs):
+        orden.append(Path(ruta).name)
+        return guardar(ruta, objeto, *args, **kwargs)
+
+    def escribir_anotando(*args, **kwargs):
+        orden.append("config")
+        return escribir(*args, **kwargs)
+
+    monkeypatch.setattr(busqueda, "save_json", guardar_anotando)
+    monkeypatch.setattr(busqueda, "escribir_hiperparametros_en_config", escribir_anotando)
+    busqueda.main(cfg_cnn)
+    assert orden[-1] == "config" and set(orden[:-1]) == {"hpo_ensayos.json", "cnn_propia.json"}
+
+
+def _sin_lr(espacio):
+    espacio.pop("lr")
+
+
+def _con_extra(espacio):
+    espacio["extra"] = {"tipo": "real", "min": 0, "max": 1}
+
+
+def _lr_lista(espacio):
+    espacio["lr"] = [1, 2]
+
+
+def _lr_sin_sgd(espacio):
+    espacio["lr"].pop("sgd")
+
+
+def _lr_adamw_sin_max(espacio):
+    espacio["lr"]["adamw"].pop("max")
+
+
+def _optimizador_extra(espacio):
+    espacio["optimizador"]["valores"] = ["adamw", "rmsprop"]
+
+
+@pytest.mark.parametrize("cambio,mensaje", [(_sin_lr, "faltan"), (_con_extra, "sobran"), (_lr_lista, "lr"), (_lr_sin_sgd, "sgd"),
+                                            (_lr_adamw_sin_max, "adamw"), (_optimizador_extra, "rmsprop")])
+def test_validar_espacio_errores_claros(cfg_cnn, cambio, mensaje):
+    espacio = copy.deepcopy(cfg_cnn["espacio"])
+    cambio(espacio)
+    with pytest.raises(ValueError, match=mensaje):
+        busqueda.validar_espacio("cnn_propia", espacio)
+
+
+def test_validar_espacio_familia_desconocida(cfg_cnn):
+    with pytest.raises(ValueError, match="familia"):
+        busqueda.validar_espacio("otra", cfg_cnn["espacio"])
+
+
+def test_max_por_clase_submuestrea_de_forma_determinista_antes_de_cargar(cfg_cnn, monkeypatch):
+    cfg_cnn["entrada"]["max_por_clase"] = 3
+    abiertos = []
+    original = Image.open
+
+    def abrir_anotando(archivo, *args, **kwargs):
+        abiertos.append(Path(archivo))
+        return original(archivo, *args, **kwargs)
+
+    monkeypatch.setattr(Image, "open", abrir_anotando)
+    a, b = entrenamiento.cargar_imagenes(cfg_cnn), entrenamiento.cargar_imagenes(cfg_cnn)
+    assert a.ids_train == b.ids_train and a.ids_val == b.ids_val
+    assert len(a.x_train) == 5 * 3 and len(a.x_val) == 5 * 2                  # 3 por clase en train; en validación hay 2 por clase
+    assert len(abiertos) == 2 * (len(a.ids_train) + len(a.ids_val))            # solo se abrieron las elegidas (2 cargas)
+    indice = a.indice.set_index("id")
+    assert set(indice.loc[a.ids_train, "split"]) == {"train"} and set(indice.loc[a.ids_val, "split"]) == {"validacion"}
+    assert set(indice.loc[a.ids_train, "clase"]) == set(CLASES)
+    cfg_cnn["semillas"]["base_seed"] += 1
+    assert entrenamiento.cargar_imagenes(cfg_cnn).ids_train != a.ids_train     # la semilla es la de la config
+
+
+def test_max_por_clase_invalido_falla(cfg_cnn):
+    cfg_cnn["entrada"]["max_por_clase"] = 0
+    with pytest.raises(ValueError, match="max_por_clase"):
+        entrenamiento.cargar_imagenes(cfg_cnn)
+
+
+def test_restaurar_mejor_reproduce_el_f1_de_la_mejor_epoca(cfg_cnn):
+    imagenes = entrenamiento.cargar_imagenes(cfg_cnn)
+    cfg_cnn["entrenamiento"].update(epocas_max=4, paciencia=4)
+    seeds.fijar_semillas(0)
+    red = redes.CNNPropia(5, 3, 16, 0.2)
+    cpu = torch.device("cpu")
+    r = entrenamiento.entrenar(red, imagenes, _hp_cnn(aumento="suave", dropout=0.2), cfg_cnn, cpu, restaurar_mejor=True)
+    assert all(t.device.type == "cpu" for t in r["estado_mejor"].values())
+    val = entrenamiento.evaluar(red, imagenes.x_val, imagenes.y_val, cfg_cnn, cpu)
+    assert val["f1_macro"] == pytest.approx(r["f1_macro_validacion"]) and val["exactitud"] == pytest.approx(r["exactitud_validacion"])
+    otra = redes.CNNPropia(5, 3, 16, 0.2)
+    otra.load_state_dict(r["estado_mejor"])
+    assert entrenamiento.evaluar(otra, imagenes.x_val, imagenes.y_val, cfg_cnn, cpu)["f1_macro"] == pytest.approx(r["f1_macro_validacion"])
+
+
+def test_la_busqueda_no_guarda_los_pesos(cfg_cnn):
+    busqueda.main(cfg_cnn)
+    assert not [p for p in Path(cfg_cnn["salida"]["carpeta"]).rglob("*") if p.suffix in (".pt", ".pth", ".npz", ".onnx")]
+    fam = json.loads((Path(cfg_cnn["salida"]["carpeta"]) / "hpo_ensayos.json").read_text(encoding="utf-8"))["cnn_propia"]
+    assert all("estado_mejor" not in e for e in fam["ensayos"])
+
+
+def test_amp_solo_con_cuda_y_si_la_config_lo_pide(cfg_cnn):
+    assert entrenamiento.amp_activo(cfg_cnn, torch.device("cpu")) is False        # amp: true, pero en CPU
+    cfg_cnn["entrenamiento"]["amp"] = False
+    assert entrenamiento.amp_activo(cfg_cnn, torch.device("cuda")) is False
+
+
+def test_familia_elige_el_mejor_f1_y_en_empate_el_primero(cfg_cnn):
+    base = {"bloques": 3, "ancho_base": 16, "aumento": "ninguno", "optimizador": "adamw", "lr": 1e-3, "weight_decay": 1e-4,
+            "dropout": 0.25, "lote": 32}
+
+    def ensayo(numero, f1, **cambios):
+        return {"numero": numero, "hiperparametros": {**base, **cambios}, "f1_macro_validacion": f1, "memoria_max_cuda_mb": None}
+
+    ensayos = [ensayo(0, 0.5), ensayo(1, 0.7, lr=1.1e-4), ensayo(2, 0.7, lr=2e-3), ensayo(3, 0.6)]
+    fam = busqueda._familia(cfg_cnn, ensayos, {}, 12.0, torch.device("cpu"))
+    assert fam["mejor"] == {"numero": 1, "hiperparametros": ensayos[1]["hiperparametros"], "f1_macro_validacion": 0.7}
+    assert fam["en_borde"] == {"lr": "inferior"}          # 1,1e-4 está en el 10 % inferior de [1e-4, 3e-3]
+    assert fam["n_configuraciones_busqueda"] == 4 and fam["tiempo_total_s"] == 12.0

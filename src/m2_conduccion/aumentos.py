@@ -3,7 +3,7 @@
 Formulación (todo por imagen, con el azar del generador global de torch fijado por ``seeds.fijar_semillas``):
 
   x ∈ [0, 1]^{3×H×W}  (uint8 / 255)
-  geometría: se muestrea f ∈ {−1, +1} (volteo horizontal, probabilidad 1/2), a ~ U(escala_min, 1) (fracción de ÁREA del
+  geometría: se muestrea f ∈ {−1, +1} (volteo horizontal, con probabilidad ``prob_volteo`` de la config), a ~ U(escala_min, 1) (fracción de ÁREA del
       recorte; el recorte es cuadrado, así que su lado relativo es s = √a), r ~ U(−R, R) (rotación en radianes) y
       (tx, ty) ~ U(−(1 − s), 1 − s). La salida en la coordenada normalizada (u, v) ∈ [−1, 1]² lee la entrada en
           (x, y)ᵀ = s · Rot(r) · (f·u, v)ᵀ + (tx, ty)ᵀ        con Rot(r) = [[cos r, −sin r], [sin r, cos r]]
@@ -38,7 +38,7 @@ def _uniforme(n: int, minimo: float, maximo: float, dispositivo) -> torch.Tensor
 
 def parametros_afines(n: int, a: dict, dispositivo) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """(theta (n, 2, 3), brillo (n,), contraste (n,)) muestreados según ``a`` (ver la formulación del módulo)."""
-    volteo = torch.where(torch.rand(n, device=dispositivo) < 0.5, -1.0, 1.0)
+    volteo = torch.where(torch.rand(n, device=dispositivo) < float(a["prob_volteo"]), -1.0, 1.0)
     s = torch.sqrt(_uniforme(n, float(a["escala_min"]), 1.0, dispositivo))
     r = _uniforme(n, -1.0, 1.0, dispositivo) * math.radians(float(a["rotacion_grados"]))
     holgura = 1.0 - s

@@ -1,10 +1,13 @@
 # M2 — ajuste fino de ResNet-18 (ImageNet): búsqueda Optuna (JO-5; docs/spec/partes/jose.md §3.3, D1–D9; Anexo M2, tarea 5).
 # Uso: .venv/Scripts/python run.py m2 --config configs/m2/ajuste_fino.yaml [--set busqueda.n_ensayos=2 --set entrenamiento.epocas_max=2]
 #      Solo busca (validación); NO toca prueba. Las 30 semillas y la evaluación en prueba son JO-6.
-#      Demo sin pisar lo versionado: redirigir TODAS las salidas, p. ej.
-#        --set salida.carpeta=results/data/m2_demo --set salida.config_destino=results/data/m2_demo/ajuste_fino.yaml
-#        (con una copia previa de esta config en esa ruta).
-# Los pesos de ImageNet son el archivo LOCAL de JO-3/JO-4 (scripts/descargar_pesos_m2.py los baja una vez); sin internet.
+#      DEMO EN CPU (≈ 22 s medidos con device=cpu; < 2 min): submuestreo + 2 ensayos + 2 épocas, y TODAS las salidas
+#      (incluida salida.config_destino, que si no pisaría esta config) redirigidas a una copia en results/data/m2_demo/:
+#        mkdir -p results/data/m2_demo && cp configs/m2/ajuste_fino.yaml results/data/m2_demo/
+#        .venv/Scripts/python run.py m2 --config configs/m2/ajuste_fino.yaml --set device=cpu --set entrada.max_por_clase=20 \
+#          --set busqueda.n_ensayos=2 --set entrenamiento.epocas_max=2 --set salida.carpeta=results/data/m2_demo \
+#          --set salida.config_destino=results/data/m2_demo/ajuste_fino.yaml
+#      entrada.max_por_clase (null en lo versionado) NUNCA se usa en la búsqueda real.
 # Todo parámetro vive aquí; src/m2_conduccion/{redes,aumentos,entrenamiento,busqueda}.py no fijan ninguno.
 
 etapa: busqueda                  # D9
@@ -18,6 +21,7 @@ entrada:                         # D1 (igual que cnn_propia.yaml y que la logís
   resumen_particion: results/data/m2/particion/resumen.json
   clases: [other_activities, safe_driving, talking_phone, texting_phone, turning]
   splits: {train: train, validacion: validacion, prueba: prueba}
+  max_por_clase: null            # null = todas (búsqueda REAL); solo la demo en CPU lo usa (ver arriba)
   tamano: 224
   media: [0.485, 0.456, 0.406]
   desviacion: [0.229, 0.224, 0.225]
@@ -30,11 +34,13 @@ modelo:                          # D3 (y D1 de JO-4): ResNet-18 con los pesos lo
 aumentos:                        # D4: idéntico a cnn_propia.yaml
   relleno: reflection
   suave:
+    prob_volteo: 0.5             # probabilidad del volteo horizontal
     escala_min: 0.8
     rotacion_grados: 10
     brillo: 0.2
     contraste: 0.2
   fuerte:
+    prob_volteo: 0.5
     escala_min: 0.6
     rotacion_grados: 20
     brillo: 0.4

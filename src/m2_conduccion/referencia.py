@@ -101,7 +101,7 @@ def cargar_datos(cfg: dict) -> Datos:
     """Índice + características (caché válida o recalculadas sin internet) alineados por id; falla si algún split está vacío."""
     ent = cfg["entrada"]
     carpeta = Path(ent["carpeta"])
-    indice = pd.read_csv(carpeta / ent["indice"], dtype=str, keep_default_na=False)
+    indice = leer_indice(ent)
     clases = list(ent["clases"])
     _validar_splits(indice["split"].to_numpy(dtype=str), ent["splits"])
     huella = duplicados.huella_imagenes(carpeta, indice["archivo"].tolist())
@@ -217,15 +217,27 @@ def entrenar_y_evaluar(d: Datos, cfg: dict) -> dict:
             "tiempos": {"busqueda_s": float(sum(f["tiempo_s"] for f in filas)), "ajuste_final_s": float(t_final)}}
 
 
+def leer_indice(entrada: dict) -> pd.DataFrame:
+    """``indice.csv`` como texto (sin NaN por omisión) en ``entrada.carpeta``; lo comparten JO-4 y JO-5."""
+    return pd.read_csv(Path(entrada["carpeta"]) / entrada["indice"], dtype=str, keep_default_na=False)
+
+
+def huella_particion_contrastada(entrada: dict, indice: pd.DataFrame) -> str:
+    """Huella de la partición del ``indice``; si ``entrada.resumen_particion`` existe, falla si no es la de ese archivo.
+    Evidencia compartida por JO-4 y JO-5 (§5.9)."""
+    huella = particion.huella_particion(indice)
+    if entrada.get("resumen_particion"):
+        esperada = json.loads(Path(entrada["resumen_particion"]).read_text(encoding="utf-8"))["huella_particion"]
+        if esperada != huella:
+            raise ValueError(f"la huella de la partición de {entrada['indice']} ({huella}) no es la de "
+                             f"{entrada['resumen_particion']} ({esperada})")
+    return huella
+
+
 def _evidencia(cfg: dict, d: Datos) -> dict:
     """Huellas que atan el resultado a la partición, las imágenes, los pesos y el índice (§5.9)."""
     ent = cfg["entrada"]
-    huella_part = particion.huella_particion(d.indice)
-    if ent.get("resumen_particion"):
-        esperada = json.loads(Path(ent["resumen_particion"]).read_text(encoding="utf-8"))["huella_particion"]
-        if esperada != huella_part:
-            raise ValueError(f"la huella de la partición de {ent['indice']} ({huella_part}) no es la de "
-                             f"{ent['resumen_particion']} ({esperada})")
+    huella_part = huella_particion_contrastada(ent, d.indice)
     if ent.get("procesado"):
         esperada = json.loads(Path(ent["procesado"]).read_text(encoding="utf-8"))["sha256_imagenes"]
         if esperada != d.huella_imagenes:
