@@ -62,10 +62,10 @@ def _observados(nombre: str, valores: Tensor, mascara: Tensor) -> Tensor:
 
 def _conteo_observado(y: Tensor, mascara: Tensor) -> Tensor:
     """Conteos observados en doble precisión. ValueError si alguno es negativo o no finito."""
-    y = _observados("y", y, mascara).double()
-    if (y < 0).any():
+    conteos = _observados("y", y, mascara).double()
+    if (conteos < 0).any():
         raise ValueError("y es un conteo y tiene valores negativos en días observados")
-    return y
+    return conteos
 
 
 def _parametro_positivo(nombre: str, valores: Tensor, mascara: Tensor) -> Tensor:
@@ -116,17 +116,21 @@ def _log_cociente_gamma(y: Tensor, k: Tensor) -> Tensor:
     """G(y, k) = log[ Γ(k+y) / (Γ(k)·k^y) ], sin unidades; para y entero es Σ_{j<y} log(1 + j/k), así que G → 0 si k → ∞.
 
     - k < UMBRAL_STIRLING: lgamma(k+y) − lgamma(k) − y·log k.
-    - k >= UMBRAL_STIRLING: esa resta cancela números enormes (k·log k) y pierde todas las cifras. Con Stirling,
+    - k >= UMBRAL_STIRLING: esa resta cancela números enormes (k·log k) y pierde cifras al crecer k (error relativo de G
+      en float64 con y = 60: 8e-12 en k = 1e4, 4e-7 en k = 1e6 y mayor que 1 en k = 1e9). Con Stirling,
       lgamma(x) = (x − ½)·log x − x + ½·log 2π + S(x), los términos grandes se cancelan a mano y queda
           G = (k + y − ½)·log1p(y/k) − y + S(k+y) − S(k).
-    `clamp` evita evaluar Stirling con k pequeño: un infinito en la rama no usada de `where` daría gradiente 0·inf = NaN.
+    La rama no usada de `where` se evalúa igual, y un infinito en ella daría gradiente 0·inf = NaN: por eso Stirling recibe
+    UMBRAL_STIRLING donde no se usa. Esa entrada segura se elige con la MISMA condición que el resultado, y no con
+    `clamp(min=UMBRAL_STIRLING)`, cuya derivada en el empate k = UMBRAL_STIRLING es 0 y anulaba la de G.
     Supone y >= 0 y k > 0 finitos en float64 (lo valida quien llama); no recibe NaN.
     """
     directo = torch.lgamma(k + y) - torch.lgamma(k) - y * torch.log(k)
-    k_grande = k.clamp(min=UMBRAL_STIRLING)
+    usa_stirling = k >= UMBRAL_STIRLING
+    k_grande = torch.where(usa_stirling, k, torch.full_like(k, UMBRAL_STIRLING))
     resto = _resto_stirling(k_grande + y) - _resto_stirling(k_grande)
     stirling = (k_grande + y - 0.5) * torch.log1p(y / k_grande) - y + resto
-    return torch.where(k >= UMBRAL_STIRLING, stirling, directo)
+    return torch.where(usa_stirling, stirling, directo)
 
 
 def nll_binomial_negativa(media: Tensor, dispersion: Tensor, y: Tensor, mascara: Tensor | None = None) -> Tensor:
@@ -135,15 +139,19 @@ def nll_binomial_negativa(media: Tensor, dispersion: Tensor, y: Tensor, mascara:
     Derivación: Y | Λ ~ Poisson(Λ) con Λ ~ Gamma(forma k, media μ) da, al integrar Λ, Y ~ BN(k, p) con p = k/(k + μ):
         P(Y = y) = Γ(y+k) / (Γ(k)·y!) · p^k · (1 − p)^y,    E[Y] = μ,    Var[Y] = E[Λ] + Var[Λ] = μ + μ²/k.
         −log P = lgamma(y+1) − lgamma(y+k) + lgamma(k) − k·log p − y·log(1 − p).
-    Con −log p = log1p(μ/k) y −log(1−p) = log1p(μ/k) − log μ + log k, y juntando y·log k con las gammas en
-    G(y, k) = log[Γ(k+y)/(Γ(k)·k^y)], queda la ecuación de arriba, que no cancela números grandes.
+    Se sustituyen dos identidades de p = k/(k + μ):
+        −log p = log1p(μ/k);
+        −log(1 − p) = log1p(μ/k) − log μ + log k.
+    Al agrupar el término y·log k con las gammas en G(y, k) = log[Γ(k+y)/(Γ(k)·k^y)] resulta la ecuación de arriba.
     Si k → ∞: G → 0 y (k + y)·log1p(μ/k) → μ, o sea la NLL Poisson COMPLETA. ∂/∂μ = (k + y)/(k + μ) − y/μ.
 
     media = μ > 0 e y >= 0 en pasajeros/día; dispersion = k > 0 (k pequeño = más varianza; mismas unidades que μ). Las tres con
     la misma forma: una k común o por ruta se expande antes (`k.expand_as(media)`). NaN: se ignora donde `mascara` es False.
-    Precisión medida (y hasta 8000; k de 1e-6 a 1e12; contra la suma exacta): se calcula en float64 y se devuelve en el tipo de
-    `media`. Entradas float32: error relativo <= 1e-7 (el redondeo final), también con k >= 1e7, donde la resta directa de lgamma
-    en float32 falla (μ = 50, y = 60, k = 1e9: −850,7 en vez de 3,9068). Entradas float64: <= 1e-11.
+    Se calcula en float64 y se devuelve en el tipo de `media`. Error relativo máximo MEDIDO (no es una cota demostrada) para y
+    de 0 a 8000, μ de 0,3 a 8000 y k de 1e-6 a 1e12, contra alta precisión: 5,9e-8 con entradas float32 (el redondeo final) y
+    1,4e-11 con float64 (y = 1, μ = 1, k ≈ 9438, poco antes de la rama de Stirling).
+    Por qué no todo en float32: con μ = 50, y = 60 y k = 1e9, la variante −[lgamma(y+k) − lgamma(k) − lgamma(y+1)
+    + k·(log k − log(k+μ)) + y·(log μ − log(k+μ))] da −850,7 en vez de 3,9068.
     ValueError: los de `nll_poisson`, aplicados también a `dispersion`. Referencia: TODO(cita).
     """
     mascara = _mascara_valida(y, mascara)
@@ -213,9 +221,9 @@ def pinball_multiple(qhats: Tensor, y: Tensor, cuantiles: Sequence[float], masca
 def cuantiles_monotonos(base: Tensor, incrementos: Tensor) -> Tensor:
     """q̂_1 = base;  q̂_{i+1} = q̂_i + softplus(incremento_i), con softplus(x) = log(1 + e^x) >= 0 (pasajeros/día).
 
-    Derivación: un cuantil es no decreciente en q; como softplus >= 0, q̂_{i+1} >= q̂_i por construcción y no hay cruces. Se
-    suma en orden (no con `cumsum`) porque sumar un número >= 0 y redondear nunca baja el resultado. En coma flotante softplus
-    puede hacerse 0 o perderse al sumarse a una base grande: entonces q̂_{i+1} = q̂_i, un empate, que es válido.
+    Derivación: un cuantil es no decreciente en q; como softplus >= 0, q̂_{i+1} >= q̂_i por construcción y no hay cruces. En
+    coma flotante se conserva: si s >= 0, x + s redondeado es >= x. Además softplus puede hacerse 0 o perderse al sumarse a
+    una base grande: entonces q̂_{i+1} = q̂_i, un empate, que es válido.
 
     base: forma (...), el cuantil más bajo (q0.5 en D7), sin restricción de signo. incrementos: forma (..., n − 1). Devuelve
     (..., n). NaN: se propaga (aquí no hay máscara; la aplica la pérdida). ValueError si las formas no casan.
@@ -235,7 +243,7 @@ def tasa_positiva(z: Tensor, escala: float | Tensor = 1.0) -> Tensor:
 
     Derivación: λ (o μ, o k) debe ser > 0 y z es cualquier real; softplus lleva los reales a (0, ∞), crece de forma lineal y
     no exponencial, y su derivada es la sigmoide σ(z) <= 1, así que dλ/dz = escala·σ(z) está acotada.
-    DESVIACIÓN NUMÉRICA de la fórmula literal (escala·softplus(z)), decidida por el orquestador: en float32 softplus(−200) = 0
+    DESVIACIÓN NUMÉRICA de la fórmula literal (escala·softplus(z)): en float32 softplus(−200) = 0
     exacto y log(0) = −inf; sumar EPSILON_TASA = 1e-6 pasajeros/día lo evita. Con z muy negativo el gradiente tiende a 0.
 
     z = salida de la red, sin unidades; escala > 0 en pasajeros/día: número o tensor difundible a la forma de z (p. ej. por

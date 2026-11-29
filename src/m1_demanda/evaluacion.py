@@ -643,8 +643,9 @@ def diagnostico_dispersion(serie: pd.DataFrame, particion: Particion) -> pd.Data
 
     Por qué el 2: Var(y_t − y_{t−7}) = Var(y_t) + Var(y_{t−7}) − 2·Cov(y_t, y_{t−7}). Con dos Poisson INDEPENDIENTES de la
     MISMA media μ es μ + μ − 0 = 2μ. Es una APROXIMACIÓN: la autocorrelación positiva que no venga de la media baja la razón;
-    los cambios de media entre semanas (festivos, tendencia, cambio de régimen) la suben; y se usa una sola media por ruta
-    aunque la del día varíe. Varianzas muestrales con ddof = 1. ValueError si faltan datos o la media es 0.
+    los cambios de media entre semanas (festivos, tendencia no lineal, cambio de régimen) la suben (una tendencia LINEAL no:
+    solo le suma una constante a y_t − y_{t−7} y su varianza no cambia); y se usa una sola media por ruta aunque la del día
+    varíe. Varianzas muestrales con ddof = 1. ValueError si faltan datos o la media es 0.
     """
     filas = [_dispersion_ruta(_y_diaria_sin_huecos(g, r, particion.inicio_entrenamiento, particion.fin_entrenamiento), r)
              for r, g in mascara_observada(serie).groupby("ruta_id", sort=True)]
