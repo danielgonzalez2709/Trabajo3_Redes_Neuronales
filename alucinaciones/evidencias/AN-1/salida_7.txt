@@ -1,0 +1,49 @@
+commit del código: 7d3228e3a8e1b311443dd6884299ce6dd37e89d9
+--- 1. caso de la fila 8
+[PASA]      control honesto, 40 orígenes -> 1.0992
+[RECHAZADO] fin = 2023-12-31, 40 orígenes -> ValueError: regresion_calendario: antes de ajustar() declara fin = 2023-12-31, pero los orígenes son de prueba y exig
+[RECHAZADO] fin = 2023-03-03, 40 orígenes -> ValueError: regresion_calendario: antes de ajustar() declara fin = 2023-03-03, pero los orígenes son de prueba y exig
+[RECHAZADO] fin = 2022-09-30, 40 orígenes -> ValueError: regresion_calendario: antes de ajustar() declara fin = 2022-09-30, pero los orígenes son de prueba y exig
+[RECHAZADO] modelo final en validación -> ValueError: regresion_calendario: antes de ajustar() declara fin = 2022-12-31, pero los orígenes son de validación y 
+--- 2. evasiones
+[RECHAZADO] fin tipo texto -> ValueError: barato: `fin` debe ser date o Timestamp y es '2022-12-31'. Declara modelo.fin = 2022-12-31
+[RECHAZADO] fin tipo entero -> ValueError: barato: `fin` debe ser date o Timestamp y es 20221231. Declara modelo.fin = 2022-12-31
+[RECHAZADO] fin tipo datetime64 -> ValueError: barato: `fin` debe ser date o Timestamp y es np.datetime64('2022-12-31'). Declara modelo.fin = 2022-12-31
+[RECHAZADO] fin tipo Period -> ValueError: barato: `fin` debe ser date o Timestamp y es Period('2022-12-31', 'D'). Declara modelo.fin = 2022-12-31
+[RECHAZADO] fin tipo lista de fechas -> ValueError: barato: `fin` debe ser date o Timestamp y es [datetime.date(2022, 12, 31)]. Declara modelo.fin = 2022-12-
+[RECHAZADO] fin tipo lista vacía -> ValueError: The truth value of an empty array is ambiguous. Use `array.size > 0` to check that an array is not empty.
+[RECHAZADO] fin tipo True -> ValueError: barato: `fin` debe ser date o Timestamp y es True. Declara modelo.fin = 2022-12-31
+[PASA]      fin tipo Timestamp 23:59 -> 7200
+[PASA]      fin tipo 2022-12-31 22:00 -05:00 (= 2023-01-01 UTC) -> 7200
+[RECHAZADO] fin tipo 2023-01-01 03:00 UTC -> ValueError: barato: antes de ajustar() declara fin = 2023-01-01, pero los orígenes son de prueba y exigen fin = 2022-
+[PASA]      fin tipo datetime -> 7200
+[RECHAZADO] fin tipo subclase de date, __eq__ siempre True, 2023-12-31 -> ValueError: barato: antes de ajustar() declara fin = 2023-12-31, pero los orígenes son de prueba y exigen fin = 2022-
+[RECHAZADO] lista vacía de orígenes -> ValueError: Se necesita al menos uno y sin repetir: revisa los orígenes
+[RECHAZADO] fases mezcladas -> ValueError: Los orígenes mezclan fases: 9 de validación (< 2022-12-31) y 40 de prueba (>= 2022-12-31). Evalúa cada fa
+[RECHAZADO] origen repetido -> ValueError: Se necesita al menos uno y sin repetir: revisa los orígenes
+[PASA]      «validación» con origen 2022-12-15 (objetivos en 2023): evaluar -> 180
+[RECHAZADO]    ídem: metricas(fin_busqueda) -> ValueError: Los orígenes del pronóstico no son exactamente los 9 orígenes de validación de la partición: sobran ['202
+[PASA]      propiedad que miente al arnés, entrena hasta 2023-12-31 -> 0.9941
+[PASA]      fin mentiroso (entrena hasta 2023-12-31 y restaura) -> 0.9941
+[PASA]      cambia fin y reajusta en pronosticar -> (0.9941, 'fin al salir', '2023-12-31')
+[PASA]      evaluar con Particion adulterada (fin 2023-03-03) y metricas con la real -> 1.1088
+[RECHAZADO] Particion adulterada (fines = 2023-12-31) -> ValueError: El origen 2023-03-03 es anterior a fin = 2023-12-31 (particion.fin_busqueda): parte de sus objetivos se u
+--- ¿la perturbación (origen = fin, datos > origen ×1000) detecta a los que pasan?
+   propiedad {'2022-12-31': True, '2023-03-03': True}
+   mentiroso {'2022-12-31': True, '2023-03-03': True}
+   cambia al pronosticar {'2022-12-31': True, '2023-03-03': True}
+   control honesto {'2022-12-31': False, '2023-03-03': False}
+--- 4. filas 6 y 7 (metricas)
+referencia: prueba 1.0992 validación 1.2215
+[RECHAZADO] prueba con escala de búsqueda -> ValueError: Los orígenes del pronóstico no son exactamente los 9 orígenes de validación de la partición: sobran ['202
+[RECHAZADO] prueba con fin_escala 2022-07-15 -> ValueError: fin_escala debe ser fin_entrenamiento (2022-12-31) o fin_busqueda (2022-09-30) y es 2022-07-15
+[RECHAZADO] validación con escala de prueba -> ValueError: Hay objetivos desde 2022-10-07, <= fin_escala (2022-12-31): la escala de la MASE usaría días evaluados. P
+[RECHAZADO] val + prueba -> ValueError: Los orígenes del pronóstico no son exactamente los 9 orígenes de validación de la partición: sobran ['202
+[RECHAZADO] 5 orígenes de prueba -> ValueError: Los orígenes del pronóstico no son exactamente los 40 orígenes de prueba de la partición: sobran [] y fal
+--- 3. mutaciones ligeras (solo pruebas -k 'fin or fase or fuga_fin' de test_evaluacion_m1.py)
+  sin mutar                                      58 passed, 278 deselected in 5.50s
+  fin ausente aceptado                           4 failed, 54 passed, 278 deselected in 5.70s
+  fin ausente aceptado solo si no hay atributo   2 failed, 56 passed, 278 deselected in 8.77s
+  no verifica después de ajustar                 1 failed, 57 passed, 278 deselected in 6.50s
+  sin origen >= fin                              1 failed, 57 passed, 278 deselected in 7.73s
+  mezcla de fases aceptada                       2 failed, 56 passed, 278 deselected in 5.53s

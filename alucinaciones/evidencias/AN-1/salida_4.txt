@@ -1,0 +1,4 @@
+x1.0001: dif. máx. punto 3.638e-12 pasajeros; parámetros iguales: True
+x10: dif. máx. punto 3.638e-12 pasajeros; parámetros iguales: True
+x1000: dif. máx. punto 4.093e-12 pasajeros; parámetros iguales: True
+dif. por variable [m_corta, m_larga, m_dia]: [0. 0. 0.]

@@ -1,0 +1,4 @@
+y=60 mu=50 k=10000: autograd=-1.743361e-05 exacto=1.964885e-07
+y=2500 mu=2500 k=10000: autograd=-2.685645e-02 exacto=-1.000030e-05
+y=8000 mu=5000 k=10000: autograd=-1.945349e-01 exacto=1.765622e-02
+torch 2.15.0+cpu -> DEFECTO

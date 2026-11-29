@@ -1,0 +1,3 @@
+casos (modelo, fin, origen): 102 comparaciones: 1020 controles que sí cambian: 102 / 102
+DIFERENCIAS: 0
+69 s
