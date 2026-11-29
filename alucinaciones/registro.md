@@ -502,7 +502,8 @@ evidencia no cuenta.
 - **1. Prompt literal:** `alucinaciones/prompts/AN-2a.md` (`implementador-experto`, Opus, 29-nov-2026): pedía la NLL «en espacio log, estable»;
   no pedía `clamp` ni umbral.
 - **2. Respuesta relevante de la IA:** commit `128f1e6`, `src/m1_demanda/perdidas.py`: rama de Stirling con `k.clamp(min=UMBRAL_STIRLING)`
-  y `>=`. El informe decía que la pérdida y sus gradientes estaban probados (405 pruebas en verde, 27 mutaciones).
+  y `>=`. El informe reportó 405 pruebas en verde y 27 mutaciones plantadas, sin
+  advertir el problema en el umbral.
 - **3. Cómo se sospechó:** el verificador comparó ∂NLL/∂k con mpmath a ambos lados del umbral y en el umbral exacto.
 - **4. Evidencia:** `sh alucinaciones/evidencias/AN-2/verificar.sh` (código congelado) termina en «-> DEFECTO»: con y = μ = 2500 el gradiente
   es −2,6856e-02 y el exacto −1,0000e-05; con (60, 50) y (8000, 5000) sale con el signo contrario. La sesión orquestadora lo reprodujo contra
