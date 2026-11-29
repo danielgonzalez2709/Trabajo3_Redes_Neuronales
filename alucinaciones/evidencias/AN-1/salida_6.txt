@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/andy/Documentos/Estudio/Universidad/SeptimoSemestre/RedesNeuronales/Trabajo_3/Trabajo3_Redes_Neuronales
+configfile: pytest.ini
+plugins: platformdirs-4.14.8
+collected 150 items / 129 deselected / 21 selected
+
+tests/test_fuga_m1.py .....................                              [100%]
+
+===================== 21 passed, 129 deselected in 23.49s ======================

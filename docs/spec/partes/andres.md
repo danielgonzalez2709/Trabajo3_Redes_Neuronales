@@ -4,7 +4,7 @@
 |---|---|
 | Responsable | **Andrés** |
 | Rama | `dev/andres` |
-| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo}.yaml`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
+| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,evaluacion}.yaml`, `src/m1_demanda/README_evaluacion.md`, `tests/test_{evaluacion,perdidas,fuga}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
 | Lee del núcleo | §0, §1.2, §3, §4.1, §5.1–§5.4, §5.9, §5.10, §6, §9. **Anexo:** M1 tareas 1, 6, 7, 8; negocio 3; fundamentación y figuras de M1; Regla de comparación justa; Discusión; Cacería |
 | Arranque | Desde el martes con la serie sintética (§5.11); al llegar las reales (mié 25, 2 p. m.) solo cambia `datos.ruta` |
 
@@ -47,17 +47,63 @@ en la pérdida y en la escala de MASE, y no interpolarlos con valores futuros. L
 nunca como variable de entrada. Ojo con el salto de nivel del tránsito en 11001-15759 desde nov-2022. Detalle en
 `data/processed/m1/resumen_datos.json`.
 
-### 3.1 Partición y origen rodante (AN-1) 🧠 [PROPUESTO]
-Train / val / test por fecha; el test incluye al menos una temporada alta (p. ej. fin de año o Semana Santa) [VERIFICAR con el
-periodo real]. Orígenes rodantes cada 7 días dentro de val (búsqueda) y de test (reporte), horizonte 30. Toda variable usada en
-el origen t se conoce en t (rezagos ≤ t; calendario sí, porque es conocible). `test_fuga_m1.py` lo prueba.
+### 3.1 Partición, origen rodante y métricas (AN-1) 🧠 [DECIDIDO, Andrés, 28-nov]
+- **D1 Partición.** `inicio_entrenamiento` = 2021-06-01.
+  - *Búsqueda:* entrenar con objetivos ≤ `fin_busqueda` = 2022-09-30; validar con orígenes cada 7 días anclados al final, el
+    último 2022-12-01 (último objetivo 2022-12-31) y el primero ≥ 2022-09-30: 9 orígenes, 2022-10-06 … 2022-12-01. Incluye el
+    inicio del fin de año 2022 y el cambio de régimen de 11001-15759.
+  - *Modelo final:* se reentrena con objetivos ≤ `fin_entrenamiento` = 2022-12-31 (igual que Camila), con las épocas que eligió
+    la validación.
+  - *Prueba:* exactamente los 40 orígenes de Camila (2023-03-03 … 2023-12-01); `sha256_particion` coincide con
+    `results/data/m1/referencia/presupuesto.json` (prueba).
+  - Las entradas de un origen usan cualquier dato ≤ origen; lo prohibido es que un **objetivo** de entrenamiento caiga en
+    validación o prueba.
+  - [PROPUESTO, hablar con Camila; no se implementa] ampliar a **48** orígenes (primero 2023-01-06). El prompt decía 47, pero con
+    47 el primero es 2023-01-13.
+- **D2 Sin reentrenar por origen** (igual que las referencias): se ajusta una vez; en cada origen solo entra la historia ≤ origen.
+- **D3 Máscara.** Los días `sin_registro` son NaN en `y` y quedan fuera de las métricas, las pérdidas y la escala de MASE. Los días
+  `anomalo` **sí** se evalúan (núcleo §5.3, regla 2). Medido: desde 2021-06-01 hay 0 días `sin_registro` y 5 anómalos (2021-06-01
+  en 11001-76001 y 76001-11001, en train; 2023-01-01 en 52356-52001, ni en train ni en prueba; 2023-05-21 y 22 en 15759-11001, en
+  prueba). El código igual maneja y prueba los `sin_registro`.
+  - *A1.* `ajustar()` recibe solo `ruta_id, fecha, pasajeros` + calendario: los `sin_registro` llegan como NaN en `pasajeros`, sin
+    la columna (núcleo §5.3, regla 1).
+  - *A5.* Los 2 días anómalos de train (2021-06-01) **sí** entran en la pérdida de entrenamiento: la única máscara es
+    `sin_registro` (Camila también los usa y las marcas `anomalo` miran el futuro).
+- **D4 Escala de MASE.** Media de |y_t − y_{t−7}| sobre los pares de train con ambos valores observados, por ruta, desde
+  `inicio_entrenamiento`. Escala 0 o sin pares → error explícito.
+  - *A2.* Se corta en `fin_busqueda` al evaluar la validación y en `fin_entrenamiento` al evaluar la prueba.
+  - *`mase_12m`* (adopta la regla 5 del núcleo §5.3). *A4:* ventana cerrada, los dos valores del par dentro de los últimos 365
+    días de train (358 pares).
+- **D5 Agregación.** Por ruta y «TODAS». MAE, RMSE, pinball y cobertura agregados = sobre todas las filas juntas (MAE, RMSE y
+  pinball en pasajeros); MASE agregada = promedio simple de las MASE por ruta. Por tramo (1–7, 8–14, 15–30), total y día a día
+  (h = 1..30).
+- **D6 Cobertura** unilateral: fracción de días con y ≤ q̂_q por cuantil (ideal q). Pinball por cuantil.
 
-### 3.2 Pérdidas (AN-2) 🧠 [PROPUESTO]
-- Punto: NLL de **Poisson** (salida con softplus o exp = tasa λ); alternativa binomial negativa si hay sobredispersión (decidir
-  con el descriptivo: varianza vs. media por ruta).
-- Cuantiles: **pérdida pinball** para q ∈ {0.5, 0.75, 0.9, 0.95} (cabezas múltiples), con su derivación desde la
-  verosimilitud de la distribución asimétrica de Laplace; control de cuantiles cruzados.
-- Ambas derivaciones verificadas por el `verificador-matematico` (gradiente vs. diferencias finitas).
+- **A6 `modelo.fin`** [DECIDIDO, Andrés, 29-nov]: el arnés exige que cada modelo declare hasta dónde entrenó y que coincida con la
+  partición (núcleo §5.3, regla 6).
+- **A7 Regla 0.9** [DECIDIDO, Andrés, 29-nov]: «conocible 30 días antes» se lee como «conocible en el origen del pronóstico», igual
+  que Camila (CA-5). Para h < 30 admite datos fijados con menos de 30 días de antelación; medido: solo 3 días de vacaciones de
+  52001 en train (2022-01-03..05). **Se declara en el blog** (AN-9, sección 04, junto con la poca evidencia del fin de año en
+  prueba: del 26 al 31-dic-2023 lo pronostica un solo origen).
+
+Toda variable usada en el origen t se conoce en t (rezagos ≤ t; calendario sí, porque es conocible). `test_fuga_m1.py` lo prueba.
+
+**Lista del auditor-fugas para AN-3/AN-4** [PROPUESTO; evidencia en `alucinaciones/evidencias/AN-1/`]: cada red en `FABRICAS` de
+`test_fuga_m1.py` con perturbación en origen = `fin` de las dos fases (es lo único que detecta un `fin` mentiroso); `fin` inmutable y
+usado para cortar las ventanas; prueba de caja blanca de las ventanas; nada anterior a 2021-06-01; rellenos solo con el pasado; `eval()` al
+pronosticar; sin cachés globales ni lecturas de disco; una sola `Particion` desde la config; `pred_test_*` generados con el arnés, con su
+`fin` anotado. AN-4: elegir solo con `metricas(..., fin_escala=fin_busqueda)` sobre los 9 orígenes; modelo final nuevo; huella
+propia de la búsqueda (la de la partición no cubre `fin_busqueda` ni los orígenes de validación).
+
+### 3.2 Pérdidas (AN-2) 🧠 [DECIDIDO, Andrés, 28-nov]
+- **D7.** Poisson y binomial negativa (media μ, dispersión k, Var = μ + μ²/k) como NLL enmascaradas; pinball para
+  q ∈ {0.5, 0.75, 0.9, 0.95}; cuantiles sin cruce por construcción (q0.5 = base; cada siguiente = anterior +
+  softplus(incremento)). Poisson o binomial negativa se elige en la búsqueda, con la razón varianza/media condicional
+  (`diagnostico_dispersion`) como evidencia.
+  - *A3.* Razón de los residuos del ingenuo de 7 días = Var(y_t − y_{t−7}) / (2·media); Poisson ideal = 1 (el 2 supone
+    independencia y la misma media en t y t−7).
+- Derivaciones (NLL desde su pmf; pinball desde la Laplace asimétrica) verificadas por el `verificador-matematico` (gradiente vs.
+  diferencias finitas).
 
 ### 3.3 Redes (AN-3) [PROPUESTO]
 - **Modelo global** (una red para todas las rutas, con embedding de ruta) como opción principal; justificar contra por ruta
@@ -76,15 +122,15 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
-| AN-1 | Partición, origen rodante y métricas (§3.1) | mar 24–mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | Métricas contra cálculo a mano; `test_fuga_m1.py` en verde | ⬜ |
-| AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ⬜ |
+| AN-1 | Partición, origen rodante y métricas (§3.1) | mar 24–mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | Métricas contra cálculo a mano; `test_fuga_m1.py` en verde | ✅ (29-nov) |
+| AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ✅ (29-nov) |
 | AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador (Sonnet) | revisor-spec (Sonnet) | Entrenan sobre sintéticos; parámetros desde config | ⬜ |
 | AN-4 | Búsqueda Optuna | jue 26 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hpo_ensayos.json` con presupuesto y tiempo | ⬜ |
 | AN-5 | 30 semillas + pronósticos de test | vie 27 (noche)–sáb 28, 12 m. | analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ⬜ |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |
 | AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ⬜ |
-| AN-9 | Blog: redes de M1 y fundamentación de M1 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ⬜ |
+| AN-9 | Blog: redes de M1 y fundamentación de M1 (incluye las aclaraciones de A7) | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ⬜ |
 | AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ⬜ |
 
 ## 5. Puntos calientes de alucinación

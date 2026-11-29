@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Curso | Redes neuronales y algoritmos bioinspirados — UNAL, Facultad de Minas, 2026-02 |
-| Versión | **0.7** — 2026-11-26 (§5.7: columnas reales de las interacciones de M3 (`origen`, `id_origen`, `fecha_visita`) y nombres repetidos en la app; afecta a Juan José; Daniel) · 0.6 — 2026-11-24 (§5.4, §5.6 y §5.8: contratos de exportación a la app fijados en `app/lib/contratos.ts` (DA-5); afecta a Camila y Andrés (M1), José (M2: preprocesado obligatorio) y Juan José (M3: formato de dos torres); Daniel) · 0.5 — 2026-11-24 (§5.3 reglas contra fuga del arnés de M1: lista blanca de columnas, test sin excluir anómalos, ventanas desde el 2021-06-01, rejilla de orígenes anclada al 2023-12-01; §5.4 composición por clase solo con train; §5.1 marcas solo descriptivas y `marcas_anomalos.parquet`; afecta a Andrés y Camila; Daniel, a partir de auditor-fugas) · 0.4 — 2026-11-24 (§5.1: mayo de 2021 se conserva con marcas y los modelos entrenan desde el 2021-06-01 (`datos.inicio_entrenamiento`); la flota usa despachos de ORIGEN; afecta a Camila y Andrés; Daniel) · 0.3 — 2026-11-24 (§5.1: periodo 2021–2023, `pasajeros` incluye origen y tránsito, nueva tabla `demanda_detalle.parquet` por tipo de despacho y clase de vehículo; afecta a Camila y Andrés; Daniel) · 0.2 — 2026-11-24 (DA-1: §5.11 la serie sintética usa picos de temporada como proxy de festivos y códigos del departamento `00`; §5.12 agrega el veredicto `pendiente`; los JSON de juguete de la app pasan a DA-5; Daniel) · 0.1 — 2026-11-23 (borrador inicial a partir del enunciado y de la estructura del Trabajo 2; Daniel) |
+| Versión | **0.8** — 2026-11-29 (§5.3: `Pronosticador.fin` obligatorio y el arnés lo exige contra la partición; `evaluar_origen_rodante` gana `cuantiles` y `particion`; regla 5 decidida; regla 6 nueva; afecta a Camila (sus modelos ya tienen `fin`) y a Daniel; Andrés, a partir de auditor-fugas) · 0.7 — 2026-11-26 (§5.7: columnas reales de las interacciones de M3 (`origen`, `id_origen`, `fecha_visita`) y nombres repetidos en la app; afecta a Juan José; Daniel) · 0.6 — 2026-11-24 (§5.4, §5.6 y §5.8: contratos de exportación a la app fijados en `app/lib/contratos.ts` (DA-5); afecta a Camila y Andrés (M1), José (M2: preprocesado obligatorio) y Juan José (M3: formato de dos torres); Daniel) · 0.5 — 2026-11-24 (§5.3 reglas contra fuga del arnés de M1: lista blanca de columnas, test sin excluir anómalos, ventanas desde el 2021-06-01, rejilla de orígenes anclada al 2023-12-01; §5.4 composición por clase solo con train; §5.1 marcas solo descriptivas y `marcas_anomalos.parquet`; afecta a Andrés y Camila; Daniel, a partir de auditor-fugas) · 0.4 — 2026-11-24 (§5.1: mayo de 2021 se conserva con marcas y los modelos entrenan desde el 2021-06-01 (`datos.inicio_entrenamiento`); la flota usa despachos de ORIGEN; afecta a Camila y Andrés; Daniel) · 0.3 — 2026-11-24 (§5.1: periodo 2021–2023, `pasajeros` incluye origen y tránsito, nueva tabla `demanda_detalle.parquet` por tipo de despacho y clase de vehículo; afecta a Camila y Andrés; Daniel) · 0.2 — 2026-11-24 (DA-1: §5.11 la serie sintética usa picos de temporada como proxy de festivos y códigos del departamento `00`; §5.12 agrega el veredicto `pendiente`; los JSON de juguete de la app pasan a DA-5; Daniel) · 0.1 — 2026-11-23 (borrador inicial a partir del enunciado y de la estructura del Trabajo 2; Daniel) |
 | Entrega | **mar 1-dic-2026** (hora por confirmar [VERIFICAR]) |
 | Repositorio | https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales |
 
@@ -240,11 +240,13 @@ Todas son conocibles con 30 días de anticipación (regla 0.9).
 ```python
 class Pronosticador(Protocol):
     nombre: str
+    fin: date   # último día objetivo usado para estimar parámetros y preprocesamiento (se admite pd.Timestamp sin hora)
     def ajustar(self, serie: pd.DataFrame, calendario: pd.DataFrame) -> None: ...
     def pronosticar(self, origen: date, horizonte: int, cuantiles: list[float]) -> pd.DataFrame: ...
     # columnas: ruta_id, fecha, h (1..30), punto, q<cuantil> (p. ej. q0.9)
 
-def evaluar_origen_rodante(modelo, serie, calendario, origenes: list[date], horizonte: int = 30) -> pd.DataFrame
+def evaluar_origen_rodante(modelo, serie, calendario, origenes: list[date], horizonte: int = 30,
+                           cuantiles=(0.5, 0.75, 0.9, 0.95), *, particion: Particion) -> pd.DataFrame
 ```
 Salida: `results/data/m1/pred_test_<modelo>.parquet` con `origen, ruta_id, fecha, h, y, punto, q0.5, q0.75, q0.9, q0.95`
 [PROPUESTO: los cuatro cuantiles permiten que la app cambie el cuantil usado].
@@ -261,8 +263,13 @@ por ruta, agregadas y por horizonte (1–7, 8–14, 15–30 y día a día).
    2021-06-01 + longitud de ventana. Media, desviación y escala de MASE con train y sin días `sin_registro`.
 4. La rejilla de orígenes de test se **ancla al final**: último origen = 2023-12-01 (fin − 30 días) y los demás cada 7 días
    hacia atrás, para que el fin de año de 2023 (temporada alta) quede pronosticado.
-5. [PROPUESTO, Andrés decide] Reportar además una MASE con la escala de los últimos 12 meses de train: 11001-15759 cambia de
-   régimen en nov-2022 (el tránsito pasa de ~1.000 a ~2.700 pasajeros/día) y la escala de todo el train infla su MASE.
+5. [DECIDIDO, Andrés, 28-nov] Se reporta además `mase_12m`, una MASE con la escala de los últimos 365 días de train (ventana
+   cerrada: 358 pares): 11001-15759 cambia de régimen en nov-2022 (el tránsito pasa de ~1.000 a ~2.700 pasajeros/día) y la escala
+   de todo el train infla su MASE.
+6. [DECIDIDO, Andrés, 29-nov] El arnés verifica hasta dónde entrenó cada modelo: `modelo.fin` = `particion.fin_busqueda` si los
+   orígenes son anteriores a `fin_entrenamiento` (validación) y = `particion.fin_entrenamiento` si son iguales o posteriores
+   (prueba). Falta `fin`, no coincide, un origen es < `fin` o se mezclan fases → error. `fin` lo declara el modelo: la prueba de
+   perturbación de `test_fuga_m1.py` (origen = `fin`) lo complementa, no lo reemplaza.
 Auditoría completa: `docs/investigacion/DA-3_auditoria_fugas.md`.
 
 ### 5.4 M1 — operación (produce: Camila · consumen: Andrés, Daniel)
