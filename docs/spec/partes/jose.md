@@ -129,6 +129,9 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
     `class_weight` = ninguno (razón de balance 1,42, JO-2). Se registra si convergió.
   - D3. Búsqueda: rejilla de C = 10^-4 … 10^2 (7 valores, log), criterio **F1 macro en validación** (empate → C menor, más
     regularizado). `n_configuraciones_busqueda` = 7.
+    **Corrección (sesión principal, 29-nov):** con esa rejilla el mejor C (10^-4) cayó en el borde inferior y el F1 de
+    validación bajaba al subir C, así que la búsqueda no encerraba el óptimo. La rejilla pasa a C = 10^-7 … 10^2 (10 valores,
+    log); `n_configuraciones_busqueda` = 10 (se reportan los 10). Si el mejor vuelve a quedar en un borde, se declara.
   - D4. Modelo final reajustado **solo con train** con el C elegido (misma regla que las redes: validación solo para elegir);
     una sola evaluación en prueba. Es determinista: una corrida (`n_corridas` = 1, desviación 0), declarado; las 30 semillas
     son para las redes (§6).
