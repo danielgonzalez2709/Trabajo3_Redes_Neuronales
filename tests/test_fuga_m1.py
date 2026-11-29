@@ -320,3 +320,263 @@ def test_la_escala_no_se_puede_pedir_con_datos_de_prueba(serie):
         ev.escalas_por_ruta(serie, PARTICION, date(2023, 6, 30))
     with pytest.raises(ValueError, match="fin_escala"):  # ni estirando la partición a medias
         ev.escalas_por_ruta(serie, replace(PARTICION, inicio_entrenamiento=date(2023, 1, 1)))
+
+
+# ================================================================================================= 4. auditor-fugas (AN-1)
+# Cada comprobación va con un tramposo que la batería de arriba NO detectaba (alucinaciones/evidencias/AN-1/salida_2.txt).
+
+class TramposoLongitudDeLaSerie(UltimoValor):
+    """Usa cuántos datos hay (días hasta el final de la serie): solo lo descubre truncar o alargar la serie."""
+
+    def _punto(self, ruta, origen, h):
+        return super()._punto(ruta, origen, h) + len(self.y[ruta])
+
+
+class TramposoRellenaHaciaAtras(UltimoValor):
+    """Rellena los NaN con el valor futuro: solo se nota si el origen es un día sin registro."""
+
+    def _punto(self, ruta, origen, h):
+        return float(self.y[ruta].bfill().loc[:origen].iloc[-1])
+
+
+class TramposoUsaDatosAnterioresAlInicio(UltimoValor):
+    """Rompe la regla 3: un parámetro sale de fechas < inicio_entrenamiento."""
+
+    def _punto(self, ruta, origen, h):
+        y = self.y[ruta]
+        return super()._punto(ruta, origen, h) + float(y[y.index < PARTICION.inicio_entrenamiento].mean())
+
+
+class TramposoReentrenaEnCadaOrigen(UltimoValor):
+    """Rompe D2: un parámetro se estima con todo lo ≤ origen, es decir, con objetivos posteriores al fin de train."""
+
+    def _punto(self, ruta, origen, h):
+        y = self.y[ruta]
+        return super()._punto(ruta, origen, h) + float(y[y.index <= origen].mean())
+
+
+class TramposoVacacionesAunNoFijadas(UltimoValor):
+    """Rompe la regla 0.9: usa las vacaciones del objetivo sin mirar `conocible_desde`."""
+
+    def ajustar(self, serie, calendario):
+        super().ajustar(serie, calendario)
+        self.vacaciones = calendario.set_index("fecha")["vacaciones_escolares_11001"].astype("boolean").fillna(False)
+
+    def _punto(self, ruta, origen, h):
+        return super()._punto(ruta, origen, h) + 100 * float(self.vacaciones[origen + timedelta(days=h)])
+
+
+class TramposoArrancaEnCaliente(UltimoValor):
+    """El segundo `ajustar()` del mismo objeto conserva algo del primero (p. ej. los pesos de otro reparto)."""
+
+    media = None
+
+    def ajustar(self, serie, calendario):
+        super().ajustar(serie, calendario)
+        self.media = float(serie["pasajeros"].mean()) if self.media is None else self.media
+
+    def _punto(self, ruta, origen, h):
+        return super()._punto(ruta, origen, h) + self.media
+
+
+class TramposoLeeElDisco(UltimoValor):
+    """Se salta el arnés: lee la serie completa del disco, que ninguna perturbación en memoria altera."""
+
+    def ajustar(self, serie, calendario):
+        super().ajustar(serie, calendario)
+        d = pd.read_parquet(ROOT / "data" / "processed" / "m1" / "demanda_diaria.parquet")
+        self.media = d.groupby("ruta_id")["pasajeros"].mean()
+
+    def _punto(self, ruta, origen, h):
+        return super()._punto(ruta, origen, h) + float(self.media[ruta])
+
+
+def directo(modelo, serie, calendario, origen) -> pd.DataFrame:
+    """Como `pronostico`, pero sin exigir que el objetivo esté en la serie (para poder truncarla)."""
+    modelo.ajustar(ev._entrada_de_ajustar(ev.mascara_observada(serie)), calendario.copy(deep=True))
+    return modelo.pronosticar(origen, PARTICION.horizonte, list(ev.CUANTILES)).reset_index(drop=True)
+
+
+def truncada(s, origen):
+    return s[s["fecha"] <= origen]
+
+
+def alargada(s, origen):
+    extra = s.assign(fecha=[f + timedelta(days=1095) for f in s["fecha"]])
+    return pd.concat([s, extra], ignore_index=True)
+
+
+def depende_del_largo(fabrica, fin, origen, forma, serie, calendario) -> bool:
+    return not directo(fabrica(fin), serie, calendario, origen).equals(
+        directo(fabrica(fin), forma(serie, origen), calendario, origen))
+
+
+@pytest.mark.parametrize("forma", [truncada, alargada])
+@pytest.mark.parametrize("fin, origen", [CASOS[0], CASOS[1], CASOS[3], CASOS[-1]],
+                         ids=[IDS_CASOS[i] for i in (0, 1, 3, 6)])
+@pytest.mark.parametrize("nombre", FABRICAS)
+def test_truncar_o_alargar_la_serie_no_cambia_el_pronostico(nombre, fin, origen, forma, serie, calendario):
+    assert not depende_del_largo(FABRICAS[nombre], fin, origen, forma, serie, calendario)
+
+
+@pytest.mark.parametrize("forma", [truncada, alargada])
+def test_truncar_o_alargar_detecta_al_tramposo(forma, serie, calendario):
+    assert depende_del_largo(lambda fin: TramposoLongitudDeLaSerie(), None, PARTICION.origenes_prueba[0], forma, serie,
+                             calendario)
+
+
+def cambia_con_huecos_en_el_origen(fabrica, serie, calendario, dias: int) -> bool:
+    """Los últimos `dias` ≤ origen sin registro: la serie real no tiene ninguno desde 2021-06-01 y ocultaría el relleno. Con 35
+    no queda nada en las ventanas de las referencias y entra su valor de respaldo (media), que también debe salir de train."""
+    fin = origen = PARTICION.fin_entrenamiento
+    huecos = serie.copy()
+    huecos.loc[pd.to_datetime(serie["fecha"]).between(pd.Timestamp(origen - timedelta(days=dias - 1)), pd.Timestamp(origen)),
+               ["pasajeros", "sin_registro"]] = [0, True]
+    return cambia(fabrica, fin, huecos, calendario, origen, por_mil)
+
+
+@pytest.mark.parametrize("dias", [3, 35])
+@pytest.mark.parametrize("nombre", FABRICAS)
+def test_con_dias_sin_registro_junto_al_origen_tampoco_entra_el_futuro(nombre, dias, serie, calendario):
+    assert not cambia_con_huecos_en_el_origen(FABRICAS[nombre], serie, calendario, dias)
+
+
+def test_los_huecos_en_el_origen_detectan_al_tramposo(serie, calendario):
+    assert cambia_con_huecos_en_el_origen(lambda fin: TramposoRellenaHaciaAtras(), serie, calendario, 3)
+
+
+def cambia_si_se_altera(fabrica, filas, serie, calendario) -> bool:
+    fin, origen = PARTICION.fin_entrenamiento, PARTICION.origenes_prueba[-1]
+    base, otra = (pronostico(fabrica, fin, s, calendario, origen)[COLUMNAS_PRONOSTICO[4:]]
+                  for s in (serie, por_mil(serie, filas)))
+    # rolling() de pandas arrastra el redondeo de días que ya salieron de la ventana (~4e-12 pasajeros): no es fuga
+    return not np.allclose(base, otra, rtol=1e-9, atol=0)
+
+
+def antes_del_inicio(serie) -> pd.Series:
+    return pd.to_datetime(serie["fecha"]) < pd.Timestamp(PARTICION.inicio_entrenamiento)
+
+
+def entre_train_y_la_ventana(serie) -> pd.Series:
+    """(fin de train, 2023-06-30], con origen 2023-12-01: ni objetivo de train ni ventana de entrada (< 154 días)."""
+    return pd.to_datetime(serie["fecha"]).between(pd.Timestamp(PARTICION.fin_entrenamiento + timedelta(days=1)),
+                                                  pd.Timestamp("2023-06-30"))
+
+
+@pytest.mark.parametrize("filas", [antes_del_inicio, entre_train_y_la_ventana])
+@pytest.mark.parametrize("nombre", FABRICAS)
+def test_ni_lo_anterior_al_inicio_ni_lo_posterior_al_train_entran_en_los_parametros(nombre, filas, serie, calendario):
+    """Regla 3 y D2. Si AN-3 usa una ventana de 154 días o más, hay que mover la fecha de `entre_train_y_la_ventana`."""
+    assert not cambia_si_se_altera(FABRICAS[nombre], filas(serie), serie, calendario)
+
+
+@pytest.mark.parametrize("tramposo, filas", [(TramposoUsaDatosAnterioresAlInicio, antes_del_inicio),
+                                             (TramposoReentrenaEnCadaOrigen, entre_train_y_la_ventana)])
+def test_regla_3_y_d2_detectan_a_los_tramposos(tramposo, filas, serie, calendario):
+    assert cambia_si_se_altera(lambda fin: tramposo(), filas(serie), serie, calendario)
+
+
+def cambia_con_vacaciones_no_conocibles(fabrica, serie, calendario) -> bool:
+    """Con todo `conocible_desde` en el futuro lejano, invertir las vacaciones no puede cambiar nada (ni en train)."""
+    fin, origen = PARTICION.fin_entrenamiento, PARTICION.origenes_prueba[-1]
+    lejano = calendario.copy()
+    vacaciones = [c for c in lejano if c.startswith("vacaciones_escolares") and not c.endswith("_conocible_desde")]
+    for c in vacaciones:
+        assert f"{c}_conocible_desde" in lejano  # sin ella, la regla 0.9 no se podría aplicar
+        lejano[f"{c}_conocible_desde"] = pd.Timestamp("2100-01-01")
+    invertido = lejano.assign(**{c: ~lejano[c] for c in vacaciones})
+    return not pronostico(fabrica, fin, serie, lejano, origen).equals(pronostico(fabrica, fin, serie, invertido, origen))
+
+
+@pytest.mark.parametrize("nombre", FABRICAS)
+def test_regla_0_9_las_vacaciones_aun_no_fijadas_no_cambian_el_pronostico(nombre, serie, calendario):
+    assert not cambia_con_vacaciones_no_conocibles(FABRICAS[nombre], serie, calendario)
+
+
+def test_regla_0_9_detecta_al_tramposo(serie, calendario):
+    assert cambia_con_vacaciones_no_conocibles(lambda fin: TramposoVacacionesAunNoFijadas(), serie, calendario)
+
+
+def cambia_al_reajustar(fabrica, serie, calendario) -> bool:
+    fin, origen = PARTICION.fin_entrenamiento, PARTICION.origenes_prueba[0]
+    usado = fabrica(fin)
+    directo(usado, por_mil(serie, pd.Series(True, index=serie.index)), calendario, origen)
+    return not directo(usado, serie, calendario, origen).equals(directo(fabrica(fin), serie, calendario, origen))
+
+
+@pytest.mark.parametrize("nombre", FABRICAS)
+def test_reajustar_el_mismo_objeto_equivale_a_uno_nuevo(nombre, serie, calendario):
+    assert not cambia_al_reajustar(FABRICAS[nombre], serie, calendario)
+
+
+def test_reajustar_detecta_al_tramposo(serie, calendario):
+    assert cambia_al_reajustar(lambda fin: TramposoArrancaEnCaliente(), serie, calendario)
+
+
+@pytest.fixture
+def sin_lectura_de_datos(monkeypatch):
+    def prohibido(*a, **k):
+        raise AssertionError("un modelo solo usa lo que recibe ajustar(): no lee datos del disco")
+
+    for funcion in ("read_parquet", "read_csv"):
+        monkeypatch.setattr(pd, funcion, prohibido)
+    monkeypatch.setattr("builtins.open", prohibido)
+
+
+@pytest.mark.parametrize("nombre", FABRICAS)
+def test_los_modelos_no_leen_datos_del_disco(nombre, serie, calendario, sin_lectura_de_datos):
+    fin, origen = PARTICION.fin_entrenamiento, PARTICION.origenes_prueba[0]
+    modelo = FABRICAS[nombre](fin)
+    assert len(directo(modelo, serie, calendario, origen)) == 6 * PARTICION.horizonte
+
+
+def test_la_lectura_del_disco_detecta_al_tramposo(serie, calendario, sin_lectura_de_datos):
+    with pytest.raises(AssertionError, match="disco"):
+        directo(TramposoLeeElDisco(), serie, calendario, PARTICION.origenes_prueba[0])
+
+
+def test_el_calendario_real_no_trae_columnas_fuera_de_la_lista_conocida(calendario):
+    """El arnés entrega el calendario sin filtrar: una columna nueva (p. ej. derivada de la demanda) llegaría a los modelos."""
+    vacaciones = ["vacaciones_escolares", *(f"vacaciones_escolares_{d}" for d in (11001, 76001, 15759, 52001, 52356))]
+    conocidas = {"fecha", "dia_semana", "festivo", "festivo_nombre", "festivo_trasladado", "puente", "semana_santa",
+                 "jueves_viernes_santo", "fin_de_anio", *vacaciones, *(f"{v}_conocible_desde" for v in vacaciones)}
+    assert set(calendario.columns) <= conocidas
+    assert not calendario["fecha"].duplicated().any()
+
+
+def test_toda_vacacion_de_validacion_y_prueba_es_conocible_en_su_origen(calendario):
+    cal = calendario.set_index("fecha")
+    for columna in (c for c in cal if c.endswith("_conocible_desde")):
+        for o in (*PARTICION.origenes_validacion, *PARTICION.origenes_prueba):
+            objetivos = [o + timedelta(days=h) for h in range(1, PARTICION.horizonte + 1)]
+            assert (cal.loc[objetivos, columna] <= pd.Timestamp(o)).all(), (columna, o)
+
+
+def test_la_prueba_y_la_validacion_contienen_temporada_alta(calendario):
+    alta = set(calendario.loc[calendario["fin_de_anio"], "fecha"])
+
+    def objetivos(origenes):
+        return {o + timedelta(days=h) for o in origenes for h in range(1, PARTICION.horizonte + 1)}
+
+    assert {date(2023, 12, d) for d in range(10, 32)} <= objetivos(PARTICION.origenes_prueba) & alta
+    assert {date(2022, 12, d) for d in range(10, 32)} <= objetivos(PARTICION.origenes_validacion) & alta
+
+
+def test_la_config_de_las_referencias_entrena_hasta_el_fin_de_la_particion():
+    """El arnés no conoce el fin de train del modelo: con fin = 2023-12-31 evaluaría sin avisar (MASE 1,10 → 0,99)."""
+    d = CFG_REF["datos"]
+    assert ev._fecha(d["fin_entrenamiento"]) == PARTICION.fin_entrenamiento
+    assert ev._fecha(d["inicio_entrenamiento"]) == PARTICION.inicio_entrenamiento
+
+
+@pytest.mark.parametrize("t0", [60, 300, 520])
+def test_las_variables_de_un_origen_de_train_no_usan_dias_posteriores(t0, serie, calendario):
+    """Dentro de train la perturbación de caja negra no ve una media centrada o un rezago < h (todo es ≤ fin): se mira la
+    matriz de variables. AN-3 necesita la misma prueba sobre sus ventanas."""
+    modelo = _de_camila("regresion_calendario", PARTICION.fin_entrenamiento)
+    directo(modelo, serie, calendario, PARTICION.origenes_prueba[0])
+    h = np.arange(1, PARTICION.horizonte + 1)
+    for ruta, v in modelo._v.items():
+        alterada = np.concatenate([v[:t0 + 1], v[t0 + 1:] * 1000 + 1])
+        np.testing.assert_array_equal(modelo._matriz(ruta, alterada, np.full(h.shape, t0), h),
+                                      modelo._matriz(ruta, v, np.full(h.shape, t0), h))
