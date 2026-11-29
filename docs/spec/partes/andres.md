@@ -132,10 +132,13 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-3.md`. R1–R12 salen del
   - *B7.* Al pronosticar, cuantiles = max(0, q); no toca la pérdida.
 - **R7 Pérdida** = NLL (binomial negativa por defecto, o Poisson completa) + `peso_cuantiles` (1,0, fijo) · pinball en unidades de escala.
 - **R8 Entrenamiento.** Adam o SGD (momento 0,9), lr, weight decay, lote, dropout, recorte de gradiente y número fijo de épocas.
+  - *B8.* El weight decay **no** se aplica a θ_ruta (k mide el ruido de los datos, no es un peso de la red). Medido: con 1e-4 y θ incluida,
+    el equilibrio llevaría k a 18–25 en todas las rutas (`alucinaciones/evidencias/AN-3/mat_03_escalado_perdida_l2.txt`).
 - **R9 La parada temprana no vive en `ajustar()`** sino en `curva_de_aprendizaje` (`fin` = `fin_busqueda`; orígenes diarios de validación
   de `fin_busqueda` a 2022-12-01; objetivos ≤ `fin_entrenamiento`). El modelo evaluado es una red nueva.
   - *B4.* `mejor_epoca` = la de menor pérdida de validación (con ella se reentrena); `epoca_parada` = última corrida (como M3).
-- **R10 Reproducibilidad exacta:** mismo cfg y serie ⇒ pronóstico idéntico bit a bit; reentrenar `mejor_epoca` épocas reproduce la curva.
+- **R10 Reproducibilidad exacta:** mismo cfg y serie ⇒ pronóstico idéntico bit a bit; reentrenar `mejor_epoca` épocas reproduce la curva. Vale
+  en la misma máquina y versión de torch: depende del número de hilos, que fija la config (`hilos: 1`; auditor-fugas, 29-nov).
 - **R11 Nombres** `red_mlp`, `red_gru`, `red_lstm`. **R12 Archivos**: ver la cabecera.
 - *B3.* Claves del núcleo §4.1: `modelo.tipo: mlp|gru|lstm`, `regularizacion.{dropout, weight_decay}`, `semillas.{base_seed, n}`.
   [PENDIENTE, AN-5/AN-8] `perdida.cuantil`.

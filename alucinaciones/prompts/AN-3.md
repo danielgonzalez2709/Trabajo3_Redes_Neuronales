@@ -209,3 +209,4 @@ La pregunta va resumida; la respuesta es la opción que Andrés eligió, literal
 | B5 | Primer origen: R4 (+ L − 1) o el texto literal de la regla 3 (+ L) | R4: + L − 1, 459 ventanas (Recomendado) |
 | B6 | Prueba de sobreajuste: la NLL tiene un piso | Medir el error (Recomendado) |
 | B7 | Cuantil negativo al pronosticar | Recortar en 0 al pronosticar (Recomendado) |
+| B8 | ¿El weight_decay afecta también a k? (pregunta posterior a las revisiones, 29-nov) | Excluir k (Recomendado) |

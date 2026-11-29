@@ -1,0 +1,40 @@
+== A. CLI con --set hostil
+control (sin fechas)                   entrenó=True  archivos=3 CORRE  
+ultimo_origen                          entrenó=False archivos=0 RECHAZA ValueError: El último objetivo de validación (2023-06-01 + 30 días) pasa de fin_entrenamiento (2022-12-31). AN-3 no admite --set de 
+fin_busqueda=2022-12-31                entrenó=False archivos=0 RECHAZA ValueError: Debe cumplirse inicio_entrenamiento < fin_busqueda < fin_entrenamiento: 2021-06-01, 2022-12-31, 2022-12-31. AN-3 no admi
+fin_busqueda=2022-12-01                entrenó=False archivos=0 RECHAZA ValueError: La partición difiere en fin_busqueda (esperado 2022-09-30, recibido 2022-12-01); origenes_validacion (esperado (datetime
+fin_ent+ultimo                         entrenó=False archivos=0 RECHAZA ValueError: El origen 2023-03-03 queda antes de fin_entrenamiento (2023-12-31): reduce n_origenes o paso_dias. AN-3 no admite --set 
+fin_ent 2023-03-03                     entrenó=False archivos=0 RECHAZA ValueError: La partición difiere en fin_entrenamiento (esperado 2022-12-31, recibido 2023-03-03); origenes_validacion (esperado (dat
+4 claves                               entrenó=False archivos=0 RECHAZA ValueError: La partición difiere en fin_busqueda (esperado 2022-09-30, recibido 2023-06-30); fin_entrenamiento (esperado 2022-12-31,
+inicio 2021-01-01                      entrenó=False archivos=0 RECHAZA ValueError: La partición difiere en inicio_entrenamiento (esperado 2021-06-01, recibido 2021-01-01). AN-3 no admite --set de fechas,
+paso_dias=1                            entrenó=False archivos=0 RECHAZA ValueError: La partición difiere en origenes_validacion (esperado (datetime.date(2022, 10, 6), datetime.date(2022, 10, 13), datetime
+fecha sin comillas                     entrenó=False archivos=0 RECHAZA ValueError: Tipo no convertible a JSON en $.datos.fin_busqueda: date (datetime.date(2022, 9, 29)). AN-3 no admite --set de fechas, o
+misma fecha sin comillas               entrenó=False archivos=0 RECHAZA ValueError: Tipo no convertible a JSON en $.datos.fin_busqueda: date (datetime.date(2022, 9, 30)). AN-3 no admite --set de fechas, o
+fecha equivalente 20220930 (entero)    entrenó=False archivos=0 RECHAZA ValueError: Debe cumplirse inicio_entrenamiento < fin_busqueda < fin_entrenamiento: 2021-06-01, 1970-01-01, 2022-12-31. AN-3 no admi
+fecha equivalente '30-09-2022'         entrenó=True  archivos=3 CORRE  
+paso_dias=7.9 (int() lo trunca)        entrenó=True  archivos=3 CORRE  
+n_origenes=48                          entrenó=False archivos=0 RECHAZA ValueError: La partición difiere en origenes_prueba (esperado (datetime.date(2023, 3, 3), datetime.date(2023, 3, 10), datetime.date(
+horizonte=14                           entrenó=False archivos=0 RECHAZA ValueError: particion.horizonte debe ser 30 (contrato del núcleo §5.3) y es 14
+hilos=8                                entrenó=True  archivos=3 CORRE  
+hilos='1'                              entrenó=False archivos=0 RECHAZA ValueError: hilos debe ser un entero >= 1 y es '1'
+diaria alterada (otra serie)           entrenó=True  archivos=3 CORRE  
+
+== B. API: curva con otra partición
+RECHAZA partición ajena a la cfg: La partición difiere en fin_entrenamiento (esperado 2022-12-31, recibido 2023-12-31). Usa construir_
+ACEPTA cfg y partición movidas JUNTAS (API, sin main): fin=2023-06-30 n_val=750
+
+== C. ¿Qué forward/paso corre fuera de hilos_fijos? (proceso con 5 hilos, cfg hilos=1; se anota cada forward de RedDemanda y cada paso)
+  crear pesos hilos=1 ×1  main > _evaluar_en_validacion > ajustar > _preparar_entrenador
+  crear pesos hilos=1 ×1  main > curva_de_aprendizaje > _preparar_entrenador
+  forward     hilos=1 ×3  main > _evaluar_en_validacion > ajustar > epoca
+  forward     hilos=1 ×9  main > _evaluar_en_validacion > pronosticar > _predecir
+  forward     hilos=1 ×3  main > curva_de_aprendizaje > _entrenar_con_parada > epoca
+  forward     hilos=1 ×1  main > curva_de_aprendizaje > _entrenar_con_parada > perdida_de
+  forward     hilos=5 ×1  main > arquitectura > _capas
+  paso        hilos=1 ×3  main > _evaluar_en_validacion > ajustar > epoca
+  paso        hilos=1 ×3  main > curva_de_aprendizaje > _entrenar_con_parada > epoca
+hilos del proceso al terminar: 5
+perdida_de llamada directamente (API pública): {('forward', 5), ('paso', 5), ('crear pesos', 5)}
+
+== D. Dos hilos de Python (p. ej. Optuna n_jobs=2): hilos_fijos es estado GLOBAL del proceso
+(hilos pedidos, hilos vistos): [(1, 1), (3, 3)] | hilos del proceso al terminar (era 5): 5
