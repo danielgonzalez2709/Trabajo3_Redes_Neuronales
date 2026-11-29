@@ -1,0 +1,31 @@
+# M1 — arnés de evaluación (AN-1; núcleo §5.3; spec de Andrés §3.1, D1–D6 y A1–A4).
+# Uso: python -m src.m1_demanda.evaluacion --config configs/m1/evaluacion.yaml --set salida.carpeta=/tmp/eval
+# (no hay subcomando en run.py). Nada aleatorio: no usa semillas. Sin red.
+
+datos:
+  diaria: data/processed/m1/demanda_diaria.parquet
+  inicio_entrenamiento: "2021-06-01"   # D1; núcleo §5.1 [DECIDIDO, Daniel, 24-nov]
+  fin_busqueda: "2022-09-30"           # D1: en la búsqueda, los objetivos de entrenamiento son <= esta fecha
+  fin_entrenamiento: "2022-12-31"      # D1: el modelo final se reentrena con objetivos <= esta fecha (igual que referencia.yaml)
+
+particion:
+  horizonte: 30
+  validacion:
+    ultimo_origen: "2022-12-01"        # D1: su último objetivo es 2022-12-31
+    paso_dias: 7                       # el número de orígenes se deriva: el primero >= fin_busqueda
+  prueba:
+    ultimo_origen: "2023-12-01"        # exactamente los 40 orígenes de configs/m1/referencia.yaml (lo vigila una prueba)
+    n_origenes: 40
+    paso_dias: 7
+
+horizontes:
+  tramos: [[1, 7], [8, 14], [15, 30]]  # núcleo §5.3
+
+cuantiles: [0.5, 0.75, 0.9, 0.95]      # núcleo §5.3; los archivos de predicciones deben traer exactamente estos
+
+predicciones:                          # archivos pred_test_<modelo>.parquet que se evalúan (solo se leen)
+  - results/data/m1/pred_test_ingenuo_estacional.parquet
+  - results/data/m1/pred_test_regresion_calendario.parquet
+
+salida:
+  carpeta: results/data/m1/evaluacion
