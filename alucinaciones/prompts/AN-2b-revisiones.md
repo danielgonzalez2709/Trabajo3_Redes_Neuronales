@@ -6,3 +6,6 @@ Segunda vuelta de AN-2, solo lectura. Lee `alucinaciones/prompts/AN-2b.md` y el 
 - revisor-calidad: puntos 3–5 de AN-2b y tus tres bloqueantes, uno por uno: hecha / no hecha, con archivo:línea. Sin gustos nuevos. Las pruebas no
   exigen tipos ni docstrings. PROHIBIDO cualquier comando que lea del teclado (`cat > archivo` sin `<<`): ya colgó dos veces.
 APROBADO o RECHAZADO.
+
+## Mensaje adicional al verificador-matematico (literal)
+Añade a tu segunda vuelta de AN-2 una comprobación: en `tests/test_perdidas_m1.py:235-236`, ¿son correctas la cota `1.01·|y − (y−μ)²|/(2k)` más el redondeo y el orden no estricto de las distancias (NB → Poisson)? Di si la prueba fallaría con una NB mal convergida. Solo lectura.
