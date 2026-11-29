@@ -1,0 +1,94 @@
+{
+  "criterio": "f1_macro",
+  "regla_empate": "C menor (más regularizado)",
+  "c_elegido": 0.0001,
+  "c_en_borde": false,
+  "configuraciones": [
+    {
+      "c": 1e-07,
+      "f1_macro_validacion": 0.07505584512285926,
+      "exactitud_validacion": 0.230980751604033,
+      "iteraciones": 31,
+      "convergio": true,
+      "tiempo_s": 3.436658577000003
+    },
+    {
+      "c": 1e-06,
+      "f1_macro_validacion": 0.07505584512285926,
+      "exactitud_validacion": 0.230980751604033,
+      "iteraciones": 30,
+      "convergio": true,
+      "tiempo_s": 3.6567305799999303
+    },
+    {
+      "c": 1e-05,
+      "f1_macro_validacion": 0.32996212301981137,
+      "exactitud_validacion": 0.40971585701191565,
+      "iteraciones": 23,
+      "convergio": true,
+      "tiempo_s": 2.8015128850000792
+    },
+    {
+      "c": 0.0001,
+      "f1_macro_validacion": 0.5294983119698131,
+      "exactitud_validacion": 0.5499541704857929,
+      "iteraciones": 19,
+      "convergio": true,
+      "tiempo_s": 2.4228120730000455
+    },
+    {
+      "c": 0.001,
+      "f1_macro_validacion": 0.5250596381156958,
+      "exactitud_validacion": 0.5197066911090742,
+      "iteraciones": 35,
+      "convergio": true,
+      "tiempo_s": 3.033476518000043
+    },
+    {
+      "c": 0.01,
+      "f1_macro_validacion": 0.4705235105353192,
+      "exactitud_validacion": 0.459211732355637,
+      "iteraciones": 61,
+      "convergio": true,
+      "tiempo_s": 7.295037961000048
+    },
+    {
+      "c": 0.1,
+      "f1_macro_validacion": 0.4368084825815638,
+      "exactitud_validacion": 0.42804766269477545,
+      "iteraciones": 100,
+      "convergio": true,
+      "tiempo_s": 11.104203341000016
+    },
+    {
+      "c": 1.0,
+      "f1_macro_validacion": 0.4062292006600666,
+      "exactitud_validacion": 0.3987167736021998,
+      "iteraciones": 119,
+      "convergio": true,
+      "tiempo_s": 12.37011184000005
+    },
+    {
+      "c": 10.0,
+      "f1_macro_validacion": 0.4026641521150731,
+      "exactitud_validacion": 0.3950504124656279,
+      "iteraciones": 125,
+      "convergio": true,
+      "tiempo_s": 15.101303052999924
+    },
+    {
+      "c": 100.0,
+      "f1_macro_validacion": 0.41919005302110596,
+      "exactitud_validacion": 0.4142988084326306,
+      "iteraciones": 55,
+      "convergio": true,
+      "tiempo_s": 5.824418152000021
+    }
+  ],
+  "evidencia": {
+    "huella_particion": "e0a6b55a0ac2f80964a4dc71a1b0df747c5073d78eb3907454c0f28487747370",
+    "sha256_imagenes": "97d8d51e2051aef039f3aceef52ce5ba9ee0d6811a7d918d60e431b98dfbfe2c",
+    "sha256_pesos": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+    "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e"
+  }
+}

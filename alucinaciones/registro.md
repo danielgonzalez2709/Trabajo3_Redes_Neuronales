@@ -7,8 +7,8 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | | 1 candidato menor sin número (CA-3d, implementador-experto) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
-| M2 | | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
 
@@ -331,6 +331,54 @@ evidencia no cuenta.
   otra cosa» a «ninguna». Pasar las cifras, no la conclusión.
 - **Estado:** candidato menor.
 
+### H-?? (JO-2a) — «74 automóviles y 26 buses; ángulos 36 lateral, 36 diagonal, 13 frontal, 15 no determinable»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas** (o Código), menor / `analista-experimentos` (Sonnet), fase A;
+  lo detectó la sesión principal (Opus) recalculando desde el CSV (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-analista-experimentos.md`.
+- **2. Respuesta relevante de la IA:** el reporte afirmó «74 automóviles y 26 buses» y ángulos «36 lateral, 36 diagonal, 13
+  frontal, 15 no determinable».
+- **3. Cómo se sospechó:** la tabla por clase del mismo reporte suma 70/30, no 74/26.
+- **4. Evidencia:** `results/data/m2/eda/anotacion/pre_anotacion_ia.csv` (commit `c3765c4`): 70 automóviles / 30 buses y 37
+  diagonal / 34 lateral / 17 frontal / 12 no_determinable. Ver `alucinaciones/evidencias/JO-2/README.md`.
+- **5. Corrección:** las cifras vigentes son las recalculadas desde el CSV.
+- **Estado:** candidato menor.
+
+### H-?? (JO-2b) — Pre-anotación de ángulo por IA corregida en 19 de 100 imágenes
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos del mundo real** (visión) / `analista-experimentos` (Sonnet) como
+  pre-anotador; lo detectó la revisión de José (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-analista-experimentos.md` (el mismo de JO-2a).
+- **2. Respuesta relevante de la IA:** pre-anotación de ángulo y vehículo de las 100 imágenes de la muestra.
+- **3. Cómo se sospechó:** revisión de José sobre las hojas `revision_NN.jpg`.
+- **4. Evidencia:** `results/data/m2/eda/anotacion/muestra.csv` (columnas `*_ia`, `*_humano`, `nota`), `acuerdo.json` (matriz de
+  confusión). Ángulo: 19 correcciones (12 `no_determinable` que José resolvió y 7 cambios entre categorías); vehículo: 0.
+- **5. Corrección:** las columnas `*_humano` son la verdad del análisis (D8 de `jose.md` §3.1).
+- **Estado:** candidato. Es error de etiquetado, no afirmación falsa con certeza; el comité decide si cuenta.
+
+### H-?? (JO-2c) — «casi con certeza el mismo conductor en otra pose»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / `redactor-tecnico` (Sonnet) (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** el blog afirmó que las fotos de prueba con vecino de entrenamiento a coseno 0,90–0,95 o a
+  ≤ 60 s son «casi con certeza el mismo conductor en otra pose».
+- **3. Cómo se sospechó:** no hay identificador de conductor que lo sostenga (D5 de JO-3).
+- **4. Evidencia:** blog 06 y el commit `refactor(m2): JO-2 quality fixes…`; `alucinaciones/evidencias/JO-2/README.md`.
+- **5. Corrección:** «probablemente … (sin identificador de conductor no se puede comprobar)».
+- **Estado:** candidato menor.
+- **Nota (no es candidato):** la sesión principal (Opus), con 15 fotos, observó que `safe_driving`/`talking_phone` eran bus y
+  `texting_phone` automóvil, y lo declaró no concluyente; la muestra de 100 lo refutó (buses en las 5 clases).
+
+### H-?? (JO-4) — «El --set busqueda.max_iter=2000 crea una clave ignorada sin error ni efecto»
+- **Módulo / categoría / quién lo encontró:** M2 / **Código**, menor / `revisor-calidad` (Sonnet), hallazgo 1 de su respuesta.
+  Dirige: José.
+- **Prompt literal:** `alucinaciones/prompts/JO-4-revisor-calidad.md`.
+- **Qué afirmó:** que `--set busqueda.max_iter=2000` (ejemplo del README y de `configs/m2/referencia.yaml`) «crea una clave
+  ignorada sin error ni efecto».
+- **Qué es verdad:** el cargador de configuración rechaza las claves inexistentes (núcleo §4.1). La sesión principal ejecutó
+  `run.py m2 --config configs/m2/referencia.yaml --set busqueda.max_iter=2000` y salió `run.py m2: error: Clave inexistente
+  en la configuración: 'busqueda.max_iter'. Claves disponibles en busqueda: criterio, rejilla_c`. El mensaje sale de
+  `src/comun/config.py` (l. 186–191).
+- **Corrección:** el ejemplo pasó a `modelo.max_iter=2000` en el commit `eac1dae`. La conclusión práctica del revisor (el ejemplo
+  estaba mal y rompería la demo) era correcta; lo falso es el mecanismo.
+- **Estado:** candidato; lo decide el comité de la cacería.
 
 ### H-?? (JJ-4) — La «mejor» factorización de la búsqueda era la solución trivial X = Y = 0
 - **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (con efecto en Código) / lo detectó el
@@ -577,6 +625,59 @@ evidencia no cuenta.
   no cambia (Jaipur City en los dos casos).
 - **6. Lección aprendida:** al citar una cifra medida, anotar sobre qué semillas o qué modelo se midió.
 - **Estado:** candidato menor (orquestador Opus); sin consecuencia en el resultado.
+
+### H-?? (AN-1) — «Un modelo que estime parámetros con datos posteriores al entrenamiento queda descubierto» por la perturbación
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** (menor) / lo detectó el `auditor-fugas` (Opus) en AN-1. Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-1a.md` (`implementador-experto`, Opus, 28-nov-2026). Pedía la prueba de
+  perturbación con orígenes ≥ fin de train; no pedía afirmar que cubre los parámetros.
+- **2. Respuesta relevante de la IA:** commit `e448da8`, docstring de `tests/test_fuga_m1.py`: «Incluye el origen = último día de
+  train: ahí la perturbación cubre también los parámetros (un modelo que los estime con fechas > fin_entrenamiento queda
+  descubierto)». El de `src/m1_demanda/evaluacion.py` repite la idea.
+- **3. Cómo se sospechó:** el auditor escribió 17 modelos tramposos nuevos para intentar escapar de la batería.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-1/ataque_2_tramposos.py` → `salida_2.txt`, línea 8: `ReentrenaEnCadaOrigen`, que
+  reestima en cada origen con datos > fin de train, «ESCAPA».
+- **5. Corrección:** los dos docstrings dicen qué detecta la perturbación y qué no; prueba nueva con un tramposo que reentrena por
+  origen (`entre_train_y_la_ventana`, commits `e409980` y `f8bdc25`).
+- **6. Lección aprendida:** lo que una prueba «garantiza» se comprueba con un contraejemplo construido para escapar de ella; que
+  detecte tres tramposos no prueba que detecte todos.
+- **Comentario de Andrés (literal, 29-nov):** «Lo detectó el subagente auditor-fugas al revisar AN-1; yo lo verifiqué corriendo la
+  prueba de evidencia.» (Andrés corrió `verificar.sh` el 29-nov y obtuvo `ReentrenaEnCadaOrigen  ESCAPA`.)
+- **Cómo correr la evidencia** (desde la raíz, ~2–5 min): `sh alucinaciones/evidencias/AN-1/verificar.sh`. Usa todo el código de
+  `e448da8` en una copia temporal. Debe salir `ReentrenaEnCadaOrigen            ESCAPA`. La sesión orquestadora la corrió el 29-nov
+  con salida idéntica a `salida_2.txt`. (La primera orden que se le dio a Andrés ejecutaba las pruebas de `e448da8` con el
+  `evaluacion.py` vigente; Andrés la corrió y falló con `TypeError` porque AN-1c agregó `particion`.)
+- **Estado:** candidato, **pendiente de confirmación definitiva de Andrés** (puede cambiarlo o agregar otro).
+
+### H-?? (AN-2) — Gradiente erróneo de la binomial negativa en k = 1e4 por `clamp`
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** [decidido por Andrés, 29-nov] / lo detectó el `verificador-matematico`
+  (Opus) en AN-2. Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-2a.md` (`implementador-experto`, Opus, 29-nov-2026): pedía la NLL «en espacio log, estable»;
+  no pedía `clamp` ni umbral.
+- **2. Respuesta relevante de la IA:** commit `128f1e6`, `src/m1_demanda/perdidas.py`: rama de Stirling con `k.clamp(min=UMBRAL_STIRLING)`
+  y `>=`. El informe reportó 405 pruebas en verde y 27 mutaciones plantadas, sin
+  advertir el problema en el umbral.
+- **3. Cómo se sospechó:** el verificador comparó ∂NLL/∂k con mpmath a ambos lados del umbral y en el umbral exacto.
+- **4. Evidencia:** `sh alucinaciones/evidencias/AN-2/verificar.sh` (código congelado) termina en «-> DEFECTO»: con y = μ = 2500 el gradiente
+  es −2,6856e-02 y el exacto −1,0000e-05; con (60, 50) y (8000, 5000) sale con el signo contrario. La sesión orquestadora lo reprodujo contra
+  diferencias finitas. Causa medida: `clamp(min=U)` tiene derivada 0 en k = U en torch 2.15.
+- **5. Corrección:** entrada segura y resultado elegidos con la misma condición vía `torch.where`; 30 casos de prueba en el umbral y sus
+  vecinos (6 en rojo antes, 0 después); `verificar_umbral.py` con el código corregido da «-> correcto».
+- **6. Lección aprendida:** si una fórmula cambia de rama, el gradiente se prueba en la frontera exacta; que el valor sea correcto y el
+  gradiente sea finito no prueba que el gradiente sea correcto.
+- **Estado:** candidato, pendiente de confirmación definitiva de Andrés.
+
+### H-?? (AN-2, menores) — Afirmaciones falsas en docstrings
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menores) / `verificador-matematico` (Opus). Dirige: Andrés.
+- **1. Prompt literal:** (a) y (b) `alucinaciones/prompts/AN-2a.md`; (c) `alucinaciones/prompts/AN-1a.md` (pedía documentar el 2 y que es una
+  aproximación).
+- **2. Respuesta relevante de la IA:** (a) «Entradas float64: ≤ 1e-11»; (b) la resta de lgamma «pierde todas las cifras» desde k ≥ 1e4 (commit
+  `128f1e6`); (c) «los cambios de media (festivos, tendencia, cambio de régimen) la suben» (commit `e448da8`, `diagnostico_dispersion`).
+- **3. Cómo se sospechó:** el verificador comprobó cada afirmación numérica del docstring.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-2/02_umbral_y_afirmaciones.txt` ((a) 1,19e-11; (b) error relativo 7,6e-12 en k = 1e4) y
+  `03_pinball_tasa_cuantiles_A3.txt` ((c) con tendencia lineal la razón es 1,000 ± 0,003).
+- **5. Corrección:** los tres docstrings (AN-2b). La cota medida pasó a 1,4e-11.
+- **6. Lección aprendida:** una cota escrita como «≤» debe ser un máximo medido con su rejilla, o una demostración.
+- **Estado:** candidatos menores, pendientes de Andrés.
 
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto

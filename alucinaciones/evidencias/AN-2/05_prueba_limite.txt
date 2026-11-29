@@ -1,0 +1,29 @@
+(0, 100.0) exactas ['-4.68982', '-0.0499667', '-0.000499997', '-5.0e-6'] |d| decrece True ; exacta/primer orden en 1e9 = 0.9999999333
+    torch.float32 ['4.690e+00', '4.996e-02', '5.035e-04', '7.629e-06'] senal 5.00e-06 redondeo permitido 2.38e-05  margen usado 0.264
+    torch.float64 ['4.690e+00', '4.997e-02', '5.000e-04', '5.000e-06'] senal 5.00e-06 redondeo permitido 1.00e-09  margen usado 0.990
+(8000, 5000.0) exactas ['-648.087', '-42.4162', '-0.44933', '-0.00449597'] |d| decrece True ; exacta/primer orden en 1e9 = 0.9999939983
+    torch.float32 ['6.481e+02', '4.242e+01', '4.493e-01', '4.517e-03'] senal 4.50e-03 redondeo permitido 1.82e-04  margen usado 0.956
+    torch.float64 ['6.481e+02', '4.242e+01', '4.493e-01', '4.496e-03'] senal 4.50e-03 redondeo permitido 1.00e-09  margen usado 0.990
+(8000, 8000.0) exactas ['1.09869', '0.0384806', '0.00039984', '3.99998e-6'] |d| decrece True ; exacta/primer orden en 1e9 = 0.9999960002
+    torch.float32 ['1.099e+00', '3.848e-02', '3.996e-04', '3.815e-06'] senal 4.00e-06 redondeo permitido 1.29e-06  margen usado 0.716
+    torch.float64 ['1.099e+00', '3.848e-02', '3.998e-04', '4.000e-06'] senal 4.00e-06 redondeo permitido 1.00e-09  margen usado 0.990
+(60, 50.0) exactas ['-0.0183294', '-0.000199823', '-1.99998e-6', '-2.0e-8'] |d| decrece True ; exacta/primer orden en 1e9 = 0.9999999114
+    torch.float32 ['1.833e-02', '1.998e-04', '1.907e-06', '0.000e+00'] senal 2.00e-08 redondeo permitido 9.32e-07  margen usado 0.000
+    torch.float64 ['1.833e-02', '1.998e-04', '2.000e-06', '2.000e-08'] senal 2.00e-08 redondeo permitido 1.00e-09  margen usado 0.943
+original                         ........ pasa
+k/2 (converge 2x mas lento)      .FFFFF.F DETECTADO
+k*0.95                           .FFF.F.. DETECTADO
+k*2 (converge mas rapido)        ........ pasa
+sqrt(k)                          FFFFFFFF DETECTADO
+k acotada a 1e6                  FFFFFFFF DETECTADO
+k acotada a 1e8                  FFFFFF.F DETECTADO
+1/k (Var=mu+k mu^2)              FFFFFFFF DETECTADO
+p y 1-p intercambiados           FFFFFFFF DETECTADO
+sin lgamma(y+1)                  ..FFFFFF DETECTADO
+resta directa f32                FFFFFFFF DETECTADO
+resta directa f64                ..FFFFFF DETECTADO
+(K) en vez de (K+Y) en log1p     ..FFFFFF DETECTADO
+Poisson pura (ignora k)          ........ pasa
+sesgo constante +1e-4            FF..FFFF DETECTADO
+sesgo relativo 5e-7              FF..FFFF DETECTADO
+S(x)=0                           ........

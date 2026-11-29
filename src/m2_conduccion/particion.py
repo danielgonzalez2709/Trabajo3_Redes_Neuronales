@@ -181,7 +181,7 @@ def _validar_cfg(cfg: dict) -> None:
 
 
 # --------------------------------------------------------------------------- etapas
-def _caracteristicas(cfg: dict, carpeta: Path, indice: pd.DataFrame, huella: str) -> tuple[np.ndarray, bool, str]:
+def caracteristicas(cfg: dict, carpeta: Path, indice: pd.DataFrame, huella: str) -> tuple[np.ndarray, bool, str]:
     """Desde la caché si vale (mismos ids, pesos e imágenes); si no, con la red congelada desde el archivo local."""
     c = cfg["caracteristicas"]
     ids = indice["id"].tolist()
@@ -375,7 +375,7 @@ def _calcular_pares_y_grupos(cfg: dict, e: Entrada) -> Calculo:
     h, hf = duplicados.empaquetar(hb), (None if hfb is None else duplicados.empaquetar(hfb))
     t_hash = time.perf_counter() - t
     t = time.perf_counter()
-    z, desde_cache, _ = _caracteristicas(cfg, e.carpeta, e.indice, e.huella_imagenes)
+    z, desde_cache, _ = caracteristicas(cfg, e.carpeta, e.indice, e.huella_imagenes)
     t_feat = time.perf_counter() - t
     t = time.perf_counter()
     zn = duplicados.normalizar_filas(z)
@@ -427,7 +427,7 @@ def _preparar_salidas(cfg: dict, e: Entrada, c: Calculo, nuevo: pd.DataFrame) ->
             "sha256_pares": hashlib.sha256(b["pares"]).hexdigest()}
 
 
-def _ruta_tiempos(cfg: dict) -> Path:
+def ruta_tiempos(cfg: dict) -> Path:
     cache = Path(cfg["caracteristicas"]["cache"])
     return cache.with_name(cache.name + ".tiempos.json")
 
@@ -439,7 +439,7 @@ def _ultima_sin_cache(cfg: dict, e: Entrada, c: Calculo, total: float) -> dict |
     if not c.desde_cache:
         return {"tiempo_caracteristicas_s": round(c.tiempos["caracteristicas"], 1), "tiempo_total_s": round(total, 1),
                 "dispositivo": car["dispositivo"], "huella_imagenes": e.huella_imagenes, "sha256_pesos": car["sha256_pesos"]}
-    ruta = _ruta_tiempos(cfg)
+    ruta = ruta_tiempos(cfg)
     if not ruta.is_file():
         return None
     t = json.loads(ruta.read_text(encoding="utf-8"))
@@ -591,7 +591,7 @@ def _escribir_salidas(cfg: dict, e: Entrada, s: dict, resumen: dict) -> Path:
                 res / "frontera.csv": s["bytes"]["frontera"], Path(cfg["salida"]["calidad"]): s["bytes"]["calidad"]}
     jsons = {Path(cfg["salida"]["procesado"]): s["procesado"], res / "resumen.json": resumen}
     if not resumen["caracteristicas"]["esta_corrida"]["desde_cache"]:
-        jsons[_ruta_tiempos(cfg)] = resumen["caracteristicas"]["ultima_extraccion_sin_cache"]
+        jsons[ruta_tiempos(cfg)] = resumen["caracteristicas"]["ultima_extraccion_sin_cache"]
     temporales: list[tuple[Path, Path]] = []
     try:
         for ruta, contenido in binarios.items():

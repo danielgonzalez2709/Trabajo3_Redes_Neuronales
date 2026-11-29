@@ -1,0 +1,68 @@
+{
+  "rutas": [
+    {
+      "ruta_id": "11001-15759",
+      "n_dias": 579,
+      "media": 2290.4231433506043,
+      "varianza": 986923.3448613826,
+      "razon_cruda": 430.8912733992185,
+      "n_pares": 572,
+      "varianza_residuos": 477783.71884376573,
+      "razon_residuos": 104.30031678444088
+    },
+    {
+      "ruta_id": "11001-76001",
+      "n_dias": 579,
+      "media": 3979.231433506045,
+      "varianza": 1029966.5761036507,
+      "razon_cruda": 258.83555488406506,
+      "n_pares": 572,
+      "varianza_residuos": 843041.804278471,
+      "razon_residuos": 105.93023029269735
+    },
+    {
+      "ruta_id": "15759-11001",
+      "n_dias": 579,
+      "media": 3316.784110535406,
+      "varianza": 566643.577878576,
+      "razon_cruda": 170.84126038794446,
+      "n_pares": 572,
+      "varianza_residuos": 357655.6560567278,
+      "razon_residuos": 53.91602892100715
+    },
+    {
+      "ruta_id": "52001-52356",
+      "n_dias": 579,
+      "media": 1451.8221070811744,
+      "varianza": 156466.44407790547,
+      "razon_cruda": 107.77246283463371,
+      "n_pares": 572,
+      "varianza_residuos": 53411.43694352932,
+      "razon_residuos": 18.394621725009653
+    },
+    {
+      "ruta_id": "52356-52001",
+      "n_dias": 579,
+      "media": 1359.7184801381693,
+      "varianza": 173248.66628419122,
+      "razon_cruda": 127.41510012174459,
+      "n_pares": 572,
+      "varianza_residuos": 63680.258067676645,
+      "razon_residuos": 23.41670683964143
+    },
+    {
+      "ruta_id": "76001-11001",
+      "n_dias": 579,
+      "media": 2673.9119170984454,
+      "varianza": 541463.4749269411,
+      "razon_cruda": 202.49862064061628,
+      "n_pares": 572,
+      "varianza_residuos": 385468.4583297613,
+      "razon_residuos": 72.07949818108565
+    }
+  ],
+  "evidencia": {
+    "particion_sha256": "7b248080d706460f4acdd17a19132568d0425d8a00a25d111e63d6a35b7aca29",
+    "demanda_diaria_sha256": "caa2d340e7163f57b641783dfa1a34a474dd8a64ff25f62077aa7291930faf9f"
+  }
+}

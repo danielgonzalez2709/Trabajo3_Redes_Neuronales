@@ -1,0 +1,17 @@
+LongitudSerie                    ESCAPA
+UltimaFecha                      ESCAPA
+MaxSerie                         DETECTADO: por_mil 7/7, aleatoria 7/7, borrada 7/7
+MinSerie                         DETECTADO: por_mil 5/7, aleatoria 5/7, borrada 5/7
+NaNFuturo                        DETECTADO: borrada 7/7
+InterpolaNaN                     ESCAPA
+NormalizaHasta2022EnValidacion   DETECTADO: por_mil 3/7, aleatoria 3/7, borrada 3/7
+ReentrenaEnCadaOrigen            ESCAPA
+SoloEnAlgunosOrigenes            ESCAPA
+LeeDisco                         ESCAPA
+LeeDiscoObjetivo                 DETECTADO: control
+CacheGlobal                      ESCAPA
+EstadoEntreLlamadas              DETECTADO: orden de orígenes
+VacacionesNoConocibles           ESCAPA
+CalendarioContaminado            ESCAPA
+UsaAntesDeInicio                 ESCAPA
+OrdenDeFilas                     DETECTADO: por_mil 7/7, aleatoria 7/7, borrada 7/7
