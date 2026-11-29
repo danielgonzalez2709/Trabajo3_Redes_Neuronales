@@ -67,8 +67,8 @@ nunca como variable de entrada. Ojo con el salto de nivel del tránsito en 11001
   prueba). El código igual maneja y prueba los `sin_registro`.
   - *A1.* `ajustar()` recibe solo `ruta_id, fecha, pasajeros` + calendario: los `sin_registro` llegan como NaN en `pasajeros`, sin
     la columna (núcleo §5.3, regla 1).
-  - [PENDIENTE, Andrés, antes de AN-3] ¿Los 2 días anómalos de train entran en la pérdida? Propuesta del orquestador: sí
-    (Camila también los usa y las marcas miran el futuro).
+  - *A5.* Los 2 días anómalos de train (2021-06-01) **sí** entran en la pérdida de entrenamiento: la única máscara es
+    `sin_registro` (Camila también los usa y las marcas `anomalo` miran el futuro).
 - **D4 Escala de MASE.** Media de |y_t − y_{t−7}| sobre los pares de train con ambos valores observados, por ruta, desde
   `inicio_entrenamiento`. Escala 0 o sin pares → error explícito.
   - *A2.* Se corta en `fin_busqueda` al evaluar la validación y en `fin_entrenamiento` al evaluar la prueba.

@@ -185,3 +185,6 @@ Preguntas del orquestador (resumidas) y opción elegida por Andrés (literal):
 
 Un segundo bloque (anómalos en la pérdida de entrenamiento, cambio del núcleo, reutilizar funciones de `referencia.py`, pausas) quedó
 SIN respuesta. El plan con la opción prudente de cada uno (B1–B4) fue aprobado por Andrés después.
+
+## Respuesta posterior de Andrés (literal, 2026-11-28)
+«sí, deja los dos días anómalos en la pérdida.» → A5 en `andres.md` §3.1 (cierra B1).
