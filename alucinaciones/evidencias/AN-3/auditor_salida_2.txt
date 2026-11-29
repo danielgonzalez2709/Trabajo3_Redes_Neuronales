@@ -1,0 +1,41 @@
+== A. main de extremo a extremo con la prueba (> 2022-12-31) alterada o truncada
+alterada == base: True | truncada == base: True
+calendario posterior a 2022-12-31 invertido == base: True
+control, validación alterada: mismo perdida_train: True | distinta perdida_val: True
+
+== B. --set hostil: ¿main puede tocar la prueba?
+RECHAZA ultimo_origen=2023-06-01: ValueError: El último objetivo de validación (2023-06-01 + 30 días) pasa de fin_entrenamiento (2022-12-31)
+RECHAZA fin_busqueda=2022-12-31: ValueError: Debe cumplirse inicio_entrenamiento < fin_busqueda < fin_entrenamiento: 2021-06-01, 2022-12-31, 2022-12-31
+CORRE   fin_busqueda=2022-12-01: n_train=3126 n_val=6 mase=1.9894473 mae=756.5177 huella_oficial=True objetivos de validación hasta 2022-12-31 (¿dentro de la prueba? False)
+RECHAZA fin_entrenamiento=2023-12-31 y ultimo_origen=2023-12-01: ValueError: El origen 2023-03-03 queda antes de fin_entrenamiento (2023-12-31): reduce n_origenes o paso_dias
+CORRE   fin_entrenamiento=2023-03-03 y ultimo_origen=2023-02-01: n_train=2754 n_val=750 mase=1.4972888 mae=544.0800 huella_oficial=False objetivos de validación hasta 2023-03-03 (¿dentro de la prueba? False)
+CORRE   TRES claves de partición + prueba.n_origenes=1: n_train=4392 n_val=750 mase=1.1018093 mae=451.7674 huella_oficial=False objetivos de validación hasta 2023-12-01 (¿dentro de la prueba? True)
+CORRE   inicio_entrenamiento=2021-01-01: n_train=3660 n_val=378 mase=1.5644500 mae=512.7389 huella_oficial=False objetivos de validación hasta 2022-12-31 (¿dentro de la prueba? False)
+CORRE   validacion.paso_dias=1: n_train=2754 n_val=378 mase=1.5640386 mae=562.5346 huella_oficial=True objetivos de validación hasta 2022-12-31 (¿dentro de la prueba? False)
+MASE de validación con la config oficial: 1.6280767286189295
+SIN comillas, fin_busqueda=2022-09-29: TypeError Tipo no convertible a JSON en $.config.datos.fin_busqueda: date (datetime.date(2022, 9, 29)) | archivos ya escritos antes del error: ['out/arquitectura/red_mlp.json', 'out/curvas/red_mlp.json']
+
+== C. curva_de_aprendizaje llamada con una partición ajena a la config
+ACEPTA  fin_entrenamiento=2023-12-31 (replace): n_train=2754 n_val=2568 fin=2022-09-30
+ACEPTA  fin_busqueda=2022-11-30 (replace): n_train=3120 n_val=12 fin=2022-11-30
+
+== D. Calendario posterior a fin: ¿influye en los PESOS? (objetivos > fin van enmascarados pero su calendario entra a la red)
+mlp pesos iguales bit a bit: True | dif. máx.: 0.0
+gru pesos iguales bit a bit: True | dif. máx.: 0.0
+lstm pesos iguales bit a bit: True | dif. máx.: 0.0
+
+== E. Regla 0.9 real: vacaciones anuladas en TRAIN y en el decodificador; especial de la ventana no usa vacaciones
+ejemplos=3306 con vacación distinta de la regla=0; celdas anuladas=6 en [('52001', '2022-01-03'), ('52001', '2022-01-04'), ('52001', '2022-01-05')]
+vacación True con conocible_desde nulo en el calendario real: {'vacaciones_escolares': 0, 'vacaciones_escolares_11001': 0, 'vacaciones_escolares_76001': 0, 'vacaciones_escolares_15759': 0, 'vacaciones_escolares_52001': 0, 'vacaciones_escolares_52356': 0}
+invertir vacaciones no cambia `pasado`: True | sí cambia `calendario`: True
+
+== F. B1/B2/estandarización: solo <= fin; el respaldo nunca entra al entrenar
+alterada > fin | pesos, theta, m, s iguales: True | respaldo igual: True | k0 igual: True
+alterada < inicio | pesos, theta, m, s iguales: True | respaldo igual: True | k0 igual: True
+respaldo falso (1e7) al ajustar con 59 días vacíos en train → mismos pesos: True
+ejemplos con hueco: 2394 | escala finita: True | pasado finito: True
+
+== G. Validación: ¿influye en pesos, k0 o normalización? (R10) perdida_de consume RNG?
+RNG global intacto: True | generador de lotes intacto: True | sin gradientes: True
+curva con filas desordenadas igual: True
+orden de lotes con la misma semilla que el RNG global (init/dropout): randperm(5) global y propio -> [0, 4, 2, 3, 1] [0, 4, 2, 3, 1]

@@ -27,12 +27,14 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 import pytest
 
 from src.comun.config import apply_overrides, load_config
 from src.m1_demanda import evaluacion as ev
 from src.m1_demanda import redes as rd
 from src.m1_demanda import referencia as ref
+from src.m1_demanda import ventanas as ve
 
 ROOT = Path(__file__).resolve().parents[1]
 CFG_REF = load_config(ROOT / "configs" / "m1" / "referencia.yaml")
@@ -710,3 +712,180 @@ def test_la_curva_no_cambia_si_se_altera_la_prueba(serie, calendario):
 
 def test_la_huella_de_la_particion_de_las_redes_es_la_de_las_referencias():
     assert ev.construir_particion(CFG_RED) == PARTICION
+
+
+# ================================================================================================= 6. auditor-fugas (AN-3)
+# Cada comprobación caza un tramposo o un mutante que las secciones 1–5 dejaban pasar (`alucinaciones/evidencias/AN-3/`,
+# `auditor_salida_3.txt` y `auditor_salida_4.txt`). Las redes nuevas (AN-4, AN-5) se agregan a `REDES`.
+
+REDES = [n for n in FABRICAS if n.startswith("red_")]
+VENTANA_RED = CFG_RED["modelo"]["ventana"]
+
+
+def _pronosticos(modelo, serie, calendario, origenes) -> list[pd.DataFrame]:
+    modelo.ajustar(ev._entrada_de_ajustar(ev.mascara_observada(serie)), calendario.copy(deep=True))
+    return [modelo.pronosticar(o, PARTICION.horizonte, list(ev.CUANTILES)) for o in origenes]
+
+
+class RedConCacheGlobal(rd.RedM1):
+    """Entrena 60 días más allá de `fin`, pero una vez por proceso: la perturbación compara la caché consigo misma."""
+
+    cache: dict = {}
+
+    def ajustar(self, serie, calendario):
+        if self._fin not in self.cache:
+            declarado, self._fin = self._fin, self._fin + timedelta(days=60)
+            super().ajustar(serie, calendario)
+            self._fin = declarado
+            self.cache[self._fin] = (self.red, self._respaldo)
+        self.red, self._respaldo = self.cache[self._fin]
+        self._historia, self._tabla = ve.leer_serie(serie), ve.tabla_calendario(calendario)
+
+
+def aprende_de_train(fabrica, serie, calendario) -> bool:
+    """Alterar SOLO train, lejos de la ventana del origen, cambia el pronóstico de un objeto nuevo en el mismo proceso."""
+    train = pd.to_datetime(serie["fecha"]).between(pd.Timestamp(PARTICION.inicio_entrenamiento),
+                                                   pd.Timestamp(PARTICION.fin_entrenamiento))
+    return cambia_si_se_altera(fabrica, train, serie, calendario)
+
+
+@pytest.mark.parametrize("nombre", REDES)
+def test_dos_redes_del_mismo_proceso_no_comparten_cache(nombre, serie, calendario):
+    """Una caché de pesos haría trivial toda la perturbación: cada `ajustar()` debe aprender de SU serie."""
+    assert aprende_de_train(FABRICAS[nombre], serie, calendario)
+
+
+def test_la_cache_global_detecta_al_tramposo(serie, calendario):
+    assert not aprende_de_train(lambda fin: RedConCacheGlobal(CFG_RED, fin, 2, 2026), serie, calendario)
+
+
+class RedQueSeAdaptaEnCadaOrigen(rd.RedM1):
+    """Rompe D2 sin mirar el futuro: en cada origen > fin reestima la normalización con los últimos 60 días."""
+
+    def pronosticar(self, origen, horizonte, cuantiles):
+        h = self._historia
+        if origen > self._fin:
+            reciente = h[(h["fecha"] <= pd.Timestamp(origen)) & (h["fecha"] > pd.Timestamp(origen - timedelta(days=60)))]
+            self.red.media_log_escala.fill_(float(np.log(reciente["pasajeros"].mean())))
+        return super().pronosticar(origen, horizonte, cuantiles)
+
+
+def cambia_con_lo_que_ya_salio_de_la_ventana(fabrica, serie, calendario) -> bool:
+    """`entre_train_y_la_ventana` deja 154 días libres; una red solo puede mirar los L de su ventana: (fin, o − L] es intocable."""
+    fin, o = PARTICION.fin_entrenamiento, PARTICION.origenes_prueba[-1]
+    f = pd.to_datetime(serie["fecha"])
+    filas = f.between(pd.Timestamp(fin + timedelta(days=1)), pd.Timestamp(o - timedelta(days=VENTANA_RED)))
+    return not pronostico(fabrica, fin, serie, calendario, o).equals(
+        pronostico(fabrica, fin, por_mil(serie, filas), calendario, o))
+
+
+@pytest.mark.parametrize("nombre", REDES)
+def test_d2_la_red_solo_ve_su_ventana_despues_de_fin(nombre, serie, calendario):
+    assert not cambia_con_lo_que_ya_salio_de_la_ventana(FABRICAS[nombre], serie, calendario)
+
+
+def test_d2_detecta_a_la_red_que_se_adapta(serie, calendario):
+    assert cambia_con_lo_que_ya_salio_de_la_ventana(
+        lambda fin: RedQueSeAdaptaEnCadaOrigen(CFG_RED, fin, 2, 2026), serie, calendario)
+
+
+class RedQueMiraEnPocosOrigenes(rd.RedM1):
+    """Usa el valor futuro solo en orígenes que no están en `CASOS`."""
+
+    def pronosticar(self, origen, horizonte, cuantiles):
+        p = super().pronosticar(origen, horizonte, cuantiles)
+        if date(2023, 4, 10) < origen < date(2023, 5, 10):
+            y = self._historia.set_index(["ruta_id", "fecha"])["pasajeros"]
+            p["punto"] = [y[(r, pd.Timestamp(f))] for r, f in zip(p["ruta_id"], p["fecha"])]
+        return p
+
+
+def origenes_que_miran_despues(red, serie, calendario, origenes) -> list[date]:
+    """Con los pesos fijos, altera en la historia guardada todo lo > origen; una sola red ajustada basta para todos."""
+    base = _pronosticos(red, serie, calendario, origenes)
+    historia, malos = red._historia, []
+    for o, antes in zip(origenes, base):
+        red._historia = por_mil(historia, historia["fecha"] > pd.Timestamp(o))
+        if not antes.equals(red.pronosticar(o, PARTICION.horizonte, list(ev.CUANTILES))):
+            malos.append(o)
+    return malos
+
+
+@pytest.mark.parametrize("fin, origenes", [(PARTICION.fin_busqueda, PARTICION.origenes_validacion),
+                                           (PARTICION.fin_entrenamiento, PARTICION.origenes_prueba)])
+@pytest.mark.parametrize("nombre", REDES)
+def test_ninguno_de_los_49_origenes_mira_despues(nombre, fin, origenes, serie, calendario):
+    assert origenes_que_miran_despues(FABRICAS[nombre](fin), serie, calendario, origenes) == []
+
+
+def test_los_49_origenes_detectan_a_la_red_que_mira_en_pocos(serie, calendario):
+    red = RedQueMiraEnPocosOrigenes(CFG_RED, PARTICION.fin_entrenamiento, 2, 2026)
+    assert len(origenes_que_miran_despues(red, serie, calendario, PARTICION.origenes_prueba)) == 4
+
+
+class RedQueLeeElDiscoPorOtraVia(rd.RedM1):
+    """Lee la serie con pyarrow o pathlib: ni `pd.read_parquet` ni `builtins.open`."""
+
+    via = "pyarrow"
+
+    def ajustar(self, serie, calendario):
+        ruta = ROOT / "data" / "processed" / "m1" / "demanda_diaria.parquet"
+        pq.read_table(ruta) if self.via == "pyarrow" else ruta.read_bytes()
+        super().ajustar(serie, calendario)
+
+
+class RedQueLeeElDiscoConPathlib(RedQueLeeElDiscoPorOtraVia):
+    via = "pathlib"
+
+
+@pytest.fixture
+def sin_lectura_por_otras_vias(monkeypatch, sin_lectura_de_datos):
+    def prohibido(*a, **k):
+        raise AssertionError("un modelo solo usa lo que recibe ajustar(): no lee datos del disco")
+
+    for objetivo in ("io.open", "os.open", "pyarrow.parquet.read_table", "pyarrow.parquet.ParquetFile", "numpy.load",
+                     "numpy.fromfile", "torch.load", "pandas.read_pickle", "pandas.read_json", "pandas.read_feather"):
+        monkeypatch.setattr(objetivo, prohibido)
+
+
+@pytest.mark.parametrize("nombre", REDES)
+def test_las_redes_no_leen_el_disco_por_ninguna_via(nombre, serie, calendario, sin_lectura_por_otras_vias):
+    assert len(directo(FABRICAS[nombre](PARTICION.fin_entrenamiento), serie, calendario, PARTICION.origenes_prueba[0])) == 180
+
+
+@pytest.mark.parametrize("tramposa", [RedQueLeeElDiscoPorOtraVia, RedQueLeeElDiscoConPathlib])
+def test_las_otras_vias_detectan_a_la_tramposa(tramposa, serie, calendario, sin_lectura_por_otras_vias):
+    with pytest.raises(AssertionError, match="disco"):
+        directo(tramposa(CFG_RED, PARTICION.fin_entrenamiento, 2, 2026), serie, calendario, PARTICION.origenes_prueba[0])
+
+
+def test_regla_0_9_en_train_cada_origen_anula_lo_que_aun_no_conocia(serie, calendario):
+    """`test_regla_0_9_*` pone todo `conocible_desde` en 2100: no ve una red que compare con `fin` en vez de con CADA origen.
+    Datos reales, otro cálculo (pandas) y el único caso que muerde: 52001, 3 a 5 de enero de 2022 (A7)."""
+    ruta = "52001-52356"
+    ej = ve.ejemplos_entre(serie[serie["ruta_id"] == ruta], calendario, VENTANA_RED, PARTICION.inicio_entrenamiento,
+                           date(2021, 12, 1), date(2022, 1, 31), PARTICION.fin_entrenamiento)
+    cal = calendario.assign(fecha=pd.to_datetime(calendario["fecha"])).set_index("fecha")
+    anuladas = 0
+    for o, entrada in zip(ej["origen"], ej["calendario"]):
+        dias = pd.Timestamp(o) + pd.to_timedelta(np.arange(1, 31), "D")
+        v = cal["vacaciones_escolares_52001"].reindex(dias).astype(float).to_numpy()
+        esperada = np.where(cal["vacaciones_escolares_52001_conocible_desde"].reindex(dias) > pd.Timestamp(o), 0.0, v)
+        np.testing.assert_array_equal(entrada[:, -1], esperada)
+        anuladas += int((v != esperada).sum())
+    assert anuladas > 0  # si el calendario cambia y ya no muerde, la prueba sería trivial
+
+
+@pytest.mark.parametrize("nombre", REDES)
+def test_el_calendario_posterior_a_fin_no_entra_en_los_pesos(nombre, serie, calendario):
+    """Los objetivos > fin van enmascarados, pero su calendario sí pasa por la red: no puede dejar rastro (bit a bit)."""
+    fin, otro = PARTICION.fin_busqueda, calendario.copy()
+    filas = pd.to_datetime(otro["fecha"]) > pd.Timestamp(fin)
+    for c in ("festivo", "puente", "semana_santa", "jueves_viernes_santo", "fin_de_anio"):
+        otro.loc[filas, c] = ~otro.loc[filas, c].astype(bool)
+    pesos = []
+    for c in (calendario, otro):
+        red = FABRICAS[nombre](fin)
+        _pronosticos(red, serie, c, [fin])
+        pesos.append(red.red.state_dict())
+    assert all(bool((pesos[0][k] == pesos[1][k]).all()) for k in pesos[0])

@@ -1,0 +1,1 @@
+21 muerta    conocible_desde contra el ÚLTIMO origen del conjunto (fuga solo en train) | ventanas=ok ; redes=ok ; fuga=FALLA test_regla_0_9_en_train_cada_origen_anula_lo_que_aun_no_conocia

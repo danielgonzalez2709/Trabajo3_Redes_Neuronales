@@ -1,0 +1,38 @@
+ 0 SOBREVIVE quitar solo el corte de ajustar (redundante) | ventanas=ok ; redes=ok ; fuga=ok
+ 1 SOBREVIVE quitar solo el corte de _preparar_entrenador (redundante) | ventanas=ok ; redes=ok ; fuga=ok
+ 2 SOBREVIVE quitar solo el corte de la curva en fin_entrenamiento (redundante) | ventanas=ok ; redes=ok ; fuga=ok
+ 3 muerta    quitar solo el corte de serie_diaria | ventanas=FALLA test_media_de_train_por_ruta ; redes=FALLA test_un_hueco_de_fecha_posterior_a_fin_falla_solo_si_el_pronostico_lo_ ; fuga=ok
+ 4 muerta    quitar solo la máscara de objetivos > fin | ventanas=FALLA test_objetivos_enmascara_lo_posterior_a_fin_y_conserva_los_huecos ; redes=ok ; fuga=ok
+ 5 muerta    quitar los 5 cortes juntos | ventanas=FALLA test_objetivos_enmascara_lo_posterior_a_fin_y_conserva_los_huecos ; redes=FALLA test_un_hueco_de_fecha_posterior_a_fin_falla_solo_si_el_pronostico_lo_ ; fuga=FALLA test_alterar_datos_posteriores_al_origen_no_cambia_el_pronostico[red_m
+ 6 muerta    quitar serie_diaria + máscara de objetivos (quedan los de redes) | ventanas=FALLA test_objetivos_enmascara_lo_posterior_a_fin_y_conserva_los_huecos ; redes=FALLA test_un_hueco_de_fecha_posterior_a_fin_falla_solo_si_el_pronostico_lo_ ; fuga=ok
+ 7 muerta    fin de entrenamiento + 1 día en ajustar (sin cortes previos) | ventanas=ok ; redes=FALLA test_una_ruta_que_no_estaba_en_train_es_un_error ; fuga=FALLA test_alterar_datos_posteriores_al_origen_no_cambia_el_pronostico[red_m
+ 8 muerta    k0 con 30 días > fin | ventanas=ok ; redes=FALLA test_una_ruta_que_no_estaba_en_train_es_un_error ; fuga=FALLA test_alterar_datos_posteriores_al_origen_no_cambia_el_pronostico[red_m
+ 9 muerta    k0 con fin + 30 solo en ajustar (la curva no) | ventanas=ok ; redes=FALLA test_una_ruta_que_no_estaba_en_train_es_un_error ; fuga=FALLA test_alterar_datos_posteriores_al_origen_no_cambia_el_pronostico[red_m
+10 muerta    respaldo con toda la historia | ventanas=ok ; redes=FALLA test_el_respaldo_de_una_ventana_vacia_es_la_media_de_train ; fuga=FALLA test_con_dias_sin_registro_junto_al_origen_tampoco_entra_el_futuro[red
+11 muerta    respaldo con media <= fin + 30 | ventanas=ok ; redes=FALLA test_una_ruta_que_no_estaba_en_train_es_un_error ; fuga=FALLA test_truncar_o_alargar_la_serie_no_cambia_el_pronostico[red_mlp-train_
+12 muerta    usar el respaldo al entrenar (media de la ruta) | ventanas=FALLA test_se_descartan_ventanas_y_objetivos_sin_observados ; redes=ok ; fuga=ok
+13 muerta    estandarizar con train + validación (ajustar y curva) | ventanas=ok ; redes=FALLA test_un_hueco_de_fecha_posterior_a_fin_falla_solo_si_el_pronostico_lo_ ; fuga=FALLA test_alterar_datos_posteriores_al_origen_no_cambia_el_pronostico[red_m
+14 muerta    estandarizar con validación solo en la curva | ventanas=ok ; redes=FALLA test_reentrenar_con_la_mejor_epoca_reproduce_la_curva_exactamente[mlp] ; fuga=ok
+15 muerta    train() al pronosticar | ventanas=ok ; redes=FALLA test_no_depende_del_estado_aleatorio_previo_ni_del_orden_de_las_filas ; fuga=FALLA test_el_pronostico_de_un_origen_no_depende_de_los_demas_origenes[red_m
+16 muerta    sin eval() al pronosticar (queda el de ajustar) | ventanas=ok ; redes=FALLA test_pronosticar_dos_veces_da_lo_mismo_porque_el_dropout_esta_apagado ; fuga=ok
+17 muerta    train() en la pérdida de validación (consume RNG) | ventanas=ok ; redes=FALLA test_reentrenar_con_la_mejor_epoca_reproduce_la_curva_exactamente[mlp] ; fuga=ok
+18 muerta    validación entrena (paso de gradiente en validación) | ventanas=ok ; redes=FALLA test_reentrenar_con_la_mejor_epoca_reproduce_la_curva_exactamente[mlp] ; fuga=FALLA test_la_perturbacion_detecta_a_las_redes_tramposas[RedQueValidaEnAjust
+19 muerta    ignorar conocible_desde | ventanas=FALLA test_vacacion_anulada_si_se_fija_despues_del_origen[2021-06-07-0] ; redes=ok ; fuga=FALLA test_regla_0_9_las_vacaciones_aun_no_fijadas_no_cambian_el_pronostico[
+20 muerta    conocible_desde <= origen pasa a < (desigualdad) | ventanas=FALLA test_vacacion_anulada_si_se_fija_despues_del_origen[2021-06-06-1] ; redes=ok ; fuga=ok
+21 SOBREVIVE conocible_desde contra el ÚLTIMO origen del conjunto (fuga solo en train) | ventanas=ok ; redes=ok ; fuga=ok
+22 muerta    conocible_desde contra el día objetivo (fuga 0.9) | ventanas=FALLA test_vacacion_anulada_si_se_fija_despues_del_origen[2021-06-07-0] ; redes=ok ; fuga=ok
+23 muerta    conocible_desde anulado solo al pronosticar (len(origenes) == 1) | ventanas=ok ; redes=ok ; fuga=FALLA test_regla_0_9_las_vacaciones_aun_no_fijadas_no_cambian_el_pronostico[
+24 muerta    especial de la ventana incluye vacaciones sin conocible_desde | ventanas=ok ; redes=ok ; fuga=FALLA test_regla_0_9_las_vacaciones_aun_no_fijadas_no_cambian_el_pronostico[
+25 muerta    rellenar hacia atrás (bfill) | ventanas=FALLA test_relleno_a_mano[y1-esperado1] ; redes=ok ; fuga=ok
+26 muerta    rellenar hacia atrás con toda la serie ANTES de ventanear | ventanas=FALLA test_se_descartan_ventanas_y_objetivos_sin_observados ; redes=ok ; fuga=ok
+27 muerta    rellenar antes de ventanear con el futuro de la serie SIN cortar (leer_serie) | ventanas=FALLA test_se_descartan_ventanas_y_objetivos_sin_observados ; redes=FALLA test_el_respaldo_de_una_ventana_vacia_es_la_media_de_train ; fuga=FALLA test_con_dias_sin_registro_junto_al_origen_tampoco_entra_el_futuro[red
+28 muerta    escala mira 1 día después del origen | ventanas=FALLA test_primer_ejemplo_a_mano ; redes=ok ; fuga=ok
+29 muerta    ventana termina en t + 1 | ventanas=FALLA test_primer_ejemplo_a_mano ; redes=FALLA test_cumple_el_contrato_del_arnes_sobre_sinteticos[binomial_negativa-m ; fuga=FALLA test_alterar_datos_posteriores_al_origen_no_cambia_el_pronostico[red_m
+30 muerta    regla 3: inicio un mes antes en ajustar | ventanas=ok ; redes=FALLA test_k_inicial_y_estandarizacion_salen_solo_de_train ; fuga=FALLA test_ni_lo_anterior_al_inicio_ni_lo_posterior_al_train_entran_en_los_p
+31 muerta    curva: validación llega a la prueba (objetivos hasta fin + 60) | ventanas=ok ; redes=FALLA test_la_curva_no_usa_nada_posterior_a_fin_entrenamiento ; fuga=FALLA test_la_perturbacion_detecta_a_las_redes_tramposas[RedQueValidaEnAjust
+32 muerta    curva: entrena hasta fin_entrenamiento | ventanas=ok ; redes=FALLA test_reentrenar_con_la_mejor_epoca_reproduce_la_curva_exactamente[mlp] ; fuga=ok
+33 muerta    caché global por (cfg, fin, semilla) de la red entrenada | ventanas=ok ; redes=FALLA test_errores_de_ajustar ; fuga=FALLA test_la_perturbacion_detecta_a_las_redes_tramposas[RedConFinMentiroso-
+34 muerta    main evalúa la prueba | ventanas=ok ; redes=FALLA test_main_escribe_los_tres_archivos_y_nunca_la_prueba ; fuga=ok
+35 muerta    main: escala MASE con fin_entrenamiento | ventanas=ok ; redes=FALLA test_main_escribe_los_tres_archivos_y_nunca_la_prueba ; fuga=ok
+36 muerta    pronosticar afina la cabeza con los últimos 60 días <= origen (rompe D2) | ventanas=ok ; redes=FALLA test_el_respaldo_de_una_ventana_vacia_es_la_media_de_train ; fuga=ok
+.venv/bin/python alucinaciones/evidencias/AN-3/auditor_3_mutaciones.py  10227,14s user 438,86s system 555% cpu 32:01,65 total
