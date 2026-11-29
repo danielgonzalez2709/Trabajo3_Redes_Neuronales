@@ -146,6 +146,25 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-3.md`. R1–R12 salen del
 - **Declaración:** al planear se miraron en validación 4 configuraciones de un prototipo (MLP y GRU, k₀ = 0,69 y 30). Como la época se
   elige con la validación, la MASE de validación de las redes es optimista frente a las referencias; la comparación válida es la de prueba.
 
+- **Resultados de validación (AN-3; 9 orígenes, `fin` = `fin_busqueda`, config por defecto, semilla 2026; `results/data/m1/redes/`):**
+
+| Modelo | Parámetros | Mejor / parada | MASE | mase_12m | MAE | Cob. P90 | Curva + ajuste |
+|---|---|---|---|---|---|---|---|
+| Ingenuo estacional | — | — | 1,368 | 1,224 | 516,5 | 0,827 | — |
+| Regresión con calendario | — | — | 1,221 | 1,087 | 457,7 | 0,785 | — |
+| red_mlp 2×64 | 14 237 | 11 / 26 | 1,102 | 0,983 | 412,3 | 0,895 | 18 s |
+| red_gru 1×32 | 5 469 | 23 / 38 | 1,067 | 0,953 | 405,4 | 0,883 | 55 s |
+
+  El P90 agregado esconde un problema: en 11001-15759 (cambio de régimen de nov-2022) cubre 0,51 (MLP) y 0,50 (GRU), y en las otras cinco
+  0,91–1,00. La regresión gana a las dos redes en 11001-76001 y en 52356-52001. La mejor época de la MLP pasó de 24 a 11 solo con otro orden de lotes: en AN-4 no elegir con una sola
+  semilla diferencias pequeñas.
+- **Para AN-4/AN-5 (auditor-fugas y verificador):** `particion_oficial(cfg)` al inicio; mismo `hilos` en todo, `n_jobs=1` en Optuna; entrenar y
+  pronosticar solo por `ajustar`, `curva_de_aprendizaje` y `pronosticar`; huella propia de la búsqueda; `mejor_epoca` congelada antes de la
+  prueba; la configuración ganadora en `FABRICAS`; cobertura por ruta y tramo. Con Poisson el recorte de gradiente actúa en el 100 % de
+  los pasos (42 % con binomial negativa; medido antes de B8): declararlo al comparar familias. k casi no se mueve al entrenar (|k − k₀| ≤ 0,6).
+- [PROPUESTO, pendiente de Andrés] presupuesto de AN-4: 25 + 25 ensayos caben (extrapolado: ~8 min MLP y ~23 min GRU por defecto; redes más
+  grandes tardan más).
+
 ### 3.4 Búsqueda y semillas (AN-4, AN-5)
 Optuna TPE, semilla fija; presupuesto declarado (núcleo §6): MLP 25 y secuencial 25 ensayos [PROPUESTO]. Configuración final con
 30 semillas; `summary.json`, `semillas/`, `curvas/`, `arquitectura/` según §5.9. Demo en `configs/m1/demo.yaml` < 2 min en CPU.
@@ -159,7 +178,7 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 |---|---|---|---|---|---|---|
 | AN-1 | Partición, origen rodante y métricas (§3.1) | mar 24–mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | Métricas contra cálculo a mano; `test_fuga_m1.py` en verde | ✅ (29-nov) |
 | AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ✅ (29-nov) |
-| AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | 🟨 (29-nov) |
+| AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | ✅ (29-nov) |
 | AN-4 | Búsqueda Optuna | jue 26 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hpo_ensayos.json` con presupuesto y tiempo | ⬜ |
 | AN-5 | 30 semillas + pronósticos de test | vie 27 (noche)–sáb 28, 12 m. | analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ⬜ |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
