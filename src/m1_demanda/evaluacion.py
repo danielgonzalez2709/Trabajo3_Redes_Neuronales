@@ -13,9 +13,13 @@ Formulación (r = ruta, o = origen, h = 1..H, T = o + h; todo en pasajeros/día 
 
 Puntos donde podría haber fuga y qué prueba los descarta (`tests/test_fuga_m1.py`):
 - El modelo guarda toda la serie en `ajustar()` y `pronosticar(o)` podría mirar T > o → perturbación de los datos > o.
-- Los parámetros podrían estimarse con datos > fin de train → perturbación con origen = fin de train.
-- Columnas descriptivas como entrada (`anomalo`, `despachos`) → lista blanca `COLUMNAS_AJUSTE` y espía.
-- Escala de MASE con datos evaluados → `fin_escala` acotado por la partición y error si algún objetivo es <= `fin_escala`.
+- Los parámetros podrían estimarse con datos > fin de train. Un parámetro fijo que los use lo detecta la perturbación con
+  origen = fin de train; uno reestimado en cada origen con todo lo <= origen (rompe D2) ESCAPA a esa perturbación y lo detecta
+  otra: alterar los días entre el fin de train y el origen que ya no entran en la ventana (`entre_train_y_la_ventana`).
+- El arnés no conoce el fin de train de cada modelo y no puede imponerlo: solo estas pruebas y la de la config lo vigilan.
+- Columnas descriptivas como entrada (`anomalo`, `despachos`) → lista blanca `COLUMNAS_SERIE` y espía.
+- Escala de MASE con datos evaluados → en `metricas`, `fin_escala` solo puede ser uno de los dos cortes de la partición, los
+  orígenes deben ser exactamente los de su fase (A2) y es un error que algún objetivo sea <= `fin_escala`.
 
 Las funciones son puras: solo `metricas_desde_archivo` y `main` leen archivos, y solo `main` escribe. Determinista. Sin red.
 Referencias de MASE y de la pérdida pinball: TODO(cita) (pendientes de verificar en la bibliografía del blog).
@@ -31,21 +35,23 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 import pandas as pd
 import yaml
+from numpy.typing import ArrayLike
 
 from src.comun.config import apply_overrides, load_config
 from src.comun.results import save_json
-from src.m1_demanda.referencia import nombre_cuantil, rejilla_origenes, sha256_particion
+from src.m1_demanda.referencia import (COLUMNA_MASCARA, COLUMNAS_SERIE, DIAS_SEMANA, nombre_cuantil, rejilla_origenes,
+                                       sha256_particion)
 
-PERIODO_ESTACIONAL = 7  # m de la MASE: ingenuo estacional semanal (núcleo §5.3)
-DIAS_VENTANA_12M = 365  # ventana de `mase_12m` (D4, A4)
+# Definiciones fijas de las métricas, no parámetros de ajuste: cambiarlas sería medir otra cosa, por eso no están en la config.
+PERIODO_ESTACIONAL = DIAS_SEMANA  # m = 7 de la MASE: ingenuo estacional semanal (D4; núcleo §5.3)
+DIAS_VENTANA_12M = 365  # ventana de `mase_12m`: los últimos 365 días de train (D4, A4)
 CUANTILES = (0.5, 0.75, 0.9, 0.95)  # contrato del núcleo §5.3
 TRAMOS = ((1, 7), (8, 14), (15, 30))  # tramos de horizonte del núcleo §5.3
-COLUMNAS_AJUSTE = ["ruta_id", "fecha", "pasajeros"]  # lista blanca de ajustar() (núcleo §5.3, regla 1)
-COLUMNA_MASCARA = "sin_registro"  # solo para enmascarar; nunca llega a un modelo
 COLUMNAS_FIJAS = ["origen", "ruta_id", "fecha", "h", "y", "punto"]  # contrato de salida, antes de los cuantiles
 CLAVE_PRED = ["origen", "ruta_id", "h"]
 CLAVE_SERIE = ["ruta_id", "fecha"]
@@ -57,9 +63,23 @@ TOLERANCIA_Y = 1e-6  # pasajeros; y es entera, solo absorbe el paso a float
 METRICAS_MASE = ("mase", "mase_12m")
 
 
+# ================================================================================================= protocolo
+
+class Pronosticador(Protocol):
+    """Lo que debe ofrecer un modelo de M1 para que el arnés lo evalúe (núcleo §5.3)."""
+
+    nombre: str
+
+    def ajustar(self, serie: pd.DataFrame, calendario: pd.DataFrame) -> None:
+        """Estima los parámetros; `serie` trae solo `COLUMNAS_SERIE`, con NaN donde no hay registro."""
+
+    def pronosticar(self, origen: date, horizonte: int, cuantiles: list[float]) -> pd.DataFrame:
+        """Pronóstico con datos <= origen; columnas `ruta_id, fecha, h (1..horizonte), punto, q<cuantil>`."""
+
+
 # ================================================================================================= fechas
 
-def _fecha(x) -> date:
+def _fecha(x: str | date) -> date:
     """Texto ISO, `date` o `Timestamp` → `datetime.date`."""
     return pd.Timestamp(x).date()
 
@@ -70,6 +90,7 @@ def _columna_fecha(columna: pd.Series) -> pd.Series:
 
 
 def _exigir_columnas(df: pd.DataFrame, columnas: Sequence[str], que: str) -> None:
+    """KeyError con las columnas que le faltan a `df`; `que` dice de qué tabla se trata."""
     faltan = [c for c in columnas if c not in df.columns]
     if faltan:
         raise KeyError(f"Faltan columnas en {que}: {faltan}")
@@ -136,7 +157,7 @@ def mascara_observada(serie: pd.DataFrame) -> pd.DataFrame:
     se conservan. La máscara de un día solo depende de ese día. Errores: columna ausente (KeyError), (ruta, fecha) repetida o
     pasajeros nulos en un día con registro (ValueError).
     """
-    _exigir_columnas(serie, [*COLUMNAS_AJUSTE, COLUMNA_MASCARA], "la serie")
+    _exigir_columnas(serie, [*COLUMNAS_SERIE, COLUMNA_MASCARA], "la serie")
     sin_registro = serie[COLUMNA_MASCARA].to_numpy(dtype=bool)
     y = serie["pasajeros"].to_numpy(dtype=float)
     if np.isnan(y[~sin_registro]).any():
@@ -148,7 +169,7 @@ def mascara_observada(serie: pd.DataFrame) -> pd.DataFrame:
     return observada
 
 
-def _tramo_contiguo(observada_ruta: pd.DataFrame, ruta: str, desde: date, hasta: date) -> np.ndarray:
+def _y_diaria_sin_huecos(observada_ruta: pd.DataFrame, ruta: str, desde: date, hasta: date) -> np.ndarray:
     """`y` diaria de una ruta de `desde` a `hasta` inclusive, sin saltos: así y[t − 7] es de verdad 7 días antes.
 
     Los NaN de `sin_registro` se conservan; una FECHA ausente es un error (no se confunde con un día sin registro).
@@ -164,7 +185,7 @@ def _tramo_contiguo(observada_ruta: pd.DataFrame, ruta: str, desde: date, hasta:
 
 # ================================================================================================= métricas elementales
 
-def _pares_observados(y, pronostico) -> tuple[np.ndarray, np.ndarray]:
+def _pares_observados(y: ArrayLike, pronostico: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
     """Pares (y, pronóstico) de los días observados (y no NaN). ValueError si las longitudes difieren, si no queda ningún
     día observado o si el pronóstico no es finito en un día observado (un NaN escondería el error de ese día)."""
     y, pronostico = np.asarray(y, dtype=float), np.asarray(pronostico, dtype=float)
@@ -178,19 +199,29 @@ def _pares_observados(y, pronostico) -> tuple[np.ndarray, np.ndarray]:
     return y[observado], pronostico[observado]
 
 
-def mae(y, yhat) -> float:
-    """MAE = media |y − ŷ| (pasajeros). Ignora los días con y NaN; errores: ver `_pares_observados`."""
+def mae(y: ArrayLike, yhat: ArrayLike) -> float:
+    """MAE = media |y − ŷ|, error absoluto medio (pasajeros).
+
+    y = observado y ŷ = pronóstico puntual del mismo día y ruta. NaN: un día con y NaN (sin registro) se ignora, también en el
+    denominador. ValueError si las longitudes difieren, si no hay ningún día observado o si ŷ no es finito en un día
+    observado. Definición: D5 de andres.md.
+    """
     y, yhat = _pares_observados(y, yhat)
     return float(np.mean(np.abs(y - yhat)))
 
 
-def rmse(y, yhat) -> float:
-    """RMSE = raíz(media (y − ŷ)²) (pasajeros). Ignora los días con y NaN; errores: ver `_pares_observados`."""
+def rmse(y: ArrayLike, yhat: ArrayLike) -> float:
+    """RMSE = raíz(media (y − ŷ)²), raíz del error cuadrático medio (pasajeros); castiga más los errores grandes que el MAE.
+
+    y = observado y ŷ = pronóstico puntual del mismo día y ruta. NaN: un día con y NaN (sin registro) se ignora, también en el
+    denominador. ValueError si las longitudes difieren, si no hay ningún día observado o si ŷ no es finito en un día
+    observado. Definición: D5 de andres.md.
+    """
     y, yhat = _pares_observados(y, yhat)
     return float(np.sqrt(np.mean((y - yhat) ** 2)))
 
 
-def escala_mase(y_train, m: int = PERIODO_ESTACIONAL) -> float:
+def escala_mase(y_train: ArrayLike, m: int = PERIODO_ESTACIONAL) -> float:
     """escala = media |y_t − y_{t−m}| sobre los pares de `y_train` con ambos valores observados (pasajeros).
 
     Es el MAE, dentro de train, del ingenuo estacional de `m` días. `y_train` es una serie diaria CONTIGUA de una ruta; un
@@ -209,15 +240,19 @@ def escala_mase(y_train, m: int = PERIODO_ESTACIONAL) -> float:
     return escala
 
 
-def mase(y, yhat, escala: float) -> float:
-    """MASE = MAE / escala, con la escala de TRAIN (`escala_mase`). Sin unidades; < 1 es mejor que el ingenuo de 7 días
-    dentro de train. ValueError si la escala no es finita y positiva. Referencia: TODO(cita)."""
+def mase(y: ArrayLike, yhat: ArrayLike, escala: float) -> float:
+    """MASE = MAE / escala, con escala = media |y_t − y_{t−7}| de TRAIN (`escala_mase`, pasajeros). Sin unidades.
+
+    y = observado y ŷ = pronóstico puntual. MASE < 1: el MAE evaluado es menor que el del ingenuo de 7 días dentro de
+    train. NaN: un día con y NaN se ignora. ValueError si la escala no es finita y positiva, si las longitudes difieren, si no
+    hay ningún día observado o si ŷ no es finito en un día observado. Definición: D4 de andres.md; referencia: TODO(cita).
+    """
     if not (math.isfinite(escala) and escala > 0):
         raise ValueError(f"La escala debe ser finita y positiva y es {escala}")
     return mae(y, yhat) / escala
 
 
-def pinball(y, qhat, q: float) -> float:
+def pinball(y: ArrayLike, qhat: ArrayLike, q: float) -> float:
     """pinball_q = media max(q·e, (q − 1)·e), con e = y − q̂ (pasajeros).
 
     Quedarse corto (e > 0) pesa q y pasarse (e < 0) pesa 1 − q: con q = 0,9 quedarse corto cuesta 9 veces más. Ignora los
@@ -230,8 +265,13 @@ def pinball(y, qhat, q: float) -> float:
     return float(np.mean(np.maximum(q * e, (q - 1) * e)))
 
 
-def cobertura(y, qhat) -> float:
-    """cobertura = fracción de días observados con y <= q̂ (unilateral, D6; el empate cuenta como cubierto). Ideal: q."""
+def cobertura(y: ArrayLike, qhat: ArrayLike) -> float:
+    """cobertura = media de 1[y <= q̂]: fracción de días observados con y <= q̂ (unilateral; entre 0 y 1, sin unidades).
+
+    y = observado y q̂ = pronóstico del cuantil q; la cobertura ideal es q. El empate y = q̂ cuenta como cubierto. NaN: un día
+    con y NaN se ignora, también en el denominador. ValueError si las longitudes difieren, si no hay ningún día observado o si
+    q̂ no es finito en un día observado. Definición: D6 de andres.md.
+    """
     y, qhat = _pares_observados(y, qhat)
     return float(np.mean(y <= qhat))
 
@@ -259,14 +299,18 @@ def cuantiles_cruzados(pred: pd.DataFrame) -> int:
     return int((valores < maximo_previo).any(axis=1).sum())
 
 
-def _validar_contrato(pred: pd.DataFrame, rutas: set[str], horizonte: int) -> None:
-    """Contrato de `pred` (núcleo §5.3): fecha = origen + h; por cada origen, todas las rutas y h = 1..H exactamente una vez;
-    pronósticos finitos y cuantiles sin cruce. Una fila ausente no puede mejorar la nota de un modelo: es un error."""
+def _exigir_fechas_del_horizonte(pred: pd.DataFrame, horizonte: int) -> None:
+    """ValueError si h no es un entero en 1..H o si fecha ≠ origen + h en alguna fila."""
     if not pred["h"].isin(range(1, horizonte + 1)).all():
         raise ValueError(f"h debe ser un entero en 1..{horizonte} (horizonte)")
     esperada = (pd.to_datetime(pred["origen"]) + pd.to_timedelta(pred["h"], unit="D")).dt.date
     if not (pred["fecha"] == esperada).all():
         raise ValueError("Hay filas con fecha distinta de origen + h")
+
+
+def _exigir_filas_completas(pred: pd.DataFrame, rutas: set[str], horizonte: int) -> None:
+    """Por cada origen, todas las `rutas` y h = 1..H exactamente una vez (supone ya validado h). Una fila ausente no puede
+    mejorar la nota de un modelo: es un ValueError."""
     desconocidas = set(pred["ruta_id"]) - rutas
     if desconocidas:
         raise ValueError(f"El pronóstico trae ruta(s) que no están en la serie: {sorted(desconocidas)}")
@@ -275,6 +319,10 @@ def _validar_contrato(pred: pd.DataFrame, rutas: set[str], horizonte: int) -> No
     esperadas = pred["origen"].nunique() * len(rutas) * horizonte
     if len(pred) != esperadas:
         raise ValueError(f"Faltan filas: hay {len(pred)} y se esperan {esperadas} (orígenes × rutas × horizonte)")
+
+
+def _exigir_pronosticos_validos(pred: pd.DataFrame) -> None:
+    """ValueError si el punto o algún cuantil no es finito o si hay cuantiles cruzados."""
     valores = pred[["punto", *_columnas_cuantil(pred).values()]].to_numpy(dtype=float)
     if not np.isfinite(valores).all():
         raise ValueError("El pronóstico tiene valores no finitos (NaN o infinito)")
@@ -283,12 +331,19 @@ def _validar_contrato(pred: pd.DataFrame, rutas: set[str], horizonte: int) -> No
         raise ValueError(f"{n_cruzados} fila(s) con cuantiles cruzados (q_i > q_j con i < j)")
 
 
+def _exigir_contrato(pred: pd.DataFrame, rutas: set[str], horizonte: int) -> None:
+    """Contrato de `pred` (núcleo §5.3): fechas del horizonte, filas completas y pronósticos válidos."""
+    _exigir_fechas_del_horizonte(pred, horizonte)
+    _exigir_filas_completas(pred, rutas, horizonte)
+    _exigir_pronosticos_validos(pred)
+
+
 # ================================================================================================= origen rodante (D2)
 
 def _entrada_de_ajustar(observada: pd.DataFrame) -> pd.DataFrame:
     """Lo único de la serie que ve un modelo (A1; núcleo §5.3, regla 1): `ruta_id, fecha, pasajeros`, con NaN en los días
     sin registro. Es una copia: el modelo no puede alterar los datos del llamador."""
-    return observada.rename(columns={"y": "pasajeros"})[COLUMNAS_AJUSTE].copy(deep=True)
+    return observada.rename(columns={"y": "pasajeros"})[list(COLUMNAS_SERIE)].copy(deep=True)
 
 
 def _unir_observado(pred: pd.DataFrame, observada: pd.DataFrame) -> pd.DataFrame:
@@ -301,7 +356,7 @@ def _unir_observado(pred: pd.DataFrame, observada: pd.DataFrame) -> pd.DataFrame
     return unido.drop(columns="_merge")
 
 
-def _pronosticar_origen(modelo, origen: date, horizonte: int, cuantiles: Sequence[float]) -> pd.DataFrame:
+def _pronosticar_origen(modelo: Pronosticador, origen: date, horizonte: int, cuantiles: Sequence[float]) -> pd.DataFrame:
     """Pronóstico de un origen con solo las columnas del contrato (todavía sin `y`)."""
     columnas = [nombre_cuantil(q) for q in cuantiles]
     pred = modelo.pronosticar(origen, horizonte, list(cuantiles))
@@ -310,8 +365,8 @@ def _pronosticar_origen(modelo, origen: date, horizonte: int, cuantiles: Sequenc
     return pred.assign(origen=[origen] * len(pred), fecha=_columna_fecha(pred["fecha"]))
 
 
-def evaluar_origen_rodante(modelo, serie: pd.DataFrame, calendario: pd.DataFrame, origenes: Sequence[date],
-                           horizonte: int = 30, cuantiles: Sequence[float] = CUANTILES) -> pd.DataFrame:
+def evaluar_origen_rodante(modelo: Pronosticador, serie: pd.DataFrame, calendario: pd.DataFrame,
+                           origenes: Sequence[date], horizonte: int = 30, cuantiles: Sequence[float] = CUANTILES) -> pd.DataFrame:
     """Evaluación con origen rodante SIN reentrenar (D2): `ajustar()` una vez y `pronosticar()` en cada origen.
 
     `ajustar()` recibe copias de `ruta_id, fecha, pasajeros` (NaN donde `sin_registro`) y del calendario, con la serie
@@ -325,7 +380,7 @@ def evaluar_origen_rodante(modelo, serie: pd.DataFrame, calendario: pd.DataFrame
     observada = mascara_observada(serie)
     modelo.ajustar(_entrada_de_ajustar(observada), calendario.copy(deep=True))
     pred = pd.concat([_pronosticar_origen(modelo, o, horizonte, cuantiles) for o in origenes], ignore_index=True)
-    _validar_contrato(pred, set(observada["ruta_id"]), horizonte)
+    _exigir_contrato(pred, set(observada["ruta_id"]), horizonte)
     pred = _unir_observado(pred, observada).sort_values(CLAVE_PRED, ignore_index=True)
     return pred[[*COLUMNAS_FIJAS, *(nombre_cuantil(q) for q in cuantiles)]]
 
@@ -350,14 +405,15 @@ def escalas_por_ruta(serie: pd.DataFrame, particion: Particion,
         raise ValueError(f"mase_12m necesita {DIAS_VENTANA_12M} días de train entre {inicio} y {fin}")
     escalas = {}
     for ruta, grupo in mascara_observada(serie).groupby("ruta_id", sort=True):
-        y_train = _tramo_contiguo(grupo, ruta, inicio, fin)
+        y_train = _y_diaria_sin_huecos(grupo, ruta, inicio, fin)
         escalas[ruta] = {"mase": escala_mase(y_train), "mase_12m": escala_mase(y_train[-DIAS_VENTANA_12M:])}
     return escalas
 
 
 # ================================================================================================= tabla de métricas (D5)
 
-def _validar_tramos(tramos: Sequence[Sequence[int]], horizonte: int) -> None:
+def _exigir_tramos_cubren_horizonte(tramos: Sequence[Sequence[int]], horizonte: int) -> None:
+    """ValueError si los tramos (a, b), con extremos incluidos, no recorren 1..H una sola vez y en orden."""
     dias = [h for a, b in tramos for h in range(a, b + 1)]
     if dias != list(range(1, horizonte + 1)):
         raise ValueError(f"Los tramos {tramos} deben cubrir 1..{horizonte} una sola vez y en orden")
@@ -407,21 +463,58 @@ def _metricas_grupo(filas: pd.DataFrame, escalas: dict[str, dict[str, float]]) -
     return tabla | {TODAS: _metricas_filas(filas) | promedio}
 
 
-def _preparar(pred: pd.DataFrame, observada: pd.DataFrame, horizonte: int, fin_escala: date) -> pd.DataFrame:
-    """Valida `pred`, comprueba que su `y` es la de la serie y la reemplaza por la `y` enmascarada de la serie."""
+def _corte_de_escala(particion: Particion, fin_escala: date | None) -> date:
+    """Último día de train de la escala de la MASE (A2): `fin_entrenamiento` (defecto; prueba) o `fin_busqueda` (validación).
+    Cualquier otra fecha es un ValueError: un corte intermedio mezclaría validación en la escala."""
+    if fin_escala is None:
+        return particion.fin_entrenamiento
+    fin = _fecha(fin_escala)
+    if fin not in (particion.fin_entrenamiento, particion.fin_busqueda):
+        raise ValueError(f"fin_escala debe ser fin_entrenamiento ({particion.fin_entrenamiento}) o fin_busqueda "
+                         f"({particion.fin_busqueda}) y es {fin}")
+    return fin
+
+
+def _exigir_origenes_de_la_fase(pred: pd.DataFrame, particion: Particion, fin: date) -> None:
+    """Los orígenes de `pred` son exactamente los de la fase del corte `fin` (D1, A2): validación con `fin_busqueda`, prueba
+    con `fin_entrenamiento`. ValueError que dice cuáles sobran y cuáles faltan (comparación justa, núcleo §6)."""
+    de_prueba = fin == particion.fin_entrenamiento
+    fase, esperados = ("prueba", particion.origenes_prueba) if de_prueba else ("validación", particion.origenes_validacion)
+    presentes = set(pred["origen"])
+    sobran = [str(o) for o in sorted(presentes - set(esperados))]
+    faltan = [str(o) for o in sorted(set(esperados) - presentes)]
+    if sobran or faltan:
+        raise ValueError(f"Los orígenes del pronóstico no son exactamente los {len(esperados)} orígenes de {fase} de la "
+                         f"partición: sobran {sobran} y faltan {faltan}")
+
+
+def _columnas_del_contrato(pred: pd.DataFrame) -> pd.DataFrame:
+    """Copia de `pred` con solo las columnas del contrato y las fechas como `date`. KeyError si falta una columna fija."""
     _exigir_columnas(pred, COLUMNAS_FIJAS, "el pronóstico")
     columnas = [*COLUMNAS_FIJAS, *_columnas_cuantil(pred).values()]
-    pred = pred[columnas].assign(origen=_columna_fecha(pred["origen"]), fecha=_columna_fecha(pred["fecha"]))
-    _validar_contrato(pred, set(observada["ruta_id"]), horizonte)
-    if pred["fecha"].min() <= fin_escala:
-        raise ValueError(f"Hay objetivos desde {pred['fecha'].min()}, <= fin_escala ({fin_escala}): la escala de la MASE usaría "
-                         "días evaluados. Para la validación pasa fin_escala=particion.fin_busqueda")
+    return pred[columnas].assign(origen=_columna_fecha(pred["origen"]), fecha=_columna_fecha(pred["fecha"]))
+
+
+def _reemplazar_y_por_la_enmascarada(pred: pd.DataFrame, observada: pd.DataFrame) -> pd.DataFrame:
+    """Cambia la `y` de `pred` por la de la serie (NaN donde no hay registro). ValueError si en un día con registro no
+    coinciden: se estaría evaluando contra otros datos."""
     unido = _unir_observado(pred.rename(columns={"y": "y_pred"}), observada)
-    con_registro = unido["y"].notna()
-    diferencia = (unido["y_pred"] - unido["y"])[con_registro].abs()
+    diferencia = (unido["y_pred"] - unido["y"])[unido["y"].notna()].abs()
     if not (diferencia <= TOLERANCIA_Y).all():  # un NaN en y_pred también es diferencia
         raise ValueError("La y del pronóstico no coincide con la serie en algún día con registro")
     return unido.drop(columns="y_pred")
+
+
+def _validar_y_enmascarar(pred: pd.DataFrame, observada: pd.DataFrame, particion: Particion, fin: date) -> pd.DataFrame:
+    """Filas listas para medir: cumplen el contrato, sus objetivos son > `fin`, sus orígenes son los de la fase y su `y` es la
+    enmascarada de la serie."""
+    pred = _columnas_del_contrato(pred)
+    _exigir_contrato(pred, set(observada["ruta_id"]), particion.horizonte)
+    if pred["fecha"].min() <= fin:
+        raise ValueError(f"Hay objetivos desde {pred['fecha'].min()}, <= fin_escala ({fin}): la escala de la MASE usaría "
+                         "días evaluados. Para la validación pasa fin_escala=particion.fin_busqueda")
+    _exigir_origenes_de_la_fase(pred, particion, fin)
+    return _reemplazar_y_por_la_enmascarada(pred, observada)
 
 
 def metricas(pred: pd.DataFrame, serie: pd.DataFrame, particion: Particion, fin_escala: date | None = None, *,
@@ -430,11 +523,13 @@ def metricas(pred: pd.DataFrame, serie: pd.DataFrame, particion: Particion, fin_
 
     Por ruta y "TODAS"; agrupación "total", "tramo" ("1-7", …) y "h" ("1", …). `n_dias` = número de PARES (origen, fecha)
     observados del grupo: un mismo día cuenta una vez por cada origen que lo pronostica. Un grupo sin observados da valor NaN y
-    n_dias 0. La máscara sale de `serie`, no de `pred`. `fin_escala`: ver `escalas_por_ruta`.
+    n_dias 0. La máscara sale de `serie`, no de `pred`. `fin_escala` (A2) dice la fase y solo admite dos valores:
+    `fin_entrenamiento` (defecto) exige exactamente los orígenes de prueba y `fin_busqueda` exactamente los de validación;
+    cualquier otra combinación es un ValueError.
     """
-    fin = _fecha(fin_escala) if fin_escala is not None else particion.fin_entrenamiento
-    _validar_tramos(tramos, particion.horizonte)
-    filas = _preparar(pred, mascara_observada(serie), particion.horizonte, fin)
+    fin = _corte_de_escala(particion, fin_escala)
+    _exigir_tramos_cubren_horizonte(tramos, particion.horizonte)
+    filas = _validar_y_enmascarar(pred, mascara_observada(serie), particion, fin)
     escalas = escalas_por_ruta(serie, particion, fin)
     nombres = _nombres_metricas(_columnas_cuantil(filas))
     registros = []
@@ -453,18 +548,14 @@ def metricas_desde_archivo(ruta_parquet: str | Path, serie: pd.DataFrame, partic
                            tramos: Sequence[Sequence[int]] = TRAMOS) -> pd.DataFrame:
     """Tabla de `metricas` de un `pred_test_<modelo>.parquet` ya escrito, con la columna `modelo` delante.
 
-    Exige exactamente los orígenes de prueba de la partición: no se comparan modelos evaluados sobre orígenes distintos
-    (núcleo §6). Solo lee el archivo.
+    Evalúa la prueba, así que `metricas` exige exactamente los orígenes de prueba de la partición. Solo lee el archivo.
+    ValueError si el nombre no es `pred_test_<modelo>.parquet`.
     """
     ruta = Path(ruta_parquet)
     modelo = ruta.stem.removeprefix(PREFIJO_ARCHIVO)
     if modelo == ruta.stem or not modelo:
         raise ValueError(f"El archivo debe llamarse {PREFIJO_ARCHIVO}<modelo>.parquet y es {ruta.name}")
-    pred = pd.read_parquet(ruta)
-    if set(_columna_fecha(pred["origen"])) != set(particion.origenes_prueba):
-        raise ValueError(f"{ruta.name} no tiene exactamente los {len(particion.origenes_prueba)} orígenes de prueba "
-                         "de la partición")
-    tabla = metricas(pred, serie, particion, tramos=tramos)
+    tabla = metricas(pd.read_parquet(ruta), serie, particion, tramos=tramos)
     tabla.insert(0, "modelo", modelo)
     return tabla
 
@@ -498,14 +589,14 @@ def diagnostico_dispersion(serie: pd.DataFrame, particion: Particion) -> pd.Data
     los cambios de media entre semanas (festivos, tendencia, cambio de régimen) la suben; y se usa una sola media por ruta
     aunque la del día varíe. Varianzas muestrales con ddof = 1. ValueError si faltan datos o la media es 0.
     """
-    filas = [_dispersion_ruta(_tramo_contiguo(g, r, particion.inicio_entrenamiento, particion.fin_entrenamiento), r)
+    filas = [_dispersion_ruta(_y_diaria_sin_huecos(g, r, particion.inicio_entrenamiento, particion.fin_entrenamiento), r)
              for r, g in mascara_observada(serie).groupby("ruta_id", sort=True)]
     return pd.DataFrame(filas)
 
 
 # ================================================================================================= main
 
-def _sin_nan(obj):
+def _sin_nan(obj: object) -> object:
     """NaN → None de forma recursiva (JSON no admite NaN)."""
     if isinstance(obj, dict):
         return {k: _sin_nan(v) for k, v in obj.items()}
@@ -522,6 +613,7 @@ def _resumen_modelo(tabla: pd.DataFrame) -> dict:
 
 
 def _particion_json(particion: Particion) -> dict:
+    """Contenido de `particion.json`: fechas ISO de la partición y su huella."""
     return {
         "inicio_entrenamiento": str(particion.inicio_entrenamiento),
         "fin_busqueda": str(particion.fin_busqueda),
@@ -577,6 +669,7 @@ def main(cfg: dict) -> int:
 
 
 def _cli(argv: list[str] | None = None) -> int:
+    """Línea de comandos: `--config` y `--set clave.subclave=valor` (repetible)."""
     ap = argparse.ArgumentParser(description="M1: arnés de evaluación (AN-1)")
     ap.add_argument("--config", required=True)
     ap.add_argument("--set", dest="overrides", action="append", default=[], metavar="CLAVE.SUBCLAVE=VALOR")

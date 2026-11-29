@@ -1,6 +1,8 @@
 # M1 — arnés de evaluación (AN-1; núcleo §5.3; spec de Andrés §3.1, D1–D6 y A1–A4).
-# Uso: python -m src.m1_demanda.evaluacion --config configs/m1/evaluacion.yaml --set salida.carpeta=/tmp/eval
+# Uso: python -m src.m1_demanda.evaluacion --config configs/m1/evaluacion.yaml \
+#        --set salida.carpeta=results/data/m1_demo/evaluacion
 # (no hay subcomando en run.py). Nada aleatorio: no usa semillas. Sin red.
+# El periodo de la MASE (7 días) y la ventana de mase_12m (365 días) no están aquí: son definiciones fijas (D4, A4).
 
 datos:
   diaria: data/processed/m1/demanda_diaria.parquet

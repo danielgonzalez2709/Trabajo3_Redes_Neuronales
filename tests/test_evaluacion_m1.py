@@ -6,7 +6,9 @@ Las pruebas de fuga (perturbación, espía, escala) están en `test_fuga_m1.py`.
 
 from __future__ import annotations
 
+import ast
 import json
+import re
 import socket
 from dataclasses import FrozenInstanceError, replace
 from datetime import date, timedelta
@@ -112,6 +114,11 @@ def valor(tabla, ruta, metrica, agrupacion="total", valor_agrupacion="total", co
     return t[columna].iloc[0]
 
 
+def error_exacto(mensaje: str) -> str:
+    """Patrón de `match=` que exige el mensaje COMPLETO (una letra suelta coincidiría con cualquier error)."""
+    return f"^{re.escape(mensaje)}$"
+
+
 class Constante:
     """Modelo de juguete: punto = c y cuantil q = c + 100·q, en todas las rutas y horizontes."""
 
@@ -189,6 +196,24 @@ def test_mae_y_rmse_coinciden_con_sklearn(semilla):
     y, p = rng.poisson(50, 40).astype(float), rng.normal(50, 9, 40)
     assert ev.mae(y, p) == pytest.approx(mean_absolute_error(y, p))
     assert ev.rmse(y, p) == pytest.approx(root_mean_squared_error(y, p))
+
+
+@pytest.mark.parametrize("y, yhat, esperado", [
+    ([0, 0, 0], [5, 0, 1], 2.0),  # un cero real es un dato: (5 + 0 + 1)/3
+    ([10, 10], [0, 20], 10.0),  # los errores de signo contrario no se cancelan (con signo daría 0)
+    ([0, 0, 0, 0], [0, 0, 0, 100], 25.0),  # peso lineal: 100/4 (el RMSE sería 50)
+    ([np.nan, 8, np.nan, 2], [9, 5, 9, 3], 2.0),  # (3 + 1)/2: los enmascarados tampoco cuentan en el denominador
+    ([8000, 1], [8001.5, 0.5], 1.0),  # escalas muy distintas: (1,5 + 0,5)/2
+    ([1, 2, 3], [-1, -2, -3], 4.0),  # pronóstico negativo: (2 + 4 + 6)/3
+])
+def test_mae_casos_a_mano(y, yhat, esperado):
+    assert ev.mae(y, yhat) == pytest.approx(esperado)
+
+
+def test_mae_es_simetrica_y_no_depende_del_orden():
+    rng = np.random.default_rng(4)
+    y, p, orden = rng.poisson(50, 30), rng.poisson(50, 30), rng.permutation(30)
+    assert ev.mae(y, p) == pytest.approx(ev.mae(p, y)) == pytest.approx(ev.mae(y[orden], p[orden]))
 
 
 def test_un_solo_dia_y_enteros():
@@ -284,7 +309,7 @@ def test_escala_mase_sin_pares_es_error(y):
 
 @pytest.mark.parametrize("m", [0, -7])
 def test_escala_mase_rezago_no_positivo_es_error(m):
-    with pytest.raises(ValueError, match="m"):
+    with pytest.raises(ValueError, match=error_exacto(f"m debe ser >= 1 y es {m}")):
         ev.escala_mase(np.arange(20.0), m=m)
 
 
@@ -350,7 +375,7 @@ def test_pinball_no_negativa_y_coincide_con_sklearn(q):
 
 @pytest.mark.parametrize("q", [0.0, 1.0, -0.1, 90])
 def test_pinball_con_q_fuera_de_0_1_es_error(q):
-    with pytest.raises(ValueError, match="q"):
+    with pytest.raises(ValueError, match=error_exacto(f"q debe estar en (0, 1) y es {q}")):
         ev.pinball([1], [1], q)
 
 
@@ -466,6 +491,25 @@ def test_particion_los_objetivos_de_busqueda_validacion_y_prueba_son_disjuntos(p
     assert p.fin_busqueda < min(val) and max(val) == date(2022, 12, 31) <= p.fin_entrenamiento
     assert p.fin_entrenamiento < min(pru) and max(pru) == date(2023, 12, 31)
     assert not val & pru
+
+
+@pytest.mark.parametrize("ultimo, paso, fin, esperados", [
+    ("2022-01-01", 7, "2022-01-01", ["2022-01-01"]),  # último == fin_busqueda: un solo origen
+    ("2022-01-07", 7, "2022-01-01", ["2022-01-07"]),  # 6 días: no cabe otro
+    ("2022-01-08", 7, "2022-01-01", ["2022-01-01", "2022-01-08"]),  # 7 días justos: el primero == fin_busqueda
+    ("2022-01-14", 7, "2022-01-01", ["2022-01-07", "2022-01-14"]),  # 13 días: 2
+    ("2022-01-03", 1, "2022-01-01", ["2022-01-01", "2022-01-02", "2022-01-03"]),
+    ("2022-03-01", 30, "2022-01-01", ["2022-01-30", "2022-03-01"]),  # cruza de mes
+])
+def test_origenes_validacion_casos_a_mano(ultimo, paso, fin, esperados):
+    calculados = ev._origenes_validacion(date.fromisoformat(ultimo), paso, date.fromisoformat(fin))
+    assert calculados == tuple(date.fromisoformat(o) for o in esperados)
+
+
+def test_origenes_validacion_con_el_ultimo_antes_de_fin_busqueda_es_error():
+    mensaje = "El último origen de validación (2022-01-01) es anterior a fin_busqueda (2022-01-02)"
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        ev._origenes_validacion(date(2022, 1, 1), 7, date(2022, 1, 2))
 
 
 @pytest.mark.parametrize("override", [
@@ -659,7 +703,7 @@ DANOS = {
     "filas duplicadas": (lambda d: pd.concat([d, d.iloc[[0]]]), "duplicad"),
     "falta una fila": (lambda d: d.iloc[1:], "[Ff]altan"),
     "falta una ruta": (lambda d: d[d.ruta_id != B], "[Ff]altan"),
-    "ruta desconocida": (lambda d: d.assign(ruta_id=d.ruta_id.replace(B, "99999-99999")), "ruta"),
+    "ruta desconocida": (lambda d: d.assign(ruta_id=d.ruta_id.replace(B, "99999-99999")), "99999-99999"),
     "falta columna": (lambda d: d.drop(columns="q0.9"), "q0.9"),
     "punto NaN": (lambda d: d.assign(punto=np.nan), "finito"),
     "cuantil infinito": (lambda d: d.assign(**{"q0.95": np.inf}), "finito"),
@@ -673,7 +717,8 @@ def test_origen_rodante_rechaza_salidas_que_rompen_el_contrato(dano, mensaje):
 
 
 def test_origen_rodante_objetivo_fuera_de_la_serie_es_error():
-    with pytest.raises(ValueError, match="serie"):
+    mensaje = f"2 objetivo(s) no están en la serie; el primero: {A}, 2023-07-01"
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
         evaluar(origenes=(date(2023, 6, 28),))  # 28 + 3 = 1 de julio; la serie acaba el 30 de junio
 
 
@@ -783,7 +828,8 @@ def test_metricas_y_distinta_de_la_serie_es_error():
 
 def test_metricas_objetivo_que_no_esta_en_la_serie_es_error():
     s = hacer_serie()
-    with pytest.raises(ValueError, match="serie"):
+    mensaje = f"2 objetivo(s) no están en la serie; el primero: {A}, 2023-04-08"
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
         evaluar_metricas(hacer_pred(), s[s.fecha != date(2023, 4, 8)])
 
 
@@ -798,10 +844,63 @@ def test_metricas_objetivo_dentro_del_train_es_error():
 
 def test_metricas_validacion_acepta_origen_igual_a_fin_busqueda():
     """Frontera: el primer objetivo es fin_busqueda + 1; un día antes, ya no."""
-    evaluar_metricas(hacer_pred(origenes=(PARTICION.fin_busqueda,)), fin_escala=PARTICION.fin_busqueda)
-    with pytest.raises(ValueError, match="fin_escala"):
-        evaluar_metricas(hacer_pred(origenes=(PARTICION.fin_busqueda - timedelta(days=1),)),
-                         fin_escala=PARTICION.fin_busqueda)
+    fin = PARTICION.fin_busqueda
+    justa, antes = (replace(PARTICION, origenes_validacion=(o,)) for o in (fin, fin - timedelta(days=1)))
+    evaluar_metricas(hacer_pred(origenes=justa.origenes_validacion), particion=justa, fin_escala=fin)
+    with pytest.raises(ValueError, match="<= fin_escala"):
+        evaluar_metricas(hacer_pred(origenes=antes.origenes_validacion), particion=antes, fin_escala=fin)
+
+
+@pytest.mark.parametrize("fin", [
+    date(2023, 1, 30), date(2023, 2, 1), date(2023, 2, 28), date(2023, 3, 30), date(2023, 4, 1), date(2022, 1, 1)])
+def test_metricas_fin_escala_solo_admite_los_dos_cortes_de_la_particion(fin):
+    """A2: ningún corte intermedio. 2023-02-28 está dentro de (fin_busqueda, fin_entrenamiento) y antes se aceptaba."""
+    mensaje = f"fin_escala debe ser fin_entrenamiento (2023-03-31) o fin_busqueda (2023-01-31) y es {fin}"
+    for origenes in (PARTICION.origenes_prueba, PARTICION.origenes_validacion):
+        with pytest.raises(ValueError, match=error_exacto(mensaje)):
+            evaluar_metricas(hacer_pred(origenes=origenes), fin_escala=fin)
+
+
+def test_metricas_fin_escala_acepta_texto_y_timestamp_de_un_corte():
+    pred = hacer_pred(origenes=PARTICION.origenes_validacion)
+    esperada = evaluar_metricas(pred, fin_escala=PARTICION.fin_busqueda)
+    for fin in ("2023-01-31", pd.Timestamp("2023-01-31")):
+        pd.testing.assert_frame_equal(evaluar_metricas(pred, fin_escala=fin), esperada)
+
+
+def test_metricas_prueba_con_la_escala_de_la_validacion_es_error():
+    """A2: antes se aceptaba y daba una MASE con la escala equivocada."""
+    with pytest.raises(ValueError, match="orígenes de validación"):
+        evaluar_metricas(fin_escala=PARTICION.fin_busqueda)
+
+
+O1, O2 = PARTICION.origenes_prueba
+V1, V2 = PARTICION.origenes_validacion
+EXTRA = date(2023, 4, 21)
+
+
+@pytest.mark.parametrize("origenes, sobran, faltan", [
+    ((O1,), [], [O2]), ((O1, O2, EXTRA), [EXTRA], []), ((O1, EXTRA), [EXTRA], [O2])], ids=["falta", "sobra", "otro"])
+def test_metricas_exige_exactamente_los_origenes_de_prueba(origenes, sobran, faltan):
+    mensaje = (f"Los orígenes del pronóstico no son exactamente los 2 orígenes de prueba de la partición: "
+               f"sobran {[str(o) for o in sobran]} y faltan {[str(o) for o in faltan]}")
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar_metricas(hacer_pred(origenes=origenes))
+
+
+@pytest.mark.parametrize("origenes, sobran, faltan", [
+    ((V2,), [], [V1]), ((V1, V2, O1), [O1], []), ((V1, date(2023, 2, 18)), [date(2023, 2, 18)], [V2])],
+    ids=["falta", "sobra uno de prueba", "otro"])
+def test_metricas_exige_exactamente_los_origenes_de_validacion(origenes, sobran, faltan):
+    mensaje = (f"Los orígenes del pronóstico no son exactamente los 2 orígenes de validación de la partición: "
+               f"sobran {[str(o) for o in sobran]} y faltan {[str(o) for o in faltan]}")
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
+        evaluar_metricas(hacer_pred(origenes=origenes), fin_escala=PARTICION.fin_busqueda)
+
+
+def test_evaluar_origen_rodante_si_admite_origenes_fuera_de_la_particion():
+    """El arnés no conoce la partición (firma del núcleo §5.3); el control está en `metricas`."""
+    assert set(evaluar(origenes=(EXTRA,))["origen"]) == {EXTRA}
 
 
 @pytest.mark.parametrize("dano, mensaje", [(d, m) for k, (d, m) in DANOS.items() if k != "falta columna"],
@@ -865,11 +964,33 @@ def _serie_una_ruta(y, inicio=INICIO) -> tuple[pd.DataFrame, ev.Particion]:
     return s, replace(PARTICION, inicio_entrenamiento=f[0].date(), fin_entrenamiento=f[-1].date())
 
 
+POCOS_DATOS = f"{A}: se necesitan al menos 2 días y 2 pares (t, t − 7) observados en train"
+
+
+@pytest.mark.parametrize("observados", [[], [3], [3, 10], list(range(8))],
+                         ids=["ninguno", "un día", "un par", "ocho días y un solo par"])
+def test_dispersion_con_menos_de_2_dias_o_2_pares_es_error(observados):
+    """20 días de train, pero solo tienen registro los de `observados` (posiciones)."""
+    s, p = _serie_una_ruta(np.arange(1, 21))
+    s.loc[~s.index.isin(observados), ["sin_registro", "pasajeros"]] = [True, 0]
+    with pytest.raises(ValueError, match=error_exacto(POCOS_DATOS)):
+        ev.diagnostico_dispersion(s, p)
+
+
+def test_dispersion_frontera_con_exactamente_2_pares_esta_definida():
+    s, p = _serie_una_ruta(np.arange(1, 21))
+    s.loc[~s.index.isin([0, 1, 7, 8]), ["sin_registro", "pasajeros"]] = [True, 0]
+    s.loc[8, "pasajeros"] = 12  # pares: 8 − 1 = 7 y 12 − 2 = 10; var(ddof=1) = 4,5; media = (1 + 2 + 8 + 12)/4 = 5,75
+    d = ev.diagnostico_dispersion(s, p).iloc[0]
+    assert d["n_dias"] == 4 and d["n_pares"] == 2
+    assert d["razon_residuos"] == pytest.approx(4.5 / 11.5)
+
+
 def test_dispersion_caso_a_mano():
     # y: 8 días; media = (1+2+3+4+5+6+7+12)/8 = 5; var(ddof=1) = (16+9+4+1+0+1+4+49)/7 = 12 → 12/5 = 2,4
     s, p = _serie_una_ruta([1, 2, 3, 4, 5, 6, 7, 12, 4])  # el noveno día añade el segundo par
     p = replace(p, fin_entrenamiento=p.inicio_entrenamiento + timedelta(days=7))
-    with pytest.raises(ValueError, match="pares"):  # un solo par: no hay varianza con ddof = 1
+    with pytest.raises(ValueError, match=error_exacto(POCOS_DATOS)):  # un solo par: no hay varianza
         ev.diagnostico_dispersion(s, p)
     s, p = _serie_una_ruta([1, 2, 3, 4, 5, 6, 7, 12, 5])
     d = ev.diagnostico_dispersion(s, p).iloc[0]
@@ -915,7 +1036,8 @@ def test_dispersion_solo_usa_train_y_dias_observados():
 
 def test_dispersion_media_cero_es_error():
     s, p = _serie_una_ruta(np.zeros(30, dtype=int))
-    with pytest.raises(ValueError, match="media"):
+    mensaje = f"{A}: la media de train es 0.0; la razón varianza/media no está definida"
+    with pytest.raises(ValueError, match=error_exacto(mensaje)):
         ev.diagnostico_dispersion(s, p)
 
 
@@ -1060,3 +1182,23 @@ def test_los_resultados_versionados_son_los_que_da_el_codigo(serie_real, partici
         pd.testing.assert_frame_equal(pd.read_parquet(carpeta / f"metricas_{nombre}.parquet"), t, rtol=1e-9)
     huella = json.loads((carpeta / "particion.json").read_text(encoding="utf-8"))["huella"]
     assert huella == particion_real.huella()
+
+
+# ================================================================================================= calidad del código
+
+FUNCIONES = [n for n in ast.walk(ast.parse(Path(ev.__file__).read_text(encoding="utf-8"))) if isinstance(n, ast.FunctionDef)]
+
+
+@pytest.mark.parametrize("f", FUNCIONES, ids=[f.name for f in FUNCIONES])
+def test_toda_firma_tiene_tipos_y_toda_funcion_docstring(f):
+    a = f.args
+    todos = [*a.posonlyargs, *a.args, *a.kwonlyargs, *(x for x in (a.vararg, a.kwarg) if x)]
+    assert [x.arg for x in todos if x.annotation is None and x.arg != "self"] == []
+    assert f.returns is not None, "falta el tipo de retorno"
+    assert ast.get_docstring(f), "falta el docstring"
+
+
+def test_las_constantes_compartidas_salen_de_referencia():
+    assert ev.COLUMNAS_SERIE is ref.COLUMNAS_SERIE and ev.COLUMNA_MASCARA is ref.COLUMNA_MASCARA
+    assert ev.PERIODO_ESTACIONAL == ref.DIAS_SEMANA == 7
+    assert ref.COLUMNAS_SERIE == ("ruta_id", "fecha", "pasajeros")  # lista blanca literal (núcleo §5.3, regla 1)

@@ -1,9 +1,16 @@
 """AN-1: pruebas contra fuga de información de M1 (núcleo §5.3, reglas 1–5; spec de Andrés §3.1).
 
 1. Perturbación: alterar TODO lo posterior al origen no cambia `pronosticar(origen)`. Corre con las dos referencias de Camila
-   y los datos reales, y con un modelo de juguete. Incluye el origen = último día de train: ahí la perturbación cubre también
-   los parámetros (un modelo que los estime con fechas > fin_entrenamiento queda descubierto). Tres modelos tramposos
-   demuestran que la prueba detecta, y un control (alterar lo ANTERIOR sí cambia) que no pasa por trivial.
+   y los datos reales, y con un modelo de juguete. Tres modelos tramposos demuestran que la prueba detecta, y un control
+   (alterar lo ANTERIOR sí cambia) que no pasa por trivial.
+   Detecta: que el VALOR de algún dato > origen influya en el pronóstico de ese origen (mirar el objetivo, un rezago dentro
+   del horizonte o un parámetro estimado con toda la serie). Con origen = fin de train, también un parámetro fijo que use
+   fechas posteriores al fin de train.
+   NO detecta: un parámetro reestimado en cada origen con todo lo <= origen (rompe D2: en origen = fin de train solo ve train
+   y en los demás no ve nada posterior), datos anteriores a `inicio_entrenamiento`, el largo de la serie, rellenar huecos
+   hacia atrás, vacaciones aún no fijadas, estado entre ajustes, leer el disco ni una variable que mire hacia adelante
+   DENTRO de train. Cada uno tiene su propia comprobación en la sección 4, con su tramposo salvo la última. La lista
+   no es exhaustiva y solo se prueban las parejas de `CASOS` (`alucinaciones/evidencias/AN-1/salida_2.txt`: lo que escapa).
 2. Lista blanca: un espía registra lo que llega a `ajustar()`.
 3. Escala de MASE: alterar datos posteriores al corte no la cambia.
 Sin internet.
@@ -128,7 +135,7 @@ TRAMPOSOS = {c.__name__: (lambda fin, c=c: c()) for c in (
     TramposoMiraElObjetivo, TramposoRezagoDentroDelHorizonte, TramposoNormalizaConTodaLaSerie)}
 
 # (fin de train del modelo, origen): el origen nunca es anterior al fin de train. La primera pareja de cada fase es
-# origen = fin de train, la que también audita los parámetros.
+# origen = fin de train: todo lo perturbado es posterior a train (qué detecta y qué no: docstring del módulo, punto 1).
 CASOS = [
     (PARTICION.fin_busqueda, PARTICION.fin_busqueda),
     (PARTICION.fin_busqueda, PARTICION.origenes_validacion[0]),
@@ -295,10 +302,13 @@ def test_metricas_la_razon_mae_sobre_mase_no_depende_de_los_datos_evaluados(cort
     """De extremo a extremo: con la prueba ×1000, MAE cambia pero MAE/MASE (la escala usada) es la misma."""
     fin = getattr(PARTICION, corte)
     alterada = por_mil(serie, pd.to_datetime(serie["fecha"]) > pd.Timestamp(fin))
+    # partición propia con los dos primeros orígenes de cada fase: `metricas` exige exactamente los de su partición
+    particion = replace(PARTICION, origenes_validacion=PARTICION.origenes_validacion[:2],
+                        origenes_prueba=PARTICION.origenes_prueba[:2])
 
     def mae_y_escala(s):
         pred = ev.evaluar_origen_rodante(UltimoValor(), s, calendario, list(origenes)[:2], PARTICION.horizonte)
-        t = ev.metricas(pred, s, PARTICION, fin)
+        t = ev.metricas(pred, s, particion, fin)
         t = t[(t["agrupacion"] == "total") & (t["ruta_id"] != "TODAS")].pivot(index="ruta_id", columns="metrica",
                                                                              values="valor")
         return t["mae"], t["mae"] / t["mase"], t["mae"] / t["mase_12m"]
@@ -307,6 +317,15 @@ def test_metricas_la_razon_mae_sobre_mase_no_depende_de_los_datos_evaluados(cort
     assert (mae2 > 100 * mae1).all()
     for a, b in zip(esc1, esc2):
         pd.testing.assert_series_equal(a, b, rtol=1e-9)
+
+
+@pytest.mark.parametrize("corte, origenes", [("fin_busqueda", PARTICION.origenes_prueba),
+                                             ("fin_entrenamiento", PARTICION.origenes_validacion)])
+def test_metricas_no_mezcla_el_corte_de_una_fase_con_los_origenes_de_la_otra(corte, origenes, serie, calendario):
+    """D1 y A2 con la partición real: prueba con la escala de la validación, o validación con la escala de la prueba."""
+    pred = ev.evaluar_origen_rodante(UltimoValor(), serie, calendario, origenes, PARTICION.horizonte)
+    with pytest.raises(ValueError, match="orígenes de validación|fin_escala"):
+        ev.metricas(pred, serie, PARTICION, getattr(PARTICION, corte))
 
 
 def test_el_diagnostico_de_dispersion_no_usa_datos_de_prueba(serie):
