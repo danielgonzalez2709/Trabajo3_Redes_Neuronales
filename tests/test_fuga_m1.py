@@ -31,6 +31,7 @@ import pytest
 
 from src.comun.config import apply_overrides, load_config
 from src.m1_demanda import evaluacion as ev
+from src.m1_demanda import redes as rd
 from src.m1_demanda import referencia as ref
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,10 +133,22 @@ def _de_camila(nombre: str, fin: date):
     return ref.construir_modelos(cfg)[0]
 
 
+# AN-3: redes diminutas (lote grande y 2 épocas) para que cada ajuste tarde décimas de segundo; mismas rutas de código.
+CFG_RED = apply_overrides(load_config(ROOT / "configs" / "m1" / "base.yaml"), [
+    "modelo.unidades=8", "modelo.ventana=14", "modelo.capas=1", "modelo.unidades_decodificador=8", "entrenamiento.epocas=2",
+    "entrenamiento.tam_lote=1024"])
+
+
+def _red(tipo: str, fin: date) -> rd.RedM1:
+    return rd.fabrica_red(apply_overrides(CFG_RED, [f"modelo.tipo={tipo}"]), fin)
+
+
 FABRICAS = {
     "ingenuo_estacional": lambda fin: _de_camila("ingenuo_estacional", fin),
     "regresion_calendario": lambda fin: _de_camila("regresion_calendario", fin),
     "ultimo_valor": UltimoValor,
+    "red_mlp": lambda fin: _red("mlp", fin),
+    "red_gru": lambda fin: _red("gru", fin),
 }
 TRAMPOSOS = {c.__name__: c for c in (
     TramposoMiraElObjetivo, TramposoRezagoDentroDelHorizonte, TramposoNormalizaConTodaLaSerie)}
@@ -631,3 +644,69 @@ def test_las_variables_de_un_origen_de_train_no_usan_dias_posteriores(t0, serie,
         alterada = np.concatenate([v[:t0 + 1], v[t0 + 1:] * 1000 + 1])
         np.testing.assert_array_equal(modelo._matriz(ruta, alterada, np.full(h.shape, t0), h),
                                       modelo._matriz(ruta, v, np.full(h.shape, t0), h))
+
+
+# ================================================================================================= 5. redes (AN-3; R9)
+
+CFG_RED_CURVA = apply_overrides(CFG_RED, ["entrenamiento.max_epocas=4", "entrenamiento.paciencia=4", "entrenamiento.lr=0.03"])
+FIN_PARADA = PARTICION.fin_busqueda
+
+
+class RedQueValidaEnAjustar(rd.RedM1):
+    """Rompe R9: parada temprana dentro de `ajustar()`. Los pesos salen de datos <= fin, pero el NÚMERO de épocas mira > fin."""
+
+    def ajustar(self, serie, calendario):
+        self.epocas = rd.curva_de_aprendizaje(self.cfg, serie, calendario, PARTICION, self.semilla)["mejor_epoca"]
+        super().ajustar(serie, calendario)
+
+
+class RedConFinMentiroso(rd.RedM1):
+    """Declara `fin` y entrena 60 días más: el arnés no lo ve, la perturbación con origen = fin sí."""
+
+    def ajustar(self, serie, calendario):
+        declarado, self._fin = self._fin, self._fin + timedelta(days=60)
+        super().ajustar(serie, calendario)
+        self._fin = declarado
+
+
+class RedQueEstandarizaConTodaLaSerie(rd.RedM1):
+    """Entrena bien, pero estandariza log(escala) con las ventanas de toda la serie."""
+
+    def ajustar(self, serie, calendario):
+        super().ajustar(serie, calendario)
+        self.red.media_log_escala.fill_(float(np.log(serie["pasajeros"].mean())))
+
+
+@pytest.mark.parametrize("perturbar", [por_mil, aleatoria])
+@pytest.mark.parametrize("tramposa", [RedQueValidaEnAjustar, RedConFinMentiroso, RedQueEstandarizaConTodaLaSerie])
+def test_la_perturbacion_detecta_a_las_redes_tramposas(tramposa, perturbar, serie, calendario):
+    assert cambia(lambda fin: tramposa(CFG_RED_CURVA, fin, 2, 2026), FIN_PARADA, serie, calendario, FIN_PARADA, perturbar)
+
+
+@pytest.mark.parametrize("perturbar", [por_mil, aleatoria])
+def test_la_red_honesta_con_la_misma_config_no_cambia(perturbar, serie, calendario):
+    """Control de la prueba anterior: lo que delata a la tramposa es validar dentro de `ajustar()`, no la config."""
+    assert not cambia(lambda fin: rd.RedM1(CFG_RED_CURVA, fin, 2, 2026), FIN_PARADA, serie, calendario, FIN_PARADA, perturbar)
+
+
+@pytest.mark.parametrize("perturbar", [por_mil, aleatoria])
+def test_lo_que_cambia_en_la_tramposa_es_el_numero_de_epocas(perturbar, serie, calendario):
+    """Evidencia de R9: con los mismos datos <= fin, alterar el futuro cambia la época elegida (si no, no probaría nada)."""
+    alterada = perturbar(serie, pd.to_datetime(serie["fecha"]) > pd.Timestamp(FIN_PARADA))
+    epocas = []
+    for s in (serie, alterada):
+        red = RedQueValidaEnAjustar(CFG_RED_CURVA, FIN_PARADA, 1, 2026)
+        directo(red, s, calendario, FIN_PARADA)
+        epocas.append(red.epocas)
+    assert epocas[0] != epocas[1]
+
+
+def test_la_curva_no_cambia_si_se_altera_la_prueba(serie, calendario):
+    """La búsqueda y la elección de la época no ven nada > fin_entrenamiento (datos reales)."""
+    alterada = por_mil(serie, pd.to_datetime(serie["fecha"]) > pd.Timestamp(PARTICION.fin_entrenamiento))
+    a, b = (rd.curva_de_aprendizaje(CFG_RED_CURVA, s, calendario, PARTICION, 2026) for s in (serie, alterada))
+    assert (a.pop("tiempo_s"), b.pop("tiempo_s")) and a == b
+
+
+def test_la_huella_de_la_particion_de_las_redes_es_la_de_las_referencias():
+    assert ev.construir_particion(CFG_RED) == PARTICION
