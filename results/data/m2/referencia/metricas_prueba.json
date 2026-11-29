@@ -1,0 +1,85 @@
+{
+  "n_prueba": 1090,
+  "c": 0.0001,
+  "exactitud": 0.5431192660550459,
+  "f1_macro": 0.5205174792016898,
+  "precision_macro": 0.5246793960561651,
+  "sensibilidad_macro": 0.5315359297235072,
+  "por_clase": {
+    "other_activities": {
+      "precision": 0.26851851851851855,
+      "sensibilidad": 0.1638418079096045,
+      "f1": 0.20350877192982456,
+      "n": 177
+    },
+    "safe_driving": {
+      "precision": 0.5350877192982456,
+      "sensibilidad": 0.48412698412698413,
+      "f1": 0.5083333333333333,
+      "n": 252
+    },
+    "talking_phone": {
+      "precision": 0.7253886010362695,
+      "sensibilidad": 0.6167400881057269,
+      "f1": 0.6666666666666666,
+      "n": 227
+    },
+    "texting_phone": {
+      "precision": 0.4751552795031056,
+      "sensibilidad": 0.6566523605150214,
+      "f1": 0.5513513513513514,
+      "n": 233
+    },
+    "turning": {
+      "precision": 0.6192468619246861,
+      "sensibilidad": 0.736318407960199,
+      "f1": 0.6727272727272727,
+      "n": 201
+    }
+  },
+  "orden_clases": [
+    "other_activities",
+    "safe_driving",
+    "talking_phone",
+    "texting_phone",
+    "turning"
+  ],
+  "matriz_confusion_ejes": "filas = verdad, columnas = predicción",
+  "matriz_confusion": [
+    [
+      29,
+      37,
+      34,
+      36,
+      41
+    ],
+    [
+      31,
+      122,
+      1,
+      86,
+      12
+    ],
+    [
+      12,
+      22,
+      140,
+      42,
+      11
+    ],
+    [
+      13,
+      31,
+      9,
+      153,
+      27
+    ],
+    [
+      23,
+      16,
+      9,
+      5,
+      148
+    ]
+  ]
+}

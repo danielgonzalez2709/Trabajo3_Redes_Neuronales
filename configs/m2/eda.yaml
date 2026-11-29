@@ -1,0 +1,86 @@
+# M2 — análisis descriptivo (JO-2, fase A): secciones 3 y 4 de la plantilla común (núcleo §5.12) y muestra para anotar.
+# Uso: .venv/bin/python run.py m2-eda --config configs/m2/eda.yaml     (segundos, sin red)
+# Solo lee data/processed/m2/ (JO-1, JO-3) y results/data/m2/particion/resumen.json; no recalcula la partición.
+# Todo parámetro vive aquí; src/m2_conduccion/eda.py no fija ninguno. Volver a correr NUNCA pisa anotaciones humanas.
+
+entrada:
+  carpeta: data/processed/m2                          # indice.csv + imagenes/ (224x224 versionadas)
+  indice: indice.csv                                  # columnas del núcleo §5.5
+  particion_resumen: results/data/m2/particion/resumen.json   # fuente de la sección de duplicados
+
+salida:
+  carpeta: results/data/m2/eda                        # no se tocan ficha.json, calidad.csv, diccionario.json ni procesado.json
+  anotacion: results/data/m2/eda/anotacion            # muestra.csv, pre_anotacion_ia.csv, libro_codigos.json, revision_NN.jpg
+
+figuras:
+  carpeta: blog/docs/figures/m2
+
+splits: [train, validacion, prueba]                   # orden de las columnas por split (mismos nombres que la partición)
+
+brillo:
+  # Luminancia por píxel Y = 0,299·R + 0,587·G + 0,114·B (ITU-R BT.601, la misma de Image.convert("L") en PIL), en 0–255.
+  # Brillo de la imagen = media de Y sobre los 224x224 píxeles de la imagen versionada (JPEG calidad 85).
+  coeficientes_rgb: [0.299, 0.587, 0.114]
+  cuantiles: [0.05, 0.25, 0.5, 0.75, 0.95]
+
+prueba_brillo:
+  # Kruskal-Wallis entre clases; efecto = epsilon cuadrado = H / (n - 1). La sensibilidad usa una imagen por (grupo, clase),
+  # elegida con make_rng(semilla, run_id), para aliviar la dependencia entre casi duplicados.
+  semilla: 2026
+  run_id: 1
+
+muestra:
+  semilla: 2026                                       # semilla efectiva = semilla + run_id (src/comun/seeds.py)
+  run_id: 0
+  por_clase: 20                                       # 20 por clase = 100 en total (5 clases)
+  columnas: [id, archivo, clase, grupo_duplicado, split, vehiculo_ia, angulo_ia, vehiculo_humano, angulo_humano, nota]
+  columnas_humanas: [vehiculo_humano, angulo_humano, nota]   # las llena José; nunca se pisan
+
+anotacion:
+  pre_anotacion: pre_anotacion_ia.csv                 # id, vehiculo_ia, angulo_ia (etiquetas de la IA, trazables aparte)
+  libro_codigos: libro_codigos.json                   # categorías y criterios aprobados por José el 28-nov
+
+revision:
+  por_hoja: 10                                        # 10 hojas de 10 imágenes = revision_01.jpg … revision_10.jpg
+  columnas: 5
+  calidad_jpeg: 90
+
+ejemplos:                                             # grilla de ejemplos: una fila por clase
+  por_clase: 6
+
+# ---- JO-2 fase B: acuerdo IA-humano, cruces con las etiquetas HUMANAS e hipótesis -------------------------------------
+# Solo corren si muestra.csv tiene la revisión humana completa (vehiculo_humano y angulo_humano en todas las filas).
+cruces:
+  # Prueba de independencia: permutación del chi² de Pearson (n = 100 con celdas esperadas chicas: la aproximación chi²
+  # no vale); tamaño de efecto = V de Cramér sin corrección. p = (1 + #{chi²* >= chi²}) / (1 + B).
+  semilla: 2026
+  run_id: 2
+  n_permutaciones: 20000
+  columnas: {vehiculo: vehiculo_humano, angulo: angulo_humano}   # la verdad del análisis son las columnas humanas
+  # Contrastes 2x2 (clase contra el resto, Fisher exacto bilateral). `origen` dice si se planteó antes de ver los cruces.
+  contrastes:
+    - {clase: turning, variable: angulo, categoria: lateral, origen: "a priori (candidata de la sesión principal)"}
+    - {clase: safe_driving, variable: vehiculo, categoria: bus, origen: "post hoc (visto en el cruce clase × vehículo)"}
+
+dispersion_brillo:
+  # Brown-Forsythe (Levene con la mediana) sobre el brillo de brillo_por_imagen.csv; sensibilidad con una imagen por (grupo, clase).
+  semilla: 2026
+  run_id: 3
+  clase_foco: other_activities                        # H-M2: la clase «cajón» tendría más dispersión de brillo
+
+figura_cruces: cruces_clase_angulo_vehiculo.png
+
+# ---- JO-2 fase B: hipotesis.json (lo escribe m2-eda al final, con las cifras de la misma corrida) -------------------------
+hipotesis:
+  par_confuso: [talking_phone, texting_phone]         # H-M2-1: par que se espera más confundido
+  par_segundo: [safe_driving, texting_phone]          # H-M2-1: segundo par a vigilar (ajuste)
+  clase_giro: turning                                 # H-M2-2: ¿se asocia a tomas no laterales?
+  clase_cajon: other_activities                       # H-M2-3: clase «cajón»; debe coincidir con dispersion_brillo.clase_foco
+  clase_seguridad: safe_driving                       # H-M2-4: contraste post hoc de bus (debe estar en cruces.contrastes)
+  categorias:                                         # categorías del libro de códigos que usan las hipótesis (se validan contra él)
+    vehiculo_bus: bus
+    vehiculo_otro: automovil
+    angulo_lateral: lateral
+    angulo_diagonal: diagonal
+    angulo_frontal: frontal
+  alfa: 0.05                                         # para redactar «significativo» / «no concluyente» (no corrige comparaciones múltiples)

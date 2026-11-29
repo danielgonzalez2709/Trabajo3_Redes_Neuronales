@@ -1,0 +1,101 @@
+id,archivo,clase,grupo_duplicado,split,vehiculo_ia,angulo_ia,vehiculo_humano,angulo_humano,nota
+m2_00103,imagenes/other_activities/m2_00103.jpg,other_activities,g_00020,train,bus,no_determinable,bus,diagonal,angulo corregido por José (2026-11-28)
+m2_00153,imagenes/other_activities/m2_00153.jpg,other_activities,g_00038,validacion,bus,diagonal,bus,diagonal,
+m2_00166,imagenes/other_activities/m2_00166.jpg,other_activities,g_00042,train,bus,no_determinable,bus,diagonal,angulo corregido por José (2026-11-28)
+m2_00206,imagenes/other_activities/m2_00206.jpg,other_activities,g_00069,prueba,bus,diagonal,bus,diagonal,
+m2_00496,imagenes/other_activities/m2_00496.jpg,other_activities,g_00138,prueba,automovil,lateral,automovil,lateral,
+m2_00519,imagenes/other_activities/m2_00519.jpg,other_activities,g_00140,prueba,automovil,no_determinable,automovil,lateral,angulo corregido por José (2026-11-28)
+m2_00551,imagenes/other_activities/m2_00551.jpg,other_activities,g_00142,validacion,automovil,lateral,automovil,lateral,
+m2_00598,imagenes/other_activities/m2_00598.jpg,other_activities,g_00152,prueba,automovil,no_determinable,automovil,diagonal,angulo corregido por José (2026-11-28)
+m2_00683,imagenes/other_activities/m2_00683.jpg,other_activities,g_00111,train,automovil,diagonal,automovil,diagonal,
+m2_00758,imagenes/other_activities/m2_00758.jpg,other_activities,g_00164,prueba,automovil,diagonal,automovil,diagonal,
+m2_00763,imagenes/other_activities/m2_00763.jpg,other_activities,g_00165,validacion,automovil,no_determinable,automovil,lateral,angulo corregido por José (2026-11-28)
+m2_00764,imagenes/other_activities/m2_00764.jpg,other_activities,g_00148,validacion,automovil,no_determinable,automovil,lateral,angulo corregido por José (2026-11-28)
+m2_00809,imagenes/other_activities/m2_00809.jpg,other_activities,g_00096,prueba,automovil,lateral,automovil,lateral,
+m2_00856,imagenes/other_activities/m2_00856.jpg,other_activities,g_00088,train,automovil,lateral,automovil,lateral,
+m2_00977,imagenes/other_activities/m2_00977.jpg,other_activities,g_00183,validacion,automovil,lateral,automovil,lateral,
+m2_01014,imagenes/other_activities/m2_01014.jpg,other_activities,g_00132,train,automovil,diagonal,automovil,diagonal,
+m2_01020,imagenes/other_activities/m2_01020.jpg,other_activities,g_00100,train,automovil,lateral,automovil,lateral,
+m2_01120,imagenes/other_activities/m2_01120.jpg,other_activities,g_00197,train,automovil,lateral,automovil,lateral,
+m2_01131,imagenes/other_activities/m2_01131.jpg,other_activities,g_00200,prueba,automovil,diagonal,automovil,diagonal,
+m2_01189,imagenes/other_activities/m2_01189.jpg,other_activities,g_00209,train,bus,frontal,bus,frontal,
+m2_01219,imagenes/safe_driving/m2_01219.jpg,safe_driving,g_00009,train,automovil,frontal,automovil,frontal,
+m2_01248,imagenes/safe_driving/m2_01248.jpg,safe_driving,g_00019,train,bus,lateral,bus,diagonal,angulo corregido por José (2026-11-28)
+m2_01305,imagenes/safe_driving/m2_01305.jpg,safe_driving,g_00214,train,bus,diagonal,bus,diagonal,
+m2_01311,imagenes/safe_driving/m2_01311.jpg,safe_driving,g_00215,validacion,bus,diagonal,bus,diagonal,
+m2_01317,imagenes/safe_driving/m2_01317.jpg,safe_driving,g_00220,prueba,bus,diagonal,bus,lateral,angulo corregido por José (2026-11-28)
+m2_01319,imagenes/safe_driving/m2_01319.jpg,safe_driving,g_00222,validacion,bus,frontal,bus,diagonal,angulo corregido por José (2026-11-28)
+m2_01326,imagenes/safe_driving/m2_01326.jpg,safe_driving,g_00229,train,bus,frontal,bus,frontal,
+m2_01327,imagenes/safe_driving/m2_01327.jpg,safe_driving,g_00230,prueba,bus,frontal,bus,frontal,
+m2_01328,imagenes/safe_driving/m2_01328.jpg,safe_driving,g_00231,train,bus,frontal,bus,frontal,
+m2_01436,imagenes/safe_driving/m2_01436.jpg,safe_driving,g_00238,prueba,automovil,lateral,automovil,lateral,
+m2_01680,imagenes/safe_driving/m2_01680.jpg,safe_driving,g_00094,prueba,automovil,lateral,automovil,lateral,
+m2_01970,imagenes/safe_driving/m2_01970.jpg,safe_driving,g_00108,prueba,automovil,lateral,automovil,lateral,
+m2_02127,imagenes/safe_driving/m2_02127.jpg,safe_driving,g_00072,train,automovil,lateral,automovil,lateral,
+m2_02158,imagenes/safe_driving/m2_02158.jpg,safe_driving,g_00242,train,automovil,diagonal,automovil,diagonal,angulo corregido por José (2026-11-28)
+m2_02265,imagenes/safe_driving/m2_02265.jpg,safe_driving,g_00075,train,automovil,lateral,automovil,lateral,
+m2_02307,imagenes/safe_driving/m2_02307.jpg,safe_driving,g_00082,train,automovil,lateral,automovil,lateral,
+m2_02419,imagenes/safe_driving/m2_02419.jpg,safe_driving,g_00115,train,automovil,lateral,automovil,lateral,
+m2_02837,imagenes/safe_driving/m2_02837.jpg,safe_driving,g_00247,validacion,automovil,lateral,automovil,lateral,
+m2_02850,imagenes/safe_driving/m2_02850.jpg,safe_driving,g_00243,validacion,automovil,lateral,automovil,lateral,
+m2_02868,imagenes/safe_driving/m2_02868.jpg,safe_driving,g_00210,validacion,bus,lateral,bus,lateral,
+m2_02911,imagenes/talking_phone/m2_02911.jpg,talking_phone,g_00018,train,automovil,frontal,automovil,frontal,
+m2_02915,imagenes/talking_phone/m2_02915.jpg,talking_phone,g_00025,validacion,bus,diagonal,bus,diagonal,
+m2_02919,imagenes/talking_phone/m2_02919.jpg,talking_phone,g_00032,validacion,bus,diagonal,bus,diagonal,
+m2_02920,imagenes/talking_phone/m2_02920.jpg,talking_phone,g_00033,train,bus,frontal,bus,frontal,
+m2_02933,imagenes/talking_phone/m2_02933.jpg,talking_phone,g_00043,prueba,bus,diagonal,bus,diagonal,
+m2_02940,imagenes/talking_phone/m2_02940.jpg,talking_phone,g_00053,prueba,bus,diagonal,bus,diagonal,
+m2_02945,imagenes/talking_phone/m2_02945.jpg,talking_phone,g_00252,validacion,bus,diagonal,bus,diagonal,
+m2_02948,imagenes/talking_phone/m2_02948.jpg,talking_phone,g_00255,train,bus,diagonal,bus,diagonal,
+m2_03034,imagenes/talking_phone/m2_03034.jpg,talking_phone,g_00258,train,automovil,lateral,automovil,lateral,
+m2_03090,imagenes/talking_phone/m2_03090.jpg,talking_phone,g_00260,train,automovil,lateral,automovil,frontal,angulo corregido por José (2026-11-28)
+m2_03099,imagenes/talking_phone/m2_03099.jpg,talking_phone,g_00261,train,automovil,diagonal,automovil,diagonal,
+m2_03282,imagenes/talking_phone/m2_03282.jpg,talking_phone,g_00085,train,automovil,lateral,automovil,lateral,
+m2_03334,imagenes/talking_phone/m2_03334.jpg,talking_phone,g_00264,train,automovil,no_determinable,automovil,diagonal,angulo corregido por José (2026-11-28)
+m2_03553,imagenes/talking_phone/m2_03553.jpg,talking_phone,g_00101,train,automovil,diagonal,automovil,lateral,angulo corregido por José (2026-11-28)
+m2_03628,imagenes/talking_phone/m2_03628.jpg,talking_phone,g_00265,train,automovil,diagonal,automovil,diagonal,
+m2_03676,imagenes/talking_phone/m2_03676.jpg,talking_phone,g_00112,train,automovil,lateral,automovil,lateral,
+m2_03737,imagenes/talking_phone/m2_03737.jpg,talking_phone,g_00266,train,automovil,lateral,automovil,lateral,
+m2_03739,imagenes/talking_phone/m2_03739.jpg,talking_phone,g_00092,train,automovil,diagonal,automovil,diagonal,
+m2_03745,imagenes/talking_phone/m2_03745.jpg,talking_phone,g_00074,prueba,automovil,diagonal,automovil,diagonal,
+m2_03828,imagenes/talking_phone/m2_03828.jpg,talking_phone,g_00073,prueba,automovil,diagonal,automovil,lateral,angulo corregido por José (2026-11-28)
+m2_04396,imagenes/texting_phone/m2_04396.jpg,texting_phone,g_00007,train,automovil,frontal,automovil,frontal,
+m2_04400,imagenes/texting_phone/m2_04400.jpg,texting_phone,g_00010,prueba,automovil,frontal,automovil,frontal,
+m2_04402,imagenes/texting_phone/m2_04402.jpg,texting_phone,g_00013,prueba,automovil,frontal,automovil,frontal,
+m2_04409,imagenes/texting_phone/m2_04409.jpg,texting_phone,g_00016,train,automovil,frontal,automovil,frontal,
+m2_04415,imagenes/texting_phone/m2_04415.jpg,texting_phone,g_00022,train,bus,diagonal,bus,diagonal,
+m2_04428,imagenes/texting_phone/m2_04428.jpg,texting_phone,g_00039,prueba,bus,diagonal,bus,diagonal,
+m2_04429,imagenes/texting_phone/m2_04429.jpg,texting_phone,g_00041,prueba,bus,diagonal,bus,diagonal,
+m2_04430,imagenes/texting_phone/m2_04430.jpg,texting_phone,g_00046,validacion,bus,diagonal,bus,diagonal,
+m2_04438,imagenes/texting_phone/m2_04438.jpg,texting_phone,g_00055,prueba,bus,diagonal,bus,diagonal,
+m2_04618,imagenes/texting_phone/m2_04618.jpg,texting_phone,g_00276,prueba,automovil,diagonal,automovil,diagonal,
+m2_04637,imagenes/texting_phone/m2_04637.jpg,texting_phone,g_00236,validacion,automovil,lateral,automovil,lateral,
+m2_04836,imagenes/texting_phone/m2_04836.jpg,texting_phone,g_00107,train,automovil,lateral,automovil,lateral,
+m2_04920,imagenes/texting_phone/m2_04920.jpg,texting_phone,g_00113,train,automovil,lateral,automovil,lateral,
+m2_05054,imagenes/texting_phone/m2_05054.jpg,texting_phone,g_00279,validacion,automovil,lateral,automovil,lateral,
+m2_05279,imagenes/texting_phone/m2_05279.jpg,texting_phone,g_00081,validacion,automovil,lateral,automovil,lateral,
+m2_05330,imagenes/texting_phone/m2_05330.jpg,texting_phone,g_00086,train,automovil,lateral,automovil,lateral,
+m2_05466,imagenes/texting_phone/m2_05466.jpg,texting_phone,g_00274,prueba,automovil,lateral,automovil,lateral,
+m2_05620,imagenes/texting_phone/m2_05620.jpg,texting_phone,g_00283,prueba,automovil,diagonal,automovil,diagonal,
+m2_05647,imagenes/texting_phone/m2_05647.jpg,texting_phone,g_00122,validacion,automovil,lateral,automovil,lateral,
+m2_05682,imagenes/texting_phone/m2_05682.jpg,texting_phone,g_00284,validacion,automovil,diagonal,automovil,diagonal,
+m2_06006,imagenes/turning/m2_06006.jpg,turning,g_00008,prueba,automovil,frontal,automovil,frontal,
+m2_06012,imagenes/turning/m2_06012.jpg,turning,g_00011,train,automovil,frontal,automovil,frontal,
+m2_06037,imagenes/turning/m2_06037.jpg,turning,g_00021,validacion,bus,frontal,bus,frontal,
+m2_06040,imagenes/turning/m2_06040.jpg,turning,g_00023,validacion,bus,frontal,bus,frontal,
+m2_06052,imagenes/turning/m2_06052.jpg,turning,g_00036,train,bus,lateral,bus,diagonal,angulo corregido por José (2026-11-28)
+m2_06057,imagenes/turning/m2_06057.jpg,turning,g_00037,prueba,bus,frontal,bus,frontal,
+m2_06174,imagenes/turning/m2_06174.jpg,turning,g_00303,train,automovil,lateral,automovil,lateral,
+m2_06222,imagenes/turning/m2_06222.jpg,turning,g_00083,train,automovil,diagonal,automovil,diagonal,
+m2_06346,imagenes/turning/m2_06346.jpg,turning,g_00078,train,automovil,diagonal,automovil,diagonal,
+m2_06463,imagenes/turning/m2_06463.jpg,turning,g_00076,train,automovil,lateral,automovil,lateral,
+m2_06473,imagenes/turning/m2_06473.jpg,turning,g_00309,prueba,automovil,diagonal,automovil,diagonal,
+m2_06666,imagenes/turning/m2_06666.jpg,turning,g_00326,train,automovil,no_determinable,automovil,diagonal,angulo corregido por José (2026-11-28)
+m2_06687,imagenes/turning/m2_06687.jpg,turning,g_00328,validacion,automovil,diagonal,automovil,diagonal,
+m2_06736,imagenes/turning/m2_06736.jpg,turning,g_00330,train,automovil,diagonal,automovil,diagonal,
+m2_06818,imagenes/turning/m2_06818.jpg,turning,g_00323,prueba,automovil,diagonal,automovil,diagonal,
+m2_06923,imagenes/turning/m2_06923.jpg,turning,g_00337,prueba,automovil,diagonal,automovil,diagonal,
+m2_07070,imagenes/turning/m2_07070.jpg,turning,g_00320,prueba,automovil,no_determinable,automovil,lateral,angulo corregido por José (2026-11-28)
+m2_07174,imagenes/turning/m2_07174.jpg,turning,g_00293,prueba,automovil,no_determinable,automovil,diagonal,angulo corregido por José (2026-11-28)
+m2_07220,imagenes/turning/m2_07220.jpg,turning,g_00080,train,automovil,no_determinable,automovil,diagonal,angulo corregido por José (2026-11-28)
+m2_07281,imagenes/turning/m2_07281.jpg,turning,g_00314,validacion,automovil,no_determinable,automovil,lateral,angulo corregido por José (2026-11-28)

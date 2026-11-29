@@ -1,0 +1,6 @@
+clase,n,n_bus,n_automovil,pct_bus,pct_automovil
+other_activities,20,5,15,25.0,75.0
+safe_driving,20,9,11,45.0,55.0
+talking_phone,20,7,13,35.0,65.0
+texting_phone,20,5,15,25.0,75.0
+turning,20,4,16,20.0,80.0

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "H-M2-1",
+    "enunciado": "Las clases más difíciles de separar serán talking_phone y texting_phone: comparten el objeto (el teléfono) y el contexto, y solo cambia la posición de la mano; el modelo las confundirá entre sí más que cualquier otro par de clases. Ajuste: el segundo par a vigilar es safe_driving–texting_phone.",
+    "justificacion": "Es la candidata de la sesión principal; los pares casi duplicados no la desmienten. De los pares casi duplicados entre clases distintas de la partición, talking_phone|texting_phone tiene 5 895 de 17 952 (puesto 1 de 10) y safe_driving|texting_phone tiene 4 445 (puesto 2): son la misma escena segundos después con otra acción (D4 de JO-3: no se corrigen), que el propio conjunto etiqueta distinto. Contexto: brillo medio 93,0 y 91,7 (de 0 a 255), vehículo bus en 7 y 5 imágenes, ángulo diagonal en 11 y 8 (de 20 por clase). No se descarta que una confusión mayor se deba también a ruido de etiqueta en esas ráfagas y no solo al parecido visual. Muestra exploratoria de 100 imágenes (una por grupo de casi duplicados, 20 por clase, etiquetas humanas de José); los p no se corrigen por comparaciones múltiples.",
+    "evidencia_esperada": "Confirmaría: en la matriz de confusión de prueba, la suma de errores mutuos entre las dos clases es la mayor de los pares y sus F1 por clase están entre los más bajos; los mapas Grad-CAM de ambas clases caen sobre mano y oído/teléfono. Refutaría: otro par concentra más confusión (p. ej. el segundo par) o las dos clases tienen F1 por encima de la media de las demás.",
+    "figura_o_tabla": "results/data/m2/particion/resumen.json; results/data/m2/eda/brillo_por_clase.csv; results/data/m2/eda/anotacion/cruce_clase_x_angulo.csv; results/data/m2/eda/anotacion/cruce_clase_x_vehiculo.csv",
+    "resultado": "Pares casi duplicados entre clases: talking_phone|texting_phone 5 895 (puesto 1 de 10), safe_driving|texting_phone 4 445 (puesto 2). Brillo medio 93,0 frente a 91,7.",
+    "veredicto": "pendiente",
+    "evidencia": "El descriptivo no mide separabilidad; solo muestra el contexto de las dos clases y cuántas ráfagas casi iguales con otra etiqueta tienen. Se cierra con la matriz de confusión de JO-6."
+  },
+  {
+    "id": "H-M2-2",
+    "enunciado": "turning se asocia a tomas con ángulo distinto de lateral (diagonal o frontal): el modelo podría reconocer el encuadre en vez del gesto (atajo). Se prueba al modelar con el desempeño de la clase por ángulo; en la muestra el contraste decide si el indicio es concluyente.",
+    "justificacion": "Candidata de la sesión principal. Con etiquetas humanas, turning tiene 4 de 20 tomas con ángulo lateral (20 %) frente a 43,8 % del resto de clases (Fisher exacto bilateral p = 0,072, razón de momios 0,32); el cruce clase × ángulo completo da V de Cramér = 0,22, p de permutación = 0,292 (n = 100). Muestra exploratoria de 100 imágenes (una por grupo de casi duplicados, 20 por clase, etiquetas humanas de José); los p no se corrigen por comparaciones múltiples.",
+    "evidencia_esperada": "Confirmaría: el recall de la clase en prueba difiere entre ángulos (más alto en diagonal/frontal que en lateral, con un intervalo bootstrap por grupo que excluya 0) y Grad-CAM cae fuera de manos y volante (cabina, ventana). Refutaría: recall similar entre ángulos y mapas sobre manos y volante.",
+    "figura_o_tabla": "blog/docs/figures/m2/cruces_clase_angulo_vehiculo.png; results/data/m2/eda/anotacion/cruces.json; results/data/m2/eda/anotacion/cruce_clase_x_angulo.csv",
+    "resultado": "turning: 4 lateral, 11 diagonal, 5 frontal de 20; lateral 20 % frente a 43,8 % del resto (Fisher p = 0,072).",
+    "veredicto": "pendiente",
+    "evidencia": "Contraste no significativo al 5 % con 100 imágenes; origen del contraste: a priori (candidata de la sesión principal)."
+  },
+  {
+    "id": "H-M2-3",
+    "enunciado": "other_activities, por ser una clase «cajón», será la de mayor error relativo a su tamaño (recall más bajo y más confusión hacia las demás). La dispersión de brillo y lo «no determinable» de la pre-anotación son las dos señales descriptivas de heterogeneidad que se revisan.",
+    "justificacion": "La candidata pedía más dispersión de brillo y más «no_determinable». Brillo: con todas las imágenes, desviación 16,2 frente a 12,5 del resto (Brown-Forsythe p = 4,4e-15); con una imagen por (grupo, clase) la desviación es 18,9 frente a 20,5 (p = 0,081): no se sostiene. Ángulo no_determinable de la IA: other_activities 6, safe_driving 0, talking_phone 1, texting_phone 0, turning 5 (de 20 por clase; other_activities concentra 6 de 12). José dejó 0 como no_determinable. La clase tiene 1 184 imágenes (16,3 %). Muestra exploratoria de 100 imágenes (una por grupo de casi duplicados, 20 por clase, etiquetas humanas de José); los p no se corrigen por comparaciones múltiples.",
+    "evidencia_esperada": "Confirmaría: la clase tiene el recall más bajo y la mayor fracción de sus errores repartida entre las otras clases (matriz de confusión de prueba). Refutaría: su recall está entre los más altos o su confusión se concentra en una sola clase.",
+    "figura_o_tabla": "results/data/m2/eda/brillo_dispersion.json; results/data/m2/eda/brillo_por_clase.csv; results/data/m2/eda/anotacion/acuerdo.json; results/data/m2/eda/balance_clases.csv",
+    "resultado": "Dispersión de brillo de other_activities: 16,2 frente a 12,5 (todas las imágenes; p = 4,4e-15); 18,9 frente a 20,5 con una por grupo y clase (p = 0,081). Ángulo no determinable de la IA por clase: other_activities 6, safe_driving 0, talking_phone 1, texting_phone 0, turning 5.",
+    "veredicto": "pendiente",
+    "evidencia": "Dispersión de brillo no sostenida como propia de la clase al contar una imagen por grupo; lo «no determinable» por clase está en el resultado."
+  },
+  {
+    "id": "H-M2-4",
+    "enunciado": "El tipo de vehículo y el ángulo definen subgrupos con desempeño distinto, y pueden estar confundidos entre sí: si las tomas de bus son casi siempre de ángulo diagonal o frontal, un desempeño peor en bus no podrá atribuirse solo al vehículo ni solo al ángulo.",
+    "justificacion": "En la muestra, 2 de 30 imágenes de bus tienen ángulo lateral (6,7 %) frente a 37 de 70 de automovil (52,9 %); V de Cramér = 0,43, p de permutación = 0,0001. Por separado, el vehículo (V = 0,20, p = 0,47) y el ángulo (V = 0,22, p = 0,29) se asocian con la clase como se indica (n = 20 por clase). safe_driving tiene bus en 45 % frente a 26,2 % del resto (Fisher p = 0,11); origen del contraste: post hoc (visto en el cruce clase × vehículo). Los marginales de la muestra (una imagen por grupo) no son los del conjunto. Muestra exploratoria de 100 imágenes (una por grupo de casi duplicados, 20 por clase, etiquetas humanas de José); los p no se corrigen por comparaciones múltiples.",
+    "evidencia_esperada": "Confirmaría: exactitud o F1 de prueba que difiere entre bus y automovil y entre ángulos (intervalo bootstrap por grupo que excluya 0), con el efecto del vehículo que se reduce al condicionar por ángulo. Refutaría: desempeño similar entre subgrupos. Requiere anotar vehículo y ángulo en las imágenes de prueba (hoy solo hay una muestra anotada).",
+    "figura_o_tabla": "blog/docs/figures/m2/cruces_clase_angulo_vehiculo.png; results/data/m2/eda/anotacion/cruces.json; results/data/m2/eda/anotacion/cruce_vehiculo_x_angulo.csv; results/data/m2/eda/anotacion/cruce_clase_x_vehiculo.csv",
+    "resultado": "vehículo × ángulo: V = 0,43, p = 0,0001; clase × vehículo: V = 0,20, p = 0,47; clase × ángulo: V = 0,22, p = 0,29.",
+    "veredicto": "pendiente",
+    "evidencia": "Asociación vehículo–ángulo significativa al 5 %; clase × vehículo no significativa y clase × ángulo no significativa (sin corregir comparaciones múltiples)."
+  },
+  {
+    "id": "H-M2-5",
+    "enunciado": "El brillo no es un atajo útil: un clasificador que use solo el brillo medio de la imagen no superará de forma apreciable el azar en prueba, porque la diferencia de brillo entre clases, contada con una imagen por grupo de casi duplicados, es pequeña (ver resultado).",
+    "justificacion": "Kruskal-Wallis con todas las imágenes: H = 186,5, p = 3,0e-39, épsilon² = 0,026 (n = 7 276); con una por (grupo, clase): n = 570, H = 8,3, p = 0,081, épsilon² = 0,015. El p del conjunto completo es optimista por la dependencia entre casi duplicados; las medias van de 91,7 a 98,8 (de 0 a 255). La clase mayoritaria es 23,1 % y el azar uniforme 20 %.",
+    "evidencia_esperada": "Confirmaría: exactitud de prueba de un modelo solo con brillo (p. ej. regresión logística) cercana a la de la clase mayoritaria (23,1 %). Refutaría: exactitud claramente por encima (el brillo, o la hora o cámara que refleja, se aprende como atajo).",
+    "figura_o_tabla": "results/data/m2/eda/brillo_prueba.json; results/data/m2/eda/brillo_por_clase.csv; blog/docs/figures/m2/brillo_por_clase.png; results/data/m2/eda/balance_clases.csv",
+    "resultado": "Con todas las imágenes épsilon² = 0,026 (p = 3,0e-39); con una por grupo y clase épsilon² = 0,015 (p = 0,081).",
+    "veredicto": "pendiente",
+    "evidencia": "Con una imagen por grupo la diferencia de brillo entre clases no es significativa al 5 %; la predicción sobre un clasificador solo de brillo se comprueba al modelar."
+  },
+  {
+    "id": "H-M2-6",
+    "enunciado": "La exactitud en prueba será optimista por la fuga residual por conductor: las fotos de prueba cuyo vecino más cercano en train es más parecido se clasificarán mejor que las que no tienen un vecino parecido.",
+    "justificacion": "La partición por grupos elimina los pares con coseno ≥ 0,95, pero 1 026 de 1 090 imágenes de prueba (94 %) y 1 023 de 1 091 de validación tienen en train un vecino con coseno entre 0,90 y 0,95 (mediana 0,927 en prueba); 75 fotos de prueba tienen una de train a 60 s o menos. El conjunto no trae identificador de conductor (D5 de JO-3), así que la partición no puede separar por conductor; el riesgo es que la exactitud en prueba sobreestime la de conductores nuevos.",
+    "evidencia_esperada": "Confirmaría: la exactitud de prueba sube con el coseno al vecino de train (más alta en las fotos con coseno 0,94–0,95 que en las de coseno < 0,90, con intervalo que excluya 0). Refutaría: exactitud sin relación con esa cercanía.",
+    "figura_o_tabla": "results/data/m2/particion/resumen.json; results/data/m2/eda/duplicados_resumen.json; results/data/m2/particion/frontera.csv",
+    "resultado": "Prueba: 1 026 de 1 090 con vecino en train a coseno 0,90–0,95; 64 con coseno < 0,90; 75 fotos a ≤ 60 s de una de train.",
+    "veredicto": "pendiente",
+    "evidencia": "El descriptivo mide la cercanía, no su efecto sobre el desempeño; hay 142 fotos de prueba con coseno 0,94–0,95 y 64 con coseno < 0,90, así que la comparación tendrá intervalos anchos."
+  },
+  {
+    "id": "H-M2-7",
+    "enunciado": "El ángulo es una variable de subgrupo menos fiable que el vehículo: su etiqueta tiene más ruido, así que un análisis de desempeño por ángulo será más ruidoso que uno por vehículo.",
+    "justificacion": "Entre la pre-anotación de la IA y la revisión de José, el vehículo coincide en 100 % (kappa = 1,00) y el ángulo en 81 % (kappa = 0,72); la IA marcó 12 ángulos como no_determinable y José dejó 0. 19 correcciones de ángulo y 0 de vehículo. Según libro_codigos.json la IA pre-anota y José revisa: no es un acuerdo entre anotadores independientes y puede estar inflado por anclaje, y un acuerdo perfecto en vehículo también es compatible con anclaje.",
+    "evidencia_esperada": "Confirmaría: una segunda anotación humana independiente del ángulo sobre la misma muestra da un kappa claramente menor que el del vehículo. Refutaría: kappa similar en ambas variables.",
+    "figura_o_tabla": "results/data/m2/eda/anotacion/acuerdo.json; results/data/m2/eda/anotacion/muestra.csv",
+    "resultado": "Acuerdo IA–humano: vehículo 1,00 (kappa 1,00), ángulo 0,81 (kappa 0,72); 19 correcciones de ángulo.",
+    "veredicto": "pendiente",
+    "evidencia": "El descriptivo cuantifica cuánto de la pre-anotación sobrevivió a la revisión; la fiabilidad real requiere un segundo anotador independiente (no existe)."
+  }
+]
