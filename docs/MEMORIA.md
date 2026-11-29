@@ -139,7 +139,7 @@
 - Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
-- 2026-11-29 · Camila · CA-5 ✅; spec §3.3 con las ecuaciones finales; CA-7 (figuras de operación) y CA-8 (export a la app) despachados.
+- 2026-11-29 · Camila · CA-5 ✅; spec §3.3 final; CA-7 y CA-8 aprobados (spec + calidad 2.ª vuelta), 🟨 hasta CA-6/AN-8; esquema CSV de CA-6.
 - 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro. Daniel fusiona #12 y #13.
 - 2026-11-28 · Juan José · JJ-7 ✅: exportación de M3 a la app (4 JSON reales, paridad 1e-9, t-SNE); D20–D25; 2 candidatos.
 - 2026-11-28 · Daniel · PR #6, #10, #7, #9 y #8 fusionados y conflictos resueltos; arreglos de CI (torchvision de CPU), `.gitattributes` (CSV byte a byte)

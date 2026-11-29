@@ -4,7 +4,7 @@ Enunciado (Anexo, Módulo 1, figuras mínimas): (a) flota y conductores requerid
 pronosticados; (b) sensibilidad de la flota frente a la demanda y al parámetro operativo más influyente.
 Lee solo `results/` (los modelos no dibujan, núcleo §4.1) y guarda en `results/figures/m1/`.
 
-Esquema de entrada que escribirá CA-6 [PROPUESTO por CA-7; lo aprueba Camila]. Horizonte de negocio: origen 2023-12-01.
+Esquema de entrada que escribirá CA-6 [DECIDIDO, Camila, 29-nov; docs/spec/partes/camila.md §3.6]. Horizonte de negocio: origen 2023-12-01.
 
 `results/data/m1/negocio/flota_30d.csv` (una fila por ruta y día; las dos rutas de un corredor repiten vehículos y
 conductores, como la salida de `operacion.dimensionar`; aquí se cuentan una sola vez por corredor):
@@ -56,8 +56,13 @@ PARAMETROS_ETIQUETA = {
     "tiempo_recorrido_h": "tiempo de recorrido",
     DEMANDA: "demanda",
 }
-FUENTE_NEGOCIO = "Fuente: pronósticos de M1 y dimensionamiento de `src/m1_demanda/operacion.py`; cálculo propio."
-FUENTE_EJEMPLO = "Fuente: Supertransporte (datos.gov.co eh75-8ah6), dimensionamiento de `src/m1_demanda/operacion.py`; cálculo propio."
+FUENTE_NEGOCIO = ("Fuente: Supertransporte (datos.gov.co eh75-8ah6), pronósticos de la red de M1 (AN-5) y "
+                  "dimensionamiento de src/m1_demanda/operacion.py; cálculo propio.")
+FUENTE_EJEMPLO = ("Fuente: Supertransporte (datos.gov.co eh75-8ah6), dimensionamiento de src/m1_demanda/operacion.py; "
+                  "cálculo propio.")
+NOMBRE_NEGOCIO = "m1_flota_conductores_30d.png"
+NOMBRE_EJEMPLO = "m1_flota_conductores_ejemplo.png"
+COLUMNAS_FLOTA = ("corredor", "ruta_id", "fecha", "vehiculos", "conductores_servicio", "conductores")
 
 
 def _pie(fig, texto: str) -> None:
@@ -77,22 +82,32 @@ def _por_corredor(flota: pd.DataFrame) -> pd.DataFrame:
     return d.sort_values(["corredor", "fecha", "ruta_id"]).drop_duplicates(["corredor", "fecha"]).reset_index(drop=True)
 
 
-def _cargar_flota(carpeta_operacion: Path, carpeta_negocio: Path) -> tuple[pd.DataFrame, str, Path] | None:
-    """(tabla, etiqueta de la demanda, carpeta de la nómina) o None si no hay nada que dibujar."""
+def _leer_flota(ruta: Path) -> pd.DataFrame:
+    d = pd.read_csv(ruta)
+    faltan = [c for c in COLUMNAS_FLOTA if c not in d.columns]
+    if faltan:
+        raise ValueError(f"{ruta.name} no tiene las columnas {faltan}")
+    return d
+
+
+def _cargar_flota(carpeta_operacion: Path, carpeta_negocio: Path) -> tuple[pd.DataFrame, str, Path, bool] | None:
+    """(tabla, etiqueta de la demanda, carpeta de la nómina, es_ejemplo) o None si no hay nada que dibujar."""
     neg = Path(carpeta_negocio) / "flota_30d.csv"
     if neg.exists():
-        d = pd.read_csv(neg)
+        d = _leer_flota(neg)
         if "variante" in d.columns:
             variantes = list(d["variante"].dropna().unique())
+            if not variantes:
+                raise ValueError(f"{neg.name}: la columna variante existe pero está vacía")
             elegida = VARIANTE_PREFERIDA if VARIANTE_PREFERIDA in variantes else variantes[0]
             d = d[d["variante"] == elegida]
             etiqueta = f"demanda: {'cuantil 0.9' if elegida == 'q0.9' else 'pronóstico puntual'}"
         else:
             etiqueta = "demanda pronosticada"
-        return d, etiqueta, Path(carpeta_negocio)
+        return d, etiqueta, Path(carpeta_negocio), False
     ej = Path(carpeta_operacion) / "dimensionamiento_ejemplo.csv"
     if ej.exists():
-        return pd.read_csv(ej), ETIQUETA_EJEMPLO, Path(carpeta_operacion)
+        return _leer_flota(ej), ETIQUETA_EJEMPLO, Path(carpeta_operacion), True
     return None
 
 
@@ -101,11 +116,15 @@ def _nomina_maxima(carpeta: Path) -> dict[str, float]:
     if not ruta.exists():
         return {}
     n = pd.read_csv(ruta)
+    faltan = [c for c in ("corredor", "semana_completa", "nomina_semanal") if c not in n.columns]
+    if faltan:
+        raise ValueError(f"{ruta.name} no tiene las columnas {faltan}")
     n = n[n["semana_completa"].astype(str).str.lower() == "true"]
     return n.groupby("corredor")["nomina_semanal"].max().to_dict()
 
 
-def fig_flota_conductores(flota: pd.DataFrame, etiqueta: str, nomina: dict[str, float], salida: Path) -> Path:
+def fig_flota_conductores(flota: pd.DataFrame, etiqueta: str, nomina: dict[str, float], salida: Path,
+                         es_ejemplo: bool = False) -> Path:
     """Vehículos (fila de arriba) y conductores (fila de abajo) por día, una columna por corredor."""
     d = _por_corredor(flota)
     corredores = sorted(d["corredor"].unique())
@@ -128,12 +147,12 @@ def fig_flota_conductores(flota: pd.DataFrame, etiqueta: str, nomina: dict[str, 
         ac.xaxis.set_major_formatter(mdates.DateFormatter("%d-%m"))
         ac.tick_params(axis="x", rotation=45)
         ac.legend(fontsize=7, loc="lower right")
-    titulo = ("Flota y conductores requeridos por día" if "EJEMPLO" in etiqueta
+    titulo = ("Flota y conductores requeridos por día" if es_ejemplo
               else "Flota y conductores requeridos por día, 30 días pronosticados")
     fig.suptitle(f"{titulo} ({etiqueta})", fontsize=12, y=1.0)
-    _pie(fig, FUENTE_EJEMPLO if "EJEMPLO" in etiqueta else FUENTE_NEGOCIO)
+    _pie(fig, FUENTE_EJEMPLO if es_ejemplo else FUENTE_NEGOCIO)
     fig.tight_layout()
-    return guardar_figura(fig, salida / "m1_flota_conductores_30d.png")
+    return guardar_figura(fig, salida / (NOMBRE_EJEMPLO if es_ejemplo else NOMBRE_NEGOCIO))
 
 
 def cambios_porcentuales(sens: pd.DataFrame, columna: str) -> pd.DataFrame:
@@ -143,33 +162,48 @@ def cambios_porcentuales(sens: pd.DataFrame, columna: str) -> pd.DataFrame:
     if base.empty:
         raise ValueError("sensibilidad.csv necesita la fila parametro=base (variacion=0)")
     b = float(base[columna].iloc[0])
+    if b == 0:
+        raise ValueError(f"sensibilidad.csv: la fila base tiene {columna} = 0; no se puede calcular el cambio porcentual")
     filas = []
     for p, g in sens[sens["parametro"] != BASE].groupby("parametro", sort=False):
-        pct = lambda v: 100.0 * (float(g.loc[g["variacion"].round(6) == v, columna].iloc[0]) - b) / b  # noqa: E731
-        bajo, alto = pct(round(g["variacion"].min(), 6)), pct(round(g["variacion"].max(), 6))
+        neg, pos = g[g["variacion"] < 0], g[g["variacion"] > 0]
+        if len(neg) != 1 or len(pos) != 1:
+            raise ValueError(f"sensibilidad.csv: el parámetro {p} necesita exactamente un escenario de variación negativa y "
+                             f"uno de positiva (hay {len(neg)} y {len(pos)})")
+        bajo = 100.0 * (float(neg[columna].iloc[0]) - b) / b
+        alto = 100.0 * (float(pos[columna].iloc[0]) - b) / b
         filas.append({"parametro": p, "bajo": bajo, "alto": alto, "influencia": max(abs(bajo), abs(alto))})
     return pd.DataFrame(filas).sort_values("influencia", ascending=False, kind="stable").reset_index(drop=True)
 
 
+def _variacion_texto(sens: pd.DataFrame) -> str:
+    """Magnitud de la variación de los escenarios, tal como viene en el CSV (p. ej. «10 %»)."""
+    v = sens.loc[sens["parametro"] != BASE, "variacion"].abs()
+    if v.empty or v.round(6).nunique() != 1:
+        raise ValueError("sensibilidad.csv: todos los escenarios deben variar en la misma magnitud (±v)")
+    return f"{100.0 * float(v.iloc[0]):.0f} %"
+
+
 def fig_sensibilidad(sens: pd.DataFrame, salida: Path) -> Path:
-    """Tornado del cambio % de flota (izq.) y conductores (der.) con la demanda ±10 % como líneas verticales."""
+    """Tornado del cambio % de flota (izq.) y conductores (der.) con la demanda ±v como líneas verticales."""
+    var = _variacion_texto(sens)
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=False)
     for ax, col, titulo in zip(axes, ("vehiculos_total", "conductores_total"), ("vehículos (flota)", "conductores")):
         t = cambios_porcentuales(sens, col)
         dem = t[t["parametro"] == DEMANDA]
         t = t[t["parametro"] != DEMANDA].iloc[::-1]
         y = range(len(t))
-        ax.barh(list(y), t["alto"], color=paleta.CATEGORICA[0], label="parámetro +10 %")
-        ax.barh(list(y), t["bajo"], color=paleta.CATEGORICA[1], label="parámetro -10 %")
+        ax.barh(list(y), t["alto"], color=paleta.CATEGORICA[0], label=f"parámetro +{var}")
+        ax.barh(list(y), t["bajo"], color=paleta.CATEGORICA[1], label=f"parámetro -{var}")
         ax.set_yticks(list(y), [PARAMETROS_ETIQUETA.get(p, p) for p in t["parametro"]])
         ax.axvline(0, color=paleta.TINTA, lw=0.8)
         if not dem.empty:
-            ax.axvline(float(dem["alto"].iloc[0]), color=paleta.TINTA_SECUNDARIA, ls="--", lw=1.2, label="demanda ±10 %")
+            ax.axvline(float(dem["alto"].iloc[0]), color=paleta.TINTA_SECUNDARIA, ls="--", lw=1.2, label=f"demanda ±{var}")
             ax.axvline(float(dem["bajo"].iloc[0]), color=paleta.TINTA_SECUNDARIA, ls="--", lw=1.2)
         ax.set_xlabel(f"cambio de {titulo} (%)")
         ax.set_title(titulo, fontsize=10, loc="left")
     axes[0].legend(fontsize=8, loc="lower right")
-    fig.suptitle("Sensibilidad de la flota y de los conductores a la demanda y a los parámetros operativos (±10 %)",
+    fig.suptitle(f"Sensibilidad de la flota y de los conductores a la demanda y a los parámetros operativos (±{var})",
                  fontsize=12, y=1.0)
     _pie(fig, FUENTE_NEGOCIO)
     fig.tight_layout()
@@ -183,9 +217,9 @@ def generar(carpeta_operacion: str | Path = CARPETA_OPERACION, carpeta_negocio: 
     if cargado is None:
         return []
     aplicar_estilo()
-    flota, etiqueta, carpeta_nomina = cargado
+    flota, etiqueta, carpeta_nomina, es_ejemplo = cargado
     out = Path(salida)
-    rutas = [fig_flota_conductores(flota, etiqueta, _nomina_maxima(carpeta_nomina), out)]
+    rutas = [fig_flota_conductores(flota, etiqueta, _nomina_maxima(carpeta_nomina), out, es_ejemplo)]
     sens = Path(carpeta_negocio) / "sensibilidad.csv"
     if sens.exists():
         rutas.append(fig_sensibilidad(pd.read_csv(sens), out))

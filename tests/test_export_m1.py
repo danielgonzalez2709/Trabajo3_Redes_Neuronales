@@ -8,6 +8,12 @@ Regreso en la paridad: `dimensionar` necesita los dos sentidos del corredor, y e
 ruta, la demanda y `parametros` planos. Cada caso lleva los del sentido elegido con las referencias del contrato y los del
 regreso con el prefijo `regreso.` (demanda, f, m y composición). Aquí se reconstruye `dimensionar` SOLO desde esas
 entradas planas (sin usar la calibración), así que el caso es autosuficiente.
+
+Alcance: `test_main_none_corre_sin_red` solo prueba que `main(None)` no abre sockets (la exportación no usa internet); no
+prueba la app ni el navegador. Los casos de borde usan demandas FRACCIONARIAS (D = despachos·cap_ef·ρ_r / f), porque el
+borde del techo con ε solo se alcanza con la demanda exacta, que en general no es entera; la demanda real es entera, pero
+la función se evalúa también ahí. `test_cada_caso_se_reproduce_con_dimensionar` es de ida y vuelta (valida la
+representación plana); la verificación independiente son los casos a mano (`test_caso_a_mano_*`).
 """
 
 from __future__ import annotations
@@ -104,7 +110,8 @@ def test_controles(nuevo):
 def test_valores_son_los_de_dimensionar(nuevo):
     """Los valores exportados son los de `parametros_desde_config` (YAML + calibración con train)."""
     cfg = load_config(ex.CONFIG)
-    params = ex.parametros_calibrados(cfg)
+    params, calibracion = ex.parametros_calibrados(cfg)
+    assert "_calibracion" not in params and calibracion
     p = nuevo["parametros"]
     for k, v in params["globales"].items():
         assert p["globales"][k]["valor"] == v
@@ -173,6 +180,7 @@ def test_casos_cubren_lo_pedido(nuevo):
 
 
 def test_cada_caso_se_reproduce_con_dimensionar(nuevo):
+    """Ida y vuelta de la representación plana: reconstruir `dimensionar` desde `entrada.parametros` da la `salida`."""
     assert len(nuevo["casos_paridad"]) >= 12
     for c in nuevo["casos_paridad"]:
         sal = _reconstruir(nuevo, c["entrada"]).iloc[0]
@@ -199,6 +207,49 @@ def test_caso_a_mano_bogota_cali_base(nuevo):
                         "demanda": [240.0, 120.0]})
     out = op.dimensionar(dem, p).iloc[0]
     assert (out["despachos"], out["despachos_regreso"]) == (10, 5)     # 0,5·240/12 = 10 ; 0,5·120/12 = 5
+
+
+def test_caso_a_mano_pasto_ipiales_con_tope_rho_1(nuevo):
+    """Borde calculado a mano (Pasto–Ipiales): ρ = 0,8 y m_r = 1,3 → ρ·m_r = 1,04 > 1, tope ρ_r = 1; f = 1; cap_ef = 20.
+    D = 104: despachos = ⌈1·104/(20·1)⌉ = ⌈5,2⌉ = 6 (sin el tope serían 104/(20·1,04) = 5 exactos → 5).
+    H = 18, T_ciclo = 3,5 → v = 18/3,5 = 5,142857…; veh = ⌈6/5,142857⌉ = ⌈1,1667⌉ = 2.
+    t = 1,5 h, J_ef = 7: k = 1; P = 2·6 = 12; L = ⌊7/1,5⌋ = 4; C_serv = ⌈1·12/4⌉ = 3;
+    nómina = ⌈3/(1−0,09) · 7/(7−1)⌉ = ⌈3,846⌉ = 4. Regreso sin demanda: 0 despachos."""
+    ida, vuelta = "52001-52356", "52356-52001"
+    g = {**{k: v["valor"] for k, v in nuevo["parametros"]["globales"].items()}, "ocupacion_objetivo": 0.8,
+         "ausentismo": 0.09, "dias_descanso_semana": 1, "jornada_efectiva_h": 7, "horas_operacion_h": 18}
+    p = {"globales": g,
+         "por_ruta": {r: {"tiempo_ciclo_h": 3.5, "tiempo_recorrido_h": 1.5, "fraccion_demanda_en_origen": 1.0,
+                          "multiplicador_ocupacion": 1.3} for r in (ida, vuelta)},
+         "por_clase": {"BUS": {"capacidad_pasajeros": 20}},
+         "composicion_clases": {r: {"BUS": 1.0} for r in (ida, vuelta)},
+         "ruta_regreso": {ida: vuelta, vuelta: ida}}
+    dem = pd.DataFrame({"ruta_id": [ida, vuelta], "fecha": pd.to_datetime(["2022-12-23"] * 2), "demanda": [104.0, 0.0]})
+    o = op.dimensionar(dem, p).iloc[0]
+    assert (o["despachos"], o["despachos_regreso"], o["vehiculos"], o["conductores_servicio"], o["conductores"]) == (
+        6, 0, 2, 3, 4)
+
+
+def test_ayuda_del_descanso_cita_la_norma_del_yaml_y_no_afirma_sin_cita():
+    ayuda = next(c["ayuda"] for c in ex.CONTROLES if c["ref"] == "globales.dias_descanso_semana")
+    assert "la ley garantiza" not in ayuda
+    assert "Ley 2466 de 2025" in ayuda
+    fuente = load_config(ex.CONFIG)["meta"]["globales"]["dias_descanso_semana"]["fuente"]
+    assert "Ley 2466 de 2025" in fuente and "art. 11" in ayuda      # la cita de la ayuda sale del YAML
+
+
+def test_factores_de_borde_derivan_de_eps():
+    assert ex.FACTOR_BORDE < op.EPS < ex.FACTOR_SOBRE_BORDE
+    assert ex.FACTOR_BORDE == op.EPS / 10 and ex.FACTOR_SOBRE_BORDE == op.EPS * 1000
+
+
+def test_exportar_no_llama_exportar_pronosticos(monkeypatch, tmp_path):
+    def no(*a, **k):
+        raise AssertionError("exportar no debe llamar exportar_pronosticos (AN-8)")
+
+    monkeypatch.setattr(ex, "exportar_pronosticos", no)
+    ex.exportar(load_config(ex.CONFIG), tmp_path)
+    assert (tmp_path / "operacion.json").exists() and not (tmp_path / "pronosticos.json").exists()
 
 
 def _es_juguete(archivo: Path) -> bool:

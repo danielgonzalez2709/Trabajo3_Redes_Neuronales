@@ -20,7 +20,13 @@ el contrato, cada caso trae en ``parametros`` los de la ruta elegida con las ref
 filas); ``pasos`` expone ``despachos_regreso``, ``vueltas``, ``capacidad_efectiva``, ``fraccion_origen`` y
 ``conductores_servicio``. El contrato no define el prefijo ``regreso.``: la app debe leerlo por convención.
 
-Punto para Andrés (AN-8): ``m1/pronosticos.json`` se exporta en ``exportar_pronosticos`` (hoy no hace nada).
+Punto para Andrés (AN-8): ``m1/pronosticos.json`` se exportará con ``exportar_pronosticos`` (hoy no hace nada y
+``exportar`` NO la llama; AN-8 la conecta).
+
+Alcance de las pruebas y casos de borde: ``tests/test_export_m1.py::test_main_none_corre_sin_red`` solo comprueba que la
+exportación no abre sockets (no prueba la app). Los casos de borde usan demandas FRACCIONARIAS (D = despachos·cap_ef·ρ_r / f,
+con una perturbación relativa dentro y fuera de ε = ``operacion.EPS``): el borde del techo con ε solo se alcanza con la
+demanda exacta, que en general no es entera. La demanda real es entera, pero ``dimensionar`` se evalúa también ahí.
 """
 
 from __future__ import annotations
@@ -42,8 +48,8 @@ VERSION_ESQUEMA = 2               # `version` de los archivos de la app (el mism
 FUNCION = "dimensionar"
 PREFIJO_REGRESO = "regreso."
 FECHA_PARIDAD = "2022-12-23"      # día del mes de ejemplo (train) de donde salen las demandas base de los casos
-FACTOR_BORDE = 1e-10              # perturbación relativa dentro de ε = 1e-9 (no cruza el entero)
-FACTOR_SOBRE_BORDE = 1e-6         # perturbación relativa fuera de ε (sí cruza el entero)
+FACTOR_BORDE = op.EPS / 10        # perturbación relativa dentro de ε (no cruza el entero)
+FACTOR_SOBRE_BORDE = op.EPS * 1000  # perturbación relativa fuera de ε (sí cruza el entero)
 DESPACHOS_BORDE = 5               # despachos exactos buscados en los casos de borde de (2)
 DESPACHOS_BORDE_VEHICULOS = 9     # con v = 18/22: 9 / v = 11,000… (borde de (4))
 OCUPACION_TOPE = 0.8              # ρ del caso donde ρ·m_r supera 1 en Pasto–Ipiales (núcleo §5.4)
@@ -65,8 +71,9 @@ CONTROLES = [
               "conductores en nómina para cubrir el mismo servicio."},
     {"ref": "globales.dias_descanso_semana", "tipo": "numero", "etiqueta": "Días de descanso por semana", "minimo": 1,
      "maximo": 2, "paso": 1,
-     "ayuda": "Días a la semana que descansa cada conductor (la ley garantiza al menos uno). Más días: hacen falta "
-              "más conductores en nómina."},
+     "ayuda": "Días a la semana que descansa cada conductor (Ley 2466 de 2025, art. 11: la jornada se distribuye en "
+              "cinco a seis días, «garantizando siempre el día de descanso»). Más días: hacen falta más conductores "
+              "en nómina."},
     {"ref": "globales.jornada_efectiva_h", "tipo": "numero", "etiqueta": "Horas de conducción por conductor y día",
      "minimo": 4, "maximo": 7, "paso": 0.5,
      "ayuda": "Horas al volante que se le asignan a cada conductor por día, dentro de su jornada máxima. Menos horas: "
@@ -78,16 +85,16 @@ CONTROLES = [
 ]
 
 
-def parametros_calibrados(cfg: dict) -> dict:
-    """Parámetros en el formato de `dimensionar` (YAML + calibración con train), igual que `run.py m1-operacion`."""
+def parametros_calibrados(cfg: dict) -> tuple[dict, dict]:
+    """(params, calibracion): parámetros en el formato de `dimensionar` (YAML + calibración con train), igual que
+    `run.py m1-operacion`, y la calibración por separado (la usa `operacion.parametros_contrato`)."""
     datos = cfg["datos"]
     detalle = pd.read_parquet(RAIZ / datos["detalle"])
     diaria = pd.read_parquet(RAIZ / datos["diaria"])
     regresos = op.leer_regresos(RAIZ / datos["rutas"])
     calibracion = op.calibrar(cfg, detalle, diaria, regresos)
     params = op.parametros_desde_config(cfg, calibracion, regresos)
-    params["_calibracion"] = calibracion
-    return params
+    return params, calibracion
 
 
 def _controles(cuantiles) -> list[dict]:
@@ -115,7 +122,7 @@ def _planos(params: dict, ruta: str, regreso: str, demanda_regreso: float) -> di
 
 def _caso(params: dict, ruta: str, demanda: float, demanda_regreso: float, globales: dict | None = None) -> dict:
     """Un caso: `dimensionar` real con la ruta y su regreso (dos filas, mismo día) y los `globales` cambiados."""
-    p = copy.deepcopy({k: v for k, v in params.items() if not k.startswith("_")})
+    p = copy.deepcopy(params)
     p["globales"].update(globales or {})
     regreso = p["ruta_regreso"][ruta]
     demanda_df = pd.DataFrame({"ruta_id": [ruta, regreso], "fecha": pd.to_datetime([FECHA_PARIDAD] * 2),
@@ -186,8 +193,7 @@ def demanda_base(cfg: dict, regresos: dict[str, str]) -> dict[str, float]:
 
 def construir(cfg: dict) -> dict:
     """El contenido de `operacion.json` (sin escribirlo)."""
-    params = parametros_calibrados(cfg)
-    calibracion = params["_calibracion"]
+    params, calibracion = parametros_calibrados(cfg)
     contrato = op.parametros_contrato(cfg, calibracion)
     return {
         "version": VERSION_ESQUEMA,
@@ -203,7 +209,10 @@ def construir(cfg: dict) -> dict:
 
 
 def exportar_pronosticos(cfg: dict, carpeta: Path) -> None:
-    """TODO(AN-8, Andrés): escribir `pronosticos.json` (núcleo §5.4) aquí. CA-8 no lo implementa."""
+    """Punto de enganche para AN-8 (Andrés): escribir `carpeta/pronosticos.json` (núcleo §5.4).
+
+    TODO(AN-8, Andrés): implementarla y llamarla desde `exportar`. CA-8 no la implementa ni `exportar` la llama.
+    """
     return None
 
 
@@ -212,7 +221,6 @@ def exportar(cfg: dict, carpeta: Path) -> Path:
     carpeta.mkdir(parents=True, exist_ok=True)
     destino = carpeta / "operacion.json"
     destino.write_text(json.dumps(construir(cfg), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    exportar_pronosticos(cfg, carpeta)
     return destino
 
 

@@ -96,6 +96,11 @@ calendario) [PROPUESTO: elegir uno tras el descriptivo]. Implementan el protocol
 Con los pronósticos de Andrés: flota y conductores por ruta y día durante 30 días; sensibilidad; temporada alta de prueba vs.
 semana normal (vehículos y conductores adicionales) y recomendación propia/arrendada/convenio con supuestos explícitos.
 Limitaciones discutidas con datos cuando sea posible.
+Salidas de CA-6 [DECIDIDO, Camila, 29-nov; esquema en el docstring de `src/viz/figs_m1_operacion.py`]:
+`results/data/m1/negocio/flota_30d.csv` (`corredor, ruta_id, fecha, h, demanda, despachos, vehiculos, conductores_servicio,
+conductores, variante` ∈ {`punto`, `q0.9`}), `negocio/nomina_semanal.csv` (columnas de `operacion/nomina_semanal.csv`) y
+`negocio/sensibilidad.csv` (`parametro, variacion, vehiculos_total, conductores_total`; fila `base` con variación 0, `demanda` ±0,1
+y cada parámetro de `operacion.*` ±0,1; totales = máximos del horizonte de 30 días).
 
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
