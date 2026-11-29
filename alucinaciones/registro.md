@@ -366,6 +366,20 @@ evidencia no cuenta.
 - **Nota (no es candidato):** la sesión principal (Opus), con 15 fotos, observó que `safe_driving`/`talking_phone` eran bus y
   `texting_phone` automóvil, y lo declaró no concluyente; la muestra de 100 lo refutó (buses en las 5 clases).
 
+### H-?? (JO-4) — «El --set busqueda.max_iter=2000 crea una clave ignorada sin error ni efecto»
+- **Módulo / categoría / quién lo encontró:** M2 / **Código**, menor / `revisor-calidad` (Sonnet), hallazgo 1 de su respuesta.
+  Dirige: José.
+- **Prompt literal:** `alucinaciones/prompts/JO-4-revisor-calidad.md`.
+- **Qué afirmó:** que `--set busqueda.max_iter=2000` (ejemplo del README y de `configs/m2/referencia.yaml`) «crea una clave
+  ignorada sin error ni efecto».
+- **Qué es verdad:** el cargador de configuración rechaza las claves inexistentes (núcleo §4.1). La sesión principal ejecutó
+  `run.py m2 --config configs/m2/referencia.yaml --set busqueda.max_iter=2000` y salió `run.py m2: error: Clave inexistente
+  en la configuración: 'busqueda.max_iter'. Claves disponibles en busqueda: criterio, rejilla_c`. El mensaje sale de
+  `src/comun/config.py` (l. 186–191).
+- **Corrección:** el ejemplo pasó a `modelo.max_iter=2000` en el commit `eac1dae`. La conclusión práctica del revisor (el ejemplo
+  estaba mal y rompería la demo) era correcta; lo falso es el mecanismo.
+- **Estado:** candidato; lo decide el comité de la cacería.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**
