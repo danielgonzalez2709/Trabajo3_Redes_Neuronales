@@ -46,12 +46,11 @@
 - M3 PR de JJ-1: incluir `configs/m3/datos.yaml`, `docs/investigacion/JJ-1_kaggle_metadata.json`, `tests/fixtures/m3/`, `results/data/m3/particion/resumen.json` y `results/data/m3/eda/*` con `blog/docs/figures/m3/*`. La demo con otra semilla redirige a `results/data/m3_demo/` (si no, pisa lo versionado). Un solo proceso con torch a la vez (máquina de Juan José: ~0,8 GB libres).
 - M3 modelos: `base.yaml` usa `hiperparametros_desde: config`; si se repite `m3-hpo`, volver a copiarlo (lo vigilan pruebas). Una red nueva entra con una entrada en `referencias.MODELOS`, otra en `hpo.BUSQUEDAS` y un bloque en la config, sin tocar `experimento.py`; su `diagnosticos()` trae `degenerado`; el bloque `busqueda:` es de la MF y la red tiene el suyo. PR de JJ-4/JJ-5: incluir `results/data/m3/*`, `models/m3/*` y las 4 figuras.
 - M3 JJ-6: volver a correr `run.py m3-eda` devuelve H-M3-7..9 a «pendiente» hasta correr `run.py m3 --config configs/m3/negocio.yaml`.
-- M3/JJ-7 (Daniel, DA-8): los 4 JSON de `app/public/model/m3/` son reales; solo hay 3 combinaciones de preferencias (las otras son extrapolación, lo dice el `aviso`); nombres repetidos con `nombresParaMostrar`; `historial[].origen` y `historial[].nombre` son extras que el contrato ignora. Regenerar con `run.py export` (≈ 12 s).
 
 ## Pendientes
 1. Hora de la entrega y fecha de la sustentación.
 2. GPU para las 30 semillas de M2.
-3. Daniel: DA-6 (espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-8 (M3 ya real), DA-9/DA-10/DA-12; celdas de DA-11 (notebook 00); grabación del video.
+3. Daniel: DA-6 (espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-9/DA-10/DA-12; celdas M1 y M2 de DA-11 (esperan `run.py m1` de AN-5 y `configs/m2/demo.yaml` de José); grabación del video.
 4. Juan José:
    - Confirmar columnas de `interacciones.parquet` frente a §5.7 (`fecha_visita`, `id_origen`, `origen`); si se confirman, PR al núcleo.
    - Decidir lo [PROPUESTO] de JJ-2, JJ-3, JJ-4 (rangos, tope λ = 5,0, tolerancia 1e-8, semilla del sampler 2026, `n_parametros`, respaldo MF 16/0,1/10/10, grupo vacío `{"n_usuarios": 0}`) y JJ-6 (`juanjose.md` §3.3).
@@ -77,6 +76,7 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-11-29 · Daniel · DA-8 ✅: página de M3 con los JSON reales (buscador de los 999 usuarios, avisos de los datos sin repetir el texto del modelo; paridad de los 14 casos). DA-11: celda M3 en vivo (≈ 21 s, salida temporal; la ruta temporal no se imprime), M1 «Pendiente» hasta AN-5.
 - 2026-11-29 · Daniel · PR #16 (AN-3) fusionado; `test_no_network` redirige `export` a una carpeta temporal y falla si algún comando sin config escribe en `app/public/model/`, `blog/docs/figures/` o `results/` (quien agregue un `exportar.py` de M1/M2 lo redirige en `exportes_a_temporal`).
 - 2026-11-29 · Daniel · PR #15 (JJ-6) fusionado; merge de `main` en `dev/andres` (PR #16).
 - 2026-11-29 · Daniel · PR #11 (JJ-7), #12 y #13 (Andrés) y #14 (José: JO-2 + JO-4) fusionados; merge de `main` en `dev/juanjose`.

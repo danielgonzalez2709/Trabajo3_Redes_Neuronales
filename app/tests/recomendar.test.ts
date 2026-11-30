@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   validarCasosM3, validarCoherenciaM3, validarDestinos, validarPerfilNuevo, validarUsuarios, type CapaM3, type DestinoM3, type PreferenciaM3,
 } from "../lib/contratos";
-import { codificarSeleccion, nombresParaMostrar, puntuar, recomendarPerfil, torreUsuario } from "../lib/recomendar";
+import {
+  codificarSeleccion, etiquetaUsuario, filtrarUsuarios, nombresParaMostrar, puntuar, recomendarPerfil, torreUsuario,
+} from "../lib/recomendar";
 import { leerJuguete } from "./ayuda";
 
 const destinos = validarDestinos(leerJuguete("m3/destinos.json")).destinos;
@@ -157,5 +159,43 @@ describe("nombres para mostrar", () => {
     const m = nombresParaMostrar(lista);
     expect(m.get("1")).toBe("Roma");
     expect(lista[0].nombre).toBe("Roma");
+  });
+});
+
+describe("búsqueda de usuarios (selector de la página)", () => {
+  const u = (id: string, nombre: string, n: number) => ({
+    id, nombre, historial: Array.from({ length: n }, (_, i) => ({ destino_id: String(i + 1), calificacion: 5 })), top_k: [],
+  });
+  const lista = [u("1", "Usuario 1", 2), u("10", "Usuario 10", 0), u("12", "Usuario 12", 1), u("100", "Usuario 100", 3), u("2", "Usuario 2", 1)];
+
+  it("sin consulta devuelve todos, en el orden del archivo", () => {
+    expect(filtrarUsuarios(lista, "").map((x) => x.id)).toEqual(["1", "10", "12", "100", "2"]);
+    expect(filtrarUsuarios(lista, "   ").map((x) => x.id)).toEqual(["1", "10", "12", "100", "2"]);
+  });
+
+  it("un número pone primero el id exacto y luego los que lo contienen", () => {
+    expect(filtrarUsuarios(lista, "10").map((x) => x.id)).toEqual(["10", "100"]);
+    expect(filtrarUsuarios(lista, "1").map((x) => x.id)).toEqual(["1", "10", "12", "100"]);
+  });
+
+  it("busca también en el nombre, sin distinguir mayúsculas ni tildes", () => {
+    const otros = [u("7", "José Pérez", 1), u("8", "Ana", 1)];
+    expect(filtrarUsuarios(otros, "jose").map((x) => x.id)).toEqual(["7"]);
+    expect(filtrarUsuarios(otros, "PÉREZ").map((x) => x.id)).toEqual(["7"]);
+  });
+
+  it("una consulta sin coincidencias da una lista vacía", () => {
+    expect(filtrarUsuarios(lista, "999")).toEqual([]);
+  });
+
+  it("la etiqueta dice cuántos destinos tiene el historial", () => {
+    expect(etiquetaUsuario(lista[0])).toBe("Usuario 1 · 2 destinos en el historial");
+    expect(etiquetaUsuario(lista[2])).toBe("Usuario 12 · 1 destino en el historial");
+    expect(etiquetaUsuario(lista[1])).toBe("Usuario 10 · sin historial");
+  });
+
+  it("con el archivo de juguete, el primer resultado de buscar un id es ese usuario", () => {
+    const id = usuarios.usuarios[usuarios.usuarios.length - 1].id;
+    expect(filtrarUsuarios(usuarios.usuarios, id)[0].id).toBe(id);
   });
 });

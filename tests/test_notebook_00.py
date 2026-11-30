@@ -64,3 +64,32 @@ def test_demo_que_apunta_a_un_subcomando_pendiente_devuelve_error_codigo_2(monke
     res = notebooks.correr_demo(cfg, "m2", {})
     assert res["estado"] == "error" and res["codigo"] == 2
     assert "pendiente" in res["salida"]
+
+
+def test_m1_sigue_pendiente_mientras_run_py_m1_no_este_conectado(monkeypatch):
+    """configs/m1/demo.yaml ya existe (AN-3, es de `python -m src.m1_demanda.redes`), pero `run.py m1` es AN-5: hasta que
+    exista `src/m1_demanda/experimento.py` la celda dice «Pendiente» en vez de fallar con el código 2."""
+    if (RAIZ / "src" / "m1_demanda" / "experimento.py").is_file():
+        pytest.skip("run.py m1 ya está conectado (AN-5)")
+    monkeypatch.chdir(RAIZ)
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    assert "src/m1_demanda/experimento.py" in cfg["demos"]["m1"].get("requiere", [])
+    assert notebooks.correr_demo(cfg, "m1", {}) == {"estado": "pendiente"}
+
+
+def test_m3_escribe_su_resumen_en_una_carpeta_temporal():
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    assert cfg["demos"]["m3"]["salida_temporal"] == "salida.carpeta"
+
+
+@pytest.mark.lento
+def test_demo_m3_corre_en_menos_de_2_minutos_sin_tocar_lo_versionado(monkeypatch):
+    """Aceptación de DA-11 para M3: la celda corre la demo real de Juan José con un cambio en vivo, en < 2 min."""
+    monkeypatch.chdir(RAIZ)
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    versionados = [p for p in (RAIZ / "results" / "data" / "m3").rglob("*") if p.is_file()]
+    antes = {p: p.stat().st_mtime_ns for p in versionados}
+    res = notebooks.correr_demo(cfg, "m3", {"evaluacion.k": 3})
+    assert res["estado"] == "ok", res.get("salida", "")[-2000:]
+    assert res["segundos"] < 120
+    assert {p: p.stat().st_mtime_ns for p in versionados} == antes

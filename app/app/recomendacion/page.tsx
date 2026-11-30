@@ -1,6 +1,8 @@
 "use client";
 // Recomendación (M3): usuario existente (historial + top-K precomputado) o perfil nuevo armado con una lista de preferencias
-// que pasa por la torre de usuario del recomendador (lib/recomendar.ts). En DA-5 los pesos son de JUGUETE; los reales llegan en DA-8.
+// que pasa por la torre de usuario del recomendador (lib/recomendar.ts). Desde DA-8 usa la exportación real de JJ-7 (red de dos
+// torres, semilla 0); con el fixture de juguete la página muestra el aviso «Datos de juguete». Los `aviso` de los JSON reales
+// (datos generados, combinaciones de preferencias que no existen en los datos) se muestran tal cual.
 import { useMemo, useState } from "react";
 import { ControlNumerico } from "../../components/ControlNumerico";
 import { Aviso, AvisoJuguete, Encabezado, Pagina, Pie, Provisional } from "../../components/Marco";
@@ -11,8 +13,8 @@ import {
   type RecomendacionM3, type SeleccionM3, type UsuariosJson,
 } from "../../lib/contratos";
 import { cargarJson } from "../../lib/datos";
-import { formatearNumero } from "../../lib/formato";
-import { nombresParaMostrar, recomendarPerfil } from "../../lib/recomendar";
+import { formatearNumero, frasesNuevas } from "../../lib/formato";
+import { etiquetaUsuario, filtrarUsuarios, nombresParaMostrar, recomendarPerfil } from "../../lib/recomendar";
 import estilos from "../modulo.module.css";
 
 interface DatosM3 {
@@ -51,6 +53,8 @@ export default function Recomendacion() {
 function Contenido({ destinos, usuarios, perfil }: DatosM3) {
   const [modo, setModo] = useState<"existente" | "nuevo">("existente");
   const [usuarioId, setUsuarioId] = useState(usuarios.usuarios[0].id);
+  const [consulta, setConsulta] = useState("");
+  const filtrados = useMemo(() => filtrarUsuarios(usuarios.usuarios, consulta), [usuarios, consulta]);
   const [seleccion, setSeleccion] = useState<SeleccionM3>({});
   const [k, setK] = useState(perfil.k_defecto);
   const nombre = useMemo(() => nombresParaMostrar(destinos.destinos), [destinos]);
@@ -70,6 +74,17 @@ function Contenido({ destinos, usuarios, perfil }: DatosM3) {
       return { ...s, [prefId]: actual.includes(opId) ? actual.filter((x) => x !== opId) : [...actual, opId] };
     });
   const juguete = destinos.juguete || usuarios.juguete || perfil.juguete;
+  const buscar = (texto: string) => {
+    setConsulta(texto);
+    const encontrados = filtrarUsuarios(usuarios.usuarios, texto);
+    // Se elige el primero de la lista si el elegido quedó fuera o si lo escrito es exactamente un id (va primero).
+    if (encontrados.length > 0 && (!encontrados.some((u) => u.id === usuarioId) || encontrados[0].id === texto.trim())) {
+      setUsuarioId(encontrados[0].id);
+    }
+  };
+  // Aviso de los datos reales sin repetir las frases que el texto del modelo (justo encima) ya dice.
+  const textoModelo = modo === "existente" ? usuarios.modelo : perfil.modelo;
+  const avisoModo = juguete ? "" : frasesNuevas((modo === "existente" ? usuarios.aviso : perfil.aviso) ?? "", textoModelo);
 
   return (
     <>
@@ -88,13 +103,37 @@ function Contenido({ destinos, usuarios, perfil }: DatosM3) {
           />
           {modo === "existente" ? (
             <div className={estilos.grupoSeparado}>
+              <label className={estilos.etiquetaCampo} htmlFor="buscar-usuario">
+                Buscar usuario
+              </label>
+              <input
+                id="buscar-usuario"
+                type="search"
+                inputMode="numeric"
+                className={estilos.selector}
+                placeholder="Número de usuario, p. ej. 42"
+                value={consulta}
+                onChange={(e) => buscar(e.target.value)}
+                aria-describedby="usuarios-encontrados"
+              />
+              <p id="usuarios-encontrados" className={estilos.nota} aria-live="polite">
+                {filtrados.length === 0
+                  ? "Ningún usuario coincide con la búsqueda."
+                  : `${formatearNumero(filtrados.length, 0)} de ${formatearNumero(usuarios.usuarios.length, 0)} usuarios`}
+              </p>
               <label className={estilos.etiquetaCampo} htmlFor="usuario">
                 Usuario
               </label>
-              <select id="usuario" className={estilos.selector} value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}>
-                {usuarios.usuarios.map((u) => (
+              <select
+                id="usuario"
+                className={estilos.selector}
+                value={usuarioId}
+                onChange={(e) => setUsuarioId(e.target.value)}
+                disabled={filtrados.length === 0}
+              >
+                {(filtrados.some((u) => u.id === usuarioId) ? filtrados : [usuario, ...filtrados]).map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.nombre}
+                    {etiquetaUsuario(u)}
                   </option>
                 ))}
               </select>
@@ -174,7 +213,12 @@ function Contenido({ destinos, usuarios, perfil }: DatosM3) {
                 ))}
               </ol>
             )}
-            <p className={estilos.nota}>{modo === "existente" ? usuarios.modelo : perfil.modelo}</p>
+            <p className={estilos.nota}>{textoModelo}</p>
+            {avisoModo && (
+              <p className={estilos.nota} role="note">
+                <strong>Sobre los datos.</strong> {avisoModo}
+              </p>
+            )}
           </section>
         </div>
       </div>
