@@ -6,14 +6,15 @@ Qué hace: dos estudios independientes (`mlp` y `secuencial`; la celda GRU o LST
     curva de aprendizaje (parada temprana, fin = fin_busqueda) → red NUEVA con `mejor_epoca` → 9 orígenes de VALIDACIÓN
     → `metricas(..., fin_escala=fin_busqueda)`      objetivo = MASE «TODAS» (a minimizar)
 
-Método (S1): `TPESampler(seed=busqueda.semilla_sampler)`, en memoria, `n_jobs=1`, sin podado (`NopPruner`: el defecto de
-Optuna, `MedianPruner`, compararía pérdidas por época y la NLL de Poisson y la de la binomial negativa no están en la misma
-escala). Todos los ensayos usan `semillas.base_seed` (S4): solo cambian los hiperparámetros. Los ensayos de arranque
+Método (S1): `TPESampler(seed=busqueda.semilla_sampler)`, en memoria, `n_jobs=1`, sin podado (S1): comparar pérdidas por
+época entre ensayos no es válido (la NLL de Poisson y la de la binomial negativa no están en la misma escala). `NopPruner`
+lo deja explícito y evita que se active el `MedianPruner` por defecto si alguien agregara `trial.report` (sin `report` ese
+podador nunca podaría). Todos los ensayos usan `semillas.base_seed` (S4): solo cambian los hiperparámetros. Los ensayos de arranque
 (aleatorios) son el valor por defecto de `TPESampler.__init__` en la versión instalada y se guardan en el JSON. Con un
-objetivo y `multivariate=None`, Optuna usa el TPE multivariante (`TPESampler._is_multivariate`); como el lr es CONDICIONAL al
+objetivo y `multivariate=None`, Optuna usa el TPE multivariante (lo decide `TPESampler._is_multivariate`); como el lr es CONDICIONAL al
 optimizador (su rango depende de él), cada optimizador tiene su propio parámetro interno `entrenamiento.lr[adam]` o
 `entrenamiento.lr[sgd]` y, por no estar en todos los ensayos, Optuna lo muestrea aparte del resto (muestreo independiente
-del TPE). Optuna 5.1.0 no avisa por ello (`warn_independent_sampling` vale False por defecto, `tpe/sampler.py:364-382`);
+del TPE). Optuna 5.1.0 no avisa por ello (en `TPESampler.__init__`, `warn_independent_sampling` vale False por defecto);
 si otra versión avisara, el aviso es esperable y no un error. Bergstra et al. (2011) y Akiba et al. (2019): TODO(cita)
 [VERIFICAR].
 
@@ -42,9 +43,11 @@ import hashlib
 import inspect
 import json
 import math
+import os
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -59,7 +62,10 @@ from src.m1_demanda import redes as rd
 
 FAMILIAS = ("mlp", "secuencial")
 ARCHIVO = "hpo_ensayos.json"
+ARCHIVO_CANDADO = ARCHIVO + ".lock"
 PREFIJO_PARCIAL = "hpo_ensayos.parcial_"
+ESPERA_CANDADO_S = 120.0  # máximo que se espera el candado de la otra terminal (escribir el JSON tarda milisegundos)
+PAUSA_CANDADO_S = 0.05    # entre reintentos
 OBJETIVO = "mase"
 TIPOS_ESPACIO = ("categorico", "real", "fijo", "condicional")
 TIPOS_DE_UN_CASO = ("categorico", "real")  # lo que puede ir dentro de `casos` de un condicional
@@ -202,7 +208,9 @@ def espacio_de_familia(cfg: dict, familia: str) -> dict[str, dict]:
     existe en `base.yaml`, o una entrada tiene un tipo desconocido o incompleta."""
     if familia not in FAMILIAS:
         raise ValueError(f"Familia desconocida {familia!r}: usa {list(FAMILIAS)}")
-    espacio = cfg["busqueda"]["espacio"]
+    espacio = cfg["busqueda"].get("espacio")
+    if not isinstance(espacio, dict):
+        raise ValueError("Falta busqueda.espacio en la config: define `comun` y una entrada por familia (ver configs/m1/hpo.yaml)")
     for bloque in ("comun", familia):
         if not isinstance(espacio.get(bloque), dict):
             raise ValueError(f"Falta busqueda.espacio.{bloque} en la config (ver configs/m1/hpo.yaml)")
@@ -311,7 +319,12 @@ def _linea_de_avance(familia: str, ensayo: dict) -> str:
 
 
 def crear_estudio(semilla: int) -> optuna.Study:
-    """Estudio de Optuna en memoria: TPE con semilla fija, minimizar, SIN podado (el defecto sería `MedianPruner`)."""
+    """Estudio de Optuna en memoria: TPE con semilla fija, minimizar, SIN podado (S1).
+
+    No se poda porque comparar pérdidas por época entre ensayos no es válido (la NLL de Poisson y la de la binomial negativa no
+    están en la misma escala). `NopPruner` lo deja explícito y evita que se active el `MedianPruner` por defecto si alguien
+    agregara `trial.report`; sin `report` ese podador nunca podaría.
+    """
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     sampler = optuna.samplers.TPESampler(seed=validar_entero(semilla, "busqueda.semilla_sampler"))
     return optuna.create_study(direction="minimize", sampler=sampler, pruner=optuna.pruners.NopPruner())
@@ -341,7 +354,9 @@ def correr_ensayos(cfg: dict, familia: str, serie: pd.DataFrame, calendario: pd.
     se marca como podada; cualquier otro `ValueError` se propaga.
     """
     espacio = espacio_de_familia(cfg, familia)
-    estudio, ensayos, semilla = crear_estudio(cfg["busqueda"]["semilla_sampler"]), [], cfg["semillas"]["base_seed"]
+    estudio = crear_estudio(cfg["busqueda"]["semilla_sampler"])
+    ensayos: list[dict] = []
+    semilla_base = cfg["semillas"]["base_seed"]  # S4: todos los ensayos usan la misma semilla
 
     def registrar(ensayo: dict) -> None:
         ensayos.append(ensayo)
@@ -352,7 +367,7 @@ def correr_ensayos(cfg: dict, familia: str, serie: pd.DataFrame, calendario: pd.
         params = sugerir(trial, espacio)
         cfg_ensayo, inicio = cfg_del_ensayo(cfg, params), time.perf_counter()
         try:
-            salida = evaluar_ensayo(cfg_ensayo, serie, calendario, particion, semilla)
+            salida = evaluar_ensayo(cfg_ensayo, serie, calendario, particion, semilla_base)
         except ValueError as error:
             if not es_divergencia(error):
                 raise
@@ -479,7 +494,8 @@ def huella_busqueda(particion: ev.Particion, cfg: dict) -> str:
 
 
 def _huella_config(cfg: dict) -> str:
-    """SHA-256 canónico de la config resuelta SIN `busqueda.familias` ni `salida`: dos terminales con una familia cada una coinciden."""
+    """SHA-256 canónico de la config RESUELTA (con la herencia y los `--set` aplicados), no del archivo YAML: el nombre
+    `hpo_yaml_sha256` es el de la spec. Sin `busqueda.familias` ni `salida`: dos terminales con una familia cada una coinciden."""
     resuelta = copy.deepcopy(cfg)
     resuelta["busqueda"].pop("familias")
     resuelta.pop("salida")
@@ -487,7 +503,10 @@ def _huella_config(cfg: dict) -> str:
 
 
 def evidencia(cfg: dict, particion: ev.Particion) -> dict:
-    """Bloque `evidencia` de `hpo_ensayos.json` (núcleo §5.9, S9). Lee los datos solo para su huella."""
+    """Bloque `evidencia` de `hpo_ensayos.json` (núcleo §5.9, S9). Lee los datos solo para su huella.
+
+    `hpo_yaml_sha256` es el hash canónico de la config RESUELTA (ver `_huella_config`), no el del archivo.
+    """
     datos, entorno = cfg["datos"], rd.entorno(cfg)
     return {"busqueda_sha256": huella_busqueda(particion, cfg), "particion_sha256": particion.huella(),
             "demanda_diaria_sha256": rd.sha256(datos["diaria"]), "calendario_sha256": rd.sha256(datos["calendario"]),
@@ -515,7 +534,8 @@ def comprobar_archivo_existente(carpeta: Path, evidencia_nueva: dict) -> None:
 
 
 def escribir_parcial(carpeta: Path, familia: str, contenido: dict, evidencia_nueva: dict) -> None:
-    """`hpo_ensayos.parcial_<familia>.json` con la evidencia y el avance (por si la máquina se apaga)."""
+    """`hpo_ensayos.parcial_<familia>.json` con la evidencia y el avance: sirve para no perder lo ya corrido si la máquina se
+    apaga, pero nada lo reanuda (hay que repetir la búsqueda; el parcial solo permite ver o rescatar lo hecho)."""
     save_json(carpeta / f"{PREFIJO_PARCIAL}{familia}.json", {"evidencia": evidencia_nueva, "familia": familia, **contenido})
 
 
@@ -531,18 +551,46 @@ def _en_orden_estable(por_familia: dict) -> dict:
     return {f: por_familia[f] for f in FAMILIAS if f in por_familia}
 
 
+@contextmanager
+def candado(carpeta: Path, espera_s: float | None = None) -> Iterator[None]:
+    """Candado de archivo entre procesos: crea `hpo_ensayos.json.lock` con `O_CREAT | O_EXCL` (falla si ya existe; portable
+    Linux/Windows, sin dependencias). Reintenta cada `PAUSA_CANDADO_S` hasta `ESPERA_CANDADO_S` y siempre lo libera al salir.
+
+    Si no lo consigue, ValueError que dice qué archivo borrar (un proceso que murió sin liberarlo); el parcial sigue ahí.
+    """
+    ruta = carpeta / ARCHIVO_CANDADO
+    limite = time.monotonic() + (ESPERA_CANDADO_S if espera_s is None else espera_s)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    while True:
+        try:
+            os.close(os.open(ruta, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except FileExistsError:
+            if time.monotonic() >= limite:
+                raise ValueError(f"No se consiguió el candado {ruta} tras esperar: otro proceso escribe {ARCHIVO} o murió sin "
+                                 f"liberarlo. Si ya no corre ninguno, borra {ruta} y repite; el parcial "
+                                 f"{PREFIJO_PARCIAL}<familia>.json sigue ahí") from None
+            time.sleep(PAUSA_CANDADO_S)
+    try:
+        yield
+    finally:
+        ruta.unlink(missing_ok=True)
+
+
 def escribir_familia(carpeta: Path, familia: str, contenido: dict, presupuesto: dict, evidencia_nueva: dict) -> None:
-    """Agrega `familia` a `hpo_ensayos.json`: relee, vuelve a comprobar la evidencia, conserva la otra familia y escribe de
-    forma atómica. Si la evidencia ya no coincide, ValueError SIN tocar el archivo ni el parcial."""
+    """Agrega `familia` a `hpo_ensayos.json` bajo `candado` (dos terminales a la vez): relee, vuelve a comprobar la evidencia,
+    conserva la otra familia y escribe de forma atómica. Si la evidencia ya no coincide, ValueError SIN tocar el archivo ni
+    el parcial."""
     ruta = carpeta / ARCHIVO
-    comprobar_archivo_existente(carpeta, evidencia_nueva)
-    previo = load_json(ruta) if ruta.is_file() else {}
-    misma = previo.get("evidencia", {}).get("busqueda_sha256") == evidencia_nueva["busqueda_sha256"]
-    familias = {**(previo["familias"] if misma else {}), familia: contenido}
-    presupuestos = {**(previo["presupuesto"] if misma else {}), familia: presupuesto}
-    save_json(ruta, {"evidencia": evidencia_nueva, "presupuesto": _en_orden_estable(presupuestos),
-                     "familias": _en_orden_estable(familias), "nota": NOTA})
-    borrar_parcial_si_esta_en_el_final(carpeta, familia)
+    with candado(carpeta):
+        comprobar_archivo_existente(carpeta, evidencia_nueva)
+        previo = load_json(ruta) if ruta.is_file() else {}
+        misma = previo.get("evidencia", {}).get("busqueda_sha256") == evidencia_nueva["busqueda_sha256"]
+        familias = {**(previo["familias"] if misma else {}), familia: contenido}
+        presupuestos = {**(previo["presupuesto"] if misma else {}), familia: presupuesto}
+        save_json(ruta, {"evidencia": evidencia_nueva, "presupuesto": _en_orden_estable(presupuestos),
+                         "familias": _en_orden_estable(familias), "nota": NOTA})
+        borrar_parcial_si_esta_en_el_final(carpeta, familia)
 
 
 def _resumen(familia: str, fam: dict) -> str:

@@ -723,12 +723,12 @@ def _totales(tabla: pd.DataFrame) -> dict:
 
 
 def sha256(ruta: str) -> str:
-    """Ayuda de `main`: huella de un archivo de datos para el bloque `evidencia` (núcleo §5.9)."""
+    """SHA-256 de un archivo de datos, para el bloque `evidencia` (núcleo §5.9); lo usan `main` y `hpo.py`."""
     return hashlib.sha256(Path(ruta).read_bytes()).hexdigest()
 
 
 def evaluar_en_validacion(red: RedM1, cfg: dict, serie: pd.DataFrame, calendario: pd.DataFrame,
-                           particion: ev.Particion) -> dict:
+                          particion: ev.Particion) -> dict:
     """Ajusta `red` y la mide en los 9 orígenes de VALIDACIÓN, con la escala de MASE hasta `fin_busqueda` (A2)."""
     pred = ev.evaluar_origen_rodante(red, serie, calendario, particion.origenes_validacion, particion.horizonte,
                                      cfg["cuantiles"], particion=particion)

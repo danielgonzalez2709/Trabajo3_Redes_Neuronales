@@ -26,7 +26,7 @@ busqueda:
       regularizacion.dropout: {tipo: real, min: 0.0, max: 0.3, log: false}
       regularizacion.weight_decay: {tipo: real, min: 1e-6, max: 1e-2, log: true}
       entrenamiento.optimizador: {tipo: categorico, valores: [adam, sgd]}
-      entrenamiento.lr:            # condicional al optimizador: SGD con momento 0,9 necesita un lr mayor que Adam (S6)
+      entrenamiento.lr:            # condicional al optimizador: rangos distintos para Adam y SGD (con momento 0,9), elección de diseño nuestra (S6), sin fuente
         tipo: condicional
         segun: entrenamiento.optimizador
         casos:

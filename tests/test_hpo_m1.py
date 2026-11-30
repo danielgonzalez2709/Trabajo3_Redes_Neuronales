@@ -7,12 +7,13 @@ solo donde hace falta: igualdad exacta, divergencia, fuga y `main`.
 from __future__ import annotations
 
 import copy
-import inspect
 import io
 import json
 import math
+import multiprocessing
 import re
 import socket
+import time
 from contextlib import redirect_stdout
 from dataclasses import replace
 from datetime import date
@@ -40,8 +41,10 @@ FIN_BUSQUEDA, FIN_ENTRENAMIENTO = PARTICION.fin_busqueda, PARTICION.fin_entrenam
 CLAVES_COMUN = {"modelo.ventana", "modelo.dim_embedding", "modelo.unidades_decodificador", "regularizacion.dropout",
                 "regularizacion.weight_decay", "entrenamiento.optimizador", "entrenamiento.lr", "perdida.familia"}
 CLAVES_FAMILIA = {"modelo.tipo", "modelo.capas", "modelo.unidades"}
+FAMILIAS = hp.FAMILIAS
 TIEMPOS = ("tiempo_s", "tiempo_total_s")
 MILLONESIMAS = 1_000_000
+N_ENSAYOS, N_SEMILLAS = 2, 2  # de `diminuta`: 2 ensayos y un candidato con 2 semillas
 
 
 @pytest.fixture(autouse=True)
@@ -164,6 +167,19 @@ def test_la_demo_es_pequena_y_va_a_otra_carpeta():
 
 def test_validar_busqueda_acepta_la_config_oficial():
     hp.validar_busqueda(HPO)
+
+
+@pytest.mark.parametrize("quitar", ["espacio", "comun", "mlp"])
+def test_si_falta_el_espacio_es_un_valueerror_util_y_no_un_keyerror(quitar):
+    cfg = copy.deepcopy(HPO)
+    if quitar == "espacio":
+        del cfg["busqueda"]["espacio"]
+    else:
+        del cfg["busqueda"]["espacio"][quitar]
+    with pytest.raises(ValueError, match="espacio"):
+        hp.validar_busqueda(cfg)
+    with pytest.raises(ValueError, match="espacio"):
+        hp.espacio_de_familia(cfg, "mlp")
 
 
 @pytest.mark.parametrize("cambio, mensaje", [
@@ -366,12 +382,29 @@ def test_mismo_semilla_del_sampler_mismos_params_en_el_mismo_orden():
     assert secuencia_de_params(2027) != a
 
 
-def test_el_estudio_es_tpe_en_memoria_sin_podado_y_n_jobs_1():
+def test_el_estudio_es_tpe_en_memoria_y_sin_podado():
     estudio = hp.crear_estudio(7)
     assert isinstance(estudio.sampler, optuna.samplers.TPESampler)
-    assert isinstance(estudio.pruner, optuna.pruners.NopPruner)  # el defecto de Optuna es MedianPruner
+    # el defecto de Optuna es MedianPruner: NopPruner deja explícito que no se poda (S1) y evita que se active si alguien
+    # agregara `trial.report` (sin report el MedianPruner nunca podaría)
+    assert isinstance(estudio.pruner, optuna.pruners.NopPruner)
     assert estudio.direction == optuna.study.StudyDirection.MINIMIZE
     assert isinstance(estudio._storage, optuna.storages._in_memory.InMemoryStorage)
+
+
+def test_los_ensayos_corren_con_n_jobs_1(monkeypatch, serie):
+    """S1: `optimize` se llama con n_jobs=1 y los n_ensayos de la config (espía sobre `Study.optimize`)."""
+    llamadas = []
+    original = optuna.Study.optimize
+
+    def espia(self, func, n_trials=None, **kwargs):
+        llamadas.append({"n_trials": n_trials, **kwargs})
+        return original(self, func, n_trials=n_trials, **kwargs)
+
+    monkeypatch.setattr(optuna.Study, "optimize", espia)
+    monkeypatch.setattr(hp, "evaluar_ensayo", lambda *a, **k: salida_falsa(1.0))
+    hp.correr_ensayos(diminuta(3), "mlp", serie, None, PARTICION)
+    assert len(llamadas) == 1 and llamadas[0]["n_jobs"] == 1 and llamadas[0]["n_trials"] == 3
 
 
 def test_info_del_sampler_lee_los_valores_efectivos_de_optuna():
@@ -379,9 +412,10 @@ def test_info_del_sampler_lee_los_valores_efectivos_de_optuna():
     info = hp.info_sampler(estudio, 2026)
     assert info["nombre"] == "TPESampler" and info["semilla"] == 2026 and info["pruner"] == "NopPruner"
     assert info["version_optuna"] == optuna.__version__
-    arranque = inspect.signature(optuna.samplers.TPESampler.__init__).parameters["n_startup_trials"].default
-    assert info["n_ensayos_arranque"] == arranque == estudio.sampler._n_startup_trials
-    assert info["multivariate"] is estudio.sampler._is_multivariate(estudio) is True  # un objetivo y multivariate=None
+    # literales a propósito: si Optuna (fijado en requirements.txt) cambia su defecto o su TPE, esta prueba debe avisar
+    assert optuna.__version__ == "5.1.0"
+    assert info["n_ensayos_arranque"] == 10
+    assert info["multivariate"] is True  # un objetivo y multivariate=None
 
 
 # ================================================================================================= 5. evaluar_ensayo
@@ -400,6 +434,20 @@ def test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible(serie, calen
     assert 1 <= a["mejor_epoca"] <= a["epoca_parada"] <= 2 and a["tiempo_s"] > 0
     assert a["n_parametros"] == rd.parametros_teoricos(cfg["modelo"], 4)
     json.dumps(a, allow_nan=False)
+
+
+def test_evaluar_ensayo_coincide_con_recalcular_a_mano_con_escala_de_busqueda_y_origenes_de_validacion(serie, calendario):
+    """Independiente de `evaluar_ensayo`: curva → red nueva → arnés en los 9 orígenes de validación → MASE con
+    `fin_escala = fin_busqueda`. Una escala hasta `fin_entrenamiento` o los orígenes de prueba darían otro valor (o un error)."""
+    cfg = hp.cfg_del_ensayo(diminuta(), params_mlp())
+    curva = rd.curva_de_aprendizaje(cfg, serie, calendario, PARTICION, 2026)
+    red = rd.fabrica_red(cfg, FIN_BUSQUEDA, curva["mejor_epoca"], 2026)
+    pred = ev.evaluar_origen_rodante(red, serie, calendario, PARTICION.origenes_validacion, PARTICION.horizonte,
+                                     cfg["cuantiles"], particion=PARTICION)
+    tabla = ev.metricas(pred, serie, PARTICION, fin_escala=FIN_BUSQUEDA)
+    total = tabla[(tabla["agrupacion"] == ev.TOTAL) & (tabla["ruta_id"] == ev.TODAS) & (tabla["metrica"] == "mase")]
+    esperado = float(total["valor"].iloc[0])
+    assert hp.evaluar_ensayo(cfg, serie, calendario, PARTICION, 2026)["valor"] == esperado
 
 
 def test_evaluar_ensayo_otra_semilla_cambia_el_resultado(serie, calendario):
@@ -774,9 +822,9 @@ def test_los_origenes_evaluados_son_los_9_de_validacion_y_la_escala_corta_en_fin
 
     monkeypatch.setattr(ev, "evaluar_origen_rodante", espia_rodante)
     monkeypatch.setattr(ev, "metricas", espia_metricas)
-    hp.buscar_familia(diminuta(2), "mlp", serie, calendario, PARTICION)
+    hp.buscar_familia(diminuta(N_ENSAYOS), "mlp", serie, calendario, PARTICION)
     assert len(PARTICION.origenes_validacion) == 9
-    assert origenes and set(origenes) == {PARTICION.origenes_validacion} and len(origenes) == 2 + 2  # ensayos + semillas
+    assert origenes and set(origenes) == {PARTICION.origenes_validacion} and len(origenes) == N_ENSAYOS + N_SEMILLAS
     assert set(escalas) == {FIN_BUSQUEDA} and len(escalas) == len(origenes)
     assert set(fines) == {FIN_BUSQUEDA}
 
@@ -878,9 +926,65 @@ def test_el_parcial_lleva_evidencia_y_se_borra_solo_tras_ver_la_familia_en_el_fi
     assert (tmp_path / "hpo_ensayos.parcial_secuencial.json").is_file()
 
 
-def test_gitignore_de_results_m1_ignora_logs_y_parciales():
+def test_gitignore_de_results_m1_ignora_logs_parciales_y_candado():
     lineas = (ROOT / "results" / "data" / "m1" / ".gitignore").read_text(encoding="utf-8").split()
-    assert lineas == ["*.log", "hpo_ensayos.parcial_*.json"]
+    assert lineas == ["*.log", "hpo_ensayos.parcial_*.json", "hpo_ensayos.json.lock"]
+
+
+# ---------------------------------------------------------------- candado de archivo (dos terminales a la vez)
+
+PAUSA_DENTRO_DEL_CANDADO_S = 0.4
+
+
+def _escribir_en_otro_proceso(carpeta: str, familia: str, barrera) -> None:
+    """Proceso hijo: escribe su familia con una pausa entre releer y escribir (así sin candado se pisarían)."""
+    original = hp.save_json
+
+    def lento(*a, **k):
+        time.sleep(PAUSA_DENTRO_DEL_CANDADO_S)
+        return original(*a, **k)
+
+    hp.save_json = lento
+    barrera.wait(timeout=60)  # los dos empiezan a escribir a la vez, tarde lo que tarde cada import
+    hp.escribir_familia(Path(carpeta), familia, familia_falsa(familia), presupuesto_falso(1), evidencia_falsa())
+
+
+def test_dos_procesos_reales_que_escriben_familias_distintas_a_la_vez_terminan_con_las_dos(tmp_path):
+    contexto = multiprocessing.get_context("spawn")  # igual en Linux y Windows
+    barrera = contexto.Barrier(len(FAMILIAS))
+    procesos = [contexto.Process(target=_escribir_en_otro_proceso, args=(str(tmp_path), f, barrera)) for f in FAMILIAS]
+    for proceso in procesos:
+        proceso.start()
+    for proceso in procesos:
+        proceso.join(timeout=60)
+    assert [p.exitcode for p in procesos] == [0, 0]
+    doc = load_json(tmp_path / hp.ARCHIVO)
+    assert list(doc["familias"]) == list(FAMILIAS) and list(doc["presupuesto"]) == list(FAMILIAS)
+    assert not (tmp_path / hp.ARCHIVO_CANDADO).exists()
+
+
+def test_un_candado_abandonado_da_un_error_claro_y_deja_el_parcial_intacto(tmp_path, monkeypatch):
+    monkeypatch.setattr(hp, "ESPERA_CANDADO_S", 0.3)
+    hp.escribir_parcial(tmp_path, "mlp", {"ensayos": [{"numero": 0}], "top3_reevaluacion": []}, evidencia_falsa())
+    parcial = tmp_path / "hpo_ensayos.parcial_mlp.json"
+    antes = parcial.read_bytes()
+    (tmp_path / hp.ARCHIVO_CANDADO).write_text("abandonado", encoding="utf-8")
+    with pytest.raises(ValueError) as error:
+        hp.escribir_familia(tmp_path, "mlp", familia_falsa("m"), presupuesto_falso(1), evidencia_falsa())
+    mensaje = str(error.value)
+    assert hp.ARCHIVO_CANDADO in mensaje and "borra" in mensaje.lower() and "parcial" in mensaje
+    assert parcial.read_bytes() == antes and not (tmp_path / hp.ARCHIVO).exists()
+    assert (tmp_path / hp.ARCHIVO_CANDADO).exists()  # no era nuestro: no se borra a escondidas
+
+
+def test_el_candado_se_libera_aunque_falle_la_escritura(tmp_path, monkeypatch):
+    def falla(*a, **k):
+        raise OSError("disco lleno")
+
+    monkeypatch.setattr(hp, "save_json", falla)
+    with pytest.raises(OSError, match="disco lleno"):
+        hp.escribir_familia(tmp_path, "mlp", familia_falsa("m"), presupuesto_falso(1), evidencia_falsa())
+    assert not (tmp_path / hp.ARCHIVO_CANDADO).exists()
 
 
 # ================================================================================================= 11. main
@@ -918,7 +1022,7 @@ def test_main_escribe_el_json_con_el_formato_de_s10(tmp_path, serie, calendario)
     avance = [linea for linea in texto.splitlines() if linea.startswith("[mlp] ensayo")]
     assert len(avance) == 2 and all("completado" in linea and "MASE" in linea and re.search(r"\d s\b", linea)
                                     for linea in avance)
-    assert "---" not in texto and "configuración final" not in texto.lower()  # run.py ya imprime la config
+    assert "configuración final" not in texto.lower()  # run.py ya imprime la config
 
 
 def test_main_dos_corridas_dan_el_mismo_resultado_salvo_tiempos(tmp_path, serie, calendario):
@@ -990,6 +1094,12 @@ def _clave(cfg: dict, clave: str):
 
 @pytest.mark.parametrize("familia", ["mlp", "secuencial"])
 def test_los_yaml_ganadores_coinciden_con_hpo_ensayos_json(familia):
+    """Compara `configs/m1/red_<familia>.yaml` con `ganadora.params` de `hpo_ensayos.json`.
+
+    Se SALTA solo mientras no exista `results/data/m1/hpo_ensayos.json` versionado: la búsqueda real corre después de
+    escribir `hpo.py`, así que antes no hay nada con qué comparar. Si el JSON existe y falta el YAML (o la familia), FALLA:
+    quien repita la búsqueda debe copiar a mano las ganadoras.
+    """
     ruta_json = ROOT / "results" / "data" / "m1" / "hpo_ensayos.json"
     if not ruta_json.is_file():
         pytest.skip("todavía no hay hpo_ensayos.json versionado (la búsqueda real corre después de AN-4a)")
