@@ -50,7 +50,7 @@
 ## Pendientes
 1. Hora de la entrega y fecha de la sustentación.
 2. GPU para las 30 semillas de M2.
-3. Daniel: DA-6 (espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-9/DA-10/DA-12; celdas M1 y M2 de DA-11 (esperan `run.py m1` de AN-5 y `configs/m2/demo.yaml` de José); grabación del video.
+3. Daniel: DA-6 (espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-9/DA-10; celdas M1 y M2 de DA-11 (esperan `run.py m1` de AN-5 y `configs/m2/demo.yaml` de José); grabación del video.
 4. Juan José:
    - Confirmar columnas de `interacciones.parquet` frente a §5.7 (`fecha_visita`, `id_origen`, `origen`); si se confirman, PR al núcleo.
    - Decidir lo [PROPUESTO] de JJ-2, JJ-3, JJ-4 (rangos, tope λ = 5,0, tolerancia 1e-8, semilla del sampler 2026, `n_parametros`, respaldo MF 16/0,1/10/10, grupo vacío `{"n_usuarios": 0}`) y JJ-6 (`juanjose.md` §3.3).
@@ -76,6 +76,7 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-11-29 · Daniel · DA-12 ✅: blog 11 «Uso de IA» con los prompts principales por módulo (enlazados) e impacto: 36 candidatos, 25 detectados por verificadores en Opus; errores que nacen en el prompt; lo que ningún revisor atrapó.
 - 2026-11-29 · Daniel · DA-8 ✅: página de M3 con los JSON reales (buscador de los 999 usuarios, avisos de los datos sin repetir el texto del modelo; paridad de los 14 casos). DA-11: celda M3 en vivo (≈ 21 s, salida temporal; la ruta temporal no se imprime), M1 «Pendiente» hasta AN-5.
 - 2026-11-29 · Daniel · PR #16 (AN-3) fusionado; `test_no_network` redirige `export` a una carpeta temporal y falla si algún comando sin config escribe en `app/public/model/`, `blog/docs/figures/` o `results/` (quien agregue un `exportar.py` de M1/M2 lo redirige en `exportes_a_temporal`).
 - 2026-11-29 · Daniel · PR #15 (JJ-6) fusionado; merge de `main` en `dev/andres` (PR #16).
