@@ -1,6 +1,6 @@
 ## Introducción y caso de negocio
 
-<!-- borrador DA-9a (redactor-tecnico, Sonnet); pendiente de revisión de Daniel (DA-9). Sin cifras de resultados: aún no existen. -->
+<!-- DA-9 (Daniel). Borrador DA-9a de redactor-tecnico (Sonnet), revisado el 2026-11-30. -->
 
 Una empresa de transporte intermunicipal de pasajeros enfrenta tres retos, y este trabajo les responde con redes neuronales y
 con una pregunta incómoda: ¿cuándo una red neuronal es de verdad la mejor herramienta?
@@ -32,13 +32,16 @@ Spec, `docs/spec/SPEC.md`.)
   vehículos por ruta y por día, cuántos conductores, qué conviene hacer en una temporada alta y si dimensionar con el pronóstico
   puntual o con un cuantil alto. Los datos y su análisis descriptivo se presentan en la sección «M1 — Demanda de pasajeros: datos
   y análisis descriptivo».
-- **M2 (conducción distractiva).** Se clasifican imágenes de conductores en cinco clases de comportamiento y se decide cuándo
-  alertar, con un mapa de interpretabilidad que muestra en qué parte de la imagen se apoya la decisión.
-- **M3 (recomendación de destinos).** Se recomienda a cada usuario un conjunto de destinos a partir de su historial y de las
-  preferencias de otros usuarios, y se estudia qué pasa con un cliente sin historial y si las recomendaciones concentran a los
-  clientes en pocos destinos populares.
-
-<!-- pendiente: las secciones de M2 y M3 (José, Juan José) pueden afinar estas descripciones; aquí solo se resume el enunciado. -->
+- **M2 (conducción distractiva).** Se clasifican imágenes de cabina en cinco clases de comportamiento: conducción segura,
+  hablar por teléfono, escribir en el teléfono, girar y otras actividades. Luego se decide cuándo alertar, y un mapa de
+  interpretabilidad muestra en qué parte de la imagen se apoya la decisión. Se comparan una regresión logística sobre una red
+  preentrenada congelada, una CNN propia y el ajuste fino de esa red preentrenada. Los datos se presentan en la sección «M2 —
+  Conducción distractiva (imágenes)».
+- **M3 (recomendación de destinos).** Se recomienda a cada usuario un conjunto de destinos a partir de su historial, de las
+  preferencias que declara y de lo que hicieron otros usuarios. También se estudia qué pasa con un cliente sin historial y si
+  las recomendaciones concentran a los clientes en pocos destinos populares. Se comparan una red de dos torres con la
+  popularidad, la factorización matricial y un recomendador aleatorio, como se explica en la sección «M3 — Recomendación de
+  destinos».
 
 Los tres módulos se integran en una aplicación web publicada que usa los modelos ya entrenados (no reentrena), y todo el trabajo
 se documenta en este reporte reproducible, con su repositorio y su video promocional (enlaces al inicio del reporte).
@@ -59,11 +62,9 @@ que concreta la «Regla de comparación justa» del enunciado):
 - **Complejidad:** el número de parámetros entrenables (o estimados) de cada modelo.
 
 La discusión final de cada módulo responde qué aportó la red frente al modelo de referencia con base en las métricas, su
-variabilidad entre semillas, el costo de cómputo, la interpretabilidad y las consecuencias para el negocio. Este reporte puede
-concluir que, para alguno de los problemas, una referencia sencilla es suficiente; esa conclusión sería un resultado válido, no
-un fracaso.
-
-<!-- revisar: Daniel — la última frase es una postura editorial del redactor; confirma que quieres mantenerla en la introducción. -->
+variabilidad entre semillas, el costo de cómputo, la interpretabilidad y las consecuencias para el negocio. La respuesta puede ser que
+la red no aporta: en M3 ningún modelo, tampoco la red, se distingue del azar. Esa conclusión es un resultado válido, no un
+fracaso.
 
 ### Cómo se trabajó
 

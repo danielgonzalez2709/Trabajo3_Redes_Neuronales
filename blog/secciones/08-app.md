@@ -1,6 +1,6 @@
 ## Aplicación web
 
-<!-- borrador DA-9b (redactor-tecnico, Sonnet) a partir de alucinaciones/prompts/DA-9b.md; pendiente de revisión de Daniel (DA-9). Sin cifras de resultados: los modelos reales llegan el sáb 28. -->
+<!-- DA-9 (Daniel). Borrador DA-9b de redactor-tecnico (Sonnet), a partir de alucinaciones/prompts/DA-9b.md; revisado el 2026-11-30. -->
 
 La aplicación es el punto donde los tres módulos dejan de ser experimentos y se vuelven herramientas que una persona de la
 empresa puede usar sin saber programar. Está publicada en <https://trabajo3-redes-neuronales.vercel.app/> y su código vive en la
@@ -9,7 +9,11 @@ promocional y a los videos de contribución, y construida sobre los modelos ya g
 web» del Anexo del Spec). La página de inicio presenta los tres módulos y trae esos enlaces; el del video promocional y el de los
 videos individuales siguen en «pendiente» hasta que existan (`app/lib/enlaces.ts`).
 
-<!-- pendiente: al momento de escribir esto la app sirve archivos de juguete (marcados con "juguete": true, y cada página lo avisa) y las capturas y cifras de este apartado deben salir de los modelos reales. -->
+Al 30 de noviembre de 2026, la página de recomendación ya sirve el modelo real de M3. Las de demanda y conducción todavía
+sirven archivos de juguete: llevan `"juguete": true` y cada página muestra un aviso. Esos archivos se reemplazan cuando M1 y M2
+exportan sus modelos finales, sin cambiar la app.
+
+<!-- pendiente: M1 real (AN-8 exporta, DA-6 porta dimensionar) y M2 real (JO-9 exporta el ONNX, DA-7). -->
 
 ### Para qué sirve y quién la usa
 
@@ -34,14 +38,13 @@ navegador de quien la usa:
   las preferencias elegidas.
 - **M2** corre un modelo en formato ONNX con ONNX Runtime Web, en su variante WebAssembly. Los archivos `.wasm` se sirven desde
   la propia app (`app/public/ort/`), sin CDN, de modo que la app también funciona en local sin internet (`app/lib/onnx.ts`).
-- **Ningún dato del usuario sale del navegador:** la imagen que se sube a M2 se procesa en el cliente, y el código de la app no
-  envía los perfiles ni las imágenes a ningún servicio.
+- **Ningún dato del usuario sale del navegador:** la imagen que se sube a M2 se procesa en el cliente. El código de la app solo
+  pide sus propios archivos de modelo (`app/lib/datos.ts`), no envía los perfiles ni las imágenes a ningún servicio y no incluye
+  analítica. No se revisaron los registros de acceso que pueda guardar la plataforma de Vercel.
 - **La app nunca reentrena.** Solo lee los modelos guardados que exporta cada dueño de módulo (núcleo §3 del Spec, fila «App»).
 
 Para levantarla en local basta un comando después de instalar las dependencias: `npm --prefix app run dev` (instrucciones
 completas en la sección «App en local» del `README.md`).
-
-<!-- revisar: Daniel — confirma que "no envía datos a ningún servicio" es correcto también para Vercel (analítica, registros): lo afirmo por lo que hace el código de la app, no por la configuración de la cuenta. -->
 
 ### Contratos de exportación
 
@@ -128,19 +131,27 @@ ajustable y un selector para ver el mapa de otra clase.
 
 Controles y resultados (`app/app/recomendacion/page.tsx`):
 
-- **Usuario existente:** se elige de una lista y se muestran su **historial** (destinos y calificación) y sus K destinos
-  recomendados. Si el usuario no tiene historial, la página lo dice y las recomendaciones se calculan sin él.
+- **Usuario existente:** se busca por número entre los 999 usuarios (`app/public/model/m3/usuarios.json`) y se muestran su
+  **historial** (destinos y calificación) y sus K destinos recomendados. Si el usuario no tiene historial, la página lo dice y
+  las recomendaciones se calculan sin él.
 - **Perfil nuevo:** una lista de preferencias con opciones para marcar (las define `perfil_nuevo.json`). La selección se
   codifica en un vector (una posición por opción), pasa por la torre de usuario y se puntúa contra los vectores de los destinos
   (producto punto más sesgo) (`app/lib/recomendar.ts`). Hasta que se marca al menos una opción, la página lo pide.
-- **Top-K:** un control numérico de K, limitado por el máximo que declaran los archivos y por el número de destinos. Cada
+- **Top-K:** un control numérico de K, que empieza en 5 y llega hasta 10 (`k_defecto` y `k_max` de `perfil_nuevo.json`). Cada
   recomendación muestra su puesto y su puntaje.
+- **Sobre los datos:** una nota recuerda que los datos son generados por su fuente, no registros reales de viajeros, y que en
+  ellos solo existen 3 combinaciones de preferencias. Cualquier otra combinación que marque el usuario es una extrapolación de la
+  red (`aviso` de `perfil_nuevo.json`).
 - **Destinos con nombre repetido:** como en la fuente los destinos son pocos lugares repetidos muchas veces (núcleo §5.7 del
   Spec), cuando un nombre se repite la app lo muestra como «Nombre (#id)».
 
 <!-- figura: captura de la página de recomendación con un perfil nuevo armado con las preferencias reales y su top-K. -->
-<!-- pendiente: captura y cifras con el modelo real (sáb 28) -->
-<!-- pendiente: las preferencias y los destinos reales llegan con los archivos de Juan José (DA-8). -->
+Los resultados de la sección de M3 matizan lo que muestra la página. La red de esta página es la de la semilla 0, y en prueba
+la red no se distingue del azar. Además, pone el 49,9 % de su top-5 en un solo lugar, Taj Mahal (sección «M3 — Recomendación de
+destinos», `results/data/m3/negocio/`). La app muestra lo que la red recomienda, no una garantía de que acierte.
+
+La paridad con Python se comprueba con los 14 casos de `casos_paridad.json`, que deben coincidir en 9 decimales
+(`app/tests/servido.test.ts`).
 
 ### Limitaciones
 
@@ -157,5 +168,3 @@ Controles y resultados (`app/app/recomendacion/page.tsx`):
   de una cámara distinta a las del conjunto de entrenamiento puede dar respuestas poco confiables.
 - **Los supuestos operativos de M1 son del usuario.** Los parámetros sin fuente se muestran como supuestos; el resultado de
   flota y conductores es tan bueno como esos supuestos.
-
-<!-- revisar: Daniel — las dos últimas limitaciones (imagen fuera del dominio de entrenamiento y supuestos operativos) son interpretación mía; las demás se desprenden del código y del Spec. -->
