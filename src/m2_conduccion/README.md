@@ -40,7 +40,7 @@
   `curvas/<modelo>.json` del mejor ensayo y el bloque `hiperparametros` de la config (`hiperparametros_desde: config`, para JO-6).
   La CNN conserva su ronda 1 en `hpo_ensayos_cnn_propia_ronda1.json` (D10).
 - **Lo medido** (de esos JSON; F1 macro de validación): CNN propia, ronda 1: 15 ensayos, mejor ensayo 1 con 0,520 (lr y dropout
-  en el borde del rango), 1 342 s en GPU; ronda 2: 15 ensayos más, mejor ensayo 9 con 0,555 (sin bordes), 3 420 s; ajuste fino: 10
+  en el borde del rango), 1 342 s en GPU; ronda 2: 15 ensayos más, mejor ensayo 9 con 0,554 (sin bordes), 3 420 s; ajuste fino: 10
   ensayos, mejor ensayo 7 con 0,826 (sin bordes), 1 002 s. Con `ancho_base` 64 la VRAM de 4 GB se desborda (aviso en la config).
 - **Pruebas:** `tests/test_redes_m2.py` (CPU, imágenes sintéticas de 32×32; no necesita GPU ni los pesos de ImageNet).
 
