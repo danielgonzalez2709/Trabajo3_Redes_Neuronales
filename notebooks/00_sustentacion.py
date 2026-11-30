@@ -18,7 +18,7 @@ CONFIG = "configs/notebooks/00_sustentacion.yaml"
 # Un SET por módulo; mismas claves que `--set` en la terminal (clave inexistente = error).
 SET_M1 = {}  # ajustar cuando exista la config de demo de Andrés. Ejemplo: {"entrenamiento.lr": 5e-4}
 SET_M2 = {}  # ajustar cuando exista la config de demo de José. Ejemplo: {"entrenamiento.lr": 5e-4}
-SET_M3 = {}  # ajustar cuando exista la config de demo de Juan José. Ejemplo: {"evaluacion.k": 10}
+SET_M3 = {}  # p. ej. {"evaluacion.k": 3} o {"modelo.dim_embedding": 8} (claves en configs/m3/demo.yaml)
 
 # %%
 from src.comun.notebooks import config_notebook, correr_demo
@@ -57,7 +57,8 @@ print("Estado M2:", res_m2["estado"])
 
 # %% [markdown]
 # ## M3 · Recomendación de destinos
-# Demuestra el recomendador con referencias y red en modo demo (dueño de la demo: Juan José).
+# Demuestra el recomendador con referencias y red en modo demo (dueño de la demo: Juan José): popularidad, factorización
+# (ALS, búsqueda corta en vivo), aleatorio y red de dos torres, 3 semillas, métricas @K en prueba (< 1 min en CPU).
 # Equivalente en terminal: `python run.py m3 --config configs/m3/demo.yaml`
 
 # %% [markdown]
