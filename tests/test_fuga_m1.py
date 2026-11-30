@@ -29,6 +29,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 import pytest
+import torch._dynamo  # noqa: F401 — torch lo importa al crear el primer optimizador: sin esto, con `-k` fallan las pruebas que prohíben leer
 
 from src.comun.config import apply_overrides, load_config
 from src.m1_demanda import evaluacion as ev

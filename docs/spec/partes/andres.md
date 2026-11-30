@@ -4,7 +4,7 @@
 |---|---|
 | Responsable | **Andrés** |
 | Rama | `dev/andres` |
-| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,ventanas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,hpo_demo,evaluacion,red_mlp,red_secuencial}.yaml`, `src/m1_demanda/README_{evaluacion,redes}.md`, `tests/test_{evaluacion,perdidas,fuga,ventanas,redes,hpo}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
+| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,ventanas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,hpo_demo,evaluacion,experimento,red_mlp,red_secuencial}.yaml`, `src/m1_demanda/README_{evaluacion,redes}.md`, `tests/test_{evaluacion,perdidas,fuga,ventanas,redes,hpo,experimento}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
 | Lee del núcleo | §0, §1.2, §3, §4.1, §5.1–§5.4, §5.9, §5.10, §6, §9. **Anexo:** M1 tareas 1, 6, 7, 8; negocio 3; fundamentación y figuras de M1; Regla de comparación justa; Discusión; Cacería |
 | Arranque | Desde el martes con la serie sintética (§5.11); al llegar las reales (mié 25, 2 p. m.) solo cambia `datos.ruta` |
 
@@ -194,9 +194,24 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-4.md`. S1–S12 salen del
 - **Aviso:** la MASE de validación es optimista (la época y la configuración se eligen con esos días): ordena configuraciones, no se compara
   con las referencias.
 
-### 3.4b Semillas y prueba (AN-5)
-Configuración final con 30 semillas; `summary.json`, `semillas/`, `curvas/`, `arquitectura/` según §5.9. Demo en `configs/m1/demo.yaml`
-< 2 min en CPU.
+### 3.4b Semillas y prueba (AN-5) 🧠 [DECIDIDO, Andrés, 30-nov]
+Prompt literal y respuestas: `alucinaciones/prompts/AN-5.md`. T1–T10 salen del prompt; E1–E3 las precisan y mandan donde difieren.
+- **T1** Una corrida = una semilla (`run_id` 0..29): curva hasta `fin_busqueda` → red **nueva** hasta `fin_entrenamiento` con su `mejor_epoca` → 40 orígenes de
+  prueba → métricas con la escala hasta `fin_entrenamiento`. La época viene de una curva con 3 meses menos de datos: se declara en el blog.
+- **T2** Redes = las dos ganadoras de AN-4 (`configs/m1/red_{mlp,secuencial}.yaml`); se puede correr una sola (`experimento.redes`).
+- **T3** Guardas antes de entrenar: `hpo_ensayos.json` final y de la misma búsqueda (más datos, código, versiones, hilos y device), `red_*.yaml` = ganadora,
+  partición oficial, `hilos: 1`. `run_id` 0..4 deben repetir la `mejor_epoca` de AN-4. **T3b** Una semilla que diverge queda `fallida` y no se reemplaza; si falla
+  `run_id` 0 o más de 3 de 30, se detiene.
+- **T4** `pred_test_<modelo>.parquet` = `run_id` 0 (la misma que se exporta a la app); las 30 en `semillas/pred/`.
+- **T5** Mejor red para CA-6 y la app = menor MASE media de validación en AN-4, **sin mirar la prueba**. *E2:* se escribe en `mejor_red.json`, con commit antes de
+  lanzar; `summary.json` lo copia.
+- **T6** Salidas del núcleo §5.9 más `curvas/<modelo>_seed<k>.json` y `models/m1/<modelo>_seed<k>.pt` (pronosticar sin reentrenar).
+- **T7** `summary.json` con las dos redes y las dos referencias: media, desviación (ddof = 1), mejor, peor y mediana; cuántas semillas ganan a la regresión.
+  *E3:* el presupuesto de las referencias sale de `referencia/presupuesto.json` (0 configuraciones).
+- **T8** Config `configs/m1/experimento.yaml` (no `base.yaml`, atada a AN-4) → cambio del núcleo §4.1 en PR propio. *E1:* modo en vivo (`experimento.redes: null`) para la
+  demo y los cambios en vivo: entrena la red de la propia config, sin guardas de AN-4, solo en carpetas `*_demo` y con `oficial: false`. **T8b** Paralelismo por procesos
+  (`experimento.run_ids`, `solo_resumen`), nunca subiendo hilos.
+- **T9** Reanudación por semilla con la misma evidencia; con otra, error antes de empezar. **T10** Archivos: `experimento.py`, `test_experimento_m1.py` y configs de T8.
 
 ### 3.5 Valor del pronóstico (AN-7)
 Para cada opción (punto, P90) y cada modelo (mejor red, mejor referencia): pasajeros sin atender = Σ max(0, y − capacidad
@@ -209,7 +224,7 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 | AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ✅ (29-nov) |
 | AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | ✅ (29-nov) |
 | AN-4 | Búsqueda Optuna (§3.4) | dom 29 | implementador (Sonnet) + analista-experimentos (Sonnet) | revisor-spec (Sonnet) + auditor-fugas (Opus) | `hpo_ensayos.json` con presupuesto y tiempo | 🟨 |
-| AN-5 | 30 semillas + pronósticos de test | vie 27 (noche)–sáb 28, 12 m. | analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ⬜ |
+| AN-5 | 30 semillas + pronósticos de test (§3.4b) 🧠 | lun 30 | implementador-experto (Opus) + analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | 🟨 |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |
 | AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ⬜ |
