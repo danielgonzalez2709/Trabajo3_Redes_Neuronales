@@ -194,6 +194,70 @@ Métricas @K para K ∈ {1, 3, 5, 10} [PROPUESTO], cobertura, Gini o HHI de las 
   Resultados por grupo de actividad (pocas ≤ 2, muchas ≥ 3). «Acierto por lugar» solo para K ∈ {1, 3} y siempre junto a su línea
   base del azar. K ∈ {1, 3, 5, 10} (`evaluacion.k`).
 
+Decisiones de la evaluación de negocio (JJ-6) [DECIDIDO, Juan José, 29-nov]. Medido antes de decidir: el destino_id con más
+interacciones de validación tiene 4 (de 326); la popularidad de train tiene empates en los cortes del 1, 5 y 10 % (1 destino con
+6, 4 con 5, 20 con 4 y 77 con 3 interacciones); el top-3 de la red cubre 1,16 lugares distintos en promedio (aleatorio 2,44); la
+red pone el 5 % de su top-5 en Jaipur City (media de las 30 semillas; la semilla 0 de la app, la que usa D28, pone 0 %), frente al
+18,4 % de la demanda de train.
+- **Estructura.** El negocio es una etapa de `run.py m3` (no se toca `run.py`): bloque `negocio:` con `ejecutar: true` en
+  `base.yaml` (corre después del experimento) y `false` en `demo.yaml`; `configs/m3/negocio.yaml` (hereda de `base.yaml`) con
+  `experimento.ejecutar: false` corre SOLO el negocio sobre los modelos y resultados guardados, después de comprobar la huella de
+  la partición. Salidas en `results/data/m3/negocio/`.
+- **D26. Usuarios nuevos (negocio 1).** Por repetición r = 0…29: se eligen con `make_rng(base_seed, r)` 100 de los 606 usuarios de
+  prueba (muestreo simple sin reemplazo; ≈ 1/6 de prueba, se quita ≈ 13 % de train, así que la configuración final sigue siendo
+  válida sin nueva búsqueda) y se borran TODAS sus interacciones de train **y de validación** (la parada temprana de la red no
+  puede verlos; `_datos_validacion` exige train). Popularidad y regla de contenido se recalculan con el train reducido; la red se
+  reentrena con la configuración final y la semilla base_seed + r, y los nuevos reciben el índice de id 0 (solo preferencias). Se
+  evalúa su interacción de prueba con candidatos = todo el catálogo. Estrategias: (a) popularidad de train; (b) red con la torre
+  de usuario sin id; (c) contenido: destinos cuyo tipo empareja con las preferencias declaradas, ordenados por popularidad de
+  train (empates al azar), y después el resto; (d) aleatorio. Media ± desviación entre repeticiones, frente al esperado
+  analítico del azar y al error muestral binomial con n = 100. La MF no aplica (un usuario sin train no tiene factores). La configuración final
+  de la red salió de una búsqueda que vio el train y la validación de esos usuarios (información de segundo orden, nunca su
+  prueba; rehacer la búsqueda en cada repetición no cabe en el presupuesto): se declara (auditor-fugas, H3).
+- **D26c.** El emparejamiento léxico preferencia → tipo de `configs/m3/eda.yaml` (Beaches→Beach, Historical→Historical,
+  City→City, Adventure→Adventure, Nature→Nature) pasa de [PROPUESTO] a [DECIDIDO]; la fuente no documenta la correspondencia.
+- **D27. Concentración (negocio 2).** Con el top-K de prueba de cada modelo (`recomendaciones_prueba.parquet`, 30 semillas):
+  cobertura, Gini, HHI y cuota de las recomendaciones que va al 1 %, 5 % y 10 % de destinos más populares (popularidad de train).
+  En los cortes con empate, el grupo empatado entra con peso = cupos restantes / tamaño del grupo (pertenencia fraccional, igual
+  al esperado con desempate al azar). Reparto por lugar frente a la demanda observada; sobrecarga relativa por lugar = cuota
+  recomendada / cuota observada. Sin capacidades físicas: si hace falta, una holgura paramétrica de la config, declarada como
+  supuesto.
+- **D28. Campaña (negocio 3).** Se promociona un LUGAR (los 1 000 ids son 5 lugares; un solo id no tiene tasa medible). Puntaje de
+  un usuario para el lugar = el máximo s_ui de la red (semilla 0, la de la app) entre sus ids no vistos. Criterio de elección, que
+  no usa resultados de validación (evita la sobreestimación por elegir al ganador): el lugar que la red menos recomienda en el
+  top-5 frente a su demanda de train. Grupo objetivo = el 20 % de los 999 usuarios con mayor puntaje. Conversiones esperadas =
+  tasa empírica en el 20 % superior de los 326 usuarios de VALIDACIÓN (IC de Wilson 95 %) × N, frente a la tasa base de
+  validación × N (grupo al azar del mismo tamaño). No se usa σ(puntaje): con negativos muestreados no es una probabilidad
+  calibrada. Supuestos: conversión = la siguiente interacción del usuario es con ese lugar; horizonte = una interacción por
+  usuario («este mes»); la campaña no tiene efecto propio; validación solo tiene usuarios con ≥ 3 interacciones e influyó en la
+  parada temprana y en la búsqueda de hiperparámetros de la red (tasa algo optimista; auditor-fugas, H2).
+- **D29. Cinco usuarios de ejemplo** con un criterio declarado: entre los cinco, las 3 combinaciones de preferencias, uno con
+  muchas interacciones, uno con una sola, uno sin historial (de los 141) y uno cuyo destino de prueba sea frío. Para cada uno:
+  preferencias, historial (nombre, tipo, origen), top-5 de la red (el mismo de la app) y de la mejor referencia (la de mayor
+  NDCG@5 medio en prueba, sin contar el aleatorio; para un usuario sin train, la popularidad), si acertó el de prueba (no aplica a
+  los que no están en prueba) y una explicación de por qué tiene o no sentido.
+- **D30. H-M3-7, H-M3-8 y H-M3-9** se cierran en JJ-6 con la regla de veredicto de JJ-2 (`configs/m3/eda.yaml`,
+  `regla_de_veredicto`): IC 95 % por bootstrap de usuarios de la diferencia (métrica media sobre las 30 semillas) y efecto mínimo
+  de NDCG@5 = 0,003 (≈ NDCG@5 esperado del azar: duplicar el azar), fijado el 29-nov con los resultados de prueba de JJ-5 ya
+  conocidos (no fue una decisión ciega; con 0,001 H-M3-7 sería «no concluyente»). Se reporta además lo que daría el criterio propio de cada
+  hipótesis (`evidencia_esperada` de JJ-2) y se dice si no coinciden. Acierto por lugar solo K ∈ {1, 3} y frente a su línea base;
+  se explica que la red queda por debajo del azar con K = 3 por su concentración (lugares distintos en el top-3).
+- [PROPUESTO por el analista y el orquestador de JJ-6, 29-nov; pendiente de Juan José] (no lo fijan D26–D30): puntaje de la
+  regla de contenido = 1[tipo emparejado]·(máx. popularidad + 1) + popularidad de train; cada estrategia de D26 con una generadora
+  nueva `make_rng(base_seed, r)`; comprobaciones de consistencia antes del negocio (huella en `summary.json`, `red.json` y
+  `mf_als.json`); cuota por grupo de popularidad de train (0, 1, 2, 3, 4, 5+) para la figura; holguras aplicadas con la demanda de
+  prueba y de train; desempate de la campaña por `usuario_id` ascendente; bootstrap del lift re-eligiendo el 20 % superior; IC de la
+  razón de tasas; **comprobación de la campaña en prueba** (rotulada aparte, no entra en la estimación; la pidió el orquestador como
+  opcional, D28 no la pide); quinto usuario de relleno «dos interacciones con prueba no fría»; efecto mínimo 0,003 también para el
+  acierto (H-M3-8); en H-M3-9 MF y aleatorio como complementarias (fuera de Holm y del veredicto); `run_id` de azar 100–105.
+  Después de las revisiones (29-nov): intervalo predictivo beta-binomial de las conversiones (posterior de Jeffreys, grupos
+  anidados: los 66 dentro de los 326; `campana.n_simulaciones_predictivo` 100 000, `run_id` 104), además del IC del valor esperado
+  (Wilson × N); IC bootstrap de observado − esperado del acierto por lugar@3 (`concentracion.n_bootstrap` 2 000, `run_id` 105);
+  sensibilidad de H-M3-7 al efecto mínimo (`hipotesis.efecto_minimo_ndcg5_sensibilidad` 0,001); holgura 1,0 marcada «por
+  construcción» (las cuotas suman 1); `negocio.validar_config`, que `experimento.main` llama antes del arnés.
+  Estrategia candidata para usuarios nuevos «contenido + popularidad» en el blog: criterio no medido (interpretabilidad, costo,
+  cobertura), es decisión de negocio de Juan José.
+
 ### 3.3b Exportación a la app (JJ-7)
 `run.py export` → `src/m3_recomendacion/exportar.py::main(None)` (sin `--config`, núcleo §4.1): carga `models/m3/red.{pt,json}`
 sin reentrenar, descarta prueba al leer `interacciones.parquet` y escribe los 4 JSON de `app/public/model/m3/` (núcleo §5.8,
@@ -231,7 +295,7 @@ Lista cerrada el vie 27 a partir de las configs finales de todos. Cada ecuación
 | JJ-3 | Partición sin fuga | mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | `test_fuga_m3.py` en verde | ✅ 26-nov |
 | JJ-4 | Popularidad + FC clásico + métricas @K | jue 26 | implementador (Sonnet) | verificador-matematico (Opus) | Métricas contra cálculo a mano | ✅ 27-nov |
 | JJ-5 | Red con contenido, negativos, pérdida, búsqueda, 30 semillas | jue 26–vie 27 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | `summary.json` completo | ✅ 27-nov |
-| JJ-6 | Negocio, 5 usuarios, embeddings 2D | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tablas y figuras mínimas de M3 | ⬜ |
+| JJ-6 | Negocio, 5 usuarios, embeddings 2D | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tablas y figuras mínimas de M3 | ✅ 29-nov |
 | JJ-7 | Exportación para la app + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Top-K igual en Python y en los casos de paridad | ✅ 28-nov |
 | JJ-8 | Fundamentación matemática común | mié 25–dom 29 | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Cubre todo lo usado por los tres módulos | ⬜ |
 | JJ-9 | Bibliografía APA 7 verificada | continuo–dom 29 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Toda entrada con DOI o URL que resuelve y citada en el texto | ⬜ |

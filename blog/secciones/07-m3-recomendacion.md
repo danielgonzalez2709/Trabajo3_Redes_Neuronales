@@ -270,7 +270,7 @@ sobre más de la mitad de los usuarios. El umbral es una propuesta de esta tarea
 #### Hipótesis explícitas
 
 Se formulan nueve hipótesis sobre qué explica las preferencias y cómo se comportarán los modelos. Las seis primeras se prueban aquí
-con los datos; las tres últimas se cierran al modelar (JJ-10). Los enunciados, justificaciones y evidencias esperadas están en
+con los datos; las tres últimas se cerraron al modelar, en la subsección «Evaluación y preguntas de negocio» (JJ-6). Los enunciados, justificaciones y evidencias esperadas están en
 `results/data/m3/eda/hipotesis.json` ([[tab:m3-hipotesis]]).
 
 ::: tabla m3-hipotesis
@@ -285,9 +285,9 @@ Fuente: `results/data/m3/eda/hipotesis.json` (campos `enunciado`, `justificacion
 | H-M3-4 | La demografía (género, adultos, niños) se relaciona con el tipo de destino | Hipótesis de sentido común sobre quién va adónde | V de Cramér ≥ 0,100 y p ajustado < 0,05 en al menos una variable | `demografia_tipo.csv` |
 | H-M3-5 | Las interacciones se concentran en pocos destinos más de lo esperado por azar, a nivel `destino_id` o `lugar` | El enunciado pide la concentración en populares; se compara contra el reparto uniforme | Gini observado ≥ media del azar + 0,050, fuera de su IC 95 % | [[fig:m3-cola-larga]]; [[fig:m3-lorenz]]; [[tab:m3-concentracion]] |
 | H-M3-6 | Reseñas e historial se comportan distinto: difieren en los tipos de destino o en la distribución de las calificaciones | La unión de D1 solo es inocua si los dos orígenes se parecen | V de Cramér ≥ 0,100 o delta de Cliff ≥ 0,147 | [[fig:m3-calificaciones]] |
-| H-M3-7 | Una red con contenido no supera a la línea base de popularidad por más que la variabilidad entre semillas (NDCG@5, 30 semillas) | Con relación preferencias–tipo débil o nula, el contenido puede no aportar | Falsable: si la diferencia de medias supera la desviación entre las 30 semillas de la red, se refuta | Se cierra al modelar (JJ-10) |
-| H-M3-8 | El acierto por lugar (5) es mucho mayor que por `destino_id` (1 000) en todos los modelos | Acertar el lugar es un problema de 5 clases; acertar el id, de 1 000 (D2) | Falsable: Recall@K por lugar ≤ por id en algún modelo y K refuta | Se cierra al modelar |
-| H-M3-9 | Los usuarios con pocas interacciones (1 a 2) obtienen menor NDCG@5 que los de muchas (3 o más) en popularidad y en la red | Con D3 tienen una sola interacción de entrenamiento | Falsable: NDCG@5 de «pocas» ≥ el de «muchas» en algún modelo refuta | Se cierra al modelar |
+| H-M3-7 | Una red con contenido no supera a la línea base de popularidad por más que la variabilidad entre semillas (NDCG@5, 30 semillas) | Con relación preferencias–tipo débil o nula, el contenido puede no aportar | Falsable: si la diferencia de medias supera la desviación entre las 30 semillas de la red, se refuta | Se cerró al modelar (JJ-6): [[tab:m3-veredictos-modelado]] |
+| H-M3-8 | El acierto por lugar (5) es mucho mayor que por `destino_id` (1 000) en todos los modelos | Acertar el lugar es un problema de 5 clases; acertar el id, de 1 000 (D2) | Falsable: Recall@K por lugar ≤ por id en algún modelo y K refuta | Se cerró al modelar (JJ-6): [[tab:m3-veredictos-modelado]] |
+| H-M3-9 | Los usuarios con pocas interacciones (1 a 2) obtienen menor NDCG@5 que los de muchas (3 o más) en popularidad y en la red | Con D3 tienen una sola interacción de entrenamiento | Falsable: NDCG@5 de «pocas» ≥ el de «muchas» en algún modelo refuta | Se cerró al modelar (JJ-6): [[tab:m3-veredictos-modelado]] |
 :::
 
 **Criterio de veredicto (convención nuestra).** Se aplica a las 10 pruebas confirmatorias de
@@ -446,8 +446,8 @@ falsable contra esa desviación. Una diferencia pequeña entre la red y la popul
 #### Veredicto de las hipótesis
 
 Los veredictos de H-M3-1 a H-M3-6 salen del criterio declarado arriba (convención nuestra) y de las 10 pruebas confirmatorias con ajuste
-de Holm; los de H-M3-7 a H-M3-9 están **pendientes** y se cierran en JJ-10, cuando existan las métricas de los modelos (`hipotesis.json`,
-campo `veredicto`).
+de Holm; los de H-M3-7 a H-M3-9 se cerraron después de modelar, con el mismo criterio, en la subsección «Evaluación y preguntas de
+negocio» ([[tab:m3-veredictos-modelado]]), donde están las pruebas y sus advertencias.
 
 ::: tabla m3-veredictos
 Título: Veredicto de las hipótesis de M3
@@ -461,13 +461,13 @@ Fuente: `results/data/m3/eda/hipotesis.json` (campos `enunciado` y `veredicto`; 
 | H-M3-4 | La demografía se relaciona con el tipo de destino | no concluyente | V corregida 0,000, 0,036 y 0,025; IC de género y niños bajo 0,10, el de adultos llega a 0,101 (en el límite) |
 | H-M3-5 | Concentración mayor que la del azar (por `destino_id` o `lugar`) | refutada | Gini 0,383 frente a 0,386 del azar (IC 95 % 0,370 a 0,401) |
 | H-M3-6 | Reseñas e historial difieren en tipos o en calificaciones | refutada | No difieren en más que un efecto pequeño: V corregida 0,000 (hasta 0,069); delta de Cliff 0,047 (−0,005 a 0,098) |
-| H-M3-7 | La red con contenido no supera a la popularidad más que la variabilidad entre semillas | pendiente | Se cierra en JJ-10 (`results/data/m3/summary.json` aún no existe) |
-| H-M3-8 | El acierto por lugar es mucho mayor que por `destino_id` | pendiente | Se cierra en JJ-10 |
-| H-M3-9 | «Pocas» interacciones obtienen menor NDCG@5 que «muchas» | pendiente | Se cierra en JJ-10 |
+| H-M3-7 | La red con contenido no supera a la popularidad más que la variabilidad entre semillas | confirmada | NDCG@5 red − popularidad 0,00095 (IC 95 % −0,001 a 0,002), p ajustado 0,499; efecto mínimo 0,003 |
+| H-M3-8 | El acierto por lugar es mucho mayor que por `destino_id` | confirmada | Por construcción (5 lugares frente a 1 000 ids); frente al azar por lugar, la red con K = 3 queda por debajo (0,231 frente a 0,488) |
+| H-M3-9 | «Pocas» interacciones obtienen menor NDCG@5 que «muchas» | refutada | Muchas − pocas: popularidad −0,0035 (IC 95 % −0,009 a 0,000), red −0,0018 (IC 95 % −0,004 a 0,000) |
 :::
 
-Lectura de conjunto ([[tab:m3-veredictos]]): de las seis hipótesis que se pueden cerrar con los datos, cuatro quedan refutadas y dos
-no concluyentes; **ninguna se confirma**. En estos datos generados no se detectó un efecto del tamaño mínimo declarado de las preferencias sobre el tipo
+Lectura de conjunto de H-M3-1 a H-M3-6 ([[tab:m3-veredictos]]): de las seis hipótesis que se pueden cerrar con los datos, cuatro quedan refutadas y dos
+no concluyentes; **ninguna de ellas se confirma** (H-M3-7 a H-M3-9 se cerraron al modelar, en la subsección «Evaluación y preguntas de negocio»). En estos datos generados no se detectó un efecto del tamaño mínimo declarado de las preferencias sobre el tipo
 (H-M3-1, no concluyente, con un efecto de 0,023 y IC ajustado hasta 0,058), de la demografía (H-M3-4, no concluyente: no se
 excluye V ≥ 0,10 para adultos) ni de la popularidad de la fuente (H-M3-3); tampoco hay concentración mayor que la del azar (H-M3-5) ni
 diferencias grandes entre reseñas e historial (H-M3-6). «Refutada» significa aquí, por nuestro criterio, que el efecto es
@@ -838,9 +838,9 @@ Fuente: `results/data/m3/summary.json`, `modelos.<modelo>` (`hiperparametros`, `
 
 | Modelo | Hiperparámetros | Parámetros estimados | Configuraciones de la búsqueda | Búsqueda (s) | 30 corridas finales (s) | Total (s) |
 |---|---|---:|---:|---:|---:|---:|
-| Popularidad | ninguno | 1 000 | 1 | 0,00 | 5,74 | 5,74 |
-| Factorización por ALS | f = 4, λ = 0,002104, α = 1,485, 9 barridos (los 4 buscados; σ = 0,01 fijo) | 7 432 (6 052 con datos) | 20 | 16,01 | 17,71 | 33,71 |
-| Aleatorio | ninguno | 0 | 1 | 0,00 | 6,49 | 6,49 |
+| Popularidad | ninguno | 1 000 | 1 | 0,00 | 4,70 | 4,70 |
+| Factorización por ALS | f = 4, λ = 0,002104, α = 1,485, 9 barridos (los 4 buscados; σ = 0,01 fijo) | 7 432 (6 052 con datos) | 20 | 16,01 | 13,05 | 29,06 |
+| Aleatorio | ninguno | 0 | 1 | 0,00 | 4,53 | 4,53 |
 :::
 
 <!-- TODO(dato-faltante): hardware de la máquina que midió los tiempos de la tabla m3-presupuesto (CPU, RAM, sistema); no está en summary.json. -->
@@ -964,7 +964,7 @@ Fuente: `results/data/m3/summary.json`, `destinos_frios` (`usuarios_prueba`, `us
 4. **Por grupo, con pocos aciertos.** En «pocas» la popularidad llega a 0,0115 en Recall@10 y en «muchas» a 0,0030; la factorización,
    a 0,0115 y 0,0096; el aleatorio, a 0,0092 y 0,0099. Con 280 y 326 usuarios son de 1,0 a 3,2 aciertos medios por grupo (media ×
    usuarios del grupo), y los errores estándar de $\hat p$ van de 0,003 a 0,006, del mismo orden que las diferencias. La hipótesis
-   H-M3-9 (pocas frente a muchas) se cierra en JJ-10 con todos los modelos.
+   H-M3-9 (pocas frente a muchas) se cerró en la subsección «Evaluación y preguntas de negocio» (JJ-6) con la popularidad y la red (la factorización y el aleatorio son pruebas complementarias, fuera del veredicto).
 5. **Los destinos fríos no explican el resultado.** La popularidad no puede acertar el tercio de usuarios con objetivo frío (techo
    0,6617), pero entre los 401 con objetivo no frío su acierto con $K = 10$ es 0,0105, muy por debajo de ese techo y del mismo orden
    que el del aleatorio en ese subgrupo (0,0101) y que el de la factorización (0,0159). La factorización no mete ningún destino frío
@@ -979,14 +979,14 @@ Fuente: `results/data/m3/summary.json`, `destinos_frios` (`usuarios_prueba`, `us
    significa que a casi todos se les muestran los mismos destinos; que la de la factorización sea menor que la de la popularidad pero
    mucho mayor que la del aleatorio significa que sus listas se parecen entre sí mucho más que las de un recomendador sin criterio,
    aunque su acierto no sea mayor que el del azar. Qué implica eso para el negocio es la pregunta 2 y se responde en JJ-6.
-7. **Costo.** La factorización cuesta 7 432 parámetros (6 052 con datos) y 33,71 s en total (16,01 s de búsqueda y 17,71 s de 30
-   corridas), frente a 1 000 parámetros y 5,74 s de la popularidad. El único modelo con una configuración elegida con datos es la
+7. **Costo.** La factorización cuesta 7 432 parámetros (6 052 con datos) y 29,06 s en total (16,01 s de búsqueda y 13,05 s de 30
+   corridas), frente a 1 000 parámetros y 4,70 s de la popularidad. El único modelo con una configuración elegida con datos es la
    factorización, y su valor de validación (NDCG@5 = 0,01015) es mayor que su NDCG@5 en prueba (0,0024 ± 0,0015). Las dos cifras no
    son comparables sin cautela: la de validación es de **una sola semilla** y de **otra población** (los 326 usuarios de «muchas»),
    y es el máximo de 20 ensayos, así que es optimista por la propia selección; la de prueba es el promedio de 30 semillas sobre 606
    usuarios.
 
-Estos resultados son solo de los tres modelos de referencia: la red se describe y se evalúa en la subsección siguiente, y ninguna de las hipótesis H-M3-7 a H-M3-9 se cierra aquí.
+Estos resultados son solo de los tres modelos de referencia: la red se describe y se evalúa en la subsección siguiente, y ninguna de las hipótesis H-M3-7 a H-M3-9 se cierra aquí (se cierran en «Evaluación y preguntas de negocio»).
 
 <!-- revisar: Juan José — las multiplicaciones (media × 606; media × 280 o 326; 606 − 205 = 401) y los errores estándar son cálculo del redactor con sqrt(p(1−p)/n) aplicada a la media entre semillas: Recall@10 factorización 0,0041, popularidad 0,0034, aleatorio 0,0040; Recall@5 0,0027, 0,0023, 0,0028; por lugar 0,0162 (K=1) y 0,0203 (K=3), con p = línea base; por grupo (Recall@10) 0,0064, 0,0064 y 0,0057 en «pocas» y 0,0030, 0,0054 y 0,0055 en «muchas». El error estándar de la diferencia factorización − popularidad (0,0053 en Recall@10; 0,0036 en Recall@5) supone independencia entre los dos modelos, aunque se evalúan sobre los mismos usuarios. Ninguno sale de un JSON. -->
 <!-- revisar: Juan José — «1/HHI ≈ 5,1, 33 y 750 destinos equivalentes» (número equivalente de destinos igualmente expuestos) es una lectura del redactor, definición suya, no del Spec ni del enunciado. -->
@@ -1215,10 +1215,10 @@ Fuente: `results/data/m3/summary.json`, `modelos.<modelo>.metricas` (`ndcg@5`, `
 
 | Modelo | NDCG@5 | NDCG@10 | Recall@5 | Recall@10 | Cobertura@10 | Parámetros | Configuraciones de la búsqueda | Tiempo total (s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Popularidad | 0,0016 ± 0,0002 | 0,0028 ± 0,0007 | 0,0033 ± 0,0000 | 0,0069 ± 0,0020 | 0,0250 ± 0,0000 | 1 000 | 1 | 5,74 |
-| Factorización por ALS | 0,0024 ± 0,0015 | 0,0043 ± 0,0017 | 0,0044 ± 0,0025 | 0,0105 ± 0,0043 | 0,1006 ± 0,0043 | 7 432 | 20 | 33,71 |
-| Aleatorio | 0,0029 ± 0,0022 | 0,0044 ± 0,0022 | 0,0048 ± 0,0034 | 0,0096 ± 0,0040 | 0,9974 ± 0,0018 | 0 | 1 | 6,49 |
-| **Red de dos torres** | 0,0026 ± 0,0010 | 0,0042 ± 0,0014 | 0,0045 ± 0,0017 | 0,0098 ± 0,0034 | 0,0284 ± 0,0108 | 52 192 | 20 | 97,29 |
+| Popularidad | 0,0016 ± 0,0002 | 0,0028 ± 0,0007 | 0,0033 ± 0,0000 | 0,0069 ± 0,0020 | 0,0250 ± 0,0000 | 1 000 | 1 | 4,70 |
+| Factorización por ALS | 0,0024 ± 0,0015 | 0,0043 ± 0,0017 | 0,0044 ± 0,0025 | 0,0105 ± 0,0043 | 0,1006 ± 0,0043 | 7 432 | 20 | 29,06 |
+| Aleatorio | 0,0029 ± 0,0022 | 0,0044 ± 0,0022 | 0,0048 ± 0,0034 | 0,0096 ± 0,0040 | 0,9974 ± 0,0018 | 0 | 1 | 4,53 |
+| **Red de dos torres** | 0,0026 ± 0,0010 | 0,0042 ± 0,0014 | 0,0045 ± 0,0017 | 0,0098 ± 0,0034 | 0,0284 ± 0,0108 | 52 192 | 20 | 100,08 |
 | Esperado del aleatorio | 0,0030 | 0,0046 | 0,0050 | 0,0100 | 0,9977 | no aplica | no aplica | no aplica |
 :::
 
@@ -1240,11 +1240,11 @@ popularidad en Recall@10, es de 0,55 errores estándar. La desviación entre sem
 la factorización en NDCG@5 (0,0010 frente a 0,0022 y 0,0015), pero lo que limita lo que se puede decir es el error muestral de los
 606 usuarios, no esa desviación. La pregunta «¿qué aportó la red?» no se responde aquí: es de JJ-10.
 
-La red es el modelo más costoso: 52 192 parámetros frente a 7 432 de la factorización y 97,29 s en total (38,47 s de búsqueda y
-58,83 s de las 30 corridas finales), unas 2,9 veces los 33,71 s de la factorización. Su cobertura@10 es 0,0284, parecida a la de
+La red es el modelo más costoso: 52 192 parámetros frente a 7 432 de la factorización y 100,08 s en total (38,47 s de búsqueda y
+61,62 s de las 30 corridas finales), unas 3,4 veces los 29,06 s de la factorización. Su cobertura@10 es 0,0284, parecida a la de
 la popularidad (0,0250) y muy lejos de la del aleatorio (0,9974): entre todas sus listas aparece una fracción pequeña del catálogo.
 
-<!-- revisar: Juan José — son cálculos del redactor: los errores estándar con la media entre semillas (sqrt(p(1−p)/606): 0,0040 para Recall@10 de la red, 0,0027 para Recall@5), los de la diferencia (raíz de la suma de los cuadrados, independencia entre modelos aunque se evalúan en los mismos usuarios: en Recall@10, 0,0052 con la popularidad, 0,0058 con la factorización y 0,0056 con el aleatorio; en Recall@5, de 0,0036 a 0,0039), el cociente 0,55 = 0,0029 / 0,0052, 5,9 aciertos = 0,0098 × 606 y 97,29 / 33,71 ≈ 2,9. Las diferencias con el esperado usan la media sin redondear (0,009791 − 0,010019; 0,004455 − 0,005009). -->
+<!-- revisar: Juan José — son cálculos del redactor: los errores estándar con la media entre semillas (sqrt(p(1−p)/606): 0,0040 para Recall@10 de la red, 0,0027 para Recall@5), los de la diferencia (raíz de la suma de los cuadrados, independencia entre modelos aunque se evalúan en los mismos usuarios: en Recall@10, 0,0052 con la popularidad, 0,0058 con la factorización y 0,0056 con el aleatorio; en Recall@5, de 0,0036 a 0,0039), el cociente 0,55 = 0,0029 / 0,0052, 5,9 aciertos = 0,0098 × 606 y 100,08 / 29,06 ≈ 3,4. Las diferencias con el esperado usan la media sin redondear (0,009791 − 0,010019; 0,004455 − 0,005009). -->
 
 **Destinos fríos.** Como la popularidad y la factorización, la red **no acierta ningún objetivo frío** y **no mete ningún destino frío
 en sus listas** (`destinos_frios.por_modelo.red`: el acierto con objetivo frío y los fríos por lista valen 0,000 con
@@ -1255,8 +1255,8 @@ a 0,0159 de la factorización, 0,0105 de la popularidad y 0,0101 del aleatorio; 
 **Acierto por lugar.** Con $K = 1$ la red acierta el lugar en 0,1982 ± 0,0133 (línea base del azar, 0,2000) y con $K = 3$ en
 **0,2308 ± 0,0457**, frente a una línea base del azar de 0,4883, que alcanzan el aleatorio (0,4876) y la factorización (0,5063).
 Con $K = 3$ la red queda 0,2575 por debajo de la línea base, unos 12,7 errores estándar (0,0203), a diferencia de las demás
-comparaciones de esta subsección. Esto sería coherente con que las 3 recomendaciones de la red suelan ser de un mismo lugar, pero
-no se midió.
+comparaciones de esta subsección. Esto es coherente con que las 3 recomendaciones de la red suelan ser de un mismo lugar, que se midió después
+(top-3 con 1,16 lugares distintos en promedio; véase «Evaluación y preguntas de negocio»).
 
 **Diagnósticos de la red.** Ninguna de las 30 semillas es degenerada (`diagnosticos.degenerado` es falso en todas). Se reportan
 además cuatro medidas de cuánto cambia el orden de los destinos entre usuarios. **Se calculan sobre los 326 usuarios de
@@ -1292,7 +1292,321 @@ mismo top-1** (fracción 1,0000; en esas semillas hay entre 3 y 6 listas top-10 
 `semillas/red_seed<n>.json` (`diagnosticos.fraccion_mismo_top1`). Esas semillas no están marcadas como degeneradas porque la guarda
 de degeneración (puntajes no finitos, puntajes constantes por usuario o producto de normas bajo la tolerancia) no se cumple.
 
-<!-- revisar: Juan José — (1) las semillas 8, 10, 13 y 16 con `fraccion_mismo_top1` = 1,0 y sus listas distintas (6, 3, 6 y 4) las leí de los JSON por semilla, como pediste, no de `summary.json`, donde solo está el máximo (1,0). (2) Conteo del redactor sobre esos JSON: en 15 de las 30 semillas la fracción es de 0,5 o más (mediana 0,5077) y en 13 es 0,3436 o menos; no está en `summary.json`. (3) El diagnóstico se calcula sobre validación, no sobre prueba, y sobre todo el catálogo (sin excluir historial); no es comparable con las métricas de prueba. (4) El acierto por lugar con K = 3 de la red (0,2308) está muy por debajo de su línea base (0,4883), a diferencia de los otros tres modelos; el error estándar 0,0203 = sqrt(0,4883·0,5117/606) y los 12,7 errores estándar son cálculo del redactor; la explicación «las 3 recomendaciones son de un mismo lugar» es hipótesis, no medida (habría que medir el número de lugares distintos por lista); lo dejo para JJ-6 y JJ-10. (5) El 20,3 % y el rango 1,0 % a 68,6 % son `fraccion_varianza_interaccion` × 100 de `summary.json` (0,2034; 0,0098; 0,6857). (6) «Entre todas sus listas aparece una fracción pequeña del catálogo» es lectura de la cobertura@10 (0,0284). -->
+<!-- revisar: Juan José — (1) las semillas 8, 10, 13 y 16 con `fraccion_mismo_top1` = 1,0 y sus listas distintas (6, 3, 6 y 4) las leí de los JSON por semilla, como pediste, no de `summary.json`, donde solo está el máximo (1,0). (2) Conteo del redactor sobre esos JSON: en 15 de las 30 semillas la fracción es de 0,5 o más (mediana 0,5077) y en 13 es 0,3436 o menos; no está en `summary.json`. (3) El diagnóstico se calcula sobre validación, no sobre prueba, y sobre todo el catálogo (sin excluir historial); no es comparable con las métricas de prueba. (4) El acierto por lugar con K = 3 de la red (0,2308) está muy por debajo de su línea base (0,4883), a diferencia de los otros tres modelos; el error estándar 0,0203 = sqrt(0,4883·0,5117/606) y los 12,7 errores estándar son cálculo del redactor; los lugares distintos por lista se midieron después, en JJ-6 (top-3 de la red con 1,16 lugares distintos en promedio; véase «Evaluación y preguntas de negocio»); por qué la red repite el lugar sigue siendo hipótesis, y la discusión queda para JJ-10. (5) El 20,3 % y el rango 1,0 % a 68,6 % son `fraccion_varianza_interaccion` × 100 de `summary.json` (0,2034; 0,0098; 0,6857). (6) «Entre todas sus listas aparece una fracción pequeña del catálogo» es lectura de la cobertura@10 (0,0284). -->
 
-La respuesta a si la red aporta algo frente a las referencias, y cómo se relacionan estos resultados con las hipótesis H-M3-7 a
-H-M3-9, queda para JJ-10. Todo lo anterior vale para estos datos generados (D4), no para turistas reales.
+La respuesta a si la red aporta algo frente a las referencias, queda para JJ-10; las hipótesis H-M3-7 a
+H-M3-9 se cierran en «Evaluación y preguntas de negocio» (JJ-6). Todo lo anterior vale para estos datos generados (D4), no para turistas reales.
+
+### Evaluación y preguntas de negocio
+
+<!-- JJ-6 (redactor-tecnico, Sonnet) para Juan José. Toda cifra sale de results/data/m3/{summary.json, metricas_por_k.json, embeddings_2d.json} y results/data/m3/negocio/{usuarios_nuevos, concentracion, campana, usuarios_ejemplo, hipotesis_modelado}.json (la fuente de cada tabla y figura da la clave); lo que calculé yo lleva un comentario `revisar: cálculo del redactor`. Las lecturas son interpretación del redactor. Sin discusión de fondo ni aprendizajes: son de JJ-10. -->
+
+Esta subsección evalúa los cuatro modelos en función de $K$, mide qué tan concentradas y variadas son sus recomendaciones, mira el acierto por lugar, muestra cinco usuarios concretos, proyecta los *embeddings* de los destinos, responde las tres preguntas de negocio del enunciado y cierra H-M3-7, H-M3-8 y H-M3-9. Todo usa la partición única (D8), los mismos candidatos (D10) y las 30 semillas (D14); la pregunta de usuarios nuevos reajusta los modelos con un entrenamiento reducido (D26) y las demás leen lo ya guardado (D27 a D30). Los datos son generados (D4): lo que sigue describe cómo se comportan los métodos sobre este conjunto, no cómo se comportarían turistas reales. Las cinco piezas de negocio son baratas de calcular: la simulación de usuarios nuevos tardó 38,1 s (30 repeticiones con reajuste de los modelos) y cada una de las otras, menos de 2,5 s en CPU.
+
+<!-- revisar: cálculo del redactor: «menos de 2,5 s»: el máximo de los tiempos de concentración, campaña, usuarios de ejemplo y pruebas de hipótesis (2,44 s, `hipotesis_modelado`) redondeado hacia arriba; son tiempos de una sola ejecución. -->
+
+**Métricas en función de K.**
+
+La [[fig:m3-metricas-k]] muestra Precision@$K$, Recall@$K$ y NDCG@$K$ de los cuatro modelos con $K \in \{1, 3, 5, 10\}$ y el esperado analítico del azar. Las cifras de popularidad, factorización y aleatorio están en la [[tab:m3-resultados-k]] y las de la red con $K = 5$ y $K = 10$, en la [[tab:m3-resultados-red]].
+
+::: figura m3-metricas-k
+Título: Precision, Recall y NDCG en función de K en prueba para los cuatro modelos (media ± desviación entre 30 semillas) y esperado analítico del azar
+Fuente: Elaboración propia a partir de results/data/m3/metricas_por_k.json (las mismas cifras de results/data/m3/summary.json, `modelos.<modelo>.metricas` y `linea_base_aleatoria_analitica.global`); datos generados de [@mehra2024].
+![Tres paneles con Precision, Recall y NDCG en prueba para K igual a 1, 3, 5 y 10, con una curva por modelo (popularidad, factorización, aleatorio y red), barras de una desviación entre semillas y una línea discontinua con el esperado del azar](figures/m3/metricas_k_m3.png)
+:::
+
+Con un único destino relevante por usuario, Recall@$K$ coincide con el acierto@$K$ y Precision@$K$ es ese acierto dividido por $K$, así que los tres paneles son la misma información vista de tres formas. Las curvas de los cuatro modelos suben con $K$ igual que la del azar: su Recall@$K$ esperado pasa de 0,0010 con $K = 1$ a 0,0100 con $K = 10$, y su NDCG@$K$ de 0,0010 a 0,0046. Para la factorización, la red y el aleatorio el esperado del azar cae dentro de una desviación entre semillas en los cuatro $K$ y en las tres métricas (con $K = 10$, Recall 0,0105, 0,0098 y 0,0096; NDCG 0,0043, 0,0042 y 0,0044). La popularidad es la única que queda por debajo del esperado **por más de una desviación entre semillas**, en los cuatro $K$ y las tres métricas (Recall@10 de 0,0069 frente a 0,0100), con una desviación entre semillas muy pequeña porque solo refleja el desempate de empates. La red y el aleatorio también quedan por debajo del esperado en la media (en las 12 combinaciones de métrica y $K$), pero dentro de una desviación, y la factorización en 10 de las 12. Con la popularidad, esa diferencia equivale a menos de dos aciertos sobre 606 usuarios, como se vio en «Modelos de referencia», donde también se explicó que la desviación entre semillas no es la incertidumbre de la prueba. Ningún modelo se despega del azar con ningún $K$.
+
+<!-- revisar: Juan José — «el esperado cae dentro de una desviación entre semillas en los cuatro K y las tres métricas» y «la popularidad es la única a más de una desviación por debajo» (comprobado sobre las 12 combinaciones de métrica y K de summary.json) son una lectura del redactor sobre la comparación de las medias ± desviación de results/data/m3/summary.json con el esperado analítico; no es una prueba. «Ningún modelo se despega del azar» resume la lectura del error muestral de «Modelos de referencia» y «Red neuronal de dos torres». -->
+
+**Concentración y cobertura de las recomendaciones.**
+
+La concentración y la cobertura se definen en «Métricas de evaluación»: la cobertura es la fracción del catálogo que aparece en alguna lista, y el Gini y el HHI se calculan sobre las exposiciones de los 1 000 destinos. A esas medidas se agrega aquí la **cuota del $x$ % más popular**: la fracción de las exposiciones que va al $x$ % de destinos con más interacciones en entrenamiento, con $x \in \{1, 5, 10\}$ (10, 50 y 100 destinos). La [[fig:m3-concentracion-cobertura]] muestra la cobertura por $K$ y dónde caen las exposiciones del top-5 según cuántas interacciones de entrenamiento tiene cada destino, y la [[tab:m3-concentracion-modelos]] da las cifras con $K = 5$ (el valor por defecto) y $K = 1$. Complementa la [[tab:m3-exposiciones]], que no incluye la red ni las cuotas.
+
+::: figura m3-concentracion-cobertura
+Título: Cobertura@K de los cuatro modelos y cuota de las exposiciones del top-5 según las interacciones de entrenamiento de cada destino
+Fuente: Elaboración propia a partir de results/data/m3/negocio/concentracion.json (`por_modelo.<modelo>.k.<K>.cobertura` y `cuota_por_grupo_popularidad`; `grupos_popularidad`); 606 usuarios de prueba y 30 semillas; datos generados de [@mehra2024].
+![Panel (a): barras de la cobertura del catálogo por K y modelo; panel (b): cuota de las exposiciones del top-5 por grupo de popularidad de entrenamiento (0, 1, 2, 3, 4 y 5 o más interacciones) frente a la fracción del catálogo en cada grupo](figures/m3/concentracion_m3.png)
+:::
+
+::: tabla m3-concentracion-modelos
+Título: Cobertura, concentración (Gini y HHI) y cuota de las exposiciones que va al 1 %, 5 % y 10 % de destinos más populares en entrenamiento, por modelo (media ± desviación entre 30 semillas)
+Fuente: `results/data/m3/negocio/concentracion.json`, `por_modelo.<modelo>.k.<K>` (`cobertura`, `gini`, `hhi` y `cuota_top.<fracción>`; `media` y `desviacion`, ddof = 1, n = 30), con 606 usuarios de prueba. Máximos alcanzables (aritmética de «Métricas de evaluación», no están en el archivo): con $K = 5$, Gini ≤ 0,995 y HHI ≤ 0,200; con $K = 1$, Gini ≤ 0,999 y HHI ≤ 1. Pertenencia fraccional en los cortes empatados (`cortes`): el 1 % de los 1 000 destinos son 10, de los cuales 5 tienen 5 o más interacciones y los otros 5 se reparten entre los 20 que tienen exactamente 4 (cada uno entra con peso 5/20); el 5 % son 50 (25 destinos de 3 interacciones de 77 empatados) y el 10 % son 100 (75 de esos 77). Es el esperado con desempate al azar. Cuatro decimales.
+
+| Modelo | K | Cobertura | Gini | HHI | Cuota del 1 % | Cuota del 5 % | Cuota del 10 % |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Popularidad | 5 | 0,0183 ± 0,0015 | 0,9949 ± 0,0000 | 0,1972 ± 0,0000 | 0,9948 ± 0,0000 | 1,0000 ± 0,0000 | 1,0000 ± 0,0000 |
+| Factorización por ALS | 5 | 0,0677 ± 0,0035 | 0,9694 ± 0,0015 | 0,0305 ± 0,0016 | 0,2917 ± 0,0185 | 0,6233 ± 0,0215 | 0,8581 ± 0,0213 |
+| Red de dos torres | 5 | 0,0160 ± 0,0061 | 0,9904 ± 0,0031 | 0,1081 ± 0,0350 | 0,2034 ± 0,1178 | 0,5561 ± 0,2097 | 0,7797 ± 0,2017 |
+| Aleatorio | 5 | 0,9523 ± 0,0067 | 0,3166 ± 0,0063 | 0,0013 ± 0,0000 | 0,0100 ± 0,0015 | 0,0502 ± 0,0027 | 0,1010 ± 0,0050 |
+| Popularidad | 1 | 0,0037 ± 0,0006 | 0,9990 ± 0,0000 | 0,9869 ± 0,0000 | 1,0000 ± 0,0000 | 1,0000 ± 0,0000 | 1,0000 ± 0,0000 |
+| Factorización por ALS | 1 | 0,0245 ± 0,0025 | 0,9893 ± 0,0013 | 0,0911 ± 0,0126 | 0,5268 ± 0,0699 | 0,8685 ± 0,0402 | 0,9891 ± 0,0129 |
+| Red de dos torres | 1 | 0,0049 ± 0,0016 | 0,9977 ± 0,0009 | 0,4929 ± 0,2357 | 0,3068 ± 0,2716 | 0,7314 ± 0,2733 | 0,9222 ± 0,1875 |
+| Aleatorio | 1 | 0,4561 ± 0,0084 | 0,6308 ± 0,0109 | 0,0026 ± 0,0001 | 0,0106 ± 0,0033 | 0,0503 ± 0,0065 | 0,1008 ± 0,0107 |
+:::
+
+**Popularidad.** Con $K = 5$ está en el tope alcanzable: Gini 0,9949, HHI 0,1972 (unos 5 destinos igualmente expuestos) y 99,3 % de sus exposiciones en los 5 destinos con 5 o más interacciones de entrenamiento (el 0,5 % del catálogo); con $K = 1$ el HHI es 0,9869: casi todos los usuarios reciben el mismo destino. **Factorización.** Queda en medio: con $K = 5$ el 1 % más popular recibe 29,2 % de las exposiciones y el 10 %, 85,8 %, con cobertura 0,0677. **Aleatorio.** Reparte como el catálogo (cuotas 0,0100, 0,0502 y 0,1010 para el 1, 5 y 10 %; cobertura 0,9523), que es la referencia «sin sesgo de popularidad». **Red.** Su media es **más concentrada que la de la factorización** (con $K = 5$: Gini 0,9904 frente a 0,9694, HHI 0,1081 frente a 0,0305 y cobertura 0,0160 frente a 0,0677); solo está menos sesgada hacia los destinos populares (cuota del 1 % de 0,2034 frente a 0,2917, y del 10 % de 0,7797 frente a 0,8581). Su cobertura es muy baja, del orden de la popularidad (0,0160 frente a 0,0183 con $K = 5$), pero **la media esconde una dispersión grande entre semillas**: con $K = 5$ el HHI va de 0,0583 a 0,1800 y la cuota del 1 % más popular, de 0,0002 a 0,4374; con $K = 1$ el HHI va de 0,2221 a 0,9901, es decir que en una de las semillas casi todos los usuarios reciben el mismo destino y en otra no.
+
+Los destinos sin ninguna interacción en entrenamiento (el 34,5 % del catálogo) no reciben **ninguna** exposición con la popularidad, la factorización ni la red (0,0 %, 0,0 % y 0,0 % con $K = 5$), frente a 34,5 % del aleatorio, y los de una sola interacción (el 37,7 % del catálogo) reciben 0,0 %, 0,2 % y 3,8 % ([[fig:m3-concentracion-cobertura]], panel b). Una concentración alta significa que a casi todos los usuarios se les muestran los mismos pocos destinos y que el resto del catálogo no existe para ellos; que la de la factorización y la red sea menor que la de la popularidad pero mucho mayor que la del aleatorio no significa que acierten más, como se vio en «Modelos de referencia» y en «Red neuronal de dos torres».
+
+<!-- revisar: cálculo del redactor: los pesos 5/20, 25/77 y 75/77 de la nota de la tabla salen de `cortes` (c y g) de concentracion.json; «unos 5 destinos igualmente expuestos» es 1/HHI = 5,07 (definición mía, no del Spec). -->
+
+**Acierto por lugar.**
+
+El acierto por lugar ($K \in \{1, 3\}$, D12) se lee siempre junto a su línea base del azar, que vale 0,2000 con $K = 1$ y 0,4883 con $K = 3$ (con 5 lugares, acertar uno por casualidad es fácil). La [[tab:m3-lugar-modelos]] da el acierto por lugar de los cuatro modelos y cuántos lugares distintos cubre en promedio el top-3 de cada uno.
+
+::: tabla m3-lugar-modelos
+Título: Acierto por lugar en prueba con K = 1 y K = 3 y lugares distintos en el top-3, por modelo (media ± desviación entre 30 semillas), frente a la línea base del azar
+Fuente: `results/data/m3/summary.json`, `modelos.<modelo>.metricas.acierto_por_lugar@K` (`media` y `desviacion`, ddof = 1, n = 30) y `linea_base_aleatoria_analitica.global` (línea base del azar: esperado analítico del aleatorio); `results/data/m3/negocio/concentracion.json`, `lugares_distintos_top3` (promedio, entre los usuarios de prueba, de los lugares distintos entre los 3 destinos de su lista). El esperado bajo independencia sale de `acierto_por_lugar_k3_esperado_total_independencia.<modelo>` (`esperado` y `diferencia` = observado − esperado; 18 180 pares semilla–usuario): lo que acertaría la lista de ese modelo si el lugar del destino de prueba fuera independiente de los lugares de la lista (cuota de prueba de los lugares cubiertos por el top-3). 606 usuarios de prueba. Cuatro decimales; tres para los lugares distintos.
+
+| Modelo | Acierto por lugar, K = 1 | Acierto por lugar, K = 3 | Esperado bajo independencia, K = 3 (observado − esperado) | Lugares distintos en el top-3 (de 3) |
+|---|---:|---:|---:|---:|
+| Popularidad | 0,2017 ± 0,0007 | 0,4756 ± 0,0093 | 0,4770 (−0,0014) | 2,331 ± 0,017 |
+| Factorización por ALS | 0,2045 ± 0,0166 | 0,5063 ± 0,0241 | 0,5038 (0,0025) | 2,526 ± 0,075 |
+| Red de dos torres | 0,1982 ± 0,0133 | 0,2308 ± 0,0457 | 0,2313 (−0,0005) | 1,160 ± 0,228 |
+| Aleatorio | 0,1999 ± 0,0179 | 0,4876 ± 0,0219 | 0,4880 (−0,0003) | 2,440 ± 0,024 |
+| Línea base del azar | 0,2000 | 0,4883 | no aplica | no aplica |
+:::
+
+Con $K = 1$ los cuatro modelos aciertan el lugar tanto como el azar (de 0,1982 a 0,2045 frente a 0,2000). Con $K = 3$ la **red queda por debajo del azar: 0,2308 frente a 0,4883**, una diferencia de −0,2575 (IC 95 % de −0,267 a −0,248, bootstrap de usuarios sobre el promedio de las 30 semillas, que no recoge la variación de reentrenar). Su top-3 cubre en promedio 1,16 lugares distintos, frente a 2,44 del aleatorio (2,33 de la popularidad y 2,53 de la factorización): en 85,0 % de los pares (semilla, usuario) sus tres destinos son de un solo lugar (15 452 de 18 180). La [[tab:m3-lugar-distintos]] separa el acierto por lugar con $K = 3$ según cuántos lugares distintos tiene la lista.
+
+::: tabla m3-lugar-distintos
+Título: Acierto por lugar con K = 3 según el número de lugares distintos del top-3, por modelo (pares semilla–usuario)
+Fuente: `results/data/m3/negocio/concentracion.json`, `acierto_por_lugar_k3_segun_lugares_distintos.<modelo>.<1, 2 o 3>` (`acierto_por_lugar` y `n`; `n` cuenta pares (semilla, usuario): 30 × 606 = 18 180 por modelo). El esperado bajo independencia de cada celda (`esperado_condicional_independencia`) es la cuota de prueba de los lugares cubiertos por el top-3, promediada sobre los pares de la celda. La línea base del azar de cada celda (`linea_base_azar`, esperado analítico con los candidatos de los mismos pares) vale entre 0,4883 y 0,4884 en todas. Cuatro decimales.
+
+| Modelo | 1 lugar distinto | 2 lugares distintos | 3 lugares distintos |
+|---|---:|---:|---:|
+| Popularidad | sin casos (n = 0) | 0,4115 (esperado 0,4118; n = 12 168) | 0,6055 (esperado 0,6089; n = 6 012) |
+| Factorización por ALS | 0,1961 (esperado 0,2007; n = 153) | 0,4032 (esperado 0,3989; n = 8 314) | 0,5995 (esperado 0,5985; n = 9 713) |
+| Red de dos torres | 0,1971 (esperado 0,1995; n = 15 452) | 0,4083 (esperado 0,3986; n = 2 547) | 0,6077 (esperado 0,6007; n = 181) |
+| Aleatorio | 0,2175 (esperado 0,1998; n = 708) | 0,4028 (esperado 0,3999; n = 8 759) | 0,5949 (esperado 0,5999; n = 8 713) |
+:::
+
+Dentro de cada columna los cuatro modelos aciertan casi lo mismo: con 2 lugares distintos entre 0,4028 y 0,4115, y con 3 entre 0,5949 y 0,6077. Lo que cambia el promedio es **en cuántos lugares reparte la lista, no qué lugares elige**. La comparación con el esperado bajo independencia lo confirma: si el lugar del destino de prueba fuera independiente de los lugares de la lista, la red acertaría 0,2313 con $K = 3$ y acierta 0,2308 (diferencia −0,0005); para la popularidad, la factorización y el aleatorio las diferencias son −0,0014, 0,0025 y −0,0003. **La caída de la red por debajo del azar se explica entera por su concentración en un lugar, sin que haya habilidad (ni desventaja) por lugar**: cuando reparte en más lugares acierta lo que acertaría el azar con esos lugares. Lo respalda el IC 95 % (bootstrap de usuarios) de observado − esperado: red −0,0005 [−0,0098; +0,0093], factorización +0,0025 [−0,0099; +0,0150], aleatorio −0,0003 [−0,0074; +0,0068] y popularidad −0,0014 [−0,0354; +0,0308]: la resolución es de unos ±0,01 (±0,035 en la popularidad). Por qué la red repite el lugar es una **hipótesis** y no una medida: la torre de destino solo recibe el tipo, que es función del lugar, y los 200 destinos de un lugar se diferencian solo por su *embedding* de id y su sesgo (que arrancan en cero y se aprenden con pocas interacciones); sería coherente con que los mejores destinos de la red queden juntos en un lugar, pero no se midió la norma de esos *embeddings*. La factorización es el único modelo cuya diferencia con la línea base tiene un IC que excluye el 0 con $K = 3$ (+0,018, IC 95 % de 0,006 a 0,031); es una comparación informativa, sin valor de $p$ ni veredicto (la línea base es un esperado analítico y no una muestra). No contradice «Modelos de referencia» (a 0,9 errores estándar): son dos unidades distintas, una sola semilla allí y el promedio de las 30 semillas por usuario aquí.
+
+<!-- revisar: Juan José — (1) «85,0 % de los pares» = 15 452 / 18 180 y la suma 15 452 + 2 547 + 181 = 18 180 son cálculo del redactor sobre `lugares_distintos_top3`/`acierto_por_lugar_k3_segun_lugares_distintos`; (2) «sin habilidad (ni desventaja) por lugar» es lectura del redactor, apoyada en los IC bootstrap de observado − esperado del JSON (resolución ±0,01); (3) la explicación de por qué la red repite el lugar (contenido = tipo = función del lugar; embeddings de id que parten de cero) es una hipótesis del redactor coherente con el diseño, no medida; (4) la tensión entre «0,9 errores estándar» de «Modelos de referencia» (binomial de una semilla, con p = línea base) y el IC que excluye el 0 de la factorización con K = 3 (bootstrap del promedio de 30 semillas por usuario) se explica en el texto como dos unidades distintas, pero queda a tu decisión cuál cifra citas; con 8 comparaciones informativas, que una excluya el 0 no es fuera de lo esperable. -->
+
+**Cinco usuarios de ejemplo.**
+
+Para ver qué hacen los modelos con personas concretas, la [[tab:m3-ejemplos]] muestra cinco usuarios con las listas de la red de la aplicación (semilla 0, top-5 sin el historial conocido, con el mismo desempate que la aplicación) y de la mejor referencia, que es la factorización (NDCG@5 medio en prueba de 0,0024, frente a 0,0016 de la popularidad); para un usuario sin entrenamiento la factorización no tiene factor y se usa la popularidad. **Criterio de selección:** los usuarios no son una muestra al azar sino casos elegidos por roles, de forma determinista y en este orden: el de más interacciones, uno con una sola, uno de los 141 sin historial y uno de prueba cuyo destino no tiene entrenamiento; en cada paso se toma el de menor id con una combinación de preferencias aún no elegida, y como lugar sobraba se agregó el de menor id con 2 interacciones. Los empates de ambas referencias se rompen por `destino_id` ascendente (el arnés los rompe al azar), y el historial es entrenamiento y validación, nunca prueba.
+
+::: tabla m3-ejemplos
+Título: Cinco usuarios de ejemplo: historial conocido, destino de prueba, top-5 de la red y de la mejor referencia, y acierto del destino y del lugar
+Fuente: `results/data/m3/negocio/usuarios_ejemplo.json`, `usuarios[*]` (`roles`, `preferencias`, `tipos_de_las_preferencias`, `n_interacciones_conocidas`, `n_interacciones_total`, `historial`, `destino_de_prueba`, `top5_red`, `top5_referencia` y `acierto`); `k` = 5. Entre paréntesis, los `destino_id`. En el catálogo cada lugar tiene un solo tipo: Taj Mahal = Historical, Jaipur City = City, Kerala Backwaters = Nature, Leh Ladakh = Adventure y Goa Beaches = Beach. Acierto = «destino / lugar» de la red y de la referencia; «no aplica» = el usuario no tiene destino de prueba.
+
+| Usuario y rol | Preferencias | Interacciones conocidas (total) | Historial | Destino de prueba | Top-5 de la red | Top-5 de la referencia | Acierto de la red; de la referencia (destino / lugar) |
+|---|---|---:|---|---|---|---|---|
+| 20 (más interacciones) | Adventure, Nature | 6 (7) | Jaipur City; Taj Mahal ×2; Kerala Backwaters ×3 | Taj Mahal (491) | Taj Mahal ×4 (926, 676, 966, 346); Leh Ladakh (850) | factorización: Leh Ladakh ×3 (180, 20, 390); Kerala Backwaters (969); Taj Mahal (586) | no / sí; no / sí |
+| 6 (una sola interacción) | City, Historical | 1 (1) | Jaipur City | no tiene | Goa Beaches ×2 (587, 287); Kerala Backwaters ×3 (189, 399, 969) | factorización: Jaipur City ×2 (348, 103); Taj Mahal (676); Leh Ladakh (390); Kerala Backwaters (404) | no aplica |
+| 19 (sin historial) | Beaches, Historical | 0 (0) | vacío | no tiene | Taj Mahal ×5 (346, 676, 511, 886, 926) | popularidad: Jaipur City ×2 (348, 273); Kerala Backwaters ×2 (24, 969); Taj Mahal (886) | no aplica |
+| 1 (destino de prueba frío) | Beaches, Historical | 1 (2) | Taj Mahal | Goa Beaches (467), sin train | Taj Mahal ×5 (346, 676, 511, 886, 926) | factorización: Taj Mahal ×2 (311, 831); Kerala Backwaters ×2 (429, 434); Leh Ladakh (180) | no / no; no / no |
+| 3 (2 interacciones, prueba no fría) | City, Historical | 1 (2) | Kerala Backwaters | Taj Mahal (421) | Kerala Backwaters ×5 (189, 399, 969, 24, 374) | factorización: Jaipur City ×2 (878, 208); Goa Beaches ×2 (507, 537); Leh Ladakh (20) | no / no; no / no |
+:::
+
+Para cada usuario se miden dos hechos sobre el top-5 de la red y de la referencia: la fracción de destinos cuyo tipo es uno de los que el usuario declaró (el catálogo tiene 40 % de cada par de tipos) y cuántos lugares distintos cubre la lista. Con cinco destinos por lista y cinco usuarios, **nada de lo que sigue permite comparar modelos**: son ilustraciones de lo que ya se midió en agregado (reparto casi uniforme al azar de las interacciones, D4; poco efecto de las preferencias, H-M3-1; ningún destino frío en las listas de la red ni de la factorización).
+
+- **Usuario 20 (el de más interacciones; 6 conocidas de 7).** Declara Adventure y Nature. Solo 20 % del top-5 de la red es de esos tipos (cuatro destinos son Taj Mahal, de tipo Historical) y 4 de 5 son de lugares que ya visitó; la referencia llega a 80 %, pero con cinco destinos eso no se distingue del 40 % del catálogo. Ninguna lista contiene su destino de prueba (Taj Mahal, id 491), y las dos contienen otro Taj Mahal, así que el lugar se acierta en ambas.
+- **Usuario 6 (una sola interacción: Jaipur City).** Declara City e Historical. Ningún destino del top-5 de la red es de esos tipos (0 %: Goa Beaches y Kerala Backwaters) ni de un lugar ya visitado; la referencia tiene 60 % de esos tipos y 2 de 5 de lugares ya visitados. Su única interacción es de entrenamiento: no hay destino de prueba y no hay acierto que medir.
+- **Usuario 19 (sin historial).** Declara Beaches e Historical. La red solo puede usar sus preferencias y entrega cinco Taj Mahal (100 % de tipo coincidente, un solo lugar, ningún Beach); la referencia es la popularidad (20 % de tipo coincidente, 3 lugares distintos). La lista de la red es **idéntica en ids y en orden** a la del usuario 1, que tiene las mismas preferencias y sí tiene historial. Sin destino de prueba.
+- **Usuario 1 (destino de prueba frío).** Declara Beaches e Historical; su historial es un Taj Mahal y su destino de prueba es Goa Beaches (id 467), que no tiene ninguna interacción de entrenamiento. La red y la factorización no ponen destinos fríos en sus listas (véase la [[tab:m3-frios-modelos]]), así que no podían acertarlo: la red entrega cinco Taj Mahal (100 % de tipo coincidente, pero 5 de 5 de un lugar ya visitado) y la factorización, 40 % de tipo coincidente en 3 lugares. Ni el destino ni el lugar se aciertan.
+- **Usuario 3 (2 interacciones; prueba no fría).** Declara City e Historical y su única interacción conocida es Kerala Backwaters (Nature); su destino de prueba es un Taj Mahal (Historical, id 421), de un tipo que sí declaró. La red entrega cinco Kerala Backwaters (0 % de tipo coincidente: repite el lugar de su historial) y la referencia, 40 % en 3 lugares sin repetir el historial. Ni el destino ni el lugar se aciertan.
+
+En los tres usuarios con destino de prueba ninguna lista acierta el destino exacto y el lugar se acierta en uno de tres (el usuario 20) tanto con la red como con la referencia. Con $K = 5$ la probabilidad de azar de acertar el destino exacto es 0,0050 por usuario; para el lugar con $K = 5$ no hay línea base calculada en los resultados (solo para $K = 1$ y $K = 3$), así que el acierto por lugar de la tabla no se interpreta.
+
+<!-- revisar: Juan José — (1) el orden de selección de los 5 usuarios y su descripción («como lugar sobraba se agregó el de menor id con 2 interacciones») parafrasean `criterio_de_seleccion` de usuarios_ejemplo.json; (2) la frase «no se distingue del 40 % del catálogo» y «nada permite comparar modelos» son lectura del redactor; (3) el acierto por lugar con K = 5 de la tabla de ejemplos no tiene línea base en ningún JSON (solo K = 1 y 3), por eso no se interpreta; (4) que la lista del usuario 19 sea idéntica a la del 1 es un hecho de usuarios_ejemplo.json, su causa (misma combinación de preferencias; el embedding de id del usuario 1 casi no mueve el orden) no se midió. -->
+
+**Proyección 2D de los embeddings de destinos.**
+
+La [[fig:m3-embeddings-2d]] proyecta a dos dimensiones los vectores $v_i$ de la torre de destino de la red de la aplicación (semilla 0; 32 dimensiones, sin el sesgo $b_i$). Son las mismas coordenadas que dibuja la aplicación: t-SNE de scikit-learn 1.9.1 con perplexity 30, inicialización PCA, tasa de aprendizaje `auto`, 1 000 iteraciones, distancia euclídea, método Barnes–Hut (ángulo 0,5) y `random_state` 2026.
+
+::: figura m3-embeddings-2d
+Título: Proyección t-SNE de los embeddings v_i de los 1 000 destinos, por lugar y según tengan o no interacciones de entrenamiento
+Fuente: Elaboración propia a partir de results/data/m3/embeddings_2d.json (`destinos[*]` con `x`, `y`, `lugar` y `con_train`; `tsne`); mismas coordenadas de app/public/model/m3/destinos.json (`embedding_2d`); datos generados de [@mehra2024].
+![Nube de 1 000 puntos en cinco grupos separados, uno por lugar y por tipo (Beach, City, Nature, Adventure e Historical); los destinos con entrenamiento forman figuras alargadas y los destinos sin entrenamiento, cruces, forman una nube compacta por lugar salvo en Jaipur City, donde se dispersan en un disco](figures/m3/embeddings_2d_m3.png)
+:::
+
+Salen **cinco grupos y coinciden con los cinco lugares**. La razón es el diseño de la torre: el tipo es la única variable de contenido de la torre de destino y, en este catálogo, es función del lugar (un tipo por lugar), de modo que el contenido separa los 5 lugares y nada más. Dentro de un lugar, sus 200 destinos comparten el nombre y el tipo: dos destinos «Taj Mahal» se distinguen solo por su *embedding* de id y su sesgo. Los 345 destinos sin entrenamiento (cruces; 68, 77, 64, 67 y 69 en Goa Beaches, Jaipur City, Kerala Backwaters, Leh Ladakh y Taj Mahal) usan el índice de id 0 y, por tanto, **todos los de un mismo lugar tienen exactamente el mismo $v_i$ y el mismo sesgo**: son un solo punto en 32 dimensiones por lugar (cinco en total). En la proyección se ven como una nube compacta de unas 3 a 4 unidades de ancho en cuatro lugares y como un disco disperso de unas 29 en Jaipur City: ese «anillo» no es estructura, es un artefacto de t-SNE aplicado a 77 puntos idénticos. Tampoco deben leerse como estructura las formas internas (filamentos y arcos) de los destinos con entrenamiento, ni la distancia entre grupos: t-SNE conserva vecindarios, no distancias, y no se comprobó la estabilidad de la proyección con otra semilla de t-SNE. Lo que sí dice la figura es coherente con el resultado de «Acierto por lugar»: el contenido que ve la red separa lugares, no destinos, y la diferencia entre dos destinos del mismo lugar depende solo de lo aprendido con 1 066 interacciones de entrenamiento.
+
+<!-- revisar: cálculo del redactor: (1) «un único v_i y un único sesgo por lugar entre los destinos sin train, 5 en total» lo comprobé comparando los vectores de app/public/model/m3/destinos.json (`embedding` y `sesgo`) de los destinos sin train de embeddings_2d.json; (2) «3 a 4 unidades» y «unas 29» son el rango de x e y de esos puntos en embeddings_2d.json (3,2 a 3,6 y 28,7 por 26,6); (3) los conteos 68/77/64/67/69 salen de `con_train` por lugar; (4) la lectura de las formas internas y de que no se probó otra semilla de t-SNE es del redactor. -->
+
+**Usuarios nuevos.**
+
+**Ninguna estrategia se distingue del azar en exactitud (acierto@K y NDCG@K) con estos datos, así que la exactitud no decide; como propuesta, pendiente de la decisión de Juan José [PROPUESTO], se recomendaría «contenido + popularidad» por criterios que no son de exactitud (interpretabilidad, costo y cobertura).** El acierto@10 de las cuatro queda entre 0,0067 y 0,0123 frente a 0,0100 esperado, con un error muestral binomial de 0,0099 por repetición de 100 usuarios.
+
+**Cómo se simuló (D26).** En cada una de las 30 repeticiones se eligen 100 de los 606 usuarios de prueba sin reemplazo y se borran **todas** sus interacciones de entrenamiento y de validación (la parada temprana de la red tampoco puede verlos): en promedio 135,8 de entrenamiento (de 125 a 147) y 53,4 de validación (de 43 a 63) por repetición. La popularidad, el contenido y la red se reajustan con el entrenamiento reducido; los candidatos son todo el catálogo y el relevante es su interacción de prueba. La red usa el índice de id 0 (solo las preferencias); «contenido + popularidad» pone primero los destinos cuyo tipo empareja con las preferencias declaradas (el emparejamiento léxico de H-M3-1) ordenados por popularidad y luego el resto; **la factorización no aplica**, porque sin interacciones de entrenamiento no hay factor del usuario. Con el entrenamiento reducido, la fracción de usuarios cuyo objetivo es un destino frío sube a 0,403 ± 0,051 (de 0,31 a 0,51), frente a 0,338 (205 de 606) en la partición completa. La [[tab:m3-usuarios-nuevos-estrategias]] y la [[fig:m3-usuarios-nuevos]] dan los resultados.
+
+::: tabla m3-usuarios-nuevos-estrategias
+Título: Usuarios nuevos simulados: acierto, NDCG, cobertura, acierto por lugar y listas distintas por estrategia (media ± desviación entre 30 repeticiones de 100 usuarios)
+Fuente: `results/data/m3/negocio/usuarios_nuevos.json`, `estrategias.<estrategia>` (`acierto@5`, `acierto@10`, `ndcg@10`, `cobertura@10`, `acierto_por_lugar@3` y `listas_distintas`; `media` y `desviacion`, ddof = 1, n = 30), `azar_analitico` (esperado del azar con 1 000 candidatos) y `error_muestral_binomial` (√(p₀(1 − p₀)/n) con n = 100 usuarios de una repetición). La factorización no aplica. «Listas distintas» = listas top-10 distintas entre los 100 usuarios de una repetición: en la popularidad y en el contenido proviene del desempate al azar entre destinos con el mismo conteo, no de personalización. Cuatro decimales; la cobertura es sobre los 1 000 destinos.
+
+| Estrategia | Acierto@5 | Acierto@10 | NDCG@10 | Cobertura@10 | Acierto por lugar, K = 3 | Listas distintas (de 100) |
+|---|---:|---:|---:|---:|---:|---:|
+| Popularidad de entrenamiento | 0,0050 ± 0,0057 | 0,0103 ± 0,0093 | 0,0044 ± 0,0041 | 0,0173 ± 0,0019 | 0,5063 ± 0,0886 | 100,0 |
+| Contenido + popularidad | 0,0053 ± 0,0082 | 0,0120 ± 0,0132 | 0,0048 ± 0,0054 | 0,0674 ± 0,0099 | 0,3763 ± 0,0510 | 100,0 |
+| Red de dos torres (índice de id 0) | 0,0057 ± 0,0068 | 0,0123 ± 0,0122 | 0,0048 ± 0,0048 | 0,0219 ± 0,0041 | 0,2243 ± 0,0640 | 3,0 |
+| Aleatorio | 0,0043 ± 0,0063 | 0,0067 ± 0,0088 | 0,0031 ± 0,0041 | 0,6341 ± 0,0078 | 0,4793 ± 0,0568 | 100,0 |
+| Esperado del azar | 0,0050 | 0,0100 | 0,0045 | 0,6340 | 0,4884 | no aplica |
+| Error muestral de una repetición (n = 100) | 0,0071 | 0,0099 | no aplica | no aplica | no aplica | no aplica |
+:::
+
+::: figura m3-usuarios-nuevos
+Título: Usuarios nuevos simulados: acierto@10 y NDCG@10 de las cuatro estrategias en 30 repeticiones, con el esperado del azar y el error muestral de una repetición
+Fuente: Elaboración propia a partir de results/data/m3/negocio/usuarios_nuevos.json (`por_repeticion[*].estrategias`, `estrategias`, `azar_analitico` y `error_muestral_binomial`); datos generados de [@mehra2024].
+![Dos paneles con un punto por repetición para popularidad, red con índice de id 0, contenido más popularidad y aleatorio: acierto@10 con una banda gris de más o menos el error muestral de una repetición alrededor del esperado 0,0100, y NDCG@10 con su esperado 0,0045; rombos con la media y barras de una desviación](figures/m3/usuarios_nuevos_m3.png)
+:::
+
+Lo que se ve en la tabla: la red y el contenido quedan 0,0023 y 0,0020 por encima del esperado en acierto@10, la popularidad 0,0003 y el aleatorio, **−0,0033 por debajo de su propio esperado**, lo que da la escala del ruido de la simulación. Todas esas diferencias son menores que el error muestral de una sola repetición (0,0099) y que la desviación entre repeticiones de cada estrategia (de 0,0088 a 0,0132); la diferencia de la red con el esperado es de 1,0 errores estándar de la media entre las 30 repeticiones (0,0022), que además se vuelven a elegir de los mismos 606 usuarios y no son independientes. Con NDCG@10 la lectura es la misma (de 0,0031 a 0,0048, esperado 0,0045).
+
+Dos hechos distinguen las estrategias aunque no su exactitud. **Listas:** la red sin id entrega **3 listas distintas** en los 100 usuarios (una por cada combinación de preferencias, que en los datos son tres), mientras que la popularidad y el contenido entregan 100 porque desempatan al azar. **Acierto por lugar con $K = 3$:** 0,5063 (popularidad), 0,4793 (aleatorio), 0,3763 (contenido) y 0,2243 (red) frente a 0,4884 del azar: el contenido (cuyas listas solo traen destinos de los tipos declarados, es decir, de dos lugares como máximo) y la red (que repite el lugar, como en prueba) quedan por debajo del azar. La cobertura@10 va de 0,0173 (popularidad) y 0,0219 (red) a 0,0674 (contenido) y 0,6341 (aleatorio).
+
+**«No se distingue del azar» no es «es igual al azar».** Las 30 repeticiones eligen 100 de los mismos 606 usuarios y en total cubren unos 603 usuarios distintos; con ese tamaño, el error estándar de un acierto@10 de 0,01 es de unos 0,004, que es la cota alta del error estándar de la media (si el acierto dependiera solo del usuario); la cota baja, que supone repeticiones independientes, es la desviación entre repeticiones / √30, de 0,0016 a 0,0024 según la estrategia, así que el error real está entre ≈ 0,002 y ≈ 0,004. Con la cota alta solo se detectaría un acierto@10 de ≈ 0,018 o más (una diferencia de ≈ 0,008, casi el doble del azar); con la baja, de ≈ 0,014 (una diferencia de ≈ 0,004). Aun con la baja, la red (+0,0023) queda a ≈ 1 error estándar del azar. Una ventaja real menor que ≈ 0,004–0,008 podría no verse en esta simulación.
+
+**Qué se recomendaría [PROPUESTO, pendiente de la decisión de Juan José].** La exactitud no decide entre las cuatro, así que la elección se apoyaría en criterios que **no se midieron** y se dice como tal. La propuesta es **«contenido + popularidad»**: es interpretable (se explica con lo que el cliente declaró), no necesita entrenar una red y tiene más cobertura@10 que la popularidad sola (lo único medido en esta lista); su costo es que reparte sus listas en pocos lugares (acierto por lugar con $K = 3$ por debajo del azar), cosa inherente a mostrar solo lo que el cliente dice preferir. La popularidad es la más simple, pero reparte sus listas en muy pocos destinos (cobertura@10 de 0,0173 aquí y, con el entrenamiento completo, casi todas sus exposiciones del top-5 en 5 destinos; véase «Concentración de la demanda»). La red cuesta más de ajustar y, sin id, entrega solo tres listas. No se afirma ninguna ventaja de exactitud de ninguna de ellas.
+
+**Limitaciones.** Los usuarios nuevos se simulan quitando el historial de usuarios que sí existen: sus preferencias son las reales de los datos y no hay garantía de que un cliente que llega hoy se parezca a ellos; las 30 repeticiones reutilizan los mismos 606 usuarios; y los datos son generados (D4), de modo que lo medido es la capacidad de acertar el destino exacto en un reparto casi uniforme al azar, no el gusto de turistas reales. Hay además una información de segundo orden: la configuración final de la red (y la de la factorización) salió de una búsqueda de hiperparámetros que vio el entrenamiento y la validación de **todos** los usuarios, incluidos estos «nuevos» (nunca su prueba); los modelos de cada repetición no los ven, pero la búsqueda no se repite por repetición, así que la red tiene una ventaja de segundo orden que no se tradujo en un mejor acierto.
+
+<!-- revisar: Juan José — (1) «contenido + popularidad» es una PROPUESTA del redactor ([PROPUESTO]) basada en criterios no medidos (interpretabilidad, costo; solo la cobertura@10 está medida): los datos no la favorecen en exactitud; es tu decisión de negocio; (2) cálculo del redactor: «1,0 error estándar» = (0,0123 − 0,0100) / (sd entre repeticiones / √30) con sd = 0,0122 de la red; supone independencia que no hay; las diferencias con el esperado (+0,0023, +0,0020, +0,0003, −0,0033) son restas de las medias de usuarios_nuevos.json con `azar_analitico`; (3) cálculo del redactor: «unos 603 usuarios distintos» = 606·(1 − (1 − 100/606)^30) (valor esperado, no contado en los JSON; lo da también el verificador), el error estándar 0,004 = √(0,01·0,99/603) (cota conservadora), el acierto@10 detectable ≈ 0,018 (= 0,01 + 2 · 0,004) y el rango 0,0016 a 0,0024 de desviación/√30 son aritmética mía; el verificador daba 0,0018 (cota inferior teórica, independencia) a 0,0040 (cota superior); 0,0016–0,0024 es la cota inferior empírica (desviaciones de usuarios_nuevos.json); la redacción final de las dos cotas es del verificador-matematico, 3.ª pasada; (4) «0,338 (205 de 606)» es la cifra de «Partición» (205/606), no de usuarios_nuevos.json; (5) «una por cada combinación de preferencias, que en los datos son tres» interpreta `listas_distintas` = 3 de la red; (6) la popularidad y el contenido tienen 100 listas distintas por el desempate al azar de los empates, según la nota de usuarios_nuevos.json; (7) que las listas de «contenido» cubran como máximo dos lugares es consecuencia de su definición (destinos de los tipos declarados primero; cada lugar tiene un solo tipo), no una medida; (8) «ventaja de segundo orden que no se tradujo en un mejor acierto» es lectura mía de la nota de usuarios_nuevos.json y de que la red no supera al azar. -->
+
+**Concentración de la demanda.**
+
+**Sí, con la popularidad y con la red de la aplicación; con la factorización depende de la holgura que se acepte (algún lugar supera 1,2 veces su demanda observada en algo más de la mitad de las semillas y 1,5 veces en ninguna), y con el aleatorio no.** Si la empresa mostrara las listas de la popularidad, dos lugares recibirían cerca del 40 % de las exposiciones cada uno (Jaipur City, 39,8 %, y Kerala Backwaters, 39,7 %; 1,96 y 1,85 veces su demanda observada en prueba) y Goa Beaches y Leh Ladakh casi nada. Con la red de la aplicación (la semilla 0, el modelo que sirve la app), con $K = 5$ el 49,9 % de los top-5 iría a Taj Mahal (2,61 veces su demanda de prueba; 2,41 frente a la de entrenamiento) y ninguno a Jaipur City, y con $K = 1$ el 48,0 % (2,51 veces). La factorización reparte, en media, entre 0,87 y 1,10 veces la demanda observada de cada lugar, pero la media esconde lo que pasa en cada semilla ([[tab:m3-holguras]]).
+
+**Cómo se mide (D27).** Con las listas top-5 de prueba de las 30 semillas, cada usuario reparte una unidad entre sus $K = 5$ recomendaciones (1/5 cada una) y se suma por lugar: es la **cuota recomendada** de cada lugar. Se compara con la **demanda observada**; la base principal es la cuota de las interacciones de **prueba** de esos mismos 606 usuarios y, como sensibilidad, la de entrenamiento. La **sobrecarga relativa** es el cociente cuota recomendada / cuota observada (mayor que 1: el lugar recibiría más de lo que demanda hoy). A nivel de destino la concentración ya está en la [[tab:m3-concentracion-modelos]]: con $K = 5$ el 10 % de destinos más populares en entrenamiento recibe 100,0 % de las exposiciones de la popularidad, 85,8 % de las de la factorización, 78,0 % de las de la red y 10,1 % de las del aleatorio; en las interacciones observadas el 10 % más popular acumula 23,6 % ([[tab:m3-concentracion]]), aunque esa cifra ordena por el propio conteo de todas las interacciones y no es idéntica a la de las exposiciones.
+
+La [[tab:m3-reparto-lugar]] da el reparto por lugar con $K = 5$ y la [[tab:m3-holguras]] cuántas semillas superarían una capacidad supuesta.
+
+::: tabla m3-reparto-lugar
+Título: Reparto por lugar del top-5 de prueba (cuota recomendada y, entre paréntesis, sobrecarga relativa) frente a la demanda observada, por modelo
+Fuente: `results/data/m3/negocio/concentracion.json`, `demanda_observada.<prueba o train>.cuota` y `por_modelo.<modelo>.k.5.por_lugar.prueba.<lugar>` (`cuota_recomendada` y `sobrecarga`; `media` entre 30 semillas, y mínimo y máximo para la red) y `por_modelo.red.k.5.semilla_app.por_lugar.prueba.<lugar>` (red de la aplicación, semilla 0, mismos 606 usuarios; sus cuotas coinciden con `results/data/m3/negocio/campana.json`, `eleccion_del_lugar.lugares.<lugar>.cuota_top5_red`). Sobrecarga frente a la demanda de prueba; con la de entrenamiento (sensibilidad, `por_lugar.train`) las cifras cambian poco, véase el texto. Cuatro decimales para las cuotas y dos para las sobrecargas.
+
+| Lugar | Demanda observada: prueba | Demanda observada: entrenamiento | Popularidad | Factorización | Aleatorio | Red, media de 30 semillas (mínimo a máximo de la cuota) | Red de la aplicación (semilla 0) |
+|---|---:|---:|---:|---:|---:|---|---:|
+| Goa Beaches | 0,1782 | 0,2054 | 0,0027 (0,02) | 0,1949 (1,09) | 0,2001 (1,12) | 0,2300 (1,29); 0,0000 a 1,0000 | 0,1396 (0,78) |
+| Jaipur City | 0,2030 | 0,1839 | 0,3981 (1,96) | 0,2225 (1,10) | 0,2023 (1,00) | 0,0503 (0,25); 0,0000 a 0,3960 | 0,0000 (0,00) |
+| Kerala Backwaters | 0,2145 | 0,2008 | 0,3973 (1,85) | 0,1867 (0,87) | 0,1984 (0,92) | 0,2442 (1,14); 0,0000 a 1,0000 | 0,2017 (0,94) |
+| Leh Ladakh | 0,2129 | 0,2026 | 0,0015 (0,01) | 0,1946 (0,91) | 0,1983 (0,93) | 0,2218 (1,04); 0,0000 a 1,0000 | 0,1597 (0,75) |
+| Taj Mahal | 0,1914 | 0,2073 | 0,2004 (1,05) | 0,2014 (1,05) | 0,2009 (1,05) | 0,2538 (1,33); 0,0000 a 1,0000 | 0,4990 (2,61) |
+:::
+
+::: tabla m3-holguras
+Título: Fracción de las 30 semillas en que un lugar (y en que algún lugar) recibiría más que su demanda observada por la holgura supuesta (1,0, 1,2 y 1,5), con K = 5
+Fuente: `results/data/m3/negocio/concentracion.json`, `por_modelo.<modelo>.k.5.por_lugar.prueba.<lugar>.fraccion_semillas_sobre_la_holgura` (sobrecarga estrictamente mayor que la holgura; `holguras_supuesto` = 1,0, 1,2 y 1,5) y, en la última fila, `por_modelo.<modelo>.k.5.fraccion_semillas_algun_lugar_sobre_la_holgura.prueba` (fracción de semillas en que al menos un lugar supera la holgura). Con la holgura 1,0 esa fila vale 1,00 **por construcción** (las cuotas recomendadas y las observadas suman 1, así que el mayor cociente es siempre ≥ 1) y no informa: solo informan las holguras 1,2 y 1,5. SUPUESTO paramétrico: capacidad de un lugar = holgura × su demanda observada en prueba; no hay capacidades físicas. Cada celda es «holgura 1,0 / 1,2 / 1,5»; dos decimales.
+
+| Lugar | Popularidad | Factorización | Aleatorio | Red |
+|---|---|---|---|---|
+| Goa Beaches | 0,00 / 0,00 / 0,00 | 0,67 / 0,27 / 0,00 | 1,00 / 0,00 / 0,00 | 0,37 / 0,33 / 0,27 |
+| Jaipur City | 1,00 / 1,00 / 1,00 | 0,83 / 0,13 / 0,00 | 0,50 / 0,00 / 0,00 | 0,13 / 0,13 / 0,13 |
+| Kerala Backwaters | 1,00 / 1,00 / 1,00 | 0,17 / 0,00 / 0,00 | 0,00 / 0,00 / 0,00 | 0,33 / 0,33 / 0,30 |
+| Leh Ladakh | 0,00 / 0,00 / 0,00 | 0,30 / 0,03 / 0,00 | 0,03 / 0,00 / 0,00 | 0,27 / 0,27 / 0,23 |
+| Taj Mahal | 1,00 / 0,00 / 0,00 | 0,63 / 0,17 / 0,00 | 0,97 / 0,00 / 0,00 | 0,47 / 0,47 / 0,47 |
+| **Algún lugar** | **1,00 por construcción / 1,00 / 1,00** | **1,00 por construcción / 0,53 / 0,00** | **1,00 por construcción / 0,00 / 0,00** | **1,00 por construcción / 1,00 / 1,00** |
+:::
+
+**Qué muestran las tablas.** La popularidad sobrecarga dos lugares en las 30 semillas con cualquier holgura (Jaipur City y Kerala Backwaters), y deja a Goa Beaches y Leh Ladakh con menos de 0,3 % de las exposiciones. (La holgura 1,0 de la fila «Algún lugar» no informa: vale 1,00 por construcción, porque las cuotas recomendadas y observadas suman 1.) El aleatorio no supera la holgura de 1,2 ni la de 1,5 en ninguna semilla; su exceso sobre 1,0 en Goa Beaches es **sistemático**, no azar del muestreo (1,12 de media y por encima de 1,0 en todas las semillas), porque su demanda de prueba (0,178) es menor que 0,2 y el aleatorio reparte alrededor de 0,2 por lugar. En la factorización, lugar por lugar las fracciones son moderadas (a lo sumo 27 % de las semillas con una holgura de 1,2, en Goa Beaches), pero **en 53 % de las semillas algún lugar supera 1,2 y en 0 % supera 1,5**: la respuesta depende de la holgura. **La media de la red esconde el problema**: su sobrecarga media por lugar (de 0,25 a 1,33) parece moderada, pero en cuatro de los cinco lugares hay al menos una semilla en que **todo** el top-5 de todos los usuarios cae en ese lugar (cuota máxima de 1,0000), y **en todas las semillas (100 %) algún lugar supera incluso una holgura de 1,5**; cada lugar, por separado, se sobrecargaría con esa holgura en entre 13 % (Jaipur City) y 47 % (Taj Mahal) de las semillas. La red de la aplicación es una de esas semillas (la 0) y su reparto, con 49,9 % en Taj Mahal y 0,0 % en Jaipur City, es el de un modelo concreto, no el promedio. Con la demanda de entrenamiento como base (sensibilidad), la factorización supera una holgura de 1,2 en Jaipur City (sobrecarga 1,21; algún lugar la supera en 67 % de las semillas) y la popularidad deja de superar 1,0 en Taj Mahal (0,97): las conclusiones sobre la popularidad y la red no cambian.
+
+**Supuestos y límites.** (i) Las holguras son un supuesto paramétrico: el conjunto no trae capacidades físicas (cupos, plazas, habitaciones), así que no se puede decir si un lugar «se saturaría», solo cuánto recibiría frente a lo que hoy se demanda. (ii) La demanda observada es en sí un reparto casi uniforme (de 0,1782 a 0,2145 por lugar en prueba; D4): una sobrecarga de 1,0 significa «lo que ya llega», y no hay un lugar estructuralmente más demandado. (iii) La cuota suma solo las listas de los 606 usuarios de prueba. (iv) Los datos son generados: la concentración de las recomendaciones de la popularidad y de la red proviene del modelo, no de una demanda real concentrada. Qué hacer con esto (por ejemplo, limitar la cuota por lugar al recomendar) no se evaluó aquí.
+
+<!-- revisar: Juan José — (1) «cerca del 40 %», «menos de 0,3 %» y «a lo sumo 27 % de las semillas (Goa Beaches)» son lecturas de las celdas de concentracion.json (Goa Beaches 0,2667 con holgura 1,2 en la factorización); (2) la comparación 23,6 % (interacciones observadas, tab m3-concentracion) frente a las cuotas del 10 % más popular de las exposiciones mezcla dos definiciones y lo digo en el texto; (3) la frase final («limitar la cuota por lugar… no se evaluó») es mía y puede borrarse; (4) la sensibilidad con la demanda de entrenamiento usa `por_lugar.train` y `fraccion_semillas_algun_lugar_sobre_la_holgura.train` de concentracion.json; (5) la primera frase («depende de la holgura») es lectura mía de la fila «Algún lugar» solo con las holguras 1,2 y 1,5 (la de 1,0 vale 1 por construcción, como dice la `nota` de concentracion.json); que el exceso del aleatorio en Goa Beaches sea sistemático (demanda de prueba 0,178 < 0,2) es explicación mía a partir de las cuotas, no una prueba. -->
+
+**Campaña.**
+
+**Se promovería Jaipur City a un grupo de 200 usuarios (el 20 % de los 999 con mayor puntaje para ese lugar), con 39,4 conversiones esperadas frente a 35,0 de un grupo al azar de 200 usuarios, una diferencia de 4,4 que los datos de validación no permiten distinguir de cero** (lift de 0,022 en la tasa, IC 95 % de −0,066 a 0,110).
+
+**El lugar (D28).** La campaña promociona un lugar, porque un solo `destino_id` no tiene una tasa de conversión medible (los 1 000 ids son 5 lugares). Se promociona el lugar que la red de la aplicación **menos recomienda frente a su demanda de entrenamiento**: el de menor cociente entre la cuota de su top-5 en los usuarios de prueba (semilla 0) y la cuota de las interacciones de entrenamiento ([[tab:m3-campana-eleccion]]). El criterio usa solo las listas de la red y el entrenamiento: **no usa tasas de conversión de validación ni etiquetas de prueba**, para no elegir como ganador al lugar con mejor resultado en la propia estimación. Sale Jaipur City (0,00), y también con el promedio de las 30 semillas (0,27).
+
+::: tabla m3-campana-eleccion
+Título: Elección del lugar de la campaña: cuota del top-5 de la red frente a la demanda de entrenamiento
+Fuente: `results/data/m3/negocio/campana.json`, `eleccion_del_lugar.lugares.<lugar>` (`cuota_top5_red`, `cuota_demanda_train`, `cociente`, `cuota_top5_red_30_semillas` y `cociente_30_semillas`); red de la aplicación (semilla 0) con los 606 usuarios de prueba y K = 5; las columnas «30 semillas» son el promedio de las 30 semillas. Cuatro decimales para las cuotas y dos para los cocientes.
+
+| Lugar | Cuota del top-5 de la red (semilla 0) | Demanda de entrenamiento | Cociente (semilla 0) | Cociente (30 semillas) |
+|---|---:|---:|---:|---:|
+| Goa Beaches | 0,1396 | 0,2054 | 0,68 | 1,12 |
+| Jaipur City (elegido) | 0,0000 | 0,1839 | 0,00 | 0,27 |
+| Kerala Backwaters | 0,2017 | 0,2008 | 1,00 | 1,22 |
+| Leh Ladakh | 0,1597 | 0,2026 | 0,79 | 1,09 |
+| Taj Mahal | 0,4990 | 0,2073 | 2,41 | 1,22 |
+:::
+
+**El grupo objetivo.** El puntaje de un usuario para el lugar $\ell$ es el máximo puntaje de la red de la aplicación entre los destinos de ese lugar que aún no ha visto,
+
+$$
+s_u^{\ell} = \max_{\,i \in \ell,\; i \notin \text{vistos}(u)} s_{ui},
+$$
+
+y el grupo objetivo son los $N = 200$ usuarios con mayor $s_u^{\ell}$ ($\lceil 0{,}2 \cdot 999 \rceil$; umbral de puntaje −0,665; desempate por `usuario_id` ascendente). Los puntajes son *logits*: **no se convierten con $\sigma(s)$**, porque la red se entrenó con negativos muestreados y $\sigma(s)$ no es una probabilidad calibrada de conversión; y aun calibrada, $\sigma(\max s)$ no sería la probabilidad del evento, que es un **lugar** (el máximo sobre unos 200 ids del lugar) y no un id. Su composición no es balanceada: 185 de los 200 declaran City e Historical (de 333 usuarios con esa combinación), 15 declaran Beaches e Historical y ninguno Adventure y Nature; por actividad conocida (entrenamiento y validación), 47 de los 141 usuarios sin historial, 136 de 727 con 1 o 2 interacciones y 17 de 131 con 3 o más. Con solo tres combinaciones de preferencias en los datos, el grupo objetivo es casi una combinación de preferencias: la campaña equivale, en la práctica, a dirigirse a quienes declaran City.
+
+**La estimación (solo validación).** La tasa se mide en los 326 usuarios de **validación**: el grupo objetivo es el 20 % superior por puntaje (⌈0,2 · 326⌉ = 66 usuarios), y la conversión es que su interacción de validación sea de ese lugar. Con $x$ aciertos en $n$ usuarios, la tasa y su intervalo de Wilson al 95 % son
+
+$$
+\hat p = \frac{x}{n}, \qquad \text{IC}_{95\,\%} = \frac{\hat p + \dfrac{z^2}{2n} \pm z\sqrt{\dfrac{\hat p(1-\hat p)}{n} + \dfrac{z^2}{4n^2}}}{1 + \dfrac{z^2}{n}}, \qquad z = \Phi^{-1}(0{,}975),
+$$
+
+las conversiones esperadas entre los $N = 200$ usuarios del grupo objetivo son $E = \hat p\,N$, con los límites de Wilson multiplicados por $N$ (el **IC 95 % del valor esperado**, que refleja solo la incertidumbre de la tasa), y el lift es la diferencia entre la tasa del grupo y la tasa base de todos los usuarios de validación, $\Delta = \hat p_{\text{grupo}} - \hat p_{\text{base}}$, con un IC 95 % por *bootstrap* de usuarios de validación (2 000 réplicas, volviendo a elegir en cada una el 20 % superior). El «grupo al azar» es un grupo del mismo tamaño con la tasa base. Además se da el **intervalo predictivo 95 %** de las conversiones *reales* de un grupo de $N$ usuarios: beta-binomial con la posterior de Jeffreys $\text{Beta}(x + \tfrac12,\, n - x + \tfrac12)$ de cada grupo (100 000 simulaciones), que suma la variación binomial de $N$ usuarios a la incertidumbre de la tasa; el de las conversiones incrementales modela los grupos **anidados**: los 66 usuarios del grupo objetivo están dentro de los 326 de la tasa base (sus 13 aciertos están entre los 57). Con $n = 66$, $x = 13$, $n_0 = 326$ y $x_0 = 57$, la tasa del grupo es $p_1 \sim \text{Beta}(x + \tfrac12,\, n - x + \tfrac12)$, la del resto de usuarios de validación es $p_{\text{resto}} \sim \text{Beta}((x_0 - x) + \tfrac12,\, (n_0 - n) - (x_0 - x) + \tfrac12)$ (independientes, Jeffreys) y la tasa de la base, que es la del grupo al azar, es
+
+$$
+p_0 = \frac{n\,p_1 + (n_0 - n)\,p_{\text{resto}}}{n_0}, \qquad X_1 \sim \text{Bin}(N, p_1), \quad X_0 \sim \text{Bin}(N, p_0), \quad \Delta X = X_1 - X_0,
+$$
+
+y el intervalo predictivo de las conversiones incrementales es el de $\Delta X$; el **valor esperado de la diferencia**, $N(p_1 - p_0)$, sin la variación binomial, tiene su propio intervalo. **No se modela un efecto de segundo orden:** un grupo al azar real de 200 de los 999 usuarios compartiría unos 40 usuarios con el grupo objetivo (200 · 200 / 999 ≈ 40). La [[tab:m3-campana-resultados]] y la [[fig:m3-campana]] dan los resultados.
+
+::: tabla m3-campana-resultados
+Título: Campaña de Jaipur City: tasa de conversión, lift, conversiones esperadas e intervalos predictivos en validación, y comprobación en prueba
+Fuente: `results/data/m3/negocio/campana.json`, `estimacion_validacion` (`n_grupo`, `n_aciertos`, `tasa`, `ic_wilson`, `tasa_base`, `n_aciertos_base`, `ic_wilson_base`, `lift`, `conversiones_esperadas` y `conversiones_grupo_al_azar` con su `ic` («IC 95 % del valor esperado N·p (Wilson × N)»), `conversiones_incrementales` e `intervalo_predictivo`) y `comprobacion_en_prueba` (`n_grupo`, `n_aciertos`, `tasa`, `ic_wilson`, `tasa_base`, `ic_wilson_base` y `conversiones_esperadas`). La comprobación en prueba NO es la estimación de la campaña (esta sale solo de validación): usa la misma regla, se mide una vez después de fijar el lugar y el procedimiento, y no entra en ninguna decisión. Los 123 aciertos de la tasa base en prueba salen de `concentracion.json`, `demanda_observada.prueba.conteo`. Conversiones con un decimal; tasas con cuatro. Los intervalos predictivos son enteros porque cuentan conversiones; el de las incrementales modela los grupos anidados (`intervalo_predictivo.incrementales`, con `valor_esperado_de_la_diferencia`).
+
+| Concepto | Estimación en validación (326 usuarios) | Comprobación en prueba (606 usuarios) |
+|---|---:|---:|
+| Usuarios del grupo objetivo (20 % superior) | 66 | 122 |
+| Aciertos (la interacción es de Jaipur City) | 13 | 30 |
+| Tasa del grupo objetivo (IC de Wilson 95 %) | 0,1970 (0,1189 a 0,3084) | 0,2459 (0,1780 a 0,3293) |
+| Tasa base, todos los usuarios (IC de Wilson 95 %) | 0,1748 (57 de 326; 0,1375 a 0,2198) | 0,2030 (123 de 606; 0,1729 a 0,2368) |
+| Lift: diferencia de tasas (IC 95 %, bootstrap) | 0,0221 (−0,0655 a 0,1100) | no aplica |
+| Lift: razón de tasas (IC 95 %, bootstrap) | 1,127 (0,617 a 1,646) | no aplica |
+| Conversiones esperadas en 200 usuarios, grupo objetivo (IC 95 % del valor esperado) | 39,4 (23,8 a 61,7) | 49,2 (35,6 a 65,9) |
+| Conversiones esperadas en 200 usuarios, grupo al azar (IC 95 % del valor esperado) | 35,0 (27,5 a 44,0) | no aplica |
+| Conversiones incrementales (grupo objetivo − grupo al azar) | 4,4 | no aplica |
+| Intervalo predictivo 95 % de las conversiones reales, grupo objetivo | 20 a 64 | no aplica |
+| Intervalo predictivo 95 % de las conversiones reales, grupo al azar | 23 a 49 | no aplica |
+| Intervalo predictivo 95 % de las conversiones incrementales (grupos anidados) | −17 a 29 (media 5,0) | no aplica |
+| IC 95 % del valor esperado de la diferencia, N(p₁ − p₀) | −10,9 a 22,9 (media 5,0) | no aplica |
+:::
+
+::: figura m3-campana
+Título: Campaña de Jaipur City: tasa de conversión (IC de Wilson 95 %) y conversiones esperadas y predictivas entre 200 usuarios del grupo objetivo, de un grupo al azar y su diferencia
+Fuente: Elaboración propia a partir de results/data/m3/negocio/campana.json (`estimacion_validacion`, con `intervalo_predictivo`, y `comprobacion_en_prueba`); datos generados de [@mehra2024].
+![Panel (a): barras de la tasa de conversión del grupo objetivo y de la tasa base con intervalos de Wilson, en validación y, rayadas, en la comprobación en prueba; panel (b): conversiones entre 200 usuarios del grupo objetivo (39,4), de un grupo al azar (35,0) y su diferencia (4,4, con grupos anidados), con una línea negra para el IC 95 % del valor esperado (Wilson por N; para la diferencia, el del valor esperado N(p₁ − p₀) con grupos anidados) y una banda ancha para el intervalo predictivo 95 % de las conversiones reales; la barra de la diferencia es la de las tasas observadas](figures/m3/campana_m3.png)
+:::
+
+**Lectura.** Con los 66 usuarios del grupo en validación, la tasa del grupo objetivo (0,197) es algo mayor que la tasa base (0,175), pero el IC del lift (−0,066 a 0,110) **incluye el 0**: la estimación es compatible con que el grupo no convierta más que uno al azar. En conversiones, el IC 95 % del valor esperado del grupo objetivo va de 23,8 a 61,7 y el del grupo al azar de 27,5 a 44,0; pero lo que una campaña real obtendría de un grupo de 200 usuarios varía más: el intervalo predictivo 95 % es de 20 a 64 conversiones para el grupo objetivo y de 23 a 49 para uno al azar, y el de las conversiones incrementales (con los grupos anidados) va de −17 a 29, y el IC 95 % del valor esperado de la diferencia, de −10,9 a 22,9; es decir que una campaña dirigida podría rendir tanto menos como más que una al azar. **Comprobación en prueba (no es la estimación):** el 20 % superior de los 606 usuarios de prueba (122 usuarios) convierte a 0,246 frente a una tasa base de 0,203; apunta en la misma dirección que la estimación, pero, como los grupos están anidados (el grupo es parte de la población), no es una prueba independiente de ventaja y solo se usa para verificar que el procedimiento no se contradice.
+
+**Supuestos.**
+
+- Conversión = la siguiente interacción del usuario es con ese lugar (los 1 000 ids son 5 lugares; un id suelto no tiene tasa medible).
+- Horizonte = una interacción por usuario («este mes»).
+- La campaña no tiene efecto propio: el grupo objetivo se comporta como en los datos observados (no se estima uplift causal).
+- La tasa se mide en los usuarios de validación (todos con >= 3 interacciones); la población objetivo incluye usuarios con pocas interacciones y los sin historial, cuyo puntaje sale de sus preferencias: la tasa de ellos puede ser distinta.
+- La validación influyó en la parada temprana de la red y en la búsqueda de hiperparámetros (20 ensayos por NDCG@5 de validación que eligieron la configuración final): la tasa en validación es algo optimista.
+- El puntaje no se convierte en probabilidad con σ(puntaje): la red se entrenó con negativos muestreados, así que σ(s) no es una probabilidad calibrada de conversión.
+- Datos generados (D4): la conversión mide coincidencia con un reparto casi uniforme al azar, no gusto de turistas reales.
+
+<!-- revisar: Juan José — (1) los supuestos son una paráfrasis literal de la lista `supuestos` de campana.json (ya trae la búsqueda de hiperparámetros); la razón de que σ(máx s) no sea la probabilidad del evento sale de la `nota` del JSON; (2) «la campaña equivale en la práctica a dirigirse a quienes declaran City» es lectura del redactor sobre la composición del grupo (185 de 200 con City e Historical), no una medida de efecto; (3) el 123 de la tasa base en prueba es `demanda_observada.prueba.conteo.jaipur_city` de concentracion.json; (4) «Jaipur City sale también con las 30 semillas» sale de `cociente_30_semillas` (0,27), no de una elección adicional; (5) «una campaña dirigida podría rendir tanto menos como más que una al azar» es lectura del redactor del intervalo predictivo de incrementales [−17; +29]; «200 · 200 / 999 ≈ 40» es aritmética mía sobre la nota del JSON (efecto de segundo orden no modelado). -->
+
+**Veredicto de H-M3-7, H-M3-8 y H-M3-9.**
+
+Las tres hipótesis que el análisis descriptivo dejó abiertas se cierran con la **misma regla de veredicto de JJ-2** (efecto mínimo 0,003, que es aproximadamente el NDCG@5 esperado del azar y se usa también para el acierto; $\alpha = 0{,}05$; permutación y *bootstrap* de usuarios; ajuste de Holm sobre una familia aparte de 11 pruebas, *«modelado»*) sobre la métrica de cada usuario promediada en las 30 semillas; las pruebas complementarias no entran al ajuste ni al veredicto. H-M3-7 se invierte: «cumple» (la red supera a la popularidad) la **refuta**. El IC es el de la media entre semillas por usuario y no incluye la variación de reentrenar, que está en la desviación entre semillas. La [[tab:m3-veredictos-modelado]] reúne los resultados y la [[tab:m3-veredictos]] los resume junto con los de H-M3-1 a H-M3-6.
+
+::: tabla m3-veredictos-modelado
+Título: Veredicto de H-M3-7, H-M3-8 y H-M3-9 con la regla de JJ-2, el criterio propio de cada hipótesis y la cifra clave
+Fuente: `results/data/m3/negocio/hipotesis_modelado.json`, `hipotesis.<id>` (`veredicto`, `regla_de_jj2`, `criterio_propio`, `resultado`) y `pruebas[*]` (`estadistico`, `efecto.ic95`, `efecto.minimo`, `p_crudo`, `p_ajustado`, `veredicto_de_la_prueba`); las mismas filas, con el mismo texto, están en `results/data/m3/eda/hipotesis.json`. Familia «modelado» con Holm (m = 11), α = 0,05, efecto mínimo 0,003, 10 000 permutaciones y 2 000 réplicas de bootstrap. Tres decimales salvo cuando la diferencia lo exige.
+
+| Hipótesis | Veredicto con la regla de JJ-2 | Criterio propio | Cifra clave | Advertencias |
+|---|---|---|---|---|
+| **H-M3-7**: la red con contenido no supera a la popularidad por más que la variabilidad entre semillas (NDCG@5) | **confirmada** (la prueba «red supera a popularidad» da «refuta») | confirmada: diferencia de medias 0,00095 frente a una desviación de la red entre semillas de 0,00099 | NDCG@5 de la red − popularidad = 0,0010 (IC 95 % −0,0009 a 0,0023; p crudo 0,166; p ajustado 0,499; mínimo 0,003) | La marca `en_el_limite` de JJ-2 está activa pero **no discrimina**: su tolerancia (0,005) supera el efecto mínimo (0,003). El criterio propio es sensible a un margen mínimo (0,00095 frente a 0,00099). **El veredicto depende del mínimo elegido**: con 0,001 la prueba daría «indeterminada» y la hipótesis quedaría «no concluyente». El mínimo se decidió el 29-nov con los resultados de prueba de JJ-5 ya conocidos (se ancla al azar analítico, no a esos resultados). La red supera a la popularidad en 24 de 30 semillas (1 igual), con error estándar de la diferencia entre semillas de 0,00019: ventaja consistente pero menor que el mínimo. |
+| **H-M3-8**: el acierto por lugar (5) es mucho mayor que por `destino_id` (1 000) en todos los modelos | **confirmada** (8 de 8 pruebas «cumple»; p ajustado 0,0011 en todas) | confirmada: el acierto por lugar es mayor que por destino en los cuatro modelos con $K = 1$ y $K = 3$ | Lugar con $K = 1$: 0,198 a 0,205, frente a destino de 0,000 a 0,001; con $K = 3$: lugar 0,231 a 0,506, frente a destino 0,002 a 0,003 | **Se confirma por construcción** (5 clases frente a 1 000: acertar el lugar es más fácil incluso al azar). La comparación informativa es con la línea base: red con $K = 3$, −0,258 (IC −0,267 a −0,248); factorización con $K = 3$, +0,018 (IC 0,006 a 0,031); el resto incluye el 0. |
+| **H-M3-9**: los usuarios con pocas interacciones (1 a 2) obtienen menor NDCG@5 que los de muchas (3 o más) en popularidad y en la red | **refutada** (popularidad: «refuta», red: «refuta»; p ajustado 1,000 y 1,000) | refutada: el NDCG@5 de «pocas» es mayor o igual que el de «muchas» en los dos modelos | NDCG@5 «pocas» frente a «muchas»: popularidad 0,0035 y 0,0000; red 0,0035 y 0,0017. «Muchas» − «pocas»: −0,0035 (IC −0,0088 a 0,0000) y −0,0018 (IC −0,0044 a 0,0000) | **La popularidad descansa en 2 usuarios con algún acierto@5 en las 30 semillas** (de 280 «pocas»; ninguno de 326 «muchas»); en la red son 29 y 22. Los IC 95 % llegan a 0 por arriba (excluyen «muchas» − «pocas» ≥ 0,003); no se afirma que «pocas» supere a «muchas». La factorización (13 y 13 usuarios con acierto; diferencia −0,0007) y el aleatorio (34 y 49; +0,0004) son pruebas complementarias, fuera del veredicto. |
+:::
+
+**Lectura.** **H-M3-7.** «Confirmada» es aquí más fuerte que «no se refuta»: según la regla de JJ-2 la prueba «la red supera a la popularidad» da «refuta» solo si el IC 95 % de la diferencia excluye una ventaja de 0,003 o más, y su límite superior es 0,00235. Pero el veredicto **depende del mínimo elegido** (con 0,001 sería «no concluyente»), y ese mínimo se decidió el 29-nov con los resultados de prueba de JJ-5 ya conocidos: se ancla al azar analítico y no a esos resultados, pero no fue una decisión ciega. La red supera a la popularidad en 24 de 30 semillas (error estándar de la diferencia entre semillas de 0,00019): es una ventaja consistente pero menor que el mínimo declarado, y tampoco supera al error muestral de la prueba (véase «Red neuronal de dos torres»). **H-M3-8** es cierta por construcción, y lo informativo es que la red con $K = 3$ queda por debajo de la línea base del azar (véase «Acierto por lugar»). **H-M3-9** queda refutada en el sentido de que el IC 95 % excluye «muchas» − «pocas» ≥ 0,003 en la popularidad y en la red; pero con 2 usuarios con acierto en la popularidad, el resultado no dice nada sobre el efecto de la actividad. Todo esto vale para estos datos generados (D4).
+
+<!-- revisar: Juan José — (1) «H-M3-7 confirmada» es un veredicto delicado: diferencia 0,00095 frente a desviación 0,00099 en el criterio propio, y el veredicto cambia a «no concluyente» con un mínimo de 0,001 (sensibilidad de hipotesis_modelado.json); la fecha del 29-nov y la frase «no fue una decisión ciega» las tomo de la `nota` del JSON y de la observación del verificador, y puedes matizarlas; (2) los 13/13 y 34/49 usuarios con acierto, y los 29/22 de la red, son de `resultado` de H-M3-9 en hipotesis_modelado.json; (3) la lectura final es interpretación del redactor. -->
+
+Lo que aportó la red frente a las referencias, la interpretación de todo lo anterior para el negocio y los aprendizajes del módulo se desarrollan en la discusión (JJ-10).

@@ -501,7 +501,7 @@ evidencia no cuenta.
   datos crudos no versionados (`data/raw`)».
 - **3. Cómo se sospechó:** `data/raw/m3/Final_Updated_Expanded_Users.csv` existe en la máquina; el implementador y el
   auditor-fugas informaron que esa prueba corrió.
-- **4. Evidencia:** salida real de `pytest -q -m "not lento" -rs` del cierre (28-nov): `SKIPPED [1] tests	est_juguetes_app.py:92:
+- **4. Evidencia:** salida real de `pytest -q -m "not lento" -rs` del cierre (28-nov): `SKIPPED [1] tests/test_juguetes_app.py:92:
   m3 servido es real (juguete: false): no se compara con el fixture`, el único salto; `pytest -k correos` → 4 passed, 0 skipped.
 - **5. Corrección:** ninguna en el código (la prueba estaba bien); el informe de R1 no se usa como evidencia de ese salto.
 - **6. Lección aprendida:** pedir `-rs` y citar la línea de `SKIPPED` en lugar de inferir el motivo.
@@ -549,6 +549,82 @@ evidencia no cuenta.
   opción, bajar al nivel de clase de costo y comprobar qué componentes cambia realmente.
 - **Estado:** candidato. Detalle: `docs/investigacion/CA-6_verificacion.md` (V-20). Es un error de razonamiento, no un dato inventado:
   Andrés decide si cuenta en la categoría Conceptos.
+
+### H-?? (JJ-6) — «La red es algo menos concentrada que la factorización» (la misma tabla dice lo contrario)
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (concentración: Gini, HHI, cobertura) / `verificador-matematico`
+  (Opus), R3 de JJ-6.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-redactor-tecnico.md`, punto 2 («Concentración y cobertura»).
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** «Su media es algo menos concentrada que la de la factorización
+  (con K = 5, 20,3 % al 1 % más popular y 78,0 % al 10 %) y su cobertura es muy baja…».
+- **3. Cómo se sospechó:** la tabla `m3-concentracion-modelos` del mismo párrafo da para la red Gini 0,9904, HHI 0,1081 y cobertura
+  0,016, y para la factorización 0,9694, 0,0305 y 0,068: la red es MÁS concentrada en las tres medidas.
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md` (texto original) y
+  `results/data/m3/negocio/concentracion.json` (`por_modelo.{red,mf_als}.k.5.{gini,hhi,cobertura,cuota_top}`). La afirmación confunde
+  «concentración» con «sesgo hacia los populares» (cuota del 1 % más popular: red 0,203 frente a 0,292).
+- **5. Corrección:** el párrafo dice que la red es más concentrada y solo menos sesgada hacia los populares (2.ª vuelta del redactor).
+- **6. Lección aprendida:** cuando un texto compara «más/menos concentrado», contrastarlo con todas las medidas de la tabla que
+  acompaña, no con una sola.
+- **Estado:** candidato (redactor Sonnet).
+
+### H-?? (JJ-6) — «“Confirmada” significa que la hipótesis “no supera” no se refuta» (regla de veredicto mal descrita)
+- **Módulo / categoría / quién lo encontró:** M3 / **Conceptos** (prueba de hipótesis, regla de veredicto de JJ-2) /
+  `verificador-matematico` (Opus), R3 de JJ-6.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-redactor-tecnico.md`, punto 7.
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** «“confirmada” significa que la hipótesis “no supera” no se refuta,
+  no que la red sea peor»; y para H-M3-9, «no hay evidencia de que…».
+- **3. Cómo se sospechó:** la regla de `configs/m3/eda.yaml` (`regla_de_veredicto`) solo da «refuta» si el IC 95 % excluye un efecto
+  ≥ mínimo (aquí, límite superior 0,00235 < 0,003): es más fuerte que «no se refuta» (ausencia de evidencia).
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md` (texto original), `results/data/m3/negocio/hipotesis_modelado.json`
+  (IC y sensibilidad: con mínimo 0,001 el veredicto sería «no concluyente»; la red supera a la popularidad en 24 de 30 semillas).
+- **5. Corrección:** la «Lectura» explica que «confirmada» exige excluir una ventaja ≥ 0,003, que depende del mínimo elegido el
+  29-nov y que la ventaja es consistente pero menor que el mínimo; H-M3-9: «el IC 95 % excluye muchas − pocas ≥ 0,003».
+- **6. Lección aprendida:** describir un veredicto con la regla literal (qué excluye el IC), nunca como «no se rechaza».
+- **Estado:** candidato (redactor Sonnet).
+
+### H-?? (JJ-6) — «En todas las semillas algún lugar queda por encima de su demanda, por azar» (con holgura 1,0 es una identidad)
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** / `verificador-matematico` (Opus), 2.ª pasada de R3 de JJ-6.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-redactor-tecnico-2.md` (agregar `fraccion_semillas_algun_lugar_sobre_la_holgura`).
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** titular «siempre queda algún lugar por encima de la demanda
+  observada» y «el aleatorio solo supera la holgura de 1,0 (en todas las semillas algún lugar queda unas décimas por encima de su
+  demanda, por azar)»; su comentario `revisar` lo atribuyó «al azar del muestreo».
+- **3. Cómo se sospechó:** la columna 1,0 de la fila «Algún lugar» valía 1,00 en los cuatro modelos, incluido el aleatorio.
+- **4. Evidencia:** derivación: Σ_l c_l = Σ_l o_l = 1 ⇒ max_l c_l / o_l ≥ 1 (= 1 solo si los repartos son idénticos), así que la
+  fracción con holgura 1,0 es 1 por construcción; `results/data/m3/negocio/concentracion.json`
+  (`fraccion_semillas_algun_lugar_sobre_la_holgura.*.1.0` = 1,0 en los 16 pares modelo × K; ahora con `por_construccion`). El exceso
+  de Goa en el aleatorio (1,12) es sistemático (demanda de prueba 0,178 < 0,2), no azar. Texto original en
+  `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md`.
+- **5. Corrección:** el blog marca la columna 1,0 como «por construcción» y apoya el titular en las holguras 1,2 y 1,5; el JSON
+  declara `por_construccion` (4.ª vuelta del analista, 3.ª del redactor).
+- **6. Lección aprendida:** antes de leer un «siempre» como hallazgo, comprobar si no es una identidad de la definición (cocientes de
+  dos repartos que suman 1).
+- **Estado:** candidato (redactor Sonnet; el campo lo pidió el orquestador sin advertir la identidad).
+
+### H-?? (JJ-6) — «La popularidad es la única que queda por debajo del esperado en los cuatro K»
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (menor) / `verificador-matematico` (Opus), R3 de JJ-6.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-redactor-tecnico.md`, punto 1.
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** «La popularidad es la única que queda por debajo del esperado en
+  los cuatro K (Recall@10 de 0,0069 frente a 0,0100)…».
+- **3. Cómo se sospechó:** en `summary.json` la red (Recall 0,00072 / 0,00281 / 0,00446 / 0,00979) y el aleatorio también quedan por
+  debajo del esperado (0,0010 / 0,0030 / 0,0050 / 0,0100) en los cuatro K.
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md` y `results/data/m3/metricas_por_k.json`.
+- **5. Corrección:** «la única que queda por debajo por más de una desviación entre semillas» (comprobado en las 12 combinaciones).
+- **6. Lección aprendida:** una afirmación «la única que…» exige revisar todas las celdas, no la columna que se tiene a la vista.
+- **Estado:** candidato menor (redactor Sonnet).
+
+### H-?? (JJ-6) — «La red pone el 5 % de su top-5 en Jaipur City» como dato para D28 (era la media de 30 semillas; la de la app, 0 %)
+- **Módulo / categoría / quién lo encontró:** M3 / **Datos del mundo real** o **Conceptos** (menor) / `analista-experimentos`
+  (Sonnet) al implementar D28; lo confirmó el verificador-matematico.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-analista-experimentos.md` («Hechos medidos que ya conoces… la red (semilla 0)
+  pone el 5 % de su top-5 en jaipur_city») y la pregunta del orquestador a Juan José sobre D28 (registrada en `juanjose.md` §3.3).
+- **2. Respuesta relevante de la IA (orquestador, Opus):** atribuyó a «la red (semilla 0)» el 5 % que había medido sobre las 30
+  semillas del parquet de recomendaciones.
+- **3. Cómo se sospechó:** el analista recalculó la cuota con la semilla 0, la que pide D28: 0,0; con las 30 semillas, 0,0503.
+- **4. Evidencia:** `results/data/m3/negocio/campana.json` (`eleccion_del_lugar.lugares.jaipur_city.cuota_top5_red` = 0,0 y
+  `cuota_top5_red_30_semillas` = 0,0503).
+- **5. Corrección:** `juanjose.md` §3.3 rotula la cifra como media de 30 semillas y dice que la semilla 0 pone 0 %; el lugar elegido
+  no cambia (Jaipur City en los dos casos).
+- **6. Lección aprendida:** al citar una cifra medida, anotar sobre qué semillas o qué modelo se midió.
+- **Estado:** candidato menor (orquestador Opus); sin consecuencia en el resultado.
 
 ### H-?? (AN-1) — «Un modelo que estime parámetros con datos posteriores al entrenamiento queda descubierto» por la perturbación
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** (menor) / lo detectó el `auditor-fugas` (Opus) en AN-1. Dirige: Andrés.

@@ -23,3 +23,7 @@ mf_als:
 
 red:
   hiperparametros_desde: config
+
+# El negocio (JJ-6) no corre en la demo: debe seguir en < 2 min (se corre con configs/m3/negocio.yaml).
+negocio:
+  ejecutar: false
