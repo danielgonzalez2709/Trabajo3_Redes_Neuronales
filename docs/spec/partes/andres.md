@@ -4,7 +4,7 @@
 |---|---|
 | Responsable | **Andrés** |
 | Rama | `dev/andres` |
-| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,ventanas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,evaluacion}.yaml`, `src/m1_demanda/README_{evaluacion,redes}.md`, `tests/test_{evaluacion,perdidas,fuga,ventanas,redes}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
+| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,ventanas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,hpo_demo,evaluacion,red_mlp,red_secuencial}.yaml`, `src/m1_demanda/README_{evaluacion,redes}.md`, `tests/test_{evaluacion,perdidas,fuga,ventanas,redes,hpo}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
 | Lee del núcleo | §0, §1.2, §3, §4.1, §5.1–§5.4, §5.9, §5.10, §6, §9. **Anexo:** M1 tareas 1, 6, 7, 8; negocio 3; fundamentación y figuras de M1; Regla de comparación justa; Discusión; Cacería |
 | Arranque | Desde el martes con la serie sintética (§5.11); al llegar las reales (mié 25, 2 p. m.) solo cambia `datos.ruta` |
 
@@ -165,9 +165,36 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-3.md`. R1–R12 salen del
 - [PROPUESTO, pendiente de Andrés] presupuesto de AN-4: 25 + 25 ensayos caben (extrapolado: ~8 min MLP y ~23 min GRU por defecto; redes más
   grandes tardan más).
 
-### 3.4 Búsqueda y semillas (AN-4, AN-5)
-Optuna TPE, semilla fija; presupuesto declarado (núcleo §6): MLP 25 y secuencial 25 ensayos [PROPUESTO]. Configuración final con
-30 semillas; `summary.json`, `semillas/`, `curvas/`, `arquitectura/` según §5.9. Demo en `configs/m1/demo.yaml` < 2 min en CPU.
+### 3.4 Búsqueda (AN-4) [DECIDIDO, Andrés, 29-nov]
+Prompt literal y respuestas: `alucinaciones/prompts/AN-4.md`. S1–S12 salen del prompt; C1–C3 las precisan y mandan donde difieren.
+- **S1 Método.** Optuna `TPESampler(seed=busqueda.semilla_sampler)` (2026), en memoria, `n_jobs=1`, sin podado (la NLL de Poisson y la de la
+  binomial negativa no están en la misma escala). Los ensayos de arranque se leen del código instalado y van en `hpo_ensayos.json`.
+  Bergstra et al. (2011) y Akiba et al. (2019): `TODO(cita)` [VERIFICAR].
+- **S2 Dos estudios**, `mlp` y `secuencial` (GRU o LSTM es un hiperparámetro), 25 ensayos cada uno; una sola con `busqueda.familias`.
+- **S3 Objetivo:** MASE «TODAS» de `metricas(..., fin_escala=fin_busqueda)` en los 9 orígenes de validación. No se elige con la pérdida.
+- **S4** Todos los ensayos usan `semillas.base_seed` (2026).
+- **S5 Reevaluación contra el ruido:** los 3 mejores de cada familia con 5 semillas (`run_id` 0..4), cada una con su curva y su
+  `mejor_epoca`. Ganadora = menor MASE **media**. `run_id = 0` debe reproducir exactamente el ensayo. 25 + 15 entrenamientos por familia.
+- **S6 Espacio** (`configs/m1/hpo.yaml`; rangos nuestros, no de la literatura). Común: ventana {14, 28, 56}, `dim_embedding` {2, 3, 4},
+  `unidades_decodificador` {16, 32, 64}, dropout [0; 0,3], weight decay [1e-6; 1e-2] log, optimizador {adam, sgd} con lr
+  condicional (adam [1e-4; 3e-3], sgd [1e-3; 1e-1], log), pérdida {binomial_negativa, poisson}. MLP: capas {1, 2, 3}, unidades
+  {16, 32, 64, 128}. Secuencial: tipo {gru, lstm}, capas {1, 2}, unidades {16, 32, 64}. Lo demás, fijo en `base.yaml`.
+- **S7 Ensayo fallido** (pérdida no finita u otra divergencia): se registra, cuenta en el presupuesto y nunca gana; cualquier otro error detiene.
+- **S8 Sin fuga:** `particion_oficial` y una sola `Particion`; el resultado es idéntico si se altera o se borra todo lo posterior a
+  `fin_entrenamiento` (prueba); la escala de MASE corta en `fin_busqueda`; configuración ganadora congelada antes de mirar la prueba.
+- **S9 Huella propia** `busqueda_sha256`, además de las de partición, datos, calendario y espacio, versiones, hilos y device.
+- **S10 Salida** `results/data/m1/hpo_ensayos.json` (núcleo §5.9); conserva la familia que no se corrió; parciales por ensayo.
+- **S11** `configs/m1/red_{mlp,secuencial}.yaml` a mano desde las ganadoras, vigilados por una prueba; ganadoras en `FABRICAS`.
+- **S12 Archivos:** ver la cabecera.
+- *C1* (precisa S8 y S10): en AN-5 cada una de las 30 semillas corre su propia curva y usa su `mejor_epoca`; se congela la regla
+  (`ganadora.regla_epocas`), no un número. *C2* (precisa S10): misma `busqueda_sha256` pero otros datos, espacio, hilos o versiones →
+  error antes de entrenar. *C3*: las ayudas de `redes.py` que usa `hpo.py` pasan a ser públicas, sin cambiar cálculos.
+- **Aviso:** la MASE de validación es optimista (la época y la configuración se eligen con esos días): ordena configuraciones, no se compara
+  con las referencias.
+
+### 3.4b Semillas y prueba (AN-5)
+Configuración final con 30 semillas; `summary.json`, `semillas/`, `curvas/`, `arquitectura/` según §5.9. Demo en `configs/m1/demo.yaml`
+< 2 min en CPU.
 
 ### 3.5 Valor del pronóstico (AN-7)
 Para cada opción (punto, P90) y cada modelo (mejor red, mejor referencia): pasajeros sin atender = Σ max(0, y − capacidad
@@ -179,7 +206,7 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 | AN-1 | Partición, origen rodante y métricas (§3.1) | mar 24–mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | Métricas contra cálculo a mano; `test_fuga_m1.py` en verde | ✅ (29-nov) |
 | AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ✅ (29-nov) |
 | AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | ✅ (29-nov) |
-| AN-4 | Búsqueda Optuna | jue 26 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hpo_ensayos.json` con presupuesto y tiempo | ⬜ |
+| AN-4 | Búsqueda Optuna (§3.4) | dom 29 | implementador (Sonnet) + analista-experimentos (Sonnet) | revisor-spec (Sonnet) + auditor-fugas (Opus) | `hpo_ensayos.json` con presupuesto y tiempo | 🟨 |
 | AN-5 | 30 semillas + pronósticos de test | vie 27 (noche)–sáb 28, 12 m. | analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ⬜ |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |
