@@ -1,0 +1,3 @@
+(a) mismo proceso y mismo código cargado; huella antes 91a23bc6 después de editar el archivo 6547813d iguales = False
+(b) pares (origen, h) por ruta: 1200; fechas distintas: 303; orígenes que pronostican una misma fecha: de 1 a 5
+    días hasta fin_busqueda 487, hasta fin_entrenamiento 579 (+18.9 %); orígenes de validación 9

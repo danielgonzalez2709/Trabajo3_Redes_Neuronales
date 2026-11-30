@@ -1,0 +1,43 @@
+columnas serie: ['ruta_id', 'origen_divipola', 'destino_divipola', 'fecha', 'pasajeros', 'despachos', 'sin_registro', 'anomalo'] | calendario: ['fecha', 'dia_semana', 'festivo', 'puente', 'semana_santa', 'jueves_viernes_santo', 'fin_de_anio', 'vacaciones_escolares_00001', 'vacaciones_escolares_00002', 'vacaciones_escolares_00003'] | anómalos en la prueba: 7
+mlp  | prueba x10: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+mlp  | prueba = 0: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+mlp  | prueba permutada: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+mlp  | prueba sin_registro alterado: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+mlp  | demás columnas numéricas de la serie x7 (todas las fechas): curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+mlp  | anomalo invertido (todas las fechas): curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+mlp  | calendario > fin: todos los bool invertidos: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+mlp  | filas de la serie barajadas: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+mlp  | la primera ruta, 2023 entero en NaN de registro: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+mlp  | red del .pt con la serie TRUNCADA en cada uno de los 40 orígenes: diferencia máxima = 0
+mlp  | RedGuardada origen 2022-12-30: rechaza (El origen 2022-12-30 es anterior a fin = 2022-12-31: sus obj…)
+mlp  | RedGuardada origen 2022-09-30: rechaza (El origen 2022-09-30 es anterior a fin = 2022-12-31: sus obj…)
+gru  | prueba x10: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+gru  | prueba = 0: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+gru  | prueba permutada: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+gru  | prueba sin_registro alterado: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+gru  | demás columnas numéricas de la serie x7 (todas las fechas): curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+gru  | anomalo invertido (todas las fechas): curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+gru  | calendario > fin: todos los bool invertidos: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+gru  | filas de la serie barajadas: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+gru  | la primera ruta, 2023 entero en NaN de registro: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+gru  | red del .pt con la serie TRUNCADA en cada uno de los 40 orígenes: diferencia máxima = 0
+gru  | RedGuardada origen 2022-12-30: rechaza (El origen 2022-12-30 es anterior a fin = 2022-12-31: sus obj…)
+gru  | RedGuardada origen 2022-09-30: rechaza (El origen 2022-09-30 es anterior a fin = 2022-12-31: sus obj…)
+lstm | prueba x10: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+lstm | prueba = 0: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+lstm | prueba permutada: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+lstm | prueba sin_registro alterado: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+lstm | demás columnas numéricas de la serie x7 (todas las fechas): curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+lstm | anomalo invertido (todas las fechas): curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+lstm | calendario > fin: todos los bool invertidos: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+lstm | filas de la serie barajadas: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=True
+lstm | la primera ruta, 2023 entero en NaN de registro: curva igual=True, pesos iguales=True, respaldo igual=True, pronóstico igual=False
+lstm | red del .pt con la serie TRUNCADA en cada uno de los 40 orígenes: diferencia máxima = 0
+lstm | RedGuardada origen 2022-12-30: rechaza (El origen 2022-12-30 es anterior a fin = 2022-12-31: sus obj…)
+lstm | RedGuardada origen 2022-09-30: rechaza (El origen 2022-09-30 es anterior a fin = 2022-12-31: sus obj…)
+RedGuardada, serie sin la columna sin_registro: igual=True
+RedGuardada, serie barajada: igual=True
+
+--- estado: semilla 2 sola, después de otras, RNG movido, hilos distintos, otro proceso
+mlp {'sola': 'c9621693ec57', 'después de otras dos': 'c9621693ec57', 'RNG global movido y 6 hilos globales': 'c9621693ec57', 'deterministic False antes': 'c9621693ec57', 'otro proceso, 1 hilos iniciales': 'c9621693ec57', 'otro proceso, 8 hilos iniciales': 'c9621693ec57'} IGUALES
+gru {'sola': '08ace216a9e0', 'después de otras dos': '08ace216a9e0', 'RNG global movido y 6 hilos globales': '08ace216a9e0', 'deterministic False antes': '08ace216a9e0', 'otro proceso, 1 hilos iniciales': '08ace216a9e0', 'otro proceso, 8 hilos iniciales': '08ace216a9e0'} IGUALES
