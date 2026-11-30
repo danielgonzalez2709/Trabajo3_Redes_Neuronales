@@ -1,8 +1,8 @@
 # M2 — CNN propia: 30 semillas (JO-6; docs/spec/partes/jose.md §3.3, D11-D16; Anexo, «Regla de comparación justa»).
-# Uso (REAL, escribe en lo versionado; ≈ 2-3 h con la RTX 3050 Ti; ~65 s por corrida según hpo_ensayos.json):
+# Uso (REAL, escribe en lo versionado; medido el 30-nov en la RTX 3050 Ti: 2 773 s, ~92 s por corrida):
 #   .venv/Scripts/python run.py m2 --config configs/m2/semillas_cnn_propia.yaml
-# PRUEBA DE HUMO (2 corridas; TODAS las salidas redirigidas, nunca pisa lo versionado):
-#   .venv/Scripts/python run.py m2 --config configs/m2/semillas_cnn_propia.yaml --set semillas.n_corridas=2 #     --set salida.carpeta=results/data/m2_demo --set salida.summary=results/data/m2_demo/summary.json #     --set salida.modelo=models/m2_demo/cnn_propia.pt
+# PRUEBA DE HUMO (2 corridas; TODAS las salidas redirigidas, nunca pisa lo versionado). Copiar la línea siguiente COMPLETA:
+#   .venv/Scripts/python run.py m2 --config configs/m2/semillas_cnn_propia.yaml --set semillas.n_corridas=2 --set salida.carpeta=results/data/m2_demo --set salida.summary=results/data/m2_demo/summary.json --set salida.modelo=models/m2_demo/cnn_propia.pt
 # D11: NO se copia nada de la búsqueda: `hereda` toma entrada, aumentos, modelo, espacio, entrenamiento (épocas máximas, paciencia,
 #      AMP) y el bloque `hiperparametros` elegido directamente de cnn_propia.yaml (`hiperparametros_desde: config`), así que no pueden
 #      desincronizarse. Si se repite la búsqueda, la huella de cada semilla cambia y D16 recalcula las 30.

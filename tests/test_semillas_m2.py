@@ -358,3 +358,16 @@ def test_curvas_y_arquitectura_de_la_busqueda_se_conservan_con_otro_nombre(tmp_p
     for sub in ("curvas", "arquitectura"):
         assert _json(carpeta / sub / "cnn_propia_busqueda.json") == {"numero_ensayo": 9}
         assert _json(carpeta / sub / "cnn_propia.json")["run_id"] == 0
+
+
+@pytest.mark.parametrize("familia", ["cnn_propia", "ajuste_fino"])
+def test_el_comando_de_humo_de_la_cabecera_redirige_todas_las_salidas(familia):
+    """El comando de humo copiado de la cabecera no debe escribir en lo versionado (revisor-calidad, JO-6, hallazgo 1)."""
+    lineas = (RAIZ / "configs" / "m2" / f"semillas_{familia}.yaml").read_text(encoding="utf-8").splitlines()
+    comandos = [ln.lstrip("# ").strip() for ln in lineas if ln.startswith("#") and "n_corridas=2" in ln]
+    assert len(comandos) == 1, "la cabecera debe tener exactamente un comando de humo"
+    comando = comandos[0]
+    assert "#" not in comando, "un '#' dentro del comando corta las redirecciones al copiarlo en la terminal"
+    for clave in ("salida.carpeta=results/data/m2_demo", "salida.summary=results/data/m2_demo/",
+                  f"salida.modelo=models/m2_demo/{familia}.pt"):
+        assert f"--set {clave}" in comando

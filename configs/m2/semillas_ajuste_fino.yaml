@@ -1,8 +1,8 @@
 # M2 — ajuste fino de ResNet-18: 30 semillas (JO-6; docs/spec/partes/jose.md §3.3, D11-D16; Anexo, «Regla de comparación justa»).
-# Uso (REAL, escribe en lo versionado; ≈ ≈ 1-2 h; ~170 s por corrida según hpo_ensayos.json):
+# Uso (REAL, escribe en lo versionado; medido el 30-nov en la RTX 3050 Ti: 3 877 s, ~129 s por corrida):
 #   .venv/Scripts/python run.py m2 --config configs/m2/semillas_ajuste_fino.yaml
-# PRUEBA DE HUMO (2 corridas; TODAS las salidas redirigidas, nunca pisa lo versionado):
-#   .venv/Scripts/python run.py m2 --config configs/m2/semillas_ajuste_fino.yaml --set semillas.n_corridas=2 #     --set salida.carpeta=results/data/m2_demo --set salida.summary=results/data/m2_demo/summary.json #     --set salida.modelo=models/m2_demo/ajuste_fino.pt
+# PRUEBA DE HUMO (2 corridas; TODAS las salidas redirigidas, nunca pisa lo versionado). Copiar la línea siguiente COMPLETA:
+#   .venv/Scripts/python run.py m2 --config configs/m2/semillas_ajuste_fino.yaml --set semillas.n_corridas=2 --set salida.carpeta=results/data/m2_demo --set salida.summary=results/data/m2_demo/summary.json --set salida.modelo=models/m2_demo/ajuste_fino.pt
 # D11: NO se copia nada de la búsqueda: `hereda` toma entrada, aumentos, modelo, espacio, entrenamiento (épocas máximas, paciencia,
 #      AMP) y el bloque `hiperparametros` elegido directamente de ajuste_fino.yaml (`hiperparametros_desde: config`), así que no pueden
 #      desincronizarse. Si se repite la búsqueda, la huella de cada semilla cambia y D16 recalcula las 30.
