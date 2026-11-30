@@ -2,7 +2,7 @@
 
 Enunciado (Anexo, Módulo 1, figuras mínimas): (a) flota y conductores requeridos por día durante los 30 días
 pronosticados; (b) sensibilidad de la flota frente a la demanda y al parámetro operativo más influyente.
-Lee solo `results/` (los modelos no dibujan, núcleo §4.1) y guarda en `results/figures/m1/`.
+Lee solo `results/` (los modelos no dibujan, núcleo §4.1) y guarda en `blog/docs/figures/m1/` (las lee el blog).
 
 Esquema de entrada que escribirá CA-6 [DECIDIDO, Camila, 29-nov; docs/spec/partes/camila.md §3.6]. Horizonte de negocio: origen 2023-12-01.
 
@@ -42,7 +42,7 @@ from src.viz.figs_m1_datos import NOMBRES, color_ruta  # noqa: E402
 RAIZ = Path(__file__).resolve().parents[2]
 CARPETA_OPERACION = RAIZ / "results" / "data" / "m1" / "operacion"
 CARPETA_NEGOCIO = RAIZ / "results" / "data" / "m1" / "negocio"
-CARPETA_FIGURAS = RAIZ / "results" / "figures" / "m1"
+CARPETA_FIGURAS = RAIZ / "blog" / "docs" / "figures" / "m1"
 ETIQUETA_EJEMPLO = "EJEMPLO con demanda observada (dic-2022), no es pronóstico"
 VARIANTE_PREFERIDA = "q0.9"
 BASE = "base"
