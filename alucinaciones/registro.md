@@ -842,3 +842,14 @@ candidato menor: ver «H-?? (JO-1)» en Hallazgos.
 - **5. Corrección:** (a) docstring con el motivo real y `NopPruner` explícito; (b) pruebas nuevas y docstring exacto (AN-4f); (c) cifras recalculadas antes de llevarlas a la spec.
 - **6. Lección aprendida:** un resumen de resultados hecho por una IA se recalcula cifra por cifra desde los datos, aunque la tabla esté bien.
 - **Estado:** candidatos menores, pendientes de Andrés.
+
+### H-?? (AN-5, menores) — Afirmaciones del analista sobre los resultados de prueba de M1
+- **Módulo / categoría / quién lo encontró:** M1 / **Datos** / la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-5f-analista.md` (`analista-experimentos`).
+- **2. Respuesta relevante de la IA:** (a) «solo la MLP en semilla `run_id` 14 baja a 63,667»; (b) las redes son mejores «en MASE, MAE, RMSE y pinball q0,75 de 24 de 30 semillas o más»;
+  (c) «En 11001-15759 todos los modelos subestiman en los 10 meses de prueba».
+- **3. Cómo se sospechó:** (b) y (c) contradicen las tablas del propio informe; (a) se recalculó desde los pronósticos.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-5/verificar_analista_salida.txt`: (a) la semilla es `run_id` 0; (b) la MLP gana en 23 de 30 en pinball q0,75; (c) el ingenuo sobreestima en mayo, julio y septiembre.
+- **5. Corrección:** cifras recalculadas antes de llevarlas a la spec.
+- **6. Lección aprendida:** las frases de síntesis de una IA contradicen a veces su propia tabla; se comprueban contra ella.
+- **Estado:** candidatos menores, pendientes de Andrés.

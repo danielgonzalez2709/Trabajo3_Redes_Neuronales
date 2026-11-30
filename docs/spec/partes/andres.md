@@ -234,6 +234,26 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-5.md`. T1–T10 salen del
   (`experimento.run_ids`, `solo_resumen`), nunca subiendo hilos.
 - **T9** Reanudación por semilla con la misma evidencia; con otra, error antes de empezar. **T10** Archivos: `experimento.py`, `test_experimento_m1.py` y configs de T8.
 
+- **Resultados de prueba (30 semillas, 0 fallidas, 40 orígenes; `results/data/m1/summary.json`; media ± desviación muestral entre semillas):**
+
+| Modelo | Parámetros | MASE [mejor; peor] | mase_12m | MAE | Cob. P50 / P90 / P95 | Pinball P90 / P95 | Semillas con MASE < regresión |
+|---|---|---|---|---|---|---|---|
+| red_gru (mejor red por validación) | 10 931 | 1,057 ± 0,045 [0,976; 1,146] | 0,985 | 407,5 | 0,340 / 0,968 / 0,998 | 123,6 / 112,2 | 24 de 30 |
+| red_mlp | 9 203 | 1,056 ± 0,048 [0,976; 1,157] | 0,984 | 419,5 | 0,348 / 0,958 / 0,997 | 129,2 / 118,1 | 24 de 30 |
+| Regresión con calendario | 102 | 1,099 | 1,030 | 440,8 | 0,475 / 0,877 / 0,939 | 109,6 / 69,1 | — |
+| Ingenuo estacional | 0 | 1,357 | 1,276 | 547,7 | 0,533 / 0,871 / 0,934 | 137,3 / 85,8 | — |
+
+  MASE por ruta (GRU / MLP / regresión): 11001-15759 1,482 / 1,737 / 1,630; 11001-76001 0,732 / 0,747 / 0,819; 15759-11001 1,124 / 1,135 / 1,395; 52001-52356 1,183 / 0,960 / 0,993;
+  52356-52001 0,904 / 0,906 / 0,868; 76001-11001 0,914 / 0,852 / 0,891. Por tramo (GRU / MLP / regresión): 1–7 1,007 / 1,010 / 1,055; 8–14 1,030 / 1,038 / 1,082; 15–30 1,090 / 1,084 / 1,126.
+  Sin las semillas 2026–2030: GRU 1,050 ± 0,042 y MLP 1,055 ± 0,049. Tiempo (suma de procesos): búsqueda 97 y 32 min; 30 semillas 119 y 21 min.
+- **Lectura:** las redes superan a la regresión en MASE, MAE y RMSE en promedio (24 de 30 semillas o más); GRU y MLP empatan en MASE (la ventaja de validación, 1,065 frente a 1,104, no se repite).
+  **En los cuantiles altos pierden frente a la regresión** (pinball P90: 6 de 30 semillas de la MLP y 0 de la GRU la superan; P95: 1 y 0): P90 y P95 quedan muy altos y anchos (q0,95 − q0,5: 2 570 MLP,
+  2 472 GRU, 917 regresión) y el P50 queda bajo. Afecta a CA-6 y AN-7: revisar la calibración antes de usar el P90 o P95 para la flota. La causa no se ha establecido.
+  11001-15759: la GRU subestima 470 pasajeros por día de 4 092 (regresión: 552) y su P90 cubre 0,887; las redes y la regresión la subestiman en los 10 meses de prueba, el ingenuo en 7.
+  `red_mlp` semilla 0 (la que sirve de `pred_test`) tiene el mejor pinball P95 de las 30 (63,7; media 118,1): no es representativa.
+- **Verificado:** métricas recalculadas desde los 60 pronósticos y 60 `.pt` recargados con la serie truncada en cada origen (`alucinaciones/evidencias/AN-5/auditor_6_verificar_corrida.py`: SIN PROBLEMAS);
+  cifras del analista recalculadas (`verificar_analista.py`).
+
 ### 3.5 Valor del pronóstico (AN-7)
 Para cada opción (punto, P90) y cada modelo (mejor red, mejor referencia): pasajeros sin atender = Σ max(0, y − capacidad
 ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva de costo total vs. razón costo_corto/costo_sobra.
@@ -245,7 +265,7 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 | AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ✅ (29-nov) |
 | AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | ✅ (29-nov) |
 | AN-4 | Búsqueda Optuna (§3.4) | dom 29 | implementador (Sonnet) + analista-experimentos (Sonnet) | revisor-spec (Sonnet) + auditor-fugas (Opus) | `hpo_ensayos.json` con presupuesto y tiempo | ✅ (30-nov) |
-| AN-5 | 30 semillas + pronósticos de test (§3.4b) 🧠 | lun 30 | implementador-experto (Opus) + analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | 🟨 |
+| AN-5 | 30 semillas + pronósticos de test (§3.4b) 🧠 | lun 30 | implementador-experto (Opus) + analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ✅ |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |
 | AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ⬜ |
