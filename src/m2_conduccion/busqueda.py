@@ -32,7 +32,6 @@ import torch
 import yaml
 
 from src.comun import results, seeds, torch_utils
-from src.comun.results import save_json
 from src.m2_conduccion import entrenamiento, redes, referencia
 
 CRITERIOS = ("f1_macro",)
@@ -174,15 +173,29 @@ def _familia(cfg: dict, ensayos: list[dict], ev: dict, tiempo_total_s: float, di
     mejor = max(ensayos, key=lambda x: (x["f1_macro_validacion"], -x["numero"]))          # empate: el primero
     revisados, borde = bordes_del_mejor(mejor["hiperparametros"], cfg["espacio"], float(bloque_busqueda["fraccion_borde"]))
     memorias = [x["memoria_max_cuda_mb"] for x in ensayos if x["memoria_max_cuda_mb"] is not None]
-    return {"familia": cfg["familia"], "criterio": bloque_busqueda["criterio"], "objetivo": "F1 macro de validación en la época elegida por la parada temprana",
-            "sampler": "TPESampler", "semilla_sampler": bloque_busqueda["semilla_sampler"], "espacio": cfg["espacio"],
-            "epocas_max": bloque_entrenamiento["epocas_max"], "paciencia": bloque_entrenamiento["paciencia"], "amp": entrenamiento.amp_activo(cfg, dispositivo),
-            "n_ensayos": len(ensayos), "n_configuraciones_busqueda": len(ensayos), "tiempo_total_s": tiempo_total_s,
-            "device": dispositivo.type, "memoria_max_cuda_mb": max(memorias) if memorias else None,
-            "ensayos": ensayos,
-            "mejor": {"numero": mejor["numero"], "hiperparametros": mejor["hiperparametros"], "f1_macro_validacion": mejor["f1_macro_validacion"]},
-            "continuos_revisados": revisados, "fraccion_borde": bloque_busqueda["fraccion_borde"], "en_borde": borde,
-            "evidencia": ev}
+    return {
+        "familia": cfg["familia"],
+        "criterio": bloque_busqueda["criterio"],
+        "objetivo": "F1 macro de validación en la época elegida por la parada temprana",
+        "sampler": "TPESampler",
+        "semilla_sampler": bloque_busqueda["semilla_sampler"],
+        "espacio": cfg["espacio"],
+        "epocas_max": bloque_entrenamiento["epocas_max"],
+        "paciencia": bloque_entrenamiento["paciencia"],
+        "amp": entrenamiento.amp_activo(cfg, dispositivo),
+        "n_ensayos": len(ensayos),
+        "n_configuraciones_busqueda": len(ensayos),
+        "tiempo_total_s": tiempo_total_s,
+        "device": dispositivo.type,
+        "memoria_max_cuda_mb": max(memorias) if memorias else None,
+        "ensayos": ensayos,
+        "mejor": {"numero": mejor["numero"], "hiperparametros": mejor["hiperparametros"],
+                  "f1_macro_validacion": mejor["f1_macro_validacion"]},
+        "continuos_revisados": revisados,
+        "fraccion_borde": bloque_busqueda["fraccion_borde"],
+        "en_borde": borde,
+        "evidencia": ev,
+    }
 
 
 # --------------------------------------------------------------------------- escritura (D9)
@@ -193,7 +206,7 @@ def escribir_familia(carpeta: Path, nombre: str, familia: dict) -> Path:
     if not isinstance(actual, dict):
         raise ValueError(f"{ruta} debe contener un objeto JSON")
     actual[nombre] = familia
-    save_json(ruta, actual)
+    results.save_json(ruta, actual)
     return ruta
 
 
@@ -259,9 +272,9 @@ def main(cfg: dict) -> int:
     red = redes.construir_red(cfg, mejor["hiperparametros"], len(cfg["entrada"]["clases"]))
     lado = int(cfg["entrada"]["tamano"])
     archivos = [escribir_familia(carpeta, nombre, familia),
-                save_json(carpeta / "arquitectura" / f"{nombre}.json", {**red.describir((3, lado, lado)), "familia": nombre,
+                results.save_json(carpeta / "arquitectura" / f"{nombre}.json", {**red.describir((3, lado, lado)), "familia": nombre,
                                                                          "numero_ensayo": mejor["numero"], "hiperparametros": mejor["hiperparametros"]}),
-                save_json(carpeta / "curvas" / f"{nombre}.json", {**curvas[mejor["numero"]], "numero_ensayo": mejor["numero"],
+                results.save_json(carpeta / "curvas" / f"{nombre}.json", {**curvas[mejor["numero"]], "numero_ensayo": mejor["numero"],
                                                                   "hiperparametros": mejor["hiperparametros"]})]
     escribir_hiperparametros_en_config(config_destino, mejor["hiperparametros"],
                                        f"ensayo {mejor['numero']} de {familia['n_ensayos']}: F1 macro de validación {mejor['f1_macro_validacion']:.4f}")

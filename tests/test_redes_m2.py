@@ -24,9 +24,8 @@ import torchvision
 import yaml
 from PIL import Image
 
-from src.comun import seeds
+from src.comun import results, seeds
 from src.m2_conduccion.datos import sha256_archivo
-from src.comun import results
 from src.m2_conduccion import aumentos, busqueda, duplicados, entrenamiento, experimento, particion, redes, referencia
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -625,7 +624,7 @@ def test_sin_marcas_en_la_config_destino_falla_antes_de_buscar(cfg_cnn):
 
 def test_la_config_destino_se_escribe_al_final_tras_los_json(cfg_cnn, monkeypatch):
     orden = []
-    guardar, escribir = busqueda.save_json, busqueda.escribir_hiperparametros_en_config
+    guardar, escribir = busqueda.results.save_json, busqueda.escribir_hiperparametros_en_config
 
     def guardar_anotando(ruta, objeto, *args, **kwargs):
         orden.append(Path(ruta).name)
@@ -635,7 +634,7 @@ def test_la_config_destino_se_escribe_al_final_tras_los_json(cfg_cnn, monkeypatc
         orden.append("config")
         return escribir(*args, **kwargs)
 
-    monkeypatch.setattr(busqueda, "save_json", guardar_anotando)
+    monkeypatch.setattr(busqueda.results, "save_json", guardar_anotando)
     monkeypatch.setattr(busqueda, "escribir_hiperparametros_en_config", escribir_anotando)
     busqueda.main(cfg_cnn)
     assert orden[-1] == "config" and set(orden[:-1]) == {"hpo_ensayos.json", "cnn_propia.json"}

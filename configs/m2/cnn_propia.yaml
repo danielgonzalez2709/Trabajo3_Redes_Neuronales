@@ -8,6 +8,10 @@
 #          --set busqueda.n_ensayos=2 --set entrenamiento.epocas_max=2 --set salida.carpeta=results/data/m2_demo \
 #          --set salida.config_destino=results/data/m2_demo/cnn_propia.yaml
 #      entrada.max_por_clase (null en lo versionado) NUNCA se usa en la búsqueda real.
+# D10 (jose.md §3.3), RONDA 2 de la CNN propia: tras la ronda 1 (15 ensayos; guardada en
+#      results/data/m2/hpo_ensayos_cnn_propia_ronda1.json) este espacio y epocas_max quedaron ampliados (lr de SGD hasta 1e-1,
+#      ancho_base ∈ {16, 32, 64}, 40 épocas). Presupuesto declarado de la CNN = 30 configuraciones (15 + 15).
+#      AVISO: con ancho_base 64 un ensayo tardó ~33 min en la GPU de 4 GB (la VRAM se desborda a memoria del sistema).
 # Todo parámetro vive aquí; src/m2_conduccion/{redes,aumentos,entrenamiento,busqueda}.py no fijan ninguno.
 
 etapa: busqueda                  # experimento.main despacha por esta clave (D9)
