@@ -1,4 +1,4 @@
-# M1 — demo de las redes (< 2 min en CPU): datos reales, red diminuta y 3 épocas. No es un resultado del blog.
+# M1 — demo de las redes (< 2 min en CPU): datos reales, red diminuta y a lo sumo 3 épocas. No es un resultado del blog.
 # Uso: python -m src.m1_demanda.redes --config configs/m1/demo.yaml
 
 hereda: base.yaml
@@ -7,7 +7,7 @@ modelo:
   unidades: 8
 
 entrenamiento:
-  epocas: 3
+  epocas: null                 # la decide la curva; max_epocas la mantiene corta
   max_epocas: 3
 
 salida:
