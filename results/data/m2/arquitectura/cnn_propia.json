@@ -9,9 +9,9 @@
     5
   ],
   "forma_mapas": [
-    512,
-    7,
-    7
+    256,
+    14,
+    14
   ],
   "capas": [
     {
@@ -207,58 +207,10 @@
       "entrenables": 0
     },
     {
-      "nombre": "extractor.conv5",
-      "tipo": "Conv2d",
-      "forma_salida": [
-        512,
-        14,
-        14
-      ],
-      "activacion": "ninguna",
-      "parametros": 1179648,
-      "entrenables": 1179648
-    },
-    {
-      "nombre": "extractor.bn5",
-      "tipo": "BatchNorm2d",
-      "forma_salida": [
-        512,
-        14,
-        14
-      ],
-      "activacion": "ninguna",
-      "parametros": 1024,
-      "entrenables": 1024
-    },
-    {
-      "nombre": "extractor.relu5",
-      "tipo": "ReLU",
-      "forma_salida": [
-        512,
-        14,
-        14
-      ],
-      "activacion": "relu",
-      "parametros": 0,
-      "entrenables": 0
-    },
-    {
-      "nombre": "extractor.pool5",
-      "tipo": "MaxPool2d",
-      "forma_salida": [
-        512,
-        7,
-        7
-      ],
-      "activacion": "ninguna",
-      "parametros": 0,
-      "entrenables": 0
-    },
-    {
       "nombre": "gap",
       "tipo": "AdaptiveAvgPool2d(1)",
       "forma_salida": [
-        512
+        256
       ],
       "activacion": "ninguna",
       "parametros": 0,
@@ -268,7 +220,7 @@
       "nombre": "dropout",
       "tipo": "Dropout",
       "forma_salida": [
-        512
+        256
       ],
       "activacion": "ninguna",
       "parametros": 0,
@@ -281,24 +233,24 @@
         5
       ],
       "activacion": "ninguna",
-      "parametros": 2565,
-      "entrenables": 2565
+      "parametros": 1285,
+      "entrenables": 1285
     }
   ],
   "n_parametros": {
-    "entrenables": 1572133,
-    "totales": 1572133
+    "entrenables": 390181,
+    "totales": 390181
   },
   "familia": "cnn_propia",
-  "numero_ensayo": 1,
+  "numero_ensayo": 9,
   "hiperparametros": {
-    "bloques": 5,
+    "bloques": 4,
     "ancho_base": 32,
-    "aumento": "suave",
-    "optimizador": "sgd",
-    "lr": 0.02680266502261564,
-    "weight_decay": 2.802214649892505e-06,
-    "dropout": 0.023448219748747,
-    "lote": 64
+    "aumento": "ninguno",
+    "optimizador": "adamw",
+    "lr": 0.0013229011988546843,
+    "weight_decay": 0.00017970251456573888,
+    "dropout": 0.263948245779351,
+    "lote": 32
   }
 }
