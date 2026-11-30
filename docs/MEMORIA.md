@@ -50,7 +50,7 @@
 ## Pendientes
 1. Hora de la entrega y fecha de la sustentación.
 2. GPU para las 30 semillas de M2.
-3. Daniel: DA-6 (espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-9/DA-10/DA-12; celdas M1 y M2 de DA-11 (esperan `run.py m1` de AN-5 y `configs/m2/demo.yaml` de José); grabación del video.
+3. Daniel: DA-6 (espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-9; DA-10 (clips T1–T7 y P1–P4 a `video/public/clips/`, música); celdas M1 y M2 de DA-11 (esperan `run.py m1` de AN-5 y `configs/m2/demo.yaml` de José); grabación del video.
 4. Juan José:
    - Confirmar columnas de `interacciones.parquet` frente a §5.7 (`fecha_visita`, `id_origen`, `origen`); si se confirman, PR al núcleo.
    - Decidir lo [PROPUESTO] de JJ-2, JJ-3, JJ-4 (rangos, tope λ = 5,0, tolerancia 1e-8, semilla del sampler 2026, `n_parametros`, respaldo MF 16/0,1/10/10, grupo vacío `{"n_usuarios": 0}`) y JJ-6 (`juanjose.md` §3.3).
@@ -76,6 +76,8 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-11-29 · Daniel · DA-10 🟨: proyecto Remotion en `video/` (9 escenas del guion, 2:30, `<Toma>` con aviso hasta tener el clip; escena 7 con las cajas reales de las 30 semillas de M3 vía `npm run datos`); licencia de Remotion revisada.
+- 2026-11-29 · Daniel · DA-12 ✅: blog 11 «Uso de IA» con los prompts principales por módulo (enlazados) e impacto: 36 candidatos, 25 detectados por verificadores en Opus; errores que nacen en el prompt; lo que ningún revisor atrapó.
 - 2026-11-29 · Camila · CA-5 y CA-9 ✅; CA-7/CA-8 aprobadas (🟨); CA-10 blog verificado (H-CA10-1); ⚠️ imágenes de M2 en repo público vs. acuerdo de Zenodo (José, Daniel, JO-11).
 - 2026-11-29 · Daniel · DA-8 ✅: página de M3 con los JSON reales (buscador de los 999 usuarios, avisos de los datos sin repetir el texto del modelo; paridad de los 14 casos). DA-11: celda M3 en vivo (≈ 21 s, salida temporal; la ruta temporal no se imprime), M1 «Pendiente» hasta AN-5.
 - 2026-11-29 · Daniel · PR #16 (AN-3) fusionado; `test_no_network` redirige `export` a una carpeta temporal y falla si algún comando sin config escribe en `app/public/model/`, `blog/docs/figures/` o `results/` (quien agregue un `exportar.py` de M1/M2 lo redirige en `exportes_a_temporal`).
