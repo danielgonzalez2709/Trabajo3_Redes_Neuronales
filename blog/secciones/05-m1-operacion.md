@@ -121,12 +121,12 @@ $$
 N^{*}(w) = \left\lceil \frac{\max\!\Bigl(\max_{d \in w} C_{\text{serv}}(d),\ \dfrac{\sum_{d \in w} C_{\text{serv}}(d)}{7 - s}\Bigr)}{1 - a} \right\rceil .
 $$
 
-El argumento es el de la construcción envolvente de McNaughton [@mcnaughton1959]. Con $n$ conductores efectivos, cada uno con
+El argumento es el de la construcción envolvente de McNaughton (1959) [@mcnaughton1959]. Con $n$ conductores efectivos, cada uno con
 $s$ días libres por semana, hacen falta dos condiciones: $n \ge C_{\text{serv}}(d)$ en todo día (nadie trabaja dos veces el mismo día) y
 $n\,(7 - s) \ge \sum_d C_{\text{serv}}(d)$ (el total de conductores-día cabe en los días trabajados). Son también suficientes: se
 reparten los huecos libres $n - C_{\text{serv}}(d)$ de cada día, en orden y de forma envolvente, entre los conductores $0, 1, \dots, n-1,
-0, 1, \dots$, y cada conductor termina con $s$ días libres distintos. La prueba de la suite construye esos turnos y comprueba que
-$N^{*}$ es factible y que $N^{*} - 1$ no lo es (`tests/test_operacion_m1.py`). En una semana incompleta (borde del horizonte
+0, 1, \dots$, y cada conductor termina con al menos $s$ días libres distintos (si $\sum_d \bigl(n - C_{\text{serv}}(d)\bigr) > s\,n$ algunos tienen más de $s$; la factibilidad no cambia). La prueba de la suite construye esos turnos y comprueba que
+$N^{*}$ es factible y que $N^{*} - 1$ no lo es (`tests/test_operacion_m1.py`). La demostración vale con $a = 0$; con ausentismo, $N^{*}$ es una aproximación (se divide entre $1 - a$ y se redondea hacia arriba, pero los conductores efectivos son un entero). En los datos del ejemplo eso cambia una sola semana, la del 12 al 18 de diciembre de Bogotá–Cali, donde la fórmula da 368 y con conductores efectivos enteros harían falta 369 (cálculo propio a partir de `flota_por_corredor.csv`; verificación matemática de CA-10). En una semana incompleta (borde del horizonte
 o días sin datos) $N^{*}$ es solo una cota inferior y se reporta aparte (`nomina_semanal.csv`, campo `semana_completa`).
 <!-- revisar: Camila — comprueba que la atribución de la regla envolvente a @mcnaughton1959 corresponde al contenido del artículo; solo se verificaron sus datos bibliográficos (Crossref, 29-nov-2026). -->
 
@@ -144,7 +144,7 @@ m_r = \frac{A_r / O_r}{\rho^{*}} .
 $$
 
 $A_r$ son las cargas llenas que habrían hecho falta con ocupación de 100 % y $O_r$ los despachos de ORIGEN que de hecho salieron:
-$A_r / O_r$ es la ocupación observada de la ruta, $\rho^{*}$ su promedio entre rutas y $m_r$ la razón entre las dos. La capacidad
+$A_r / O_r$ es la ocupación observada de la ruta, $\rho^{*}$ su promedio **ponderado por $O_r$** (porque $\sum A_r / \sum O_r = \sum_r \frac{O_r}{\sum O}\cdot\frac{A_r}{O_r}$) y $m_r$ la razón entre la ocupación de la ruta y $\rho^{*}$. La capacidad
 de cada clase es la regla $\mathrm{cap}(j) = \min\bigl(\text{máx. del grupo},\ \max(\text{mín. del grupo},\ \lceil \text{máx. de pasajeros por despacho de ORIGEN en train} \rceil)\bigr)$, con los grupos del Decreto 1079 de 2015 (ver más abajo).
 Resultado: $\rho^{*} = 0{,}6063$, que se redondea a $\rho = 0{,}61$ (con todo el train sería 0,5396) (`resumen.json`,
 `calibracion.ocupacion_calibrada` y `ocupacion_calibrada_todo_train`). [[tab:m1-calibracion]] da el resto.
@@ -237,12 +237,18 @@ versión corregida del informe en `docs/investigacion/CA-2_normativa_operacion.m
   incluye al conductor (el límite de 9 podría ser 8 con conductor incluido). La capacidad por clase es entonces un supuesto
   dentro del rango.
 
-La jornada efectiva y el descanso se verifican contra la jornada semanal: con $J_{ef} = 7$ h y $s = 1$ día libre, cada conductor
-trabaja $7 \cdot 6 = 42$ h por semana, que cabe en el máximo de 42 horas. La verificación señaló que ese cálculo vale solo si la
-hora de pausa no es tiempo a disposición del empleador: si lo fuera, serían $8 \cdot 6 = 48$ h > 42 h (`operacion.yaml`, nota de
-`jornada_efectiva_h`; `CA-2_verificacion.md` §9, C-9).
+La jornada efectiva y el descanso se verifican contra la jornada semanal, pero el chequeo tiene un alcance limitado. Con $J_{ef} = 7$ h
+y $s = 1$ día libre, $J_{ef}\,(7 - s) = 7 \cdot 6 = 42$ h, que cabe en el máximo de 42 horas semanales. **Ese tope acota solo las
+horas de conducción**, y depende del supuesto de que el relevo a bordo no consume jornada. En Bogotá–Cali cada conductor va 10 h a
+bordo por pierna: 5 h al volante y 5 h de relevo. Si el relevo contara como jornada, serían 10 h al día y 60 h a la semana, muy por
+encima de 8 h diarias y 42 h semanales; el modelo no lo cuenta (`operacion.yaml`, nota de `jornada_efectiva_h`; ecuación (5a)).
 
-<!-- revisar: Camila — decide si la pausa de la hora restante (8 h de jornada diaria − 7 h de conducción) es tiempo a disposición del empleador; si lo es, J_ef = 7 h con s = 1 incumple las 42 h semanales. -->
+La hora restante de la jornada diaria (8 h − 7 h) se supone pausa que no es tiempo a disposición del empleador; si lo fuera, serían
+$8 \cdot 6 = 48$ h > 42 h (`CA-2_verificacion.md` §9, C-9). Decisión de Camila del 29-nov: el supuesto se mantiene, sin fuente que
+lo resuelva, y si la pausa contara la jornada efectiva debería bajar (6 h de conducción más 1 h de pausa dan 7 h y $7 \cdot 6 = 42$ h);
+se trata como sensibilidad en CA-6.
+
+<!-- revisar: Camila — confirma que el relevo a bordo no consuma jornada (supuesto de la ec. 5a) y que la pausa no cuente; ambos supuestos fijan el cumplimiento de las 42 h semanales. -->
 
 ### Parámetros operativos
 
@@ -284,7 +290,7 @@ ninguna pregunta de negocio: sirve para ver la forma de las salidas ([[fig:m1-fl
 
 ::: figura m1-flota-ejemplo
 Título: Flota y conductores requeridos por día en diciembre de 2022 (EJEMPLO con demanda observada, no es pronóstico)
-Fuente: Elaboración propia a partir de `results/data/m1/operacion/flota_por_corredor.csv` y `nomina_semanal.csv` (modelo de `src/m1_demanda/operacion.py`, parámetros de `configs/m1/operacion.yaml`); figura generada por `src/viz/figs_m1_operacion.py` en `results/figures/m1/m1_flota_conductores_ejemplo.png`. La línea discontinua es la nómina semanal mínima N* máxima entre las semanas completas.
+Fuente: Elaboración propia a partir de `results/data/m1/operacion/flota_por_corredor.csv` y `nomina_semanal.csv` (modelo de `src/m1_demanda/operacion.py`, parámetros de `configs/m1/operacion.yaml`); figura generada por `src/viz/figs_m1_operacion.py` en `blog/docs/figures/m1/m1_flota_conductores_ejemplo.png`. La línea discontinua es la nómina semanal mínima N* máxima entre las semanas completas.
 ![Seis paneles, tres corredores en columnas: arriba los vehículos por día y abajo los conductores en servicio, la nómina diaria y la nómina semanal mínima en diciembre de 2022](figures/m1/m1_flota_conductores_ejemplo.png)
 :::
 
@@ -306,10 +312,12 @@ Fuente: `results/data/m1/operacion/flota_por_corredor.csv` (máximo de `vehiculo
 
 Lo que muestra el ejemplo:
 
-- **Los picos están en las semanas de fin de año, y la última semana, incompleta, es la que más exige.** En Bogotá–Sogamoso, $N^{*}$
+- **Los picos están en las semanas de fin de año, pero no en la misma semana en los tres corredores.** En Bogotá–Sogamoso, $N^{*}$
   pasa de 355 (5–11 dic) a 442 (19–25 dic) y a una cota inferior de 539 en la semana del 26 al 31 de diciembre, que no es completa
   y por eso no entra al máximo de 442 que marca la línea de la figura (`resumen.json`: 442 en semanas completas, 539 como cota
-  inferior). El mismo patrón, más suave, aparece en Bogotá–Cali (375 a 400) y casi no aparece en Pasto–Ipiales (108 a 110).
+  inferior); allí la última semana, incompleta, es la que más exige. En Bogotá–Cali el pico es la semana del 19 al 25 (400) y su
+  cota de la última semana (383) queda por debajo. En Pasto–Ipiales el pico de $N^{*}$ (116) y de vehículos (41) cae en la semana
+  del 12 al 18 de diciembre, y el resto de las semanas va de 103 a 110 (`nomina_semanal.csv`).
 - **El dimensionamiento sigue la demanda de cada día.** En Bogotá–Cali la flota baja a 53 vehículos el 24 de diciembre, a 59 el 25
   y a 49 el 31, frente a 112 el 23 de diciembre; la demanda observada cae esos días en los tres corredores.
 - **El modelo reproduce los despachos observados con un sesgo hacia arriba.** En el mes de ejemplo, el total modelado es 103,1 % de
@@ -329,8 +337,7 @@ prueba son un resultado pendiente** y se llenan con los pronósticos de AN-5.
 
 Lo que se puede decir ya, sin números de pronóstico: la sensibilidad a un error de ±10 % en la demanda y al parámetro más
 influyente sale de `results/data/m1/negocio/sensibilidad.csv`, que todavía no existe. Antes de la corrida se sabe que, sin
-considerar los techos, los despachos y los vehículos son proporcionales a la demanda, a $f$ y al tiempo de ciclo, e inversamente
-proporcionales a la capacidad efectiva, a $\rho_r$ y a las horas de operación (ecuaciones (2) a (4)). Así, ±10 % en la demanda
+considerar los techos, los despachos son proporcionales a la demanda y a $f$ e inversamente proporcionales a la capacidad efectiva y a $\rho_r$ (ecuación (2)); los despachos **no** dependen de $T_{\text{ciclo}}$ ni de $H$. Solo los vehículos dependen además, de forma proporcional, de $T_{\text{ciclo}}$ e inversa de $H$ (ecuaciones (3) y (4)). Así, ±10 % en la demanda
 mueve la flota en ±10 % aproximadamente, y +10 % en $\rho$ la baja 9,1 %. **Qué parámetro afecta más es una cuestión empírica que
 el análisis de sensibilidad responderá**: los techos, el tope $\rho_r \le 1$ y las diferencias entre rutas rompen esa igualdad.
 
@@ -368,9 +375,9 @@ del arnés (2023-12-01) hace que el test cubra diciembre de 2023 y el fin de añ
 - **Arrendada** es, en este marco legal, un contrato con una empresa de transporte de servicio especial en periodos de alta
   demanda, que puede «suplir las necesidades de parque automotor» de las empresas de pasajeros por carretera (art. 2.2.1.6.3.5 del
   Decreto 1079, modificado por el art. 7 del Decreto 1048 de 2026) [@presidencia2015; @presidencia2026], con la planilla de
-  despacho de la empresa de carretera y el reporte del contrato a la Supertransporte y al Ministerio. La Resolución 264 de 2020
-  fija los periodos de alta demanda: Semana Santa, del 5 de junio al 31 de julio, la semana de receso escolar de octubre, del 10 de
-  diciembre al 15 de enero y los puentes festivos [@mintransporte2020, arts. 6 a 8]. En el Capítulo 4 del Decreto 1079 no se
+  despacho de la empresa de carretera y el reporte del contrato a la Supertransporte y al Ministerio. La Resolución 264 de 2020, art. 8,
+  fija cinco periodos de alta demanda distintos: Semana Santa; del 5 de junio al 31 de julio; la semana de receso escolar de octubre;
+  del 10 de diciembre al 15 de enero; y los puentes festivos [@mintransporte2020, art. 8] (`CA-6_verificacion.md`, V-7). Los arts. 6 y 7 fijan el contenido y el reporte del contrato. En el Capítulo 4 del Decreto 1079 no se
   encontró una figura de arriendo simple entre empresas de carretera (solo aparece el arrendamiento financiero), lo que es una
   ausencia dentro de lo buscado y no una prohibición (`CA-6_verificacion.md`, V-8).
 - **Convenio** es una figura estable: un convenio de colaboración empresarial autorizado por el Ministerio entre empresas
@@ -411,8 +418,9 @@ Fuente: Anexo del enunciado (Módulo 1, «Limitaciones que deben discutir»); `r
 - **Sentido de regreso.** El regreso es otra serie, y el modelo la incorpora en tres lugares: los vehículos se comparten en un
   corredor (la ecuación (4) toma el máximo y no la suma), el ciclo de un vehículo incluye la ida y el regreso (ecuación (3)) y
   los conductores se cuentan por piernas con las piernas vacías de reposición del sentido menos cargado (ecuación (5a)). La
-  asimetría es real: en Bogotá–Sogamoso los despachos de ida del mes de ejemplo suman 4 656 frente a 3 602 de regreso
-  (`flota_por_corredor.csv`).
+  asimetría es real: los despachos de ORIGEN observados en diciembre de 2022 en Bogotá–Sogamoso suman 4 106 de ida frente a 3 632
+  de regreso (`resumen.json`, `reproduccion_despachos_ejemplo`); el modelo da 4 656 y 3 602 (`flota_por_corredor.csv`), así que sobreestima
+  la ida (113,4 %) y exagera la asimetría.
 - **Demanda limitada por la oferta.** Si no hay sillas, el pasajero no aparece en los datos: la demanda observada es una
   cota inferior de la demanda latente, y la ocupación observada, una ocupación de los despachos que salieron, no la que habría con más
   oferta. Dimensionar con la ocupación calibrada reproduce la oferta pasada y no necesariamente la necesidad. El cuantil alto

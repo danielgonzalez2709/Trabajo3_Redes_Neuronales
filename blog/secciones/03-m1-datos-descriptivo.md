@@ -269,11 +269,11 @@ Lo que muestra la tabla y la [[fig:m1-series]]:
 
 - **La escala cambia por un factor de 2,5 entre rutas.** La media diaria va de 1 426 pasajeros (Ipiales→Pasto) a 3 603
   (Bogotá→Cali) en todo el periodo (`objetivo_por_ruta.csv`). Las dos rutas de Pasto–Ipiales están en el rango de 1 400 a
-  1 500 y las de Bogotá con Cali o Sogamoso entre 2 600 y 3 600.
+  1 500 y las de Bogotá con Cali o Sogamoso entre 2 600 y 3 610.
 - **Hay 84 días con cero pasajeros en 6 570 (1,3 %), y casi todos son imputación.** De los 84, 82 son días `sin_registro`
   (todos en mayo de 2021): el cero no es demanda sino ausencia de dato. Solo 2 son despachos con cero pasajeros reportados (regla
-  R1; Bogotá→Cali el 2021-05-03 y Sogamoso→Bogotá el 2023-05-21). Las demás marcas de la [[tab:m1-marcados]] (29 días
-  anómalos en total) no son ceros: son caídas robustas respecto de la mediana móvil.
+  R1; Bogotá→Cali el 2021-05-03 y Sogamoso→Bogotá el 2023-05-21). De los 29 días anómalos de la [[tab:m1-marcados]], 27 no son ceros (son caídas robustas respecto de la mediana móvil)
+  y los otros 2 son justo esos dos ceros con despachos.
 - **El nivel de 2021 está muy por debajo del de 2022–2023.** En la [[fig:m1-series]] se ve el escalón de la segunda mitad de
   2021 y el hueco de mayo de 2021 (barras grises), que es el motivo de que los modelos entrenen desde el 2021-06-01 y de que
   el descriptivo use ese mismo inicio para los perfiles y la descomposición (`datos.inicio_entrenamiento`,
@@ -283,7 +283,7 @@ Lo que muestra la tabla y la [[fig:m1-series]]:
 
 ::: figura m1-series
 Título: Demanda diaria de pasajeros por ruta dirigida, 2021–2023, con los días sin registro y los días marcados como anómalos
-Fuente: Elaboración propia a partir de `data/processed/m1/demanda_diaria.parquet` (Supertransporte, datos.gov.co `eh75-8ah6`); figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_series_rutas.png`.
+Fuente: Elaboración propia a partir de `data/processed/m1/demanda_diaria.parquet` (Supertransporte, datos.gov.co `eh75-8ah6`); figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_series_rutas.png`.
 ![Seis paneles con la serie diaria de pasajeros de cada ruta entre 2021 y 2023; bandas grises en mayo de 2021 y cruces rojas en los días anómalos](figures/m1/m1_series_rutas.png)
 :::
 
@@ -327,7 +327,7 @@ Fuente: `results/data/m1/eda/tendencia_anual.csv` (`media_jun_dic`, `variacion_p
 
 ::: figura m1-tendencia
 Título: Media diaria de pasajeros por ruta en enero–abril y en junio–diciembre, 2021–2023 (proxy de recuperación; 2020 no está en los datos)
-Fuente: Elaboración propia a partir de `results/data/m1/eda/tendencia_anual.csv`; figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_tendencia_anual.png`.
+Fuente: Elaboración propia a partir de `results/data/m1/eda/tendencia_anual.csv`; figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_tendencia_anual.png`.
 ![Dos paneles con la media diaria de cada ruta en 2021, 2022 y 2023, uno para enero a abril y otro para junio a diciembre](figures/m1/m1_tendencia_anual.png)
 :::
 
@@ -353,33 +353,33 @@ Fuente: `results/data/m1/eda/perfil_semanal.csv` (campo `razon_vs_media_semanal`
 
 ::: figura m1-perfil-semanal
 Título: Perfil semanal de la demanda por ruta (media del día sobre la media semanal), desde 2021-06-01
-Fuente: Elaboración propia a partir de `results/data/m1/eda/perfil_semanal.csv`; figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_perfil_semanal.png`.
+Fuente: Elaboración propia a partir de `results/data/m1/eda/perfil_semanal.csv`; figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_perfil_semanal.png`.
 ![Seis líneas, una por ruta, con la razón entre la media de cada día de la semana y la media semanal](figures/m1/m1_perfil_semanal.png)
 :::
 
 **Descomposición en tendencia y estacionalidad.** Se aplicó MSTL (statsmodels) a $\log(1 + y_{r,t})$ con periodos 7 y 365, de modo
-que los componentes semanal y anual son multiplicativos en la escala original: $\log(1 + y) = T + S_{7} + S_{365} + R$. El
-componente anual se estima como periódico (ventana mayor que el número de ciclos y grado 0, `VENTANAS_MSTL` en `eda.py`). La
+que los componentes semanal y anual son multiplicativos en la escala original: $\log(1 + y) = T + S_{7} + S_{365} + R$. Los
+dos componentes estacionales se estiman con grado 0 y ventanas fijas (`VENTANAS_MSTL` en `eda.py`); el MSTL es aditivo en $\log(1 + y)$, es decir, multiplicativo en la escala de $1 + y$. Como la llamada usa `robust=True`, el componente anual **no es periódico**: los pesos robustos lo dejan absorber días atípicos. La
 «fuerza» de un componente $C$ frente al residuo $R$ es
 
 $$
 F_C = \max\!\left(0,\; 1 - \frac{\operatorname{Var}(R)}{\operatorname{Var}(C + R)}\right),
 $$
 
-calculada en `eda.fuerza` <!-- TODO(cita): definición de fuerza de tendencia y estacionalidad de Hyndman y Athanasopoulos, Forecasting: Principles and Practice, cap. 4; no hay referencia verificada en references.bib -->. [[tab:m1-descomposicion]]
+calculada en `eda.fuerza` [@hyndman2021, sec. 4.3] <!-- TODO(cita): año de la 3.ª edición de Hyndman y Athanasopoulos (references.bib, `hyndman2021`) -->. [[tab:m1-descomposicion]]
 da los resultados y la [[fig:m1-descomp-cali]] y la [[fig:m1-descomp-pasto]] muestran dos rutas (las seis descomposiciones están en
 `blog/docs/figures/m1/`).
 
 La fuerza semanal va de 0,13 (Bogotá→Cali) a 0,66 (Pasto→Ipiales), y la razón máximo/mínimo del ciclo semanal, de 1,19 a 1,48.
 La semana importa mucho en Pasto–Ipiales y poco en Bogotá→Cali. **La fuerza anual (0,41 a 0,84) no debe leerse como
 estacionalidad anual confirmada**: con 944 días hay unos 2,6 ciclos anuales, cada día del año se estima con 2 o 3 puntos y la
-fuerza sale sesgada hacia arriba (con ruido blanco y sin ciclo anual daría cerca de 0,4, según el comentario de `eda.descomposicion`).
+fuerza sale sesgada hacia arriba. Con ruido blanco de 944 días y esta misma configuración (robusta), la fuerza anual es 0,15 en promedio (entre 0,07 y 0,22 en 20 semillas; sin pesos robustos sería 0,39), así que el piso de ruido es bajo; el problema es que el componente anual además absorbe días atípicos: el 2023-05-21 de Sogamoso→Bogotá (0 pasajeros con 214 despachos, día anómalo) quedó dentro de él, y sin los días en que el componente se aparta de su valor del año anterior o siguiente la fuerza anual de esa ruta baja de 0,836 a 0,377 (`alucinaciones/evidencias/CA-10/experimento_mstl_ruido_salida.txt`). El 0,84 de esa ruta refleja ese día atípico, no una estacionalidad anual.
 La tendencia (ventana mayor de 365 días) tampoco recoge la recuperación del primer año (figura de Bogotá→Cali: tendencia casi
 plana entre 8,1 y 8,3 en $\log(1 + y)$ pese al escalón de 2021).
 
 ::: tabla m1-descomposicion
 Título: Fuerza de la tendencia, de la estacionalidad semanal y de la anual (MSTL sobre log(1 + pasajeros)) por ruta
-Fuente: `results/data/m1/eda/descomposicion_resumen.csv` (`fuerza_tendencia`, `fuerza_semanal`, `fuerza_anual`, `razon_max_min_semanal`; 944 observaciones por ruta, sin días imputados). La fuerza anual está sesgada al alza (ver texto).
+Fuente: `results/data/m1/eda/descomposicion_resumen.csv` (`fuerza_tendencia`, `fuerza_semanal`, `fuerza_anual`, `razon_max_min_semanal`; 944 observaciones por ruta, sin días imputados). La fuerza anual está sesgada al alza y en Sogamoso→Bogotá la inflan días atípicos (ver texto).
 
 | Ruta | Fuerza de la tendencia | Fuerza semanal | Fuerza anual (sesgada al alza) | Razón máx./mín. del ciclo semanal |
 |---|---:|---:|---:|---:|
@@ -393,13 +393,13 @@ Fuente: `results/data/m1/eda/descomposicion_resumen.csv` (`fuerza_tendencia`, `f
 
 ::: figura m1-descomp-cali
 Título: Descomposición MSTL (periodos 7 y 365) de la ruta Bogotá→Cali (11001-76001), desde 2021-06-01
-Fuente: Elaboración propia a partir de `results/data/m1/eda/descomposicion.parquet`; figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_descomposicion_11001-76001.png`. El componente anual es periódico y está estimado con unos 2,6 ciclos.
+Fuente: Elaboración propia a partir de `results/data/m1/eda/descomposicion.parquet`; figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_descomposicion_11001-76001.png`. El componente anual no es periódico exacto (pesos robustos), está estimado con unos 2,6 ciclos y puede absorber días atípicos.
 ![Cinco paneles: serie observada en log(1 + pasajeros), tendencia, estacionalidad semanal, estacionalidad anual y residuo de Bogotá a Cali](figures/m1/m1_descomposicion_11001-76001.png)
 :::
 
 ::: figura m1-descomp-pasto
 Título: Descomposición MSTL (periodos 7 y 365) de la ruta Pasto→Ipiales (52001-52356), desde 2021-06-01
-Fuente: Elaboración propia a partir de `results/data/m1/eda/descomposicion.parquet`; figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_descomposicion_52001-52356.png`. El componente anual es periódico y está estimado con unos 2,6 ciclos.
+Fuente: Elaboración propia a partir de `results/data/m1/eda/descomposicion.parquet`; figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_descomposicion_52001-52356.png`. El componente anual no es periódico exacto (pesos robustos), está estimado con unos 2,6 ciclos y puede absorber días atípicos.
 ![Cinco paneles: serie observada en log(1 + pasajeros), tendencia, estacionalidad semanal, estacionalidad anual y residuo de Pasto a Ipiales](figures/m1/m1_descomposicion_52001-52356.png)
 :::
 
@@ -428,7 +428,7 @@ Fuente: `results/data/m1/eda/perfil_mensual.csv` (`razon_vs_media_anual`, solo `
 
 ::: figura m1-perfil-mensual
 Título: Perfil mensual de la demanda por ruta (media del mes sobre la media del año, promedio de 2022 y 2023)
-Fuente: Elaboración propia a partir de `results/data/m1/eda/perfil_mensual.csv`; figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_perfil_mensual.png`. Dos años completos: la tendencia no está separada.
+Fuente: Elaboración propia a partir de `results/data/m1/eda/perfil_mensual.csv`; figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_perfil_mensual.png`. Dos años completos: la tendencia no está separada.
 ![Seis líneas, una por ruta, con la razón de cada mes con la media del año, promediada entre 2022 y 2023](figures/m1/m1_perfil_mensual.png)
 :::
 
@@ -458,13 +458,13 @@ Fuente: `results/data/m1/eda/hallazgos.json`, `transito_vs_origen.filas[*].pct_t
 
 ::: figura m1-transito-origen
 Título: Proporción de pasajeros de tránsito sobre el total (origen + tránsito) por ruta y año
-Fuente: Elaboración propia a partir de `results/data/m1/eda/transito_por_ruta_anio.csv`; figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_transito_origen.png`. La línea discontinua marca tránsito = origen (50 %).
+Fuente: Elaboración propia a partir de `results/data/m1/eda/transito_por_ruta_anio.csv`; figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_transito_origen.png`. La línea discontinua marca tránsito = origen (50 %).
 ![Barras con el porcentaje de pasajeros en tránsito de cada ruta en 2021, 2022 y 2023, con una línea en 50 por ciento](figures/m1/m1_transito_origen.png)
 :::
 
 ::: figura m1-transito-mensual
 Título: Pasajeros por día de origen y de tránsito en Bogotá→Sogamoso (11001-15759), promedio mensual, con el mes de referencia 2022-11
-Fuente: Elaboración propia a partir de `results/data/m1/eda/transito_mensual.csv`; figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_transito_mensual.png`.
+Fuente: Elaboración propia a partir de `results/data/m1/eda/transito_mensual.csv`; figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_transito_mensual.png`.
 ![Líneas mensuales de pasajeros por día en origen, en tránsito y en tránsito solo de microbús para Bogotá a Sogamoso, con un salto del tránsito en noviembre de 2022](figures/m1/m1_transito_mensual.png)
 :::
 
@@ -477,12 +477,12 @@ despacho cambia dentro del periodo. Eso importa para el dimensionamiento (secci�
 
 ::: figura m1-clases
 Título: Composición por clase de vehículo (porcentaje de los pasajeros) por ruta y año
-Fuente: Elaboración propia a partir de `results/data/m1/eda/clases_por_ruta_anio.csv`; figura generada por `src/viz/figs_m1_datos.py` en `results/figures/m1/m1_clases_rutas.png`.
+Fuente: Elaboración propia a partir de `results/data/m1/eda/clases_por_ruta_anio.csv`; figura generada por `src/viz/figs_m1_datos.py` en `blog/docs/figures/m1/m1_clases_rutas.png`.
 ![Barras apiladas con el porcentaje de pasajeros por clase de vehículo en cada ruta y año, de 2021 a 2023](figures/m1/m1_clases_rutas.png)
 :::
 
 **Festivos, puentes, vacaciones escolares y Semana Santa.** Para cada día marcado en el calendario exógeno
-(`data/processed/m1/calendario.parquet`, fuentes en `data/fuentes.md`) se calcula la razón entre su demanda y la media del mismo
+(`data/processed/m1/calendario.parquet`, fuentes en `data/fuentes.md`; los festivos y su traslado al lunes salen de la Ley 51 de 1983 [@congreso1983], las vacaciones escolares de los calendarios académicos de cada secretaría certificada, listados por el Ministerio de Educación [@mineducacion2021], bajo el marco del art. 2.4.3.4.1 del Decreto 1075 de 2015 <!-- TODO(cita): título, fecha y URL oficial del Decreto 1075 de 2015 (no están en `data/fuentes.md` ni en `CA-1_*.md`; solo el artículo, citado en el considerando de la Res. 2204 de 2021 de Bogotá) -->, y el fin de año de la Resolución 264 de 2020 [@mintransporte2020, art. 8]) se calcula la razón entre su demanda y la media del mismo
 día de la semana a ±42 días sin esa marca (`eda.efecto_calendario`, `eda.ventana_calendario_dias`). Las vacaciones escolares usan
 el calendario de la ciudad de origen de cada ruta. La ventana mira a los dos lados de la fecha, así que es una medida descriptiva
 y no una variable de modelo. [[tab:m1-calendario]] muestra la **mediana** de esas razones por ruta.
@@ -502,9 +502,9 @@ Fuente: `results/data/m1/eda/efectos_calendario.csv` (`razon_mediana`; última f
 | Días marcados por ruta | 47 | 101 | 224–231 | 14 |
 :::
 
-Semana Santa (1,09 a 1,42) y vacaciones escolares (1,04 a 1,27) tienen razón mediana mayor que 1 en las seis rutas. **El festivo
+Semana Santa (1,09 a 1,42) y vacaciones escolares (1,04 a 1,27) tienen razón mediana mayor que 1 en las seis rutas. De H-M1-4 solo se analizó la razón mediana de la semana completa; la parte del enunciado sobre un patrón distinto entre salida y regreso no se analizó. **El festivo
 mismo no sube la demanda del propio día**: la mediana queda por debajo de 1 en cuatro de seis rutas (0,81 a 0,98) y el promedio
-ponderado es 0,95 (`hipotesis.json`, H-M1-2). El puente, que agrupa los días que rodean un festivo, queda entre 0,95 y 1,11. Una
+ponderado es 0,95 (`hipotesis.json`, H-M1-2). El puente, el fin de semana largo que incluye el festivo (definición del equipo, `data/fuentes.md`), queda entre 0,95 y 1,11. Una
 lectura posible es que el viaje se concentra en los días contiguos al festivo y no en el festivo, pero esta tabla no separa
 salida y regreso y no se ha probado <!-- revisar: Camila — ¿quieres decir algo más sobre festivo vs. puente, o dejarlo como observación? -->. Las razones no controlan la tendencia ni la
 temporada: la ventana de ±42 días las reduce, no las elimina.
@@ -529,7 +529,7 @@ Fuente: `results/data/m1/eda/hipotesis.json` (campos `enunciado`, `evidencia_esp
 | H-M1-1 | La demanda depende del día de la semana y esa estructura se repite cada siete días | Razón máx./mín. del perfil semanal > 1,2 en las seis rutas y fuerza semanal alta; se refutaría con perfiles planos | [[tab:m1-semanal]]; [[tab:m1-descomposicion]]; [[fig:m1-perfil-semanal]] |
 | H-M1-2 | Los festivos y los puentes aumentan la demanda respecto del mismo día de la semana en días vecinos | Razón mediana > 1 en los días marcados frente al mismo día de la semana a ±42 días sin marca | [[tab:m1-calendario]] |
 | H-M1-3 | Las vacaciones escolares (de la ciudad de origen de cada ruta) elevan la demanda | Razón mediana > 1 en los días de vacaciones (±42 días) | [[tab:m1-calendario]] |
-| H-M1-4 | Semana Santa modifica la demanda, con un patrón distinto entre días de la semana (salida y regreso) | Razón mediana ≠ 1 en Semana Santa, con signos distintos por día | [[tab:m1-calendario]] |
+| H-M1-4 | Semana Santa modifica la demanda, con un patrón distinto entre días de la semana (salida y regreso) | Razón mediana ≠ 1 en Semana Santa, con signos distintos por día (en esta sección solo se midió la razón mediana de la semana; el patrón por día no se analizó) | [[tab:m1-calendario]] |
 | H-M1-5 | Diciembre y enero superan la media del año en las rutas con mayor tránsito y no se explican solo por la tendencia | Razón mes/año > 1 en diciembre o enero en la mayoría de las rutas; refutada si todas quedan por debajo de 1 | [[tab:m1-mensual]]; [[fig:m1-perfil-mensual]] |
 | H-M1-6 | La demanda crece cada año en todas las rutas (recuperación posterior a la pandemia, medida como tendencia) | Variación positiva de la media de junio–diciembre 2022 vs. 2021 y 2023 vs. 2022 en las seis rutas | [[tab:m1-tendencia]]; [[fig:m1-tendencia]] |
 | H-M1-7 | En las rutas con Bogotá el tránsito pesa tanto como el origen; en Pasto–Ipiales casi no hay tránsito | Tránsito entre 40 % y 70 % en los corredores de Bogotá y < 6 % en Pasto–Ipiales | [[tab:m1-transito]]; [[fig:m1-transito-origen]] |
@@ -540,7 +540,7 @@ Fuente: `results/data/m1/eda/hipotesis.json` (campos `enunciado`, `evidencia_esp
 
 **Decisiones de formulación.** H-M1-3 se mide con la columna de vacaciones de la **ciudad de origen** de cada ruta, no con la de
 Bogotá (decisión de Camila del 26-nov, `hipotesis.json`). H-M1-5 se mide solo con el perfil mensual: el calendario ya tiene la
-columna `fin_de_anio` (10 de diciembre a 15 de enero, Resolución 264 de 2020, art. 8, ver `data/fuentes.md`) que usarán los
+columna `fin_de_anio` (10 de diciembre a 15 de enero, Resolución 264 de 2020, art. 8 [@mintransporte2020, art. 8], ver `data/fuentes.md`) que usarán los
 modelos, pero la hipótesis descriptiva no la usa (decisión de Camila del 26-nov). H-M1-7 a H-M1-10 no vienen del enunciado y
 son hipótesis del equipo; si el jurado las considera accesorias, no afectan a las seis obligatorias.
 
@@ -560,11 +560,11 @@ Fuente: `results/data/m1/eda/implicaciones.json` (campos `decision` y `base`; re
 
 | # | Tema | Decisión propuesta | En qué se basa |
 |---|---|---|---|
-| 1 | Ventana | Rezagos en múltiplos de 7 días (mínimo 28) y una variante de 365 días; el horizonte de 30 días obliga a pronosticar directo o recursivo, sin covariables observadas | Estacionalidad semanal con fuerza 0,13–0,66 y anual 0,41–0,84 (esta última sesgada al alza, 944 días, 2,6 ciclos) |
+| 1 | Ventana | Rezagos en múltiplos de 7 días (mínimo 28) y una variante de 365 días; el horizonte de 30 días obliga a pronosticar directo o recursivo, sin covariables observadas | Estacionalidad semanal con fuerza 0,13–0,66 y anual 0,41–0,84 (esta última sesgada al alza: 944 días, 2,6 ciclos y días atípicos absorbidos) |
 | 2 | Variables de calendario | Día de la semana y mes por fecha; festivo, puente, Semana Santa, vacaciones escolares y `fin_de_anio` solo desde `calendario.parquet`, conocibles 30 días antes | H-M1-1 y H-M1-5 se evalúan por fecha; H-M1-2, H-M1-3 y H-M1-4 dependen del calendario |
 | 3 | Pérdida | De conteo (Poisson o binomial negativa) o MAE sobre log(1 + y); cuantil alto con pérdida pinball; enmascarar `sin_registro` y `despachos_sin_pasajeros` | Variable entera ≥ 0, media diaria entre 1 426 y 3 603; 84 ceros, 82 de ellos `sin_registro` |
 | 4 | Partición | Partición temporal con origen rodante desde 2021-06-01, último origen anclado al 2023-12-01 para que el test cubra el fin de año; escalas de normalización solo con train | Variación de la media jun–dic entre años de −11,2 % a 71,0 %: hay tendencia, ninguna partición aleatoria |
-| 5 | Cambio de régimen | Indicadora de régimen solo con datos de train o ventana reciente para el escalado; reportar el MASE de 11001-15759 con y sin el cambio | Razón del tránsito de 2,02 entre octubre y diciembre de 2022 en 11001-15759 |
+| 5 | Cambio de régimen | Indicadora de régimen solo con datos de train o ventana reciente para el escalado; reportar el MASE de 11001-15759 con y sin el cambio | Razón del tránsito de 2,02 entre mayo–octubre de 2022 y diciembre de 2022–mayo de 2023 en 11001-15759 <!-- revisar: Camila — `implicaciones.json` (y el texto que genera `eda.py`) describe mal la ventana: dice «entre 2022-10 y 2022-12»; las ventanas comparadas son las de `hallazgos.json`, `salto_transito` --> |
 | 6 | Mayo de 2021 | Serie completa en el descriptivo con marcas; entrenar desde 2021-06-01 y no usar los ceros de mayo de 2021 como demanda | 82 días-ruta `sin_registro`, todos antes de 2021-06-01; la descomposición desde esa fecha no imputó ningún día |
 | 7 | Tránsito | Modelar la serie total (origen + tránsito), usar despachos de ORIGEN para flota y explorar origen y tránsito por separado solo si se conocen 30 días antes | El tránsito supera al origen en 12 de 18 combinaciones ruta–año |
 :::

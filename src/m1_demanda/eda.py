@@ -346,11 +346,15 @@ def descomposicion(diaria: pd.DataFrame, inicio: str) -> tuple[pd.DataFrame, pd.
     - Los días `anomalo` se dejan tal cual; el STL interno es robusto (`robust=True`) y los pondera menos.
     - Se exigen más de dos ciclos del periodo más largo (`2 × ANUAL + 1` observaciones; con `2 × ANUAL` statsmodels
       descarta el periodo anual).
-    - El componente anual es PERIÓDICO (`VENTANAS_MSTL`, grado 0): con la ventana por defecto de statsmodels el residuo
-      se anulaba porque el componente seguía el ruido. Con ~2-3 ciclos anuales (observaciones / `ANUAL`) cada día del año se estima con
-      2-3 puntos, así que la «fuerza anual» sale sesgada hacia arriba (con ruido blanco y sin ciclo anual, ~0,4) y la
-      tendencia (ventana > 365 por exigencia de STL) no recoge la recuperación de 2021. No leer `fuerza_anual` ni `anual`
-      como estacionalidad confirmada; la evidencia directa es el perfil mensual de años completos y su consistencia.
+    - Los dos componentes estacionales se estiman con grado 0 (`VENTANAS_MSTL`): con la ventana por defecto de statsmodels
+      el residuo se anulaba porque el componente seguía el ruido. Con `robust=True` los pesos robustos rompen la periodicidad
+      exacta: el componente anual NO es periódico y absorbe días atípicos (p. ej. Sogamoso→Bogotá 2023-05-21; sin los días
+      en que se aparta de su valor un año antes o después, la fuerza anual de esa ruta baja de 0,836 a 0,377). Con ~2-3 ciclos
+      anuales (observaciones / `ANUAL`) cada día del año se estima con 2-3 puntos, así que la «fuerza anual» sale sesgada
+      hacia arriba (con ruido blanco y esta configuración robusta, ~0,15 en promedio, entre 0,07 y 0,22; sin pesos robustos,
+      ~0,4; `alucinaciones/evidencias/CA-10/experimento_mstl_ruido_salida.txt`) y la tendencia (ventana > 365 por exigencia
+      de STL) no recoge la recuperación de 2021. No leer `fuerza_anual` ni `anual` como estacionalidad confirmada; la
+      evidencia directa es el perfil mensual de años completos y su consistencia.
 
     Devuelve (componentes por ruta y día, resumen por ruta). Observado = tendencia + semanal + anual + residuo.
     """

@@ -79,7 +79,7 @@
 - M1 operación (Camila → Daniel, 29-nov): `src/m1_demanda/exportar.py` (CA-8) genera el `operacion.json` real con 19 casos de
   paridad; el regreso del corredor va en `parametros` con prefijo `regreso.` (convención decidida por Camila; contrato sin cambios).
   No se sirve hasta que `pronosticos.json` sea real (AN-8): el exportador no lo sobrescribe (`--forzar`). DA-6: replicar ρ_r = min(1, ρ·m_r), piernas, N\* y ε = 1e-9.
-- M1 (Andrés → Camila): CA-5 ✅: Andrés incluye las 2 referencias en `summary.json` (AN-5; deterministas, desviación 0); por hablar: 48 orígenes de prueba (primero 2023-01-06). AN-3: cada red en `FABRICAS` de `test_fuga_m1.py`. Las dos
+- M1 (Andrés → Camila): CA-5 ✅: Andrés incluye las 2 referencias en `summary.json` (AN-5; deterministas, desviación 0); 48 orígenes de prueba (primero 2023-01-06): lo decide Andrés (Camila, 29-nov); si cambia, Camila regenera sus referencias. AN-3: cada red en `FABRICAS` de `test_fuga_m1.py`. Las dos
   `pinball` (evaluación y pérdidas) tienen orden opuesto de argumentos.
 - M2: el artículo declara 400×600 y «October 2024», pero lo medido es 640×480 en el 91 % y fechas de 2019 y septiembre de 2024 (hallazgos de datos para el blog de M2). El entrenamiento de M2 usa JPEG
   85 y la app no recomprime (diferencia declarada).
@@ -139,7 +139,7 @@
 - Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
-- 2026-11-29 · Camila · CA-5 ✅; spec §3.3 final; CA-7/CA-8 aprobados (🟨 hasta CA-6/AN-8); CA-9 ✅ (notebooks 01 y 03, ficha en `docs/sustentacion/`).
+- 2026-11-29 · Camila · CA-5 ✅; spec §3.3 final; CA-9 ✅; CA-10 🟨 (blog verificado; H-CA10-1); ⚠️ imágenes M2 en repo público (JO-11).
 - 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro. Daniel fusiona #12 y #13.
 - 2026-11-28 · Juan José · JJ-7 ✅: exportación de M3 a la app (4 JSON reales, paridad 1e-9, t-SNE); D20–D25; 2 candidatos.
 - 2026-11-28 · Daniel · PR #6, #10, #7, #9 y #8 fusionados y conflictos resueltos; arreglos de CI (torchvision de CPU), `.gitattributes` (CSV byte a byte)

@@ -114,7 +114,7 @@ y cada parámetro de `operacion.*` ±0,1; totales = máximos del horizonte de 30
 | CA-7 | Figuras de M1 (datos y operación) | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Todas las figuras mínimas que me tocan, regenerables con `run.py figures` |🟨 (flota EJEMPLO; sensibilidad espera CA-6) |
 | CA-8 | Exportación de parámetros y casos de paridad para la app | sáb 28 | implementador (Sonnet) | revisor-spec (Sonnet) | Casos de paridad de `dimensionar()` en `app/public/model/m1/` |🟨 (exportador listo; se sirve con AN-8) |
 | CA-9 | Notebooks 01 (secc. 3–7) y 03 | dom 29 | implementador (Sonnet) | tutor-sustentacion (Sonnet) | Corren en < 2 min; primera celda de parámetros | ✅ (29-nov; secciones 1–2 del 01 son de Daniel) |
-| CA-10 | Blog: descriptivo M1, operación, ética consolidada | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Figuras numeradas y citadas; ética con privacidad, sesgos y riesgos de los 3 sistemas | ⬜ |
+| CA-10 | Blog: descriptivo M1, operación, ética consolidada | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Figuras numeradas y citadas; ética con privacidad, sesgos y riesgos de los 3 sistemas |🟨 (borradores verificados; resultados de CA-6 pendientes) |
 
 ## 5. Puntos calientes de alucinación
 - Normativa de jornada de conductores de servicio público (número de horas, descansos, norma vigente vs. derogada).
