@@ -83,13 +83,14 @@ salida:
 # TODO(dato-faltante): se llena al correr la búsqueda completa (aún no corrida; JO-5 solo entrega el código y una prueba de humo).
 hiperparametros_desde: config
 # >>> hiperparametros elegidos por la búsqueda (no editar a mano; los reescribe busqueda.py)
+# ensayo 7 de 10: F1 macro de validación 0.8260
 hiperparametros:
-  descongelar: null
-  aumento: null
-  optimizador: null
-  lr: null
-  factor_lr_cabeza: null
-  weight_decay: null
-  dropout: null
-  lote: null
+  descongelar: todo
+  aumento: fuerte
+  optimizador: adamw
+  lr: 0.00018896081802686018
+  factor_lr_cabeza: 4.60207454799237
+  weight_decay: 6.172344607295385e-05
+  dropout: 0.23446688943904742
+  lote: 32
 # <<< fin de los hiperparametros elegidos
