@@ -1,0 +1,46 @@
+// Escena 5 (1:05–1:30): módulo de conducción distractiva (P3), presentado por José (T5).
+import { AbsoluteFill, useVideoConfig } from "remotion";
+import { PantallaModulo } from "../componentes/PantallaModulo";
+import { Toma } from "../componentes/Toma";
+import { COLOR } from "../tema";
+
+export const E5Conduccion: React.FC = () => {
+  const { fps } = useVideoConfig();
+  return (
+    <AbsoluteFill style={{ backgroundColor: COLOR.fondo }}>
+      <PantallaModulo
+        titulo="Conducción distractiva"
+        apoyo="Una foto de la cabina, la clase, la alerta y dónde miró la red."
+        ruta="conduccion"
+        pantalla={
+          <Toma
+            name="P3 · pantalla de conducción"
+            premountFor={fps}
+            archivo=""
+            toma="P3"
+            quien="José (pantalla)"
+            texto="Se elige una imagen de ejemplo y se sube otra; aparecen la clase, las probabilidades, la alerta y el mapa; se mueve el umbral."
+            inicio={0}
+            compacto={false}
+            silenciar
+            style={{ position: "absolute", inset: 0, borderRadius: 0, border: "none" }}
+          />
+        }
+        presentador={
+          <Toma
+            name="T5 · José"
+            premountFor={fps}
+            archivo=""
+            toma="T5"
+            quien="José"
+            texto="«Sube una foto de la cabina. El modelo dice qué está haciendo el conductor y qué tan seguro está. Tú eliges el umbral. Y el mapa te muestra dónde miró la red.»"
+            inicio={0}
+            compacto
+            silenciar={false}
+            style={{ position: "absolute", left: 140, top: 800, width: 1640, height: 170 }}
+          />
+        }
+      />
+    </AbsoluteFill>
+  );
+};
