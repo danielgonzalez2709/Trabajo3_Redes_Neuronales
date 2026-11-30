@@ -1,0 +1,66 @@
+{
+  "logistica": {
+    "metricas": {
+      "exactitud": {
+        "media": 0.5431192660550459,
+        "desviacion": 0.0,
+        "mejor": 0.5431192660550459,
+        "peor": 0.5431192660550459
+      },
+      "f1_macro": {
+        "media": 0.5205174792016898,
+        "desviacion": 0.0,
+        "mejor": 0.5205174792016898,
+        "peor": 0.5205174792016898
+      },
+      "precision_macro": {
+        "media": 0.5246793960561651,
+        "desviacion": 0.0,
+        "mejor": 0.5246793960561651,
+        "peor": 0.5246793960561651
+      },
+      "sensibilidad_macro": {
+        "media": 0.5315359297235072,
+        "desviacion": 0.0,
+        "mejor": 0.5315359297235072,
+        "peor": 0.5315359297235072
+      }
+    },
+    "n_corridas": 1,
+    "nota_determinismo": "lbfgs es determinista: una corrida (n_corridas = 1, desviación 0). Las 30 semillas son para las redes (§6).",
+    "n_parametros": 2565,
+    "n_parametros_congelados": 11176512,
+    "n_estadisticas_escalador": 1024,
+    "n_configuraciones_busqueda": 10,
+    "tiempo_total_s": 245.20640227100017,
+    "tiempo": {
+      "busqueda_s": 67.04626498000016,
+      "ajuste_final_s": 1.860137291000001,
+      "extraccion_caracteristicas_s": 176.3
+    },
+    "device": "cpu",
+    "dispositivo_extraccion": "cpu",
+    "caracteristicas": {
+      "red": "resnet18",
+      "desde_cache": true,
+      "dimension": 512
+    },
+    "parametros_elegidos": {
+      "c": 0.0001,
+      "c_en_borde": false,
+      "solver": "lbfgs",
+      "penalizacion": "l2",
+      "class_weight": null,
+      "max_iter": 1000,
+      "criterio": "f1_macro",
+      "convergio": true,
+      "iteraciones": 19
+    },
+    "evidencia": {
+      "huella_particion": "e0a6b55a0ac2f80964a4dc71a1b0df747c5073d78eb3907454c0f28487747370",
+      "sha256_imagenes": "97d8d51e2051aef039f3aceef52ce5ba9ee0d6811a7d918d60e431b98dfbfe2c",
+      "sha256_pesos": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e"
+    }
+  }
+}

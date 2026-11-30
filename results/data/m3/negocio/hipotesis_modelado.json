@@ -1,0 +1,760 @@
+{
+  "evidencia": {
+    "particion_huella": "b35cd70b0475e901816f140dafc637f5a4063a29728f16b8d467b8d86b58e8b8",
+    "particion_huella_formato": "SHA-256 del texto UTF-8 «usuario_id,destino_id,split\\n» seguido de una línea «<usuario_id>,<destino_id>,<split>\\n» por interacción (enteros en base 10, sin índice ni comillas), en orden ascendente de (usuario_id, destino_id).",
+    "sha256_parquet": {
+      "interacciones": "4e14362608ea5531e981a1ffeb2765b46f95a1b79801ddee318a56df785e315e",
+      "destinos": "064bd2dbe130fffaa0595d2183721bce11a3746915da28614689cbedf1dcb6b8",
+      "usuarios": "8135ee4a7382c05e43cc938a692e998c22ed4f6dc238e7e802992037a0569c7e"
+    }
+  },
+  "config": {
+    "negocio": {
+      "azar": {
+        "campana_bootstrap": 100,
+        "h7": 101,
+        "h8": 102,
+        "h9": 103,
+        "campana_predictivo": 104,
+        "lugar_condicionado": 105
+      },
+      "usuarios_nuevos": {
+        "repeticiones": 30,
+        "n_usuarios": 100,
+        "emparejamiento_preferencia_tipo": {
+          "Beaches": "Beach",
+          "Historical": "Historical",
+          "City": "City",
+          "Adventure": "Adventure",
+          "Nature": "Nature"
+        }
+      },
+      "concentracion": {
+        "fracciones_top": [
+          0.01,
+          0.05,
+          0.1
+        ],
+        "tope_grupo_popularidad": 5,
+        "k_destacados": [
+          1,
+          5
+        ],
+        "holguras": [
+          1.0,
+          1.2,
+          1.5
+        ],
+        "n_bootstrap": 2000,
+        "nivel_ic": 0.95
+      },
+      "campana": {
+        "fraccion_objetivo": 0.2,
+        "k_criterio": 5,
+        "nivel_ic": 0.95,
+        "n_bootstrap": 2000,
+        "comprobacion_en_prueba": true,
+        "n_simulaciones_predictivo": 100000
+      },
+      "usuarios_ejemplo": {
+        "k": 5
+      },
+      "hipotesis": {
+        "config_eda": "configs/m3/eda.yaml",
+        "efecto_minimo_ndcg5": 0.003,
+        "efecto_minimo_acierto": 0.003,
+        "efecto_minimo_ndcg5_sensibilidad": 0.001
+      }
+    },
+    "semillas": {
+      "base_seed": 0,
+      "n": 30
+    },
+    "evaluacion": {
+      "k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "k_lugar": [
+        1,
+        3
+      ],
+      "top_guardar": 10,
+      "umbral_pocas_max": 2
+    },
+    "eda": {
+      "alfa": 0.05,
+      "tolerancia_limite": 0.005,
+      "n_permutaciones": 10000,
+      "n_bootstrap": 2000,
+      "nivel_ic": 0.95
+    }
+  },
+  "nota": "D30. Cierre de H-M3-7, H-M3-8 y H-M3-9 con la regla de veredicto de JJ-2 (alfa, tolerancia_limite, B y bootstrap de configs/m3/eda.yaml) y efecto mínimo 0,003 (≈ NDCG@5 esperado del azar; también para el acierto). Unidad = usuario de prueba; la métrica de cada usuario es el promedio sobre las 30 semillas de recomendaciones_prueba.parquet. p por permutación (signos en las pruebas pareadas; etiqueta de grupo en H-M3-9), IC 95 % por bootstrap de usuarios, Holm sobre la familia «modelado» (H-M3-7, H-M3-8 y H-M3-9 de popularidad y red; separada de la confirmatoria de JJ-2); las pruebas «complementaria» no entran al ajuste ni al veredicto. H-M3-7 se invierte: «cumple» (la red supera a la popularidad) la refuta. Datos generados (D4). El IC es de la media entre semillas por usuario: no incluye la variación de reentrenar, que aparece en la desviación entre semillas. El efecto mínimo 0,003 se decidió el 29-nov, con los resultados de prueba de JJ-5 ya conocidos; se ancla al azar analítico (NDCG@5 esperado del recomendador aleatorio ≈ 0,0030) y no a esos resultados, y por eso se reporta también el criterio propio de cada hipótesis (evidencia_esperada de JJ-2) y, para H-M3-7, la sensibilidad del veredicto a otro mínimo (0,001 ≈ desviación de la red entre semillas).",
+  "alfa": 0.05,
+  "ajuste": "holm",
+  "familia_modelado": [
+    "H7_red_menos_popularidad_ndcg5",
+    "H8_popularidad_k1",
+    "H8_popularidad_k3",
+    "H8_mf_als_k1",
+    "H8_mf_als_k3",
+    "H8_aleatorio_k1",
+    "H8_aleatorio_k3",
+    "H8_red_k1",
+    "H8_red_k3",
+    "H9_popularidad",
+    "H9_red"
+  ],
+  "regla_de_veredicto": "cumple: p ajustado < alfa y efecto >= mínimo (alternativa «mayor») o |efecto| >= mínimo (alternativa «dos_colas»). refuta: p ajustado >= alfa y el IC 95 % del efecto contiene el 0 y queda dentro de (−mínimo, +mínimo) (alternativa «dos_colas»); en la alternativa «mayor», el IC 95 % empieza en 0 o antes y termina por debajo de +mínimo (compatible con cero o con un efecto contrario). indeterminada: en cualquier otro caso, p. ej. un efecto detectable pero menor que el mínimo, o un IC 95 % que excluye el 0 con p ajustado >= alfa por el ajuste de Holm. Hipótesis con varias pruebas: confirmada si alguna cumple; refutada si todas refutan; en otro caso, no concluyente. Un efecto detectable pero menor que el mínimo nunca confirma.",
+  "efecto_minimo": {
+    "ndcg5": 0.003,
+    "acierto": 0.003
+  },
+  "parametros": {
+    "n_permutaciones": 10000,
+    "n_bootstrap": 2000,
+    "nivel_ic": 0.95,
+    "tolerancia_limite": 0.005
+  },
+  "pruebas": [
+    {
+      "id_prueba": "H7_red_menos_popularidad_ndcg5",
+      "hipotesis": "H-M3-7",
+      "familia": "modelado",
+      "modelo": null,
+      "k": null,
+      "metrica": "ndcg@5",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "NDCG@5 red − popularidad",
+        "valor": 0.0009504753612733174
+      },
+      "efecto": {
+        "nombre": "NDCG@5 red − popularidad",
+        "valor": 0.0009504753612733174,
+        "ic95": [
+          -0.00087149888596714,
+          0.002349689127721293
+        ],
+        "minimo": 0.003,
+        "en_el_limite": true,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 0.16628337166283372,
+      "p_ajustado": 0.4988501149885012,
+      "veredicto_de_la_prueba": "refuta"
+    },
+    {
+      "id_prueba": "H8_popularidad_k1",
+      "hipotesis": "H-M3-8",
+      "familia": "modelado",
+      "modelo": "popularidad",
+      "k": 1,
+      "metrica": "lugar@1 − acierto@1",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "acierto por lugar@1 − acierto@1",
+        "valor": 0.20165016501650165
+      },
+      "efecto": {
+        "nombre": "acierto por lugar@1 − acierto@1",
+        "valor": 0.20165016501650165,
+        "ic95": [
+          0.17061881188118816,
+          0.23335808580858072
+        ],
+        "minimo": 0.003,
+        "en_el_limite": false,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 9.999000099990002e-05,
+      "p_ajustado": 0.0010998900109989002,
+      "veredicto_de_la_prueba": "cumple"
+    },
+    {
+      "id_prueba": "H8_popularidad_k3",
+      "hipotesis": "H-M3-8",
+      "familia": "modelado",
+      "modelo": "popularidad",
+      "k": 3,
+      "metrica": "lugar@3 − acierto@3",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "acierto por lugar@3 − acierto@3",
+        "valor": 0.473927392739274
+      },
+      "efecto": {
+        "nombre": "acierto por lugar@3 − acierto@3",
+        "valor": 0.473927392739274,
+        "ic95": [
+          0.44158415841584164,
+          0.5067120462046204
+        ],
+        "minimo": 0.003,
+        "en_el_limite": false,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 9.999000099990002e-05,
+      "p_ajustado": 0.0010998900109989002,
+      "veredicto_de_la_prueba": "cumple"
+    },
+    {
+      "id_prueba": "H8_mf_als_k1",
+      "hipotesis": "H-M3-8",
+      "familia": "modelado",
+      "modelo": "mf_als",
+      "k": 1,
+      "metrica": "lugar@1 − acierto@1",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "acierto por lugar@1 − acierto@1",
+        "valor": 0.2037953795379538
+      },
+      "efecto": {
+        "nombre": "acierto por lugar@1 − acierto@1",
+        "valor": 0.2037953795379538,
+        "ic95": [
+          0.19163916391639166,
+          0.21661166116611658
+        ],
+        "minimo": 0.003,
+        "en_el_limite": false,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 9.999000099990002e-05,
+      "p_ajustado": 0.0010998900109989002,
+      "veredicto_de_la_prueba": "cumple"
+    },
+    {
+      "id_prueba": "H8_mf_als_k3",
+      "hipotesis": "H-M3-8",
+      "familia": "modelado",
+      "modelo": "mf_als",
+      "k": 3,
+      "metrica": "lugar@3 − acierto@3",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "acierto por lugar@3 − acierto@3",
+        "valor": 0.5042354235423542
+      },
+      "efecto": {
+        "nombre": "acierto por lugar@3 − acierto@3",
+        "valor": 0.5042354235423542,
+        "ic95": [
+          0.49174779977997807,
+          0.5168330583058307
+        ],
+        "minimo": 0.003,
+        "en_el_limite": false,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 9.999000099990002e-05,
+      "p_ajustado": 0.0010998900109989002,
+      "veredicto_de_la_prueba": "cumple"
+    },
+    {
+      "id_prueba": "H8_aleatorio_k1",
+      "hipotesis": "H-M3-8",
+      "familia": "modelado",
+      "modelo": "aleatorio",
+      "k": 1,
+      "metrica": "lugar@1 − acierto@1",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "acierto por lugar@1 − acierto@1",
+        "valor": 0.19895489548954895
+      },
+      "efecto": {
+        "nombre": "acierto por lugar@1 − acierto@1",
+        "valor": 0.19895489548954895,
+        "ic95": [
+          0.19306793179317933,
+          0.20495187018701871
+        ],
+        "minimo": 0.003,
+        "en_el_limite": false,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 9.999000099990002e-05,
+      "p_ajustado": 0.0010998900109989002,
+      "veredicto_de_la_prueba": "cumple"
+    },
+    {
+      "id_prueba": "H8_aleatorio_k3",
+      "hipotesis": "H-M3-8",
+      "familia": "modelado",
+      "modelo": "aleatorio",
+      "k": 3,
+      "metrica": "lugar@3 − acierto@3",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "acierto por lugar@3 − acierto@3",
+        "valor": 0.48481848184818477
+      },
+      "efecto": {
+        "nombre": "acierto por lugar@3 − acierto@3",
+        "valor": 0.48481848184818477,
+        "ic95": [
+          0.47794004400440043,
+          0.49185918591859173
+        ],
+        "minimo": 0.003,
+        "en_el_limite": false,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 9.999000099990002e-05,
+      "p_ajustado": 0.0010998900109989002,
+      "veredicto_de_la_prueba": "cumple"
+    },
+    {
+      "id_prueba": "H8_red_k1",
+      "hipotesis": "H-M3-8",
+      "familia": "modelado",
+      "modelo": "red",
+      "k": 1,
+      "metrica": "lugar@1 − acierto@1",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "acierto por lugar@1 − acierto@1",
+        "valor": 0.19752475247524753
+      },
+      "efecto": {
+        "nombre": "acierto por lugar@1 − acierto@1",
+        "valor": 0.19752475247524753,
+        "ic95": [
+          0.18949119911991202,
+          0.2058883388338834
+        ],
+        "minimo": 0.003,
+        "en_el_limite": false,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 9.999000099990002e-05,
+      "p_ajustado": 0.0010998900109989002,
+      "veredicto_de_la_prueba": "cumple"
+    },
+    {
+      "id_prueba": "H8_red_k3",
+      "hipotesis": "H-M3-8",
+      "familia": "modelado",
+      "modelo": "red",
+      "k": 3,
+      "metrica": "lugar@3 − acierto@3",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "acierto por lugar@3 − acierto@3",
+        "valor": 0.22799779977997797
+      },
+      "efecto": {
+        "nombre": "acierto por lugar@3 − acierto@3",
+        "valor": 0.22799779977997797,
+        "ic95": [
+          0.21831683168316834,
+          0.23789878987898788
+        ],
+        "minimo": 0.003,
+        "en_el_limite": false,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 9.999000099990002e-05,
+      "p_ajustado": 0.0010998900109989002,
+      "veredicto_de_la_prueba": "cumple"
+    },
+    {
+      "id_prueba": "H9_popularidad",
+      "hipotesis": "H-M3-9",
+      "familia": "modelado",
+      "modelo": "popularidad",
+      "k": null,
+      "metrica": "ndcg@5",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "NDCG@5 muchas − pocas",
+        "valor": -0.003477274312188678
+      },
+      "efecto": {
+        "nombre": "NDCG@5 muchas − pocas",
+        "valor": -0.003477274312188678,
+        "ic95": [
+          -0.008774048287411736,
+          0.0
+        ],
+        "minimo": 0.003,
+        "en_el_limite": true,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de la etiqueta de grupo (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 1.0,
+      "n_por_grupo": {
+        "pocas": 280,
+        "muchas": 326
+      },
+      "p_ajustado": 1.0,
+      "veredicto_de_la_prueba": "refuta"
+    },
+    {
+      "id_prueba": "H9_mf_als",
+      "hipotesis": "H-M3-9",
+      "familia": "complementaria",
+      "modelo": "mf_als",
+      "k": null,
+      "metrica": "ndcg@5",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "NDCG@5 muchas − pocas",
+        "valor": -0.0007039288948085566
+      },
+      "efecto": {
+        "nombre": "NDCG@5 muchas − pocas",
+        "valor": -0.0007039288948085566,
+        "ic95": [
+          -0.00288618447383901,
+          0.0015182641042359598
+        ],
+        "minimo": 0.003,
+        "en_el_limite": true,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de la etiqueta de grupo (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 0.7245275472452755,
+      "n_por_grupo": {
+        "pocas": 280,
+        "muchas": 326
+      },
+      "p_ajustado": null,
+      "veredicto_de_la_prueba": null
+    },
+    {
+      "id_prueba": "H9_aleatorio",
+      "hipotesis": "H-M3-9",
+      "familia": "complementaria",
+      "modelo": "aleatorio",
+      "k": null,
+      "metrica": "ndcg@5",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "NDCG@5 muchas − pocas",
+        "valor": 0.00041751162334486983
+      },
+      "efecto": {
+        "nombre": "NDCG@5 muchas − pocas",
+        "valor": 0.00041751162334486983,
+        "ic95": [
+          -0.0008835537334153368,
+          0.0017478327252703168
+        ],
+        "minimo": 0.003,
+        "en_el_limite": true,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de la etiqueta de grupo (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 0.26817318268173185,
+      "n_por_grupo": {
+        "pocas": 280,
+        "muchas": 326
+      },
+      "p_ajustado": null,
+      "veredicto_de_la_prueba": null
+    },
+    {
+      "id_prueba": "H9_red",
+      "hipotesis": "H-M3-9",
+      "familia": "modelado",
+      "modelo": "red",
+      "k": null,
+      "metrica": "ndcg@5",
+      "alternativa": "mayor",
+      "estadistico": {
+        "nombre": "NDCG@5 muchas − pocas",
+        "valor": -0.0018323744639949535
+      },
+      "efecto": {
+        "nombre": "NDCG@5 muchas − pocas",
+        "valor": -0.0018323744639949535,
+        "ic95": [
+          -0.0043525025109089795,
+          1.9469166085343567e-05
+        ],
+        "minimo": 0.003,
+        "en_el_limite": true,
+        "en_el_limite_discrimina": false
+      },
+      "metodo_p": "permutación de la etiqueta de grupo (B = 10000), alternativa «mayor»",
+      "n": 606,
+      "p_crudo": 0.9614038596140386,
+      "n_por_grupo": {
+        "pocas": 280,
+        "muchas": 326
+      },
+      "p_ajustado": 1.0,
+      "veredicto_de_la_prueba": "refuta"
+    }
+  ],
+  "hipotesis": {
+    "H-M3-7": {
+      "veredicto": "confirmada",
+      "regla_de_jj2": {
+        "prueba": "H7_red_menos_popularidad_ndcg5",
+        "veredicto_de_la_prueba": "refuta",
+        "inversion": "la prueba mide si la red SUPERA a la popularidad; «cumple» refuta H-M3-7"
+      },
+      "criterio_propio": {
+        "veredicto": "confirmada",
+        "diferencia_de_medias_ndcg5": 0.0009504753612733178,
+        "desviacion_red_30_semillas": 0.0009886341828226172,
+        "coincide": true
+      },
+      "pruebas": [
+        "H7_red_menos_popularidad_ndcg5"
+      ],
+      "semillas_red_supera_popularidad": {
+        "mayor": 24,
+        "iguales": 1,
+        "menor": 5,
+        "n": 30
+      },
+      "error_estandar_de_la_diferencia": 0.00018964275977460373,
+      "sensibilidad_al_efecto_minimo": {
+        "0.003": {
+          "veredicto_de_la_prueba": "refuta",
+          "veredicto": "confirmada"
+        },
+        "0.001": {
+          "veredicto_de_la_prueba": "indeterminada",
+          "veredicto": "no concluyente"
+        }
+      },
+      "resultado": "NDCG@5 medio en prueba (30 semillas): red 0,0026, popularidad 0,0016, MF 0,0024, aleatorio 0,0029 (esperado del azar 0,0030). Prueba pareada por usuario (red − popularidad): diferencia 0,0010, IC 95 % [-0,001; 0,002], p crudo 0,166, p ajustado (Holm, m = 11) 0,499; efecto mínimo 0,003. La prueba da «refuta» y, como H-M3-7 afirma lo contrario, la hipótesis queda «confirmada». Criterio propio de JJ-2: diferencia de medias 0,0010 frente a una desviación de la red entre semillas de 0,0010 → «confirmada» (coincide con la regla de JJ-2). La red supera a la popularidad en NDCG@5 en 24 de 30 semillas (iguales: 1); el error estándar entre semillas de la diferencia es 0,0002. Sensibilidad al efecto mínimo: con 0,001 (≈ la desviación de la red) la prueba daría «indeterminada» y H-M3-7 quedaría «no concluyente»; con 0,003, «confirmada» (el veredicto depende del efecto mínimo elegido). La marca `en_el_limite` de JJ-2 está activa, pero su tolerancia (0,005) no es menor que el efecto mínimo (0,003): no discrimina; el IC termina en 0,0023, por debajo del mínimo. Lectura: con datos generados y 1 066 interacciones de train, la red no se distingue de la popularidad por más que el azar; no se afirma nada sobre turistas reales.",
+      "evidencia": "results/data/m3/negocio/hipotesis_modelado.json (H7_red_menos_popularidad_ndcg5); results/data/m3/summary.json; results/data/m3/recomendaciones_prueba.parquet",
+      "figura_o_tabla": "cajas_m3.png; metricas_k_m3.png; hipotesis_modelado.json (pruebas)",
+      "criterio_aplicado": "prueba pareada por usuario de NDCG@5 red − popularidad, efecto mínimo 0,003, alternativa «mayor», Holm sobre la familia de modelado; «cumple» refuta H-M3-7 y «refuta» la confirma."
+    },
+    "H-M3-8": {
+      "veredicto": "confirmada",
+      "regla_de_jj2": {
+        "pruebas": {
+          "H8_popularidad_k1": "cumple",
+          "H8_popularidad_k3": "cumple",
+          "H8_mf_als_k1": "cumple",
+          "H8_mf_als_k3": "cumple",
+          "H8_aleatorio_k1": "cumple",
+          "H8_aleatorio_k3": "cumple",
+          "H8_red_k1": "cumple",
+          "H8_red_k3": "cumple"
+        },
+        "choca_con_el_enunciado_conjuntivo": false,
+        "todas_cumplen": true
+      },
+      "criterio_propio": {
+        "veredicto": "confirmada",
+        "coincide": true,
+        "acierto_por_lugar_frente_a_acierto": {
+          "popularidad@1": {
+            "lugar": 0.20165016501650163,
+            "destino": 0.0
+          },
+          "popularidad@3": {
+            "lugar": 0.4756325632563257,
+            "destino": 0.001705170517051705
+          },
+          "mf_als@1": {
+            "lugar": 0.20451045104510449,
+            "destino": 0.0007150715071507149
+          },
+          "mf_als@3": {
+            "lugar": 0.5063256325632564,
+            "destino": 0.00209020902090209
+          },
+          "aleatorio@1": {
+            "lugar": 0.19994499449944994,
+            "destino": 0.0009900990099009901
+          },
+          "aleatorio@3": {
+            "lugar": 0.48762376237623767,
+            "destino": 0.0028052805280528053
+          },
+          "red@1": {
+            "lugar": 0.19823982398239823,
+            "destino": 0.000715071507150715
+          },
+          "red@3": {
+            "lugar": 0.23080308030803076,
+            "destino": 0.0028052805280528057
+          }
+        }
+      },
+      "frente_al_azar": [
+        {
+          "modelo": "popularidad",
+          "k": 1,
+          "acierto_por_lugar": 0.20165016501650165,
+          "linea_base_azar": 0.19997849689594674,
+          "diferencia": 0.0016716681205549131,
+          "ic95": [
+            -0.029972310251699108,
+            0.03336625189785113
+          ],
+          "lectura": "informativa (sin p ni veredicto): la línea base es un esperado analítico, no una muestra"
+        },
+        {
+          "modelo": "popularidad",
+          "k": 3,
+          "acierto_por_lugar": 0.47563256325632564,
+          "linea_base_azar": 0.4883432421494167,
+          "diferencia": -0.012710678893091023,
+          "ic95": [
+            -0.04659972656044701,
+            0.02298602839168803
+          ],
+          "lectura": "informativa (sin p ni veredicto): la línea base es un esperado analítico, no una muestra"
+        },
+        {
+          "modelo": "mf_als",
+          "k": 1,
+          "acierto_por_lugar": 0.2045104510451045,
+          "linea_base_azar": 0.19997849689594674,
+          "diferencia": 0.004531954149157758,
+          "ic95": [
+            -0.007993249650015792,
+            0.01776545232462348
+          ],
+          "lectura": "informativa (sin p ni veredicto): la línea base es un esperado analítico, no una muestra"
+        },
+        {
+          "modelo": "mf_als",
+          "k": 3,
+          "acierto_por_lugar": 0.5063256325632562,
+          "linea_base_azar": 0.4883432421494167,
+          "diferencia": 0.01798239041383965,
+          "ic95": [
+            0.005563054562639167,
+            0.031074671850195246
+          ],
+          "lectura": "informativa (sin p ni veredicto): la línea base es un esperado analítico, no una muestra"
+        },
+        {
+          "modelo": "aleatorio",
+          "k": 1,
+          "acierto_por_lugar": 0.19994499449944994,
+          "linea_base_azar": 0.19997849689594674,
+          "diferencia": -3.350239649680465e-05,
+          "ic95": [
+            -0.005991412197250872,
+            0.006240981995258479
+          ],
+          "lectura": "informativa (sin p ni veredicto): la línea base es un esperado analítico, no una muestra"
+        },
+        {
+          "modelo": "aleatorio",
+          "k": 3,
+          "acierto_por_lugar": 0.4876237623762376,
+          "linea_base_azar": 0.4883432421494167,
+          "diferencia": -0.0007194797731790482,
+          "ic95": [
+            -0.008281401652404895,
+            0.006419451197702946
+          ],
+          "lectura": "informativa (sin p ni veredicto): la línea base es un esperado analítico, no una muestra"
+        },
+        {
+          "modelo": "red",
+          "k": 1,
+          "acierto_por_lugar": 0.19823982398239826,
+          "linea_base_azar": 0.19997849689594674,
+          "diferencia": -0.00173867291354851,
+          "ic95": [
+            -0.010148377752043001,
+            0.006824092123804403
+          ],
+          "lectura": "informativa (sin p ni veredicto): la línea base es un esperado analítico, no una muestra"
+        },
+        {
+          "modelo": "red",
+          "k": 3,
+          "acierto_por_lugar": 0.23080308030803082,
+          "linea_base_azar": 0.4883432421494167,
+          "diferencia": -0.2575401618413859,
+          "ic95": [
+            -0.26680040687159867,
+            -0.24835603913880377
+          ],
+          "lectura": "informativa (sin p ni veredicto): la línea base es un esperado analítico, no una muestra"
+        }
+      ],
+      "pruebas": [
+        "H8_popularidad_k1",
+        "H8_popularidad_k3",
+        "H8_mf_als_k1",
+        "H8_mf_als_k3",
+        "H8_aleatorio_k1",
+        "H8_aleatorio_k3",
+        "H8_red_k1",
+        "H8_red_k3"
+      ],
+      "resultado": "Acierto por lugar frente al acierto por destino_id, media entre semillas. popularidad: K = 1: lugar 0,202 frente a destino 0,000; K = 3: lugar 0,476 frente a destino 0,002 | mf_als: K = 1: lugar 0,205 frente a destino 0,001; K = 3: lugar 0,506 frente a destino 0,002 | aleatorio: K = 1: lugar 0,200 frente a destino 0,001; K = 3: lugar 0,488 frente a destino 0,003 | red: K = 1: lugar 0,198 frente a destino 0,001; K = 3: lugar 0,231 frente a destino 0,003. Las 8 pruebas (modelo × K) dan «cumple»: la hipótesis se confirma POR CONSTRUCCIÓN (5 clases frente a 1 000: acertar el lugar es mucho más fácil, incluso al azar), así que la comparación informativa es frente a la línea base del azar por lugar: popularidad K = 1: 0,202 frente a 0,200 (diferencia 0,002, IC 95 % [-0,030; 0,033]); popularidad K = 3: 0,476 frente a 0,488 (diferencia -0,013, IC 95 % [-0,047; 0,023]); mf_als K = 1: 0,205 frente a 0,200 (diferencia 0,005, IC 95 % [-0,008; 0,018]); mf_als K = 3: 0,506 frente a 0,488 (diferencia 0,018, IC 95 % [0,006; 0,031]); aleatorio K = 1: 0,200 frente a 0,200 (diferencia 0,000, IC 95 % [-0,006; 0,006]); aleatorio K = 3: 0,488 frente a 0,488 (diferencia -0,001, IC 95 % [-0,008; 0,006]); red K = 1: 0,198 frente a 0,200 (diferencia -0,002, IC 95 % [-0,010; 0,007]); red K = 3: 0,231 frente a 0,488 (diferencia -0,258, IC 95 % [-0,267; -0,248]). Con K = 3 la red queda por debajo del azar porque concentra sus listas: el top-3 de la red cubre 1,16 lugares distintos en promedio (aleatorio 2,44). Acierto por lugar@3 de la red según los lugares distintos de su top-3: 1 lugar(es): acierto por lugar 0,197 (azar incondicional 0,488; esperado si el lugar de prueba fuera independiente de la lista 0,199; n = 15452); 2 lugar(es): acierto por lugar 0,408 (azar incondicional 0,488; esperado si el lugar de prueba fuera independiente de la lista 0,399; n = 2547); 3 lugar(es): acierto por lugar 0,608 (azar incondicional 0,488; esperado si el lugar de prueba fuera independiente de la lista 0,601; n = 181). En total la red acierta el lugar en 0,2308 frente a 0,2313 esperado si el lugar de prueba fuera independiente de la lista (observado − esperado -0,0005, IC 95 % [-0,010; 0,009]): lo que separa a la red del azar en K = 3 es la concentración de sus listas, no un acierto distinto dentro de cada una.  Criterio propio de JJ-2 (Recall@K por lugar ≤ por destino en algún modelo y K refuta): «confirmada» (coincide con la regla de JJ-2).",
+      "evidencia": "results/data/m3/negocio/hipotesis_modelado.json (H8_*; frente_al_azar); results/data/m3/summary.json (acierto_por_lugar_linea_base); results/data/m3/negocio/concentracion.json",
+      "figura_o_tabla": "hipotesis_modelado.json (pruebas y frente_al_azar); concentracion.json (lugares distintos en el top-3)",
+      "criterio_aplicado": "prueba pareada de acierto por lugar@K − acierto@K por modelo y K ∈ {1, 3}; se informa además la diferencia frente a la línea base del azar con su IC (sin veredicto)."
+    },
+    "H-M3-9": {
+      "veredicto": "refutada",
+      "regla_de_jj2": {
+        "pruebas": {
+          "H9_popularidad": "refuta",
+          "H9_red": "refuta"
+        },
+        "choca_con_el_enunciado_conjuntivo": false,
+        "todas_cumplen": false
+      },
+      "criterio_propio": {
+        "veredicto": "refutada",
+        "coincide": true,
+        "ndcg5_pocas_y_muchas": {
+          "popularidad": {
+            "pocas": 0.003477274312188678,
+            "muchas": 0.0
+          },
+          "red": {
+            "pocas": 0.003542869557106955,
+            "muchas": 0.0017104950931120014
+          }
+        }
+      },
+      "pruebas": [
+        "H9_popularidad",
+        "H9_red",
+        "H9_mf_als",
+        "H9_aleatorio"
+      ],
+      "resultado": "NDCG@5 medio por grupo de actividad (280 usuarios «pocas» y 326 «muchas»): popularidad: pocas 0,0035, muchas 0,0000 (usuarios con algún acierto@5 en las 30 semillas: 2 de «pocas» y 0 de «muchas»), muchas − pocas -0,0035 (IC 95 % [-0,009; 0,000], p crudo 1,000, p ajustado 1,000, «refuta»); mf_als (complementaria, fuera del veredicto): pocas 0,0028, muchas 0,0021 (usuarios con algún acierto@5 en las 30 semillas: 13 de «pocas» y 13 de «muchas»), muchas − pocas -0,0007 (IC 95 % [-0,003; 0,002], p crudo 0,725); aleatorio (complementaria, fuera del veredicto): pocas 0,0027, muchas 0,0031 (usuarios con algún acierto@5 en las 30 semillas: 34 de «pocas» y 49 de «muchas»), muchas − pocas 0,0004 (IC 95 % [-0,001; 0,002], p crudo 0,268); red: pocas 0,0035, muchas 0,0017 (usuarios con algún acierto@5 en las 30 semillas: 29 de «pocas» y 22 de «muchas»), muchas − pocas -0,0018 (IC 95 % [-0,004; 0,000], p crudo 0,961, p ajustado 1,000, «refuta»). Regla de JJ-2 sobre popularidad y red: «refutada». Criterio propio de JJ-2 (NDCG@5 de «pocas» ≥ el de «muchas» en algún modelo refuta): «refutada» (coincide con la regla de JJ-2).",
+      "evidencia": "results/data/m3/negocio/hipotesis_modelado.json (H9_*); results/data/m3/metricas_por_grupo.json; results/data/m3/recomendaciones_prueba.parquet",
+      "figura_o_tabla": "hipotesis_modelado.json (pruebas); metricas_por_grupo.json",
+      "criterio_aplicado": "prueba de NDCG@5 muchas − pocas con grupos independientes (permutación de la etiqueta), una por modelo; popularidad y red forman la familia y se combinan con la regla de JJ-2."
+    }
+  },
+  "tiempo_s": 2.438462399994023
+}

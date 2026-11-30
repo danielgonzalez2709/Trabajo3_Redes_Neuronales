@@ -1,0 +1,14 @@
+binomial_negativa  época  0: |grad codificador| NLL=3.16 pinball=0.0799
+binomial_negativa  época  5: |grad codificador| NLL=0.492 pinball=0.0479
+binomial_negativa  época 24: |grad codificador| NLL=0.756 pinball=0.0358
+   pasos 1056; con norma > 1 (recortados): 42.0%; norma mediana 0.91
+   ruta 0: k=19.8 |dNLL/dlog mu| medio=2.78; NLL(k)=7.4028 NLL(k/2)=7.5814 NLL(20)=7.4013 NLL(0,693)=8.8559
+   ruta 1: k=34.5 |dNLL/dlog mu| medio=3.99; NLL(k)=7.8598 NLL(k/2)=8.0068 NLL(20)=7.9648 NLL(0,693)=9.5287
+   ruta 2: k=58.9 |dNLL/dlog mu| medio=5.53; NLL(k)=7.4659 NLL(k/2)=7.5727 NLL(20)=7.6890 NLL(0,693)=9.3187
+   ruta 3: k=71.5 |dNLL/dlog mu| medio=4.90; NLL(k)=6.4120 NLL(k/2)=6.5708 NLL(20)=6.7768 NLL(0,693)=8.4592
+   ruta 4: k=55.7 |dNLL/dlog mu| medio=5.28; NLL(k)=6.5756 NLL(k/2)=6.6672 NLL(20)=6.7592 NLL(0,693)=8.3628
+   ruta 5: k=32.5 |dNLL/dlog mu| medio=4.18; NLL(k)=7.5636 NLL(k/2)=7.6524 NLL(20)=7.6080 NLL(0,693)=9.0865
+poisson            época  0: |grad codificador| NLL=114 pinball=0.0799
+poisson            época  5: |grad codificador| NLL=22 pinball=0.0406
+poisson            época 24: |grad codificador| NLL=23 pinball=0.0204
+   pasos 1056; con norma > 1 (recortados): 100.0%; norma mediana 56.2

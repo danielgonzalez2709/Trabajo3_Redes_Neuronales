@@ -16,13 +16,23 @@ Modelos (JJ-5): leen SOLO los JSON del experimento en ``results/data/m3/`` (``m3
   cajas_m3.png              NDCG@5 y Recall@10 en prueba de los 4 modelos sobre las semillas, con el esperado del azar
                             (semillas/<modelo>_seed<k>.json y summary.json)
 
-``run.py figures`` llama ``generar()`` sin argumentos (las 8 figuras). Los datos son generados (D4): las figuras describen el
+Negocio (JJ-6): leen SOLO los JSON de ``results/data/m3/`` (``run.py m3 --config configs/m3/negocio.yaml``):
+  metricas_k_m3.png         Precision, Recall y NDCG en función de K para los 4 modelos (media ± desviación entre semillas) y el
+                            esperado analítico del azar (metricas_por_k.json)
+  concentracion_m3.png      cobertura@K por modelo y cuota de las exposiciones del top-5 por grupo de popularidad de train frente a la
+                            fracción del catálogo en cada grupo (negocio/concentracion)
+  embeddings_2d_m3.png      proyección 2D de los embeddings de los destinos EXACTAMENTE como la dejó JJ-7 (embeddings_2d.json)
+  usuarios_nuevos_m3.png    acierto@10 y NDCG@10 por estrategia entre las repeticiones, con el esperado del azar y su error muestral
+  campana_m3.png            tasa de conversión del grupo objetivo frente a la tasa base (IC de Wilson) y conversiones esperadas
+
+``run.py figures`` llama ``generar()`` sin argumentos (las 13 figuras). Los datos son generados (D4): las figuras describen el
 conjunto, no turistas reales.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import textwrap
 from pathlib import Path
 
@@ -46,7 +56,12 @@ CONFIG_EXPERIMENTO = RAIZ / "configs" / "m3" / "base.yaml"
 COMANDO = "python run.py m3-eda --config configs/m3/eda.yaml"
 COMANDO_EXPERIMENTO = ("python run.py m3-hpo --config configs/m3/hpo.yaml y luego "
                        "python run.py m3 --config configs/m3/base.yaml")
+K_DEFECTO_APP = 5      # k_defecto de la app: el K de la figura de concentración si está entre los K de la corrida
+COMANDO_NEGOCIO = "python run.py m3 --config configs/m3/negocio.yaml"
 NOTA_DATOS = "Datos generados (D4): describen el conjunto de Kaggle, no a turistas reales"
+# Salidas de la etapa de negocio (nombres de configs/m3/base.yaml → negocio.salida; una prueba comprueba que coinciden).
+CARPETA_NEGOCIO = "negocio"
+ARCHIVOS_NEGOCIO = {"usuarios_nuevos": "usuarios_nuevos.json", "concentracion": "concentracion.json", "campana": "campana.json"}
 
 PIE_LORENZ = ("La banda gris es un IC 95 % puntual (percentiles del azar en cada punto de la curva), no simultánea. "
               + NOTA_DATOS)
@@ -431,6 +446,224 @@ def fig_cajas(carpeta: Path, destino: Path) -> Path:
     return guardar_figura(fig, destino / "cajas_m3.png")
 
 
+# =========================================================================== negocio (JJ-6)
+COLOR_ESTRATEGIA = {"popularidad": COLOR_MODELO["popularidad"], "red": COLOR_MODELO["red"], "contenido": p.CATEGORICA[3],
+                    "aleatorio": COLOR_MODELO["aleatorio"]}
+NOMBRE_ESTRATEGIA = {"popularidad": "Popularidad", "red": "Red (índice de id 0)", "contenido": "Contenido + popularidad",
+                     "aleatorio": "Aleatorio"}
+COLOR_LUGAR = {"goa_beaches": p.CATEGORICA[0], "jaipur_city": p.CATEGORICA[1], "kerala_backwaters": p.CATEGORICA[2],
+               "leh_ladakh": p.CATEGORICA[6], "taj_mahal": p.CATEGORICA[4]}
+ORDEN_MODELOS = ("popularidad", "mf_als", "aleatorio", "red")
+
+
+def _leer_negocio(carpeta: Path, clave: str) -> dict:
+    ruta = carpeta / CARPETA_NEGOCIO / ARCHIVOS_NEGOCIO[clave]
+    if not ruta.is_file():
+        raise FileNotFoundError(f"Falta {ruta.as_posix()}: corre primero `{COMANDO_NEGOCIO}`")
+    return json.loads(ruta.read_text(encoding="utf-8"))
+
+
+def fig_metricas_k(carpeta: Path, destino: Path) -> Path:
+    """Precision, Recall y NDCG en función de K, por modelo (media ± desviación entre semillas) y el esperado analítico del azar."""
+    d = _leer_experimento(carpeta, "metricas_por_k.json")
+    ks = d["k"]
+    modelos = [m for m in ORDEN_MODELOS if m in d["modelos"]]
+    fig, ejes = plt.subplots(1, 3, figsize=(13.5, 4.5))
+    for ax, (clave, titulo) in zip(ejes, (("precision", "Precision@K"), ("recall", "Recall@K"), ("ndcg", "NDCG@K"))):
+        for j, m in enumerate(modelos):
+            medias = np.array([d["modelos"][m][str(k)][clave]["media"] for k in ks])
+            sds = np.array([d["modelos"][m][str(k)][clave]["desviacion"] for k in ks])
+            x = np.arange(len(ks)) + (j - (len(modelos) - 1) / 2) * 0.07
+            ax.errorbar(x, medias, yerr=sds, color=COLOR_MODELO[m], marker="o", markersize=5, linewidth=1.5, capsize=3,
+                        label=NOMBRE_MODELO[m])
+        azar = np.array([d["aleatorio_analitico"][str(k)][clave] for k in ks])
+        ax.plot(np.arange(len(ks)), azar, color=p.TINTA, linestyle="--", linewidth=1.4, label="Esperado del azar (analítico)")
+        ax.set_xticks(np.arange(len(ks)), [str(k) for k in ks])
+        ax.set_xlabel("K")
+        ax.set_title(titulo)
+        ax.yaxis.set_major_formatter(_decimales(4 if clave == "precision" else 3))
+    ejes[0].set_ylabel("Media en prueba")
+    ejes[1].legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
+    fig.suptitle(f"Precision, Recall y NDCG en función de K ({d['semillas']} semillas)", y=1.02)
+    _pie(fig, "Con un solo destino relevante por usuario, Recall@K = acierto@K y Precision@K = acierto@K / K. Las barras son una "
+              "desviación estándar entre semillas; la línea discontinua es el esperado analítico del recomendador aleatorio. "
+              + NOTA_DATOS + ".", y=-0.17)
+    return guardar_figura(fig, destino / "metricas_k_m3.png")
+
+
+def fig_concentracion(carpeta: Path, destino: Path, k_figura: int | None = None) -> Path:
+    """(a) cobertura@K por modelo; (b) cuota de las exposiciones del top-``k_figura`` por grupo de popularidad de train frente a la
+    fracción del catálogo en cada grupo."""
+    c = _leer_negocio(carpeta, "concentracion")
+    modelos = [m for m in ORDEN_MODELOS if m in c["por_modelo"]]
+    ks = c["k"]
+    if k_figura is None:
+        k_figura = K_DEFECTO_APP if K_DEFECTO_APP in ks else ks[len(ks) // 2]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1, 1.25]})
+    ancho = 0.8 / len(modelos)
+    for j, m in enumerate(modelos):
+        medias = [c["por_modelo"][m]["k"][str(k)]["cobertura"]["media"] for k in ks]
+        sds = [c["por_modelo"][m]["k"][str(k)]["cobertura"]["desviacion"] for k in ks]
+        ax1.bar(np.arange(len(ks)) + (j - (len(modelos) - 1) / 2) * ancho, medias, ancho * 0.92, yerr=sds, capsize=2,
+                color=COLOR_MODELO[m], label=NOMBRE_MODELO[m])
+    ax1.set_xticks(np.arange(len(ks)), [str(k) for k in ks])
+    ax1.set_xlabel("K")
+    ax1.set_ylabel(f"Cobertura del catálogo (destinos distintos / {_miles(c['n_destinos'])})")
+    ax1.set_title("(a) Cobertura@K")
+    ax1.yaxis.set_major_formatter(_decimales(1))
+    grupos = list(c["grupos_popularidad"])
+    ancho = 0.8 / (len(modelos) + 1)
+    fraccion = [c["grupos_popularidad"][g]["fraccion_del_catalogo"] for g in grupos]
+    ax2.bar(np.arange(len(grupos)) - 0.4 + ancho / 2, fraccion, ancho * 0.92, color=p.EJE, edgecolor=p.TINTA_TENUE,
+            label="Fracción del catálogo en el grupo")
+    for j, m in enumerate(modelos, start=1):
+        cuotas = [c["por_modelo"][m]["k"][str(k_figura)]["cuota_por_grupo_popularidad"][g]["media"] for g in grupos]
+        ax2.bar(np.arange(len(grupos)) - 0.4 + ancho / 2 + j * ancho, cuotas, ancho * 0.92, color=COLOR_MODELO[m],
+                label=NOMBRE_MODELO[m])
+    ax2.set_xticks(np.arange(len(grupos)), grupos)
+    ax2.set_xlabel("Interacciones del destino en train (grupo de popularidad)")
+    ax2.set_ylabel(f"Cuota de las exposiciones del top-{k_figura}")
+    ax2.set_title(f"(b) Dónde caen las recomendaciones (K = {k_figura})")
+    ax2.yaxis.set_major_formatter(_decimales(1))
+    h, etiquetas = ax2.get_legend_handles_labels()
+    fig.legend(h, etiquetas, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=5, fontsize=9)
+    fig.suptitle("Cobertura y concentración de las recomendaciones en función de la popularidad de los destinos", y=1.02)
+    _pie(fig, f"{_miles(c['demanda_observada']['prueba']['n_usuarios'])} usuarios de prueba, {c['semillas']} semillas (barras de error: una desviación estándar). Grupo de popularidad = "
+              "número de interacciones del destino en train (0 = destino sin train). Un recomendador sin sesgo de popularidad "
+              "reparte sus exposiciones como la fracción del catálogo de cada grupo. " + NOTA_DATOS + ".", y=-0.12)
+    return guardar_figura(fig, destino / "concentracion_m3.png")
+
+
+def fig_embeddings_2d(carpeta: Path, destino: Path) -> Path:
+    """Proyección 2D de los v_i con las coordenadas de ``embeddings_2d.json`` (no se recalcula nada), por lugar y con otro
+    marcador para los destinos sin interacciones en train."""
+    e = _leer_experimento(carpeta, "embeddings_2d.json")
+    df = pd.DataFrame(e["destinos"])
+    dim = re.search(r"\((\d+) dimensiones", e["proyectado"])
+    fig, ax = plt.subplots(figsize=(8.8, 6.4))
+    for lugar, color in COLOR_LUGAR.items():
+        sub = df[df["lugar"] == lugar]
+        if sub.empty:
+            continue
+        con, sin = sub[sub["con_train"]], sub[~sub["con_train"]]
+        tipo = sub["tipo"].iloc[0]
+        ax.scatter(con["x"], con["y"], s=22, color=color, alpha=0.85, marker="o", linewidths=0,
+                   label=f"{lugar} ({tipo}): {len(con)} con train")
+        ax.scatter(sin["x"], sin["y"], s=30, color=color, alpha=0.9, marker="x", linewidths=1.1,
+                   label=f"{lugar} ({tipo}): {len(sin)} sin train")
+    ax.set_xlabel("t-SNE 1")
+    ax.set_ylabel("t-SNE 2")
+    ax.set_title(f"Embeddings v_i de los {_miles(len(df))} destinos (t-SNE de {dim.group(1) if dim else '?'} dimensiones)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.11), ncol=2, fontsize=8.5)
+    _pie(fig, "Coordenadas tal como las guardó la exportación (t-SNE de scikit-learn, perplexity 30, semilla 2026, sobre los v_i sin el "
+              "sesgo): sirven para dibujar, las distancias entre grupos no son cuantitativas. Círculo: destino con interacciones en "
+              "train; cruz: sin train (su v_i sale solo de su tipo). " + NOTA_DATOS + ".", y=-0.19)
+    return guardar_figura(fig, destino / "embeddings_2d_m3.png")
+
+
+def fig_usuarios_nuevos(carpeta: Path, destino: Path) -> Path:
+    """acierto@K y NDCG@K (K = el mayor de la corrida, 10 por defecto) por estrategia en cada repetición, con el esperado del azar
+    y la banda del error muestral binomial."""
+    u = _leer_negocio(carpeta, "usuarios_nuevos")
+    n_destinos = _leer_negocio(carpeta, "concentracion")["n_destinos"]
+    k = max(u["k"])
+    estrategias = list(u["estrategias"])
+    n_rep, n_u = u["repeticiones"], u["n_usuarios"]
+    fig, ejes = plt.subplots(1, 2, figsize=(12.5, 4.6))
+    for ax, clave, etiqueta in ((ejes[0], f"acierto@{k}", f"Acierto@{k} (= Recall@{k})"), (ejes[1], f"ndcg@{k}", f"NDCG@{k}")):
+        rng = np.random.default_rng(0)
+        for j, e in enumerate(estrategias):
+            valores = np.array([r["estrategias"][e][clave] for r in u["por_repeticion"]])
+            ax.scatter(j + rng.uniform(-0.18, 0.18, len(valores)), valores, s=14, color=COLOR_ESTRATEGIA[e], alpha=0.55, zorder=3)
+            media, sd = u["estrategias"][e][clave]["media"], u["estrategias"][e][clave]["desviacion"]
+            ax.errorbar([j], [media], yerr=[sd], color=p.TINTA, marker="D", markersize=6, capsize=5, linewidth=1.6, zorder=4)
+        azar = u["azar_analitico"][clave]
+        ax.axhline(azar, color=p.TINTA_SECUNDARIA, linestyle="--", linewidth=1.3, label=f"Esperado del azar ({_f(azar, 4)})")
+        if clave in u["error_muestral_binomial"]:
+            err = u["error_muestral_binomial"][clave]
+            ax.axhspan(max(azar - err, 0), azar + err, color=p.TINTA_TENUE, alpha=0.18,
+                       label=f"± error muestral de una repetición ({_f(err, 4)}, n = {n_u})")
+        ax.set_xticks(range(len(estrategias)), [textwrap.fill(NOMBRE_ESTRATEGIA[e], 14) for e in estrategias])
+        ax.set_ylabel(etiqueta)
+        ax.set_title(etiqueta)
+        ax.yaxis.set_major_formatter(_decimales(3))
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), fontsize=8.5)
+        ax.grid(axis="x", visible=False)
+    fig.suptitle(f"Usuarios nuevos simulados: {n_rep} repeticiones de {n_u} usuarios de prueba sin historial", y=1.02)
+    _pie(fig, f"Cada punto es una repetición (rombo negro: media ± desviación entre repeticiones). Se ocultan TODAS las "
+              f"interacciones de train y validación de los nuevos y se reajustan los modelos; candidatos = {_miles(n_destinos)} destinos. "
+              + NOTA_DATOS + ".", y=-0.15)
+    return guardar_figura(fig, destino / "usuarios_nuevos_m3.png")
+
+
+def fig_campana(carpeta: Path, destino: Path) -> Path:
+    """Tasa de conversión del grupo objetivo frente a la tasa base (IC de Wilson) y conversiones esperadas (N usuarios)."""
+    c = _leer_negocio(carpeta, "campana")
+    e, comp = c["estimacion_validacion"], c["comprobacion_en_prueba"]
+    n_obj = e["conversiones_esperadas"]["N"]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.6))
+    fraccion = c["config"]["negocio"]["campana"]["fraccion_objetivo"]
+    barras = [(f"Grupo objetivo\n({100 * fraccion:g} % superior)", e["tasa"], e["ic_wilson"], COLOR_MODELO["red"], None),
+              ("Tasa base\n(grupo al azar)", e["tasa_base"], e["ic_wilson_base"], COLOR_MODELO["aleatorio"], None)]
+    if comp.get("calculada"):
+        barras += [("Comprobación\nen prueba:\ngrupo objetivo", comp["tasa"], comp["ic_wilson"], COLOR_MODELO["red"], "//"),
+                   ("Comprobación\nen prueba:\ntasa base", comp["tasa_base"], comp["ic_wilson_base"], COLOR_MODELO["aleatorio"], "//")]
+    for j, (_, tasa, ic, color, trama) in enumerate(barras):
+        ax1.bar(j, tasa, 0.62, color=color, alpha=0.75 if trama is None else 0.35, hatch=trama, edgecolor=color)
+        ax1.errorbar([j], [tasa], yerr=[[tasa - ic[0]], [ic[1] - tasa]], color=p.TINTA, capsize=5, linewidth=1.5)
+        ax1.text(j, ic[1] + 0.012, _f(tasa, 3), ha="center", va="bottom", fontsize=9, color=p.TINTA_SECUNDARIA)
+    ax1.set_xticks(range(len(barras)), [b[0] for b in barras], fontsize=8.5)
+    ax1.set_ylabel(f"Tasa de conversión al lugar {c['lugar']}")
+    ax1.set_title("(a) Tasa de conversión (IC de Wilson 95 %)")
+    ax1.yaxis.set_major_formatter(_decimales(2))
+    ax1.set_ylim(0, max(b[2][1] for b in barras) * 1.2)
+    ax1.grid(axis="x", visible=False)
+    conv, azar = e["conversiones_esperadas"], e["conversiones_grupo_al_azar"]
+    pred = e["intervalo_predictivo"]
+    barras2 = [("Grupo objetivo", conv["esperadas"], conv["ic"], pred["grupo_objetivo"]["ic95"], COLOR_MODELO["red"]),
+               ("Grupo al azar", azar["esperadas"], azar["ic"], pred["grupo_azar"]["ic95"], COLOR_MODELO["aleatorio"]),
+               ("Conversiones\nincrementales\n(objetivo − azar)", e["conversiones_incrementales"],
+                pred["incrementales"]["valor_esperado_de_la_diferencia"]["ic95"], pred["incrementales"]["ic95"], p.CATEGORICA[3])]
+    for j, (_, valor, wilson, predictivo, color) in enumerate(barras2):
+        ax2.bar(j, valor, 0.5, color=color, alpha=0.75, zorder=2)
+        ax2.plot([j, j], predictivo, color=color, linewidth=9, alpha=0.30, solid_capstyle="butt", zorder=1)
+        ax2.plot([j - 0.12, j + 0.12], [predictivo[0]] * 2, color=p.TINTA_SECUNDARIA, linewidth=1.2, zorder=3)
+        ax2.plot([j - 0.12, j + 0.12], [predictivo[1]] * 2, color=p.TINTA_SECUNDARIA, linewidth=1.2, zorder=3)
+        if wilson is not None:
+            ax2.errorbar([j], [valor], yerr=[[valor - wilson[0]], [wilson[1] - valor]], color=p.TINTA, capsize=5, linewidth=1.6,
+                         zorder=4)
+        ax2.text(j + 0.3, valor, _f(valor, 1), ha="left", va="center", fontsize=9, color=p.TINTA_SECUNDARIA)
+    ax2.axhline(0, color=p.EJE, linewidth=1)
+    ax2.set_xticks(range(len(barras2)), [b[0] for b in barras2], fontsize=8.5)
+    ax2.set_ylabel(f"Conversiones entre {n_obj} usuarios")
+    ax2.set_title(f"(b) Conversiones esperadas y predictivas (N = {n_obj})")
+    ax2.plot([], [], color=p.TINTA, linewidth=1.6, marker="_", markersize=9, label="IC 95 % del valor esperado N·p (Wilson × N)")
+    ax2.plot([], [], color=p.TINTA_TENUE, linewidth=9, alpha=0.30, label="Intervalo predictivo 95 % de las conversiones reales")
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=8.5)
+    ax2.grid(axis="x", visible=False)
+    fig.suptitle(f"Campaña de {c['lugar']}: grupo objetivo frente a un grupo al azar del mismo tamaño", y=1.02)
+    _pie(fig, f"Estimación con los {e['n_usuarios_validacion']} usuarios de VALIDACIÓN (grupo: {e['n_grupo']}). Barras de (b) = valor "
+              "esperado N·p; línea negra = incertidumbre de la tasa (Wilson × N); banda ancha = intervalo predictivo (beta-binomial, "
+              "posterior de Jeffreys), que añade la variación binomial de N usuarios. Las incrementales son la diferencia entre el grupo "
+              "objetivo y un grupo al azar con los grupos ANIDADOS (los usuarios del objetivo están dentro de los de la tasa base): "
+              "línea negra = IC 95 % del valor esperado de la diferencia N·(p₁ − p₀), banda = predictivo de la diferencia; la barra es "
+              "la diferencia de las tasas observadas. Las barras rayadas de (a) son una comprobación posterior en prueba y no "
+              "entran en la estimación. Supuestos: conversión = la siguiente interacción es con ese lugar; la campaña no tiene efecto "
+              "propio; la validación influyó en la parada temprana y en la búsqueda de hiperparámetros de la red (tasa algo "
+              "optimista). " + NOTA_DATOS + ".", y=-0.2)
+    return guardar_figura(fig, destino / "campana_m3.png")
+
+
+def generar_negocio(carpeta_experimento: str | Path, carpeta_figuras: str | Path) -> list[Path]:
+    """Las 5 figuras de la etapa de negocio (JJ-6) desde los JSON de ``carpeta_experimento``."""
+    res, fig = Path(carpeta_experimento), Path(carpeta_figuras)
+    if not res.is_dir():
+        raise FileNotFoundError(f"Falta la carpeta de resultados {res.as_posix()}: corre primero `{COMANDO_EXPERIMENTO}`")
+    aplicar_estilo()
+    return [fig_metricas_k(res, fig), fig_concentracion(res, fig), fig_embeddings_2d(res, fig), fig_usuarios_nuevos(res, fig),
+            fig_campana(res, fig)]
+
+
 def generar_modelos(carpeta_experimento: str | Path, carpeta_figuras: str | Path) -> list[Path]:
     """Las 4 figuras mínimas comunes de la red final (JJ-5) desde los JSON de ``carpeta_experimento``."""
     res, fig = Path(carpeta_experimento), Path(carpeta_figuras)
@@ -444,7 +677,7 @@ def generar(carpeta_resultados: str | Path | None = None, carpeta_figuras: str |
             carpeta_experimento: str | Path | None = None) -> list[Path]:
     """Genera las figuras de M3 y devuelve las rutas escritas.
 
-    Siempre las 4 del descriptivo (desde ``carpeta_resultados``); las 4 de los modelos, si se pasa ``carpeta_experimento`` o
+    Siempre las 4 del descriptivo (desde ``carpeta_resultados``); las 4 de los modelos y las 5 del negocio, si se pasa ``carpeta_experimento`` o
     si se llama sin argumentos (``run.py figures``: rutas de ``configs/m3/eda.yaml`` y ``configs/m3/base.yaml``)."""
     sin_argumentos = carpeta_resultados is None and carpeta_figuras is None and carpeta_experimento is None
     if carpeta_resultados is None or carpeta_figuras is None:
@@ -460,4 +693,5 @@ def generar(carpeta_resultados: str | Path | None = None, carpeta_figuras: str |
     rutas = [fig_cola_larga(res, fig), fig_lorenz(res, fig), fig_preferencias_tipo(res, fig), fig_calificaciones_origen(res, fig)]
     if carpeta_experimento is not None:
         rutas += generar_modelos(carpeta_experimento, fig)
+        rutas += generar_negocio(carpeta_experimento, fig)
     return rutas

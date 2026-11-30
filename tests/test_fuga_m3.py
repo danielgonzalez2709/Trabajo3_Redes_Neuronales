@@ -16,6 +16,8 @@ Dónde podría colarse una fuga y qué prueba la descarta:
       → AJUSTES_SOLO_TRAIN (negativos, entrenamiento a épocas fijas), AJUSTES_SIN_PRUEBA (ajuste completo con parada temprana
         y búsqueda), test_la_validacion_solo_elige_la_epoca_de_parada, test_los_indices_de_id_y_el_dropout_de_id_solo_usan_train
   F8 (JJ-5) el contenido de la red lee interacciones o estadísticas calculadas con ellas → test_contenido_no_lee_interacciones_ni_salidas
+  F9 (JJ-6, auditor-fugas) el negocio deja algo de los usuarios nuevos simulados (D26), elige el lugar o estima la campaña con
+      etiquetas de prueba (D28), o lee salidas descriptivas a través de la config → test_jj6_*
 """
 from __future__ import annotations
 
@@ -33,6 +35,7 @@ from src.comun.config import apply_overrides, load_config
 from src.m3_recomendacion import contenido
 from src.m3_recomendacion import datos as dm
 from src.m3_recomendacion import hpo, particion, red, referencias
+from src.m3_recomendacion import experimento, exportar, metricas, negocio
 from test_datos_m3 import montar, salidas
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -846,3 +849,256 @@ def test_la_red_no_abre_archivos_al_ajustar_puntuar_ni_diagnosticar(monkeypatch)
     m.arquitectura()
     monkeypatch.undo()
     assert not intentos, f"la red abrió archivos por su cuenta: {intentos}"
+
+
+# --------------------------------------------------------------------------- guardas del negocio (JJ-6, auditor-fugas)
+# D26: nada de los usuarios nuevos simulados (train ni validación) llega a lo que ven las estrategias; candidatos = catálogo y
+# relevante = su prueba. D28: la elección del lugar y la estimación de la campaña no dependen de las etiquetas de prueba. Guarda
+# dinámica: el negocio no abre salidas descriptivas ni diagnósticos de la partición aunque sus rutas vengan de la config (la guarda
+# estática de arriba solo mira el texto de negocio.py).
+CFG_NEGOCIO_M3 = RAIZ / "configs" / "m3" / "negocio.yaml"
+RESULTADOS_M3 = RAIZ / "results" / "data" / "m3"
+NECESARIOS_NEGOCIO = [RAIZ / "models" / "m3" / "red.pt", RAIZ / "models" / "m3" / "red.json", RAIZ / "models" / "m3" / "mf_als.npz",
+                      PROCESADOS / "interacciones.parquet", RESULTADOS_M3 / "summary.json",
+                      RESULTADOS_M3 / "recomendaciones_prueba.parquet", RESULTADOS_M3 / "eda" / "hipotesis.json"]
+real_negocio = pytest.mark.skipif(not all(r.exists() for r in NECESARIOS_NEGOCIO),
+                                  reason="faltan el modelo, los datos o los resultados de M3 (JJ-5)")
+
+
+def _cfg_negocio(tmp_path: Path, *sets: str) -> dict:
+    """Negocio reducido (2 repeticiones, 12 nuevos, red de 2 épocas) con TODAS las salidas en ``tmp_path``. La copia de
+    hipotesis.json va en ``tmp_path/results/data/m3/eda/`` para que su ruta contenga la marca prohibida (guarda dinámica)."""
+    eda = tmp_path / "results" / "data" / "m3" / "eda"
+    eda.mkdir(parents=True, exist_ok=True)
+    copia = eda / "hipotesis.json"
+    if not copia.exists():
+        copia.write_bytes((RESULTADOS_M3 / "eda" / "hipotesis.json").read_bytes())
+    base = ["negocio.usuarios_nuevos.repeticiones=2", "negocio.usuarios_nuevos.n_usuarios=12", "entrenamiento.max_epocas=2",
+            "entrenamiento.paciencia=1", "negocio.campana.n_bootstrap=50",
+            f"negocio.salida.carpeta={(tmp_path / 'negocio').as_posix()}", f"negocio.hipotesis.archivo_eda={copia.as_posix()}"]
+    return apply_overrides(load_config(CFG_NEGOCIO_M3), base + list(sets))
+
+
+def _mover_a_libre(inter: pd.DataFrame, filas: pd.Series, n_catalogo: int) -> pd.DataFrame:
+    """Cambia el destino de ``filas`` por uno que el usuario no tenga en NINGÚN split (los pares siguen únicos)."""
+    out = inter.copy()
+    tiene = out.groupby("usuario_id")["destino_id"].agg(set).to_dict()
+    for i in out.index[filas]:
+        u = out.at[i, "usuario_id"]
+        d = next(x for x in range(n_catalogo, 0, -1) if x not in tiene[u])
+        tiene[u].add(d)
+        out.at[i, "destino_id"] = d
+    return out
+
+
+def _espiar_d26(monkeypatch) -> dict:
+    """Registra lo que recibe cada estrategia de D26 (``inter`` de ``ajustar``, el modelo ya ajustado) y los candidatos y
+    relevantes con que se rankea y evalúa a los nuevos."""
+    visto = {"ajustes": {}, "cands": None, "rel": None}
+    fabrica = negocio._modelo_de_estrategia
+
+    def fabrica_espia(nombre, cfg, cont):
+        m = fabrica(nombre, cfg, cont)
+        ajustar = m.ajustar
+
+        def ajustar_espia(inter, catalogo, rng):
+            out = ajustar(inter, catalogo, rng)
+            visto["ajustes"][nombre] = (inter.copy(), m)
+            return out
+        m.ajustar = ajustar_espia
+        return m
+
+    rankear, por_usuario = metricas.rankear_usuarios, metricas.metricas_por_usuario
+
+    def rankear_espia(S, usuarios, catalogo, cands, k, rng):
+        visto["cands"] = {u: np.asarray(c).copy() for u, c in cands.items()}
+        return rankear(S, usuarios, catalogo, cands, k, rng)
+
+    def por_usuario_espia(tops, rel, *a, **k):
+        visto["rel"] = {u: set(r) for u, r in rel.items()}
+        return por_usuario(tops, rel, *a, **k)
+
+    monkeypatch.setattr(negocio, "_modelo_de_estrategia", fabrica_espia)
+    monkeypatch.setattr(metricas, "rankear_usuarios", rankear_espia)
+    monkeypatch.setattr(metricas, "metricas_por_usuario", por_usuario_espia)
+    return visto
+
+
+@real_negocio
+def test_jj6_d26_ninguna_estrategia_recibe_train_ni_validacion_de_los_nuevos(tmp_path, monkeypatch):
+    cfg = _cfg_negocio(tmp_path)
+    ctx = experimento._contexto(cfg)
+    contenido_neg = negocio.cargar_contenido_negocio(cfg, ctx)
+    nuevos = set(int(u) for u in negocio.elegir_nuevos(ctx["usuarios"], 12, ctx["base_seed"], 0))
+    visto = _espiar_d26(monkeypatch)
+    negocio.simular_repeticion(ctx, cfg, 0, contenido_neg)
+    assert set(visto["ajustes"]) == set(negocio.ESTRATEGIAS)
+    reducido = None
+    for nombre, (inter, _) in visto["ajustes"].items():
+        de_nuevos = inter[inter["usuario_id"].isin(nuevos)]
+        assert set(de_nuevos["split"]) <= {PRUEBA}, f"{nombre} recibe train/validación de los nuevos"
+        reducido = inter
+    pop_reducida = particion.popularidad_train(reducido, ctx["catalogo"]).to_numpy(dtype=float)
+    pop_completa = particion.popularidad_train(ctx["inter"], ctx["catalogo"]).to_numpy(dtype=float)
+    assert not np.array_equal(pop_reducida, pop_completa)                       # los nuevos tenían train: se nota al quitarlo
+    for nombre in ("popularidad", "contenido"):                                 # se recalculan con el train REDUCIDO
+        np.testing.assert_array_equal(visto["ajustes"][nombre][1]._pop, pop_reducida)
+    m = visto["ajustes"]["red"][1]
+    assert not (nuevos & set(m.mapa_usuarios))                                  # índices de id
+    assert (m._indices_usuarios(sorted(nuevos)) == 0).all()
+    assert not (nuevos & set(int(u) for u in m._prep["usuarios"]))              # positivos y filas de los negativos
+    assert not (nuevos & set(int(u) for u in m._prep["usuarios_train"]))
+    assert m._val is not None and not (nuevos & set(int(u) for u in m._val["usuarios"]))   # parada temprana
+    assert not (nuevos & set(m._val["rel"]))
+    cat = np.sort(ctx["catalogo"])
+    assert set(visto["cands"]) == nuevos and all(np.array_equal(c, cat) for c in visto["cands"].values())
+    prueba = ctx["inter"][ctx["inter"]["usuario_id"].isin(nuevos) & (ctx["inter"]["split"] == PRUEBA)]
+    assert visto["rel"] == {int(u): set(g.astype(int)) for u, g in prueba.groupby("usuario_id")["destino_id"]}
+
+
+@real_negocio
+def test_jj6_d26_borrar_lo_oculto_o_cambiar_la_prueba_de_los_demas_no_cambia_nada(tmp_path):
+    """Mutación: (a) BORRAR las filas de train y validación de los nuevos y (b) cambiar el destino de TODAS las filas de prueba de
+    los demás usuarios. Ninguna cifra de D26 puede cambiar."""
+    cfg = _cfg_negocio(tmp_path)
+    ctx = experimento._contexto(cfg)
+    contenido_neg = negocio.cargar_contenido_negocio(cfg, ctx)
+    nuevos = negocio.elegir_nuevos(ctx["usuarios"], 12, ctx["base_seed"], 0)
+    inter = ctx["inter"]
+    base = negocio.simular_repeticion(ctx, cfg, 0, contenido_neg)
+    sin_oculto = inter[~(inter["usuario_id"].isin(nuevos) & inter["split"].isin([TRAIN, VAL]))]
+    otra_prueba = _mover_a_libre(inter, ~inter["usuario_id"].isin(nuevos) & (inter["split"] == PRUEBA), len(ctx["catalogo"]))
+    assert not otra_prueba["destino_id"].equals(inter["destino_id"])
+    contadores = ("train_quitadas", "validacion_quitadas")       # cuentan lo borrado: con el borrado previo valen 0
+
+    def sin_contadores(r):
+        return {k: v for k, v in r.items() if k not in contadores}
+
+    for nombre, mutada in (("borrado", sin_oculto), ("prueba ajena", otra_prueba)):
+        r = negocio.simular_repeticion(ctx, cfg, 0, contenido_neg, inter=mutada)
+        assert sin_contadores(r) == sin_contadores(base), nombre
+    assert base["train_quitadas"] > 0 and base["validacion_quitadas"] > 0
+
+
+def _ctx_con_otra_prueba(ctx: dict) -> dict:
+    """El mismo contexto con el destino de TODAS las filas de prueba cambiado (los usuarios de prueba no cambian)."""
+    inter = _mover_a_libre(ctx["inter"], ctx["inter"]["split"] == PRUEBA, len(ctx["catalogo"]))
+    otro = dict(ctx)
+    otro["inter"], otro["rel"] = inter, particion.relevantes(inter, PRUEBA)
+    return otro
+
+
+@real_negocio
+def test_jj6_d28_la_eleccion_del_lugar_no_usa_etiquetas_de_prueba(tmp_path):
+    cfg = _cfg_negocio(tmp_path)
+    ctx = experimento._contexto(cfg)
+    otro = _ctx_con_otra_prueba(ctx)
+    g, g2 = negocio.evaluar_guardadas(cfg, ctx), negocio.evaluar_guardadas(cfg, otro)
+    assert not np.array_equal(g["por"][("red", 0)]["pu"]["lugar"][3], g2["por"][("red", 0)]["pu"]["lugar"][3])  # control
+    assert negocio.elegir_lugar(cfg, otro, g2) == negocio.elegir_lugar(cfg, ctx, g)
+
+
+@real_negocio
+def test_jj6_d28_la_estimacion_no_ve_la_prueba_del_parquet_y_si_ve_la_validacion(tmp_path):
+    """El modelo de la app se carga desde una copia de los datos con la prueba cambiada: la estimación (validación) y la población
+    objetivo no cambian. Control: con la validación cambiada, la estimación SÍ cambia (la prueba es sensible)."""
+    cfg = _cfg_negocio(tmp_path)
+    ctx = experimento._contexto(cfg)
+    lugar = "jaipur_city"
+    cargado = exportar.cargar_modelo(cfg["salida"]["modelos"], cfg["datos"]["carpeta"])
+    assert set(cargado.inter["split"]) == {TRAIN, VAL}
+    base = negocio.estimar_campana(cfg, ctx, cargado, lugar)
+
+    def cargar_con(split: str):
+        carpeta = tmp_path / f"datos_{split}"
+        carpeta.mkdir()
+        for n in ("destinos.parquet", "usuarios.parquet"):
+            (carpeta / n).write_bytes((PROCESADOS / n).read_bytes())
+        inter = pd.read_parquet(PROCESADOS / "interacciones.parquet")
+        _mover_a_libre(inter, inter["split"] == split, len(ctx["catalogo"])).to_parquet(carpeta / "interacciones.parquet",
+                                                                                       index=False)
+        return exportar.cargar_modelo(cfg["salida"]["modelos"], carpeta)
+
+    con_otra_prueba = cargar_con(PRUEBA)
+    pd.testing.assert_frame_equal(con_otra_prueba.inter, cargado.inter)
+    r = negocio.estimar_campana(cfg, ctx, con_otra_prueba, lugar)
+    assert r["estimacion_validacion"] == base["estimacion_validacion"]
+    assert r["poblacion_objetivo"] == base["poblacion_objetivo"]
+    r_val = negocio.estimar_campana(cfg, ctx, cargar_con(VAL), lugar)
+    assert r_val["estimacion_validacion"] != base["estimacion_validacion"]       # control: la validación sí entra
+
+
+@real_negocio
+def test_jj6_d28_las_listas_de_prueba_de_la_red_solo_dependen_del_modelo_y_del_historial_conocido():
+    """Las listas que usa el criterio del lugar (red, semilla 0, top-5 de prueba) son los 5 mayores puntajes del modelo guardado
+    entre catálogo − train − validación: no dependen de las etiquetas de prueba (salvo el desempate al azar de puntajes iguales)."""
+    cfg = load_config(CFG_NEGOCIO_M3)
+    ctx = experimento._contexto(cfg)
+    cargado = exportar.cargar_modelo(cfg["salida"]["modelos"], cfg["datos"]["carpeta"])
+    rec = pd.read_parquet(RESULTADOS_M3 / "recomendaciones_prueba.parquet")
+    rec = rec[(rec["modelo"] == "red") & (rec["semilla"] == int(cargado.meta["semilla"]))].sort_values(["usuario_id", "rango"])
+    cat = np.asarray(cargado.modelo.catalogo)
+    S = cargado.modelo.puntuar(ctx["usuarios"])
+    for j, u in enumerate(ctx["usuarios"]):
+        c = ctx["cands"][int(u)]
+        s = S[j][np.searchsorted(cat, c)]
+        lista = rec[rec["usuario_id"] == u]
+        assert set(lista["destino_id"]) <= set(c.tolist())
+        np.testing.assert_allclose(lista["puntaje"].to_numpy()[:5], np.sort(s)[::-1][:5], atol=1e-6)
+        np.testing.assert_allclose(lista["puntaje"].to_numpy(), S[j][np.searchsorted(cat, lista["destino_id"].to_numpy())],
+                                   atol=1e-6)
+
+
+PROHIBIDAS_AL_NEGOCIO = PROHIBIDAS_PARA_MODELOS    # resumen.json de la partición sí se lee (solo su bloque sha256)
+
+
+def test_jj6_la_config_del_negocio_no_apunta_a_salidas_descriptivas():
+    """Las rutas que el negocio LEE vienen de la config: ninguna puede ser una salida descriptiva o de diagnóstico, salvo
+    ``hipotesis.archivo_eda`` (solo se reescriben H-M3-7..9; lo vigila la prueba dinámica de abajo)."""
+    neg = load_config(CFG_NEGOCIO_M3)["negocio"]
+    lecturas = [*neg["entrada"].values(), neg["hipotesis"]["config_eda"]]
+    assert not [x for x in lecturas for p in PROHIBIDAS_AL_NEGOCIO if p in str(x)]
+
+
+@real_negocio
+@pytest.mark.lento
+def test_jj6_el_negocio_no_abre_salidas_descriptivas_salvo_para_reescribir_h7_a_h9(tmp_path, monkeypatch):
+    """Guarda dinámica: se corre ``negocio.main`` vigilando TODA lectura de archivos. Las únicas lecturas de una ruta prohibida
+    permitidas son las de ``hipotesis.json`` DENTRO de ``actualizar_hipotesis_eda`` (después de todos los cálculos)."""
+    import builtins
+    import io
+
+    import torch
+
+    cfg = _cfg_negocio(tmp_path)
+    lecturas, estado = [], {"reescribiendo": False}
+
+    def registrar(ruta, modo="r"):
+        if isinstance(ruta, (str, Path)) and "r" in str(modo):
+            lecturas.append((Path(ruta).resolve().as_posix(), estado["reescribiendo"]))
+
+    def envolver(f, con_modo=True):
+        def g(ruta, *a, **k):
+            registrar(ruta, (a[0] if a else k.get("mode", "r")) if con_modo else "r")
+            return f(ruta, *a, **k)
+        return g
+
+    actualizar = negocio.actualizar_hipotesis_eda
+
+    def actualizar_vigilado(ruta, nuevas):
+        estado["reescribiendo"] = True
+        try:
+            return actualizar(ruta, nuevas)
+        finally:
+            estado["reescribiendo"] = False
+
+    monkeypatch.setattr(builtins, "open", envolver(builtins.open))
+    monkeypatch.setattr(io, "open", envolver(io.open))
+    for modulo, nombre in ((pd, "read_parquet"), (pd, "read_csv"), (np, "load"), (torch, "load")):
+        monkeypatch.setattr(modulo, nombre, envolver(getattr(modulo, nombre), con_modo=False))
+    monkeypatch.setattr(negocio, "actualizar_hipotesis_eda", actualizar_vigilado)
+    assert negocio.main(cfg) == 0
+    monkeypatch.undo()
+    malas = [(r, dentro) for r, dentro in lecturas if any(p in r for p in PROHIBIDAS_AL_NEGOCIO)]
+    assert malas, "la prueba no vio la lectura de hipotesis.json: no está vigilando"
+    assert all(dentro and r.endswith("results/data/m3/eda/hipotesis.json") for r, dentro in malas), malas

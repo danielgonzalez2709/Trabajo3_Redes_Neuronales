@@ -1,0 +1,301 @@
+{
+  "aviso": "Exploratorio: la muestra son 100 imágenes, una por grupo de casi duplicados (grupos distintos dentro de cada clase), 20 por clase por diseño; los marginales por clase no son los del conjunto, las etiquetas son humanas (revisión de José sobre una pre-anotación de IA) y los p de la permutación no se corrigen por comparaciones múltiples.",
+  "n": 100,
+  "semilla_efectiva": 2028,
+  "cruces": {
+    "clase_x_vehiculo": {
+      "variables": [
+        "clase",
+        "vehiculo_humano"
+      ],
+      "n": 100,
+      "categorias_a": [
+        "other_activities",
+        "safe_driving",
+        "talking_phone",
+        "texting_phone",
+        "turning"
+      ],
+      "categorias_b": [
+        "bus",
+        "automovil"
+      ],
+      "conteos": {
+        "other_activities": {
+          "bus": 5,
+          "automovil": 15
+        },
+        "safe_driving": {
+          "bus": 9,
+          "automovil": 11
+        },
+        "talking_phone": {
+          "bus": 7,
+          "automovil": 13
+        },
+        "texting_phone": {
+          "bus": 5,
+          "automovil": 15
+        },
+        "turning": {
+          "bus": 4,
+          "automovil": 16
+        }
+      },
+      "pct_fila": {
+        "other_activities": {
+          "bus": 25.0,
+          "automovil": 75.0
+        },
+        "safe_driving": {
+          "bus": 45.0,
+          "automovil": 55.0
+        },
+        "talking_phone": {
+          "bus": 35.0,
+          "automovil": 65.0
+        },
+        "texting_phone": {
+          "bus": 25.0,
+          "automovil": 75.0
+        },
+        "turning": {
+          "bus": 20.0,
+          "automovil": 80.0
+        }
+      },
+      "prueba": "chi² de Pearson por permutación de una de las variables",
+      "n_permutaciones": 20000,
+      "esperados": {
+        "other_activities": {
+          "bus": 6.0,
+          "automovil": 14.0
+        },
+        "safe_driving": {
+          "bus": 6.0,
+          "automovil": 14.0
+        },
+        "talking_phone": {
+          "bus": 6.0,
+          "automovil": 14.0
+        },
+        "texting_phone": {
+          "bus": 6.0,
+          "automovil": 14.0
+        },
+        "turning": {
+          "bus": 6.0,
+          "automovil": 14.0
+        }
+      },
+      "esperado_minimo": 6.0,
+      "pct_celdas_esperado_menor_5": 0.0,
+      "chi2": 3.8095238095238093,
+      "gl": 4,
+      "V": 0.19518001458970663,
+      "p_permutacion": 0.4738763061846908
+    },
+    "clase_x_angulo": {
+      "variables": [
+        "clase",
+        "angulo_humano"
+      ],
+      "n": 100,
+      "categorias_a": [
+        "other_activities",
+        "safe_driving",
+        "talking_phone",
+        "texting_phone",
+        "turning"
+      ],
+      "categorias_b": [
+        "lateral",
+        "diagonal",
+        "frontal"
+      ],
+      "conteos": {
+        "other_activities": {
+          "lateral": 10,
+          "diagonal": 9,
+          "frontal": 1
+        },
+        "safe_driving": {
+          "lateral": 11,
+          "diagonal": 5,
+          "frontal": 4
+        },
+        "talking_phone": {
+          "lateral": 6,
+          "diagonal": 11,
+          "frontal": 3
+        },
+        "texting_phone": {
+          "lateral": 8,
+          "diagonal": 8,
+          "frontal": 4
+        },
+        "turning": {
+          "lateral": 4,
+          "diagonal": 11,
+          "frontal": 5
+        }
+      },
+      "pct_fila": {
+        "other_activities": {
+          "lateral": 50.0,
+          "diagonal": 45.0,
+          "frontal": 5.0
+        },
+        "safe_driving": {
+          "lateral": 55.0,
+          "diagonal": 25.0,
+          "frontal": 20.0
+        },
+        "talking_phone": {
+          "lateral": 30.0,
+          "diagonal": 55.0,
+          "frontal": 15.0
+        },
+        "texting_phone": {
+          "lateral": 40.0,
+          "diagonal": 40.0,
+          "frontal": 20.0
+        },
+        "turning": {
+          "lateral": 20.0,
+          "diagonal": 55.0,
+          "frontal": 25.0
+        }
+      },
+      "prueba": "chi² de Pearson por permutación de una de las variables",
+      "n_permutaciones": 20000,
+      "esperados": {
+        "other_activities": {
+          "lateral": 7.8,
+          "diagonal": 8.8,
+          "frontal": 3.4
+        },
+        "safe_driving": {
+          "lateral": 7.8,
+          "diagonal": 8.8,
+          "frontal": 3.4
+        },
+        "talking_phone": {
+          "lateral": 7.8,
+          "diagonal": 8.8,
+          "frontal": 3.4
+        },
+        "texting_phone": {
+          "lateral": 7.8,
+          "diagonal": 8.8,
+          "frontal": 3.4
+        },
+        "turning": {
+          "lateral": 7.8,
+          "diagonal": 8.8,
+          "frontal": 3.4
+        }
+      },
+      "esperado_minimo": 3.4,
+      "pct_celdas_esperado_menor_5": 33.33333333333333,
+      "chi2": 9.729192376251198,
+      "gl": 8,
+      "V": 0.22055829587947037,
+      "p_permutacion": 0.2921353932303385
+    },
+    "vehiculo_x_angulo": {
+      "variables": [
+        "vehiculo_humano",
+        "angulo_humano"
+      ],
+      "n": 100,
+      "categorias_a": [
+        "bus",
+        "automovil"
+      ],
+      "categorias_b": [
+        "lateral",
+        "diagonal",
+        "frontal"
+      ],
+      "conteos": {
+        "bus": {
+          "lateral": 2,
+          "diagonal": 20,
+          "frontal": 8
+        },
+        "automovil": {
+          "lateral": 37,
+          "diagonal": 24,
+          "frontal": 9
+        }
+      },
+      "pct_fila": {
+        "bus": {
+          "lateral": 6.666666666666667,
+          "diagonal": 66.66666666666667,
+          "frontal": 26.666666666666668
+        },
+        "automovil": {
+          "lateral": 52.857142857142854,
+          "diagonal": 34.285714285714285,
+          "frontal": 12.857142857142858
+        }
+      },
+      "prueba": "chi² de Pearson por permutación de una de las variables",
+      "n_permutaciones": 20000,
+      "esperados": {
+        "bus": {
+          "lateral": 11.7,
+          "diagonal": 13.2,
+          "frontal": 5.1
+        },
+        "automovil": {
+          "lateral": 27.3,
+          "diagonal": 30.8,
+          "frontal": 11.9
+        }
+      },
+      "esperado_minimo": 5.1,
+      "pct_celdas_esperado_menor_5": 0.0,
+      "chi2": 18.84847178964826,
+      "gl": 2,
+      "V": 0.43414826718125066,
+      "p_permutacion": 0.00014999250037498125
+    }
+  },
+  "contrastes": [
+    {
+      "clase": "turning",
+      "variable": "angulo_humano",
+      "categoria": "lateral",
+      "a": 4,
+      "b": 16,
+      "c": 35,
+      "d": 45,
+      "pct_clase": 20.0,
+      "pct_resto": 43.75,
+      "diferencia_pp": -23.75,
+      "razon_de_momios": 0.32142857142857145,
+      "p": 0.0722974093983863,
+      "prueba": "Fisher exacto bilateral",
+      "origen": "a priori (candidata de la sesión principal)"
+    },
+    {
+      "clase": "safe_driving",
+      "variable": "vehiculo_humano",
+      "categoria": "bus",
+      "a": 9,
+      "b": 11,
+      "c": 21,
+      "d": 59,
+      "pct_clase": 45.0,
+      "pct_resto": 26.25,
+      "diferencia_pp": 18.75,
+      "razon_de_momios": 2.2987012987012987,
+      "p": 0.1111376421244351,
+      "prueba": "Fisher exacto bilateral",
+      "origen": "post hoc (visto en el cruce clase × vehículo)"
+    }
+  ]
+}

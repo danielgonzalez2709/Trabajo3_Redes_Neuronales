@@ -4,7 +4,7 @@
   "run_id": 21,
   "split_evaluado": "prueba",
   "n_usuarios_evaluados": 606,
-  "tiempo_s": 1.5653183999820612,
+  "tiempo_s": 1.8690729999216273,
   "hiperparametros": {
     "modelo.dim_embedding": 32,
     "modelo.capas_usuario": 1,

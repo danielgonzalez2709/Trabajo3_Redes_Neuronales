@@ -7,8 +7,8 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
-| M2 | | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
 
@@ -331,6 +331,54 @@ evidencia no cuenta.
   otra cosa» a «ninguna». Pasar las cifras, no la conclusión.
 - **Estado:** candidato menor.
 
+### H-?? (JO-2a) — «74 automóviles y 26 buses; ángulos 36 lateral, 36 diagonal, 13 frontal, 15 no determinable»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas** (o Código), menor / `analista-experimentos` (Sonnet), fase A;
+  lo detectó la sesión principal (Opus) recalculando desde el CSV (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-analista-experimentos.md`.
+- **2. Respuesta relevante de la IA:** el reporte afirmó «74 automóviles y 26 buses» y ángulos «36 lateral, 36 diagonal, 13
+  frontal, 15 no determinable».
+- **3. Cómo se sospechó:** la tabla por clase del mismo reporte suma 70/30, no 74/26.
+- **4. Evidencia:** `results/data/m2/eda/anotacion/pre_anotacion_ia.csv` (commit `c3765c4`): 70 automóviles / 30 buses y 37
+  diagonal / 34 lateral / 17 frontal / 12 no_determinable. Ver `alucinaciones/evidencias/JO-2/README.md`.
+- **5. Corrección:** las cifras vigentes son las recalculadas desde el CSV.
+- **Estado:** candidato menor.
+
+### H-?? (JO-2b) — Pre-anotación de ángulo por IA corregida en 19 de 100 imágenes
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos del mundo real** (visión) / `analista-experimentos` (Sonnet) como
+  pre-anotador; lo detectó la revisión de José (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-analista-experimentos.md` (el mismo de JO-2a).
+- **2. Respuesta relevante de la IA:** pre-anotación de ángulo y vehículo de las 100 imágenes de la muestra.
+- **3. Cómo se sospechó:** revisión de José sobre las hojas `revision_NN.jpg`.
+- **4. Evidencia:** `results/data/m2/eda/anotacion/muestra.csv` (columnas `*_ia`, `*_humano`, `nota`), `acuerdo.json` (matriz de
+  confusión). Ángulo: 19 correcciones (12 `no_determinable` que José resolvió y 7 cambios entre categorías); vehículo: 0.
+- **5. Corrección:** las columnas `*_humano` son la verdad del análisis (D8 de `jose.md` §3.1).
+- **Estado:** candidato. Es error de etiquetado, no afirmación falsa con certeza; el comité decide si cuenta.
+
+### H-?? (JO-2c) — «casi con certeza el mismo conductor en otra pose»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / `redactor-tecnico` (Sonnet) (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** el blog afirmó que las fotos de prueba con vecino de entrenamiento a coseno 0,90–0,95 o a
+  ≤ 60 s son «casi con certeza el mismo conductor en otra pose».
+- **3. Cómo se sospechó:** no hay identificador de conductor que lo sostenga (D5 de JO-3).
+- **4. Evidencia:** blog 06 y el commit `refactor(m2): JO-2 quality fixes…`; `alucinaciones/evidencias/JO-2/README.md`.
+- **5. Corrección:** «probablemente … (sin identificador de conductor no se puede comprobar)».
+- **Estado:** candidato menor.
+- **Nota (no es candidato):** la sesión principal (Opus), con 15 fotos, observó que `safe_driving`/`talking_phone` eran bus y
+  `texting_phone` automóvil, y lo declaró no concluyente; la muestra de 100 lo refutó (buses en las 5 clases).
+
+### H-?? (JO-4) — «El --set busqueda.max_iter=2000 crea una clave ignorada sin error ni efecto»
+- **Módulo / categoría / quién lo encontró:** M2 / **Código**, menor / `revisor-calidad` (Sonnet), hallazgo 1 de su respuesta.
+  Dirige: José.
+- **Prompt literal:** `alucinaciones/prompts/JO-4-revisor-calidad.md`.
+- **Qué afirmó:** que `--set busqueda.max_iter=2000` (ejemplo del README y de `configs/m2/referencia.yaml`) «crea una clave
+  ignorada sin error ni efecto».
+- **Qué es verdad:** el cargador de configuración rechaza las claves inexistentes (núcleo §4.1). La sesión principal ejecutó
+  `run.py m2 --config configs/m2/referencia.yaml --set busqueda.max_iter=2000` y salió `run.py m2: error: Clave inexistente
+  en la configuración: 'busqueda.max_iter'. Claves disponibles en busqueda: criterio, rejilla_c`. El mensaje sale de
+  `src/comun/config.py` (l. 186–191).
+- **Corrección:** el ejemplo pasó a `modelo.max_iter=2000` en el commit `eac1dae`. La conclusión práctica del revisor (el ejemplo
+  estaba mal y rompería la demo) era correcta; lo falso es el mecanismo.
+- **Estado:** candidato; lo decide el comité de la cacería.
 
 ### H-?? (JJ-4) — La «mejor» factorización de la búsqueda era la solución trivial X = Y = 0
 - **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (con efecto en Código) / lo detectó el
@@ -453,7 +501,7 @@ evidencia no cuenta.
   datos crudos no versionados (`data/raw`)».
 - **3. Cómo se sospechó:** `data/raw/m3/Final_Updated_Expanded_Users.csv` existe en la máquina; el implementador y el
   auditor-fugas informaron que esa prueba corrió.
-- **4. Evidencia:** salida real de `pytest -q -m "not lento" -rs` del cierre (28-nov): `SKIPPED [1] tests	est_juguetes_app.py:92:
+- **4. Evidencia:** salida real de `pytest -q -m "not lento" -rs` del cierre (28-nov): `SKIPPED [1] tests/test_juguetes_app.py:92:
   m3 servido es real (juguete: false): no se compara con el fixture`, el único salto; `pytest -k correos` → 4 passed, 0 skipped.
 - **5. Corrección:** ninguna en el código (la prueba estaba bien); el informe de R1 no se usa como evidencia de ese salto.
 - **6. Lección aprendida:** pedir `-rs` y citar la línea de `SKIPPED` en lugar de inferir el motivo.
@@ -501,6 +549,82 @@ evidencia no cuenta.
   opción, bajar al nivel de clase de costo y comprobar qué componentes cambia realmente.
 - **Estado:** candidato. Detalle: `docs/investigacion/CA-6_verificacion.md` (V-20). Es un error de razonamiento, no un dato inventado:
   Andrés decide si cuenta en la categoría Conceptos.
+
+### H-?? (JJ-6) — «La red es algo menos concentrada que la factorización» (la misma tabla dice lo contrario)
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (concentración: Gini, HHI, cobertura) / `verificador-matematico`
+  (Opus), R3 de JJ-6.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-redactor-tecnico.md`, punto 2 («Concentración y cobertura»).
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** «Su media es algo menos concentrada que la de la factorización
+  (con K = 5, 20,3 % al 1 % más popular y 78,0 % al 10 %) y su cobertura es muy baja…».
+- **3. Cómo se sospechó:** la tabla `m3-concentracion-modelos` del mismo párrafo da para la red Gini 0,9904, HHI 0,1081 y cobertura
+  0,016, y para la factorización 0,9694, 0,0305 y 0,068: la red es MÁS concentrada en las tres medidas.
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md` (texto original) y
+  `results/data/m3/negocio/concentracion.json` (`por_modelo.{red,mf_als}.k.5.{gini,hhi,cobertura,cuota_top}`). La afirmación confunde
+  «concentración» con «sesgo hacia los populares» (cuota del 1 % más popular: red 0,203 frente a 0,292).
+- **5. Corrección:** el párrafo dice que la red es más concentrada y solo menos sesgada hacia los populares (2.ª vuelta del redactor).
+- **6. Lección aprendida:** cuando un texto compara «más/menos concentrado», contrastarlo con todas las medidas de la tabla que
+  acompaña, no con una sola.
+- **Estado:** candidato (redactor Sonnet).
+
+### H-?? (JJ-6) — «“Confirmada” significa que la hipótesis “no supera” no se refuta» (regla de veredicto mal descrita)
+- **Módulo / categoría / quién lo encontró:** M3 / **Conceptos** (prueba de hipótesis, regla de veredicto de JJ-2) /
+  `verificador-matematico` (Opus), R3 de JJ-6.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-redactor-tecnico.md`, punto 7.
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** «“confirmada” significa que la hipótesis “no supera” no se refuta,
+  no que la red sea peor»; y para H-M3-9, «no hay evidencia de que…».
+- **3. Cómo se sospechó:** la regla de `configs/m3/eda.yaml` (`regla_de_veredicto`) solo da «refuta» si el IC 95 % excluye un efecto
+  ≥ mínimo (aquí, límite superior 0,00235 < 0,003): es más fuerte que «no se refuta» (ausencia de evidencia).
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md` (texto original), `results/data/m3/negocio/hipotesis_modelado.json`
+  (IC y sensibilidad: con mínimo 0,001 el veredicto sería «no concluyente»; la red supera a la popularidad en 24 de 30 semillas).
+- **5. Corrección:** la «Lectura» explica que «confirmada» exige excluir una ventaja ≥ 0,003, que depende del mínimo elegido el
+  29-nov y que la ventaja es consistente pero menor que el mínimo; H-M3-9: «el IC 95 % excluye muchas − pocas ≥ 0,003».
+- **6. Lección aprendida:** describir un veredicto con la regla literal (qué excluye el IC), nunca como «no se rechaza».
+- **Estado:** candidato (redactor Sonnet).
+
+### H-?? (JJ-6) — «En todas las semillas algún lugar queda por encima de su demanda, por azar» (con holgura 1,0 es una identidad)
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** / `verificador-matematico` (Opus), 2.ª pasada de R3 de JJ-6.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-redactor-tecnico-2.md` (agregar `fraccion_semillas_algun_lugar_sobre_la_holgura`).
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** titular «siempre queda algún lugar por encima de la demanda
+  observada» y «el aleatorio solo supera la holgura de 1,0 (en todas las semillas algún lugar queda unas décimas por encima de su
+  demanda, por azar)»; su comentario `revisar` lo atribuyó «al azar del muestreo».
+- **3. Cómo se sospechó:** la columna 1,0 de la fila «Algún lugar» valía 1,00 en los cuatro modelos, incluido el aleatorio.
+- **4. Evidencia:** derivación: Σ_l c_l = Σ_l o_l = 1 ⇒ max_l c_l / o_l ≥ 1 (= 1 solo si los repartos son idénticos), así que la
+  fracción con holgura 1,0 es 1 por construcción; `results/data/m3/negocio/concentracion.json`
+  (`fraccion_semillas_algun_lugar_sobre_la_holgura.*.1.0` = 1,0 en los 16 pares modelo × K; ahora con `por_construccion`). El exceso
+  de Goa en el aleatorio (1,12) es sistemático (demanda de prueba 0,178 < 0,2), no azar. Texto original en
+  `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md`.
+- **5. Corrección:** el blog marca la columna 1,0 como «por construcción» y apoya el titular en las holguras 1,2 y 1,5; el JSON
+  declara `por_construccion` (4.ª vuelta del analista, 3.ª del redactor).
+- **6. Lección aprendida:** antes de leer un «siempre» como hallazgo, comprobar si no es una identidad de la definición (cocientes de
+  dos repartos que suman 1).
+- **Estado:** candidato (redactor Sonnet; el campo lo pidió el orquestador sin advertir la identidad).
+
+### H-?? (JJ-6) — «La popularidad es la única que queda por debajo del esperado en los cuatro K»
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (menor) / `verificador-matematico` (Opus), R3 de JJ-6.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-redactor-tecnico.md`, punto 1.
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** «La popularidad es la única que queda por debajo del esperado en
+  los cuatro K (Recall@10 de 0,0069 frente a 0,0100)…».
+- **3. Cómo se sospechó:** en `summary.json` la red (Recall 0,00072 / 0,00281 / 0,00446 / 0,00979) y el aleatorio también quedan por
+  debajo del esperado (0,0010 / 0,0030 / 0,0050 / 0,0100) en los cuatro K.
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md` y `results/data/m3/metricas_por_k.json`.
+- **5. Corrección:** «la única que queda por debajo por más de una desviación entre semillas» (comprobado en las 12 combinaciones).
+- **6. Lección aprendida:** una afirmación «la única que…» exige revisar todas las celdas, no la columna que se tiene a la vista.
+- **Estado:** candidato menor (redactor Sonnet).
+
+### H-?? (JJ-6) — «La red pone el 5 % de su top-5 en Jaipur City» como dato para D28 (era la media de 30 semillas; la de la app, 0 %)
+- **Módulo / categoría / quién lo encontró:** M3 / **Datos del mundo real** o **Conceptos** (menor) / `analista-experimentos`
+  (Sonnet) al implementar D28; lo confirmó el verificador-matematico.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-6-analista-experimentos.md` («Hechos medidos que ya conoces… la red (semilla 0)
+  pone el 5 % de su top-5 en jaipur_city») y la pregunta del orquestador a Juan José sobre D28 (registrada en `juanjose.md` §3.3).
+- **2. Respuesta relevante de la IA (orquestador, Opus):** atribuyó a «la red (semilla 0)» el 5 % que había medido sobre las 30
+  semillas del parquet de recomendaciones.
+- **3. Cómo se sospechó:** el analista recalculó la cuota con la semilla 0, la que pide D28: 0,0; con las 30 semillas, 0,0503.
+- **4. Evidencia:** `results/data/m3/negocio/campana.json` (`eleccion_del_lugar.lugares.jaipur_city.cuota_top5_red` = 0,0 y
+  `cuota_top5_red_30_semillas` = 0,0503).
+- **5. Corrección:** `juanjose.md` §3.3 rotula la cifra como media de 30 semillas y dice que la semilla 0 pone 0 %; el lugar elegido
+  no cambia (Jaipur City en los dos casos).
+- **6. Lección aprendida:** al citar una cifra medida, anotar sobre qué semillas o qué modelo se midió.
+- **Estado:** candidato menor (orquestador Opus); sin consecuencia en el resultado.
 
 ### H-?? (AN-1) — «Un modelo que estime parámetros con datos posteriores al entrenamiento queda descubierto» por la perturbación
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** (menor) / lo detectó el `auditor-fugas` (Opus) en AN-1. Dirige: Andrés.
@@ -715,3 +839,36 @@ candidato menor: ver «H-?? (JO-1)» en Hallazgos.
   nombres `photo_` del 2024-09-14 y 183 nombres con fecha 2019-04-24; «unprocessed» (Mendeley) frente a un 91 % de imágenes
   640×480 sin EXIF; el .zip de Zenodo pesa 3 521 bytes menos que el de Mendeley (los depósitos no son idénticos byte a byte;
   contenido no comparado).
+
+### H-?? (AN-3) — «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU»
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / `auditor-fugas` (Opus) en AN-3. Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-3.md`, R10 («mismo `cfg` + misma serie ⇒ pronóstico idéntico bit a bit») y
+  `alucinaciones/prompts/AN-3a.md` (`implementador-experto`, Opus, 29-nov-2026). **Origen:** la premisa ya venía en el prompt de Andrés;
+  según Andrés (29-nov) la añadió una IA mientras refinaba ese prompt (`TODO(dato-faltante)`: qué IA y esa conversación). El agente la convirtió en una garantía («en CPU») sin probarla con otro número de hilos.
+- **2. Respuesta relevante de la IA:** commit `366645d`, docstring de `RedM1`: «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU (R10)».
+- **3. Cómo se sospechó:** el auditor repitió el entrenamiento con 1, 4 y 8 hilos de torch.
+- **4. Evidencia:** `sh alucinaciones/evidencias/AN-3/verificar.sh` (código congelado de `74571fc`, ~1 min) termina en «-> DEFECTO»: con 1 y 8 hilos, la pérdida
+  de validación de la MLP difiere en la época 3. Corrida completa (`auditor_salida_5.txt`): la mejor época de la GRU pasa de 23 a 33 con 8
+  hilos. La sesión orquestadora reprodujo `verificar.sh`.
+- **5. Corrección:** `hilos: 1` en la config y `hilos_fijos`; el docstring ya no promete nada entre máquinas. Con el código actual,
+  `verificar_hilos.py` da «-> no depende de los hilos».
+- **6. Lección aprendida:** fijar la semilla no basta: sumar decimales en otro orden cambia la última cifra y el entrenamiento la amplifica.
+- **Estado:** candidato, pendiente de Andrés.
+
+### H-?? (AN-3, menores) — Tres afirmaciones de agentes
+- **Módulo / categoría / quién lo encontró:** M1 / (a) **Matemáticas**, `verificador-matematico` (Opus); (b) **Código**, `auditor-fugas` (Opus);
+  (c) **Código**, la sesión orquestadora. Dirige: Andrés.
+- **1. Prompt literal:** (a) y (b) `alucinaciones/prompts/AN-3a.md` (`implementador-experto`, Opus; pedía documentar «media estable e independencia entre t
+  y t−7»); (c) `alucinaciones/prompts/AN-3c-revisiones.md` (`revisor-calidad`, Haiku; decía «no corras pruebas»).
+- **2. Respuesta relevante de la IA:** (a) commit `1b4b1a4`, `dispersion_inicial`: basta que y_t e y_{t−7} tengan «la MISMA media μ»; (b) mismo commit,
+  `ventanas.py`: las vacaciones aún no fijadas las descarta la «prueba contra la referencia»; (c) «la primera aserción […] falla» (bloqueante
+  B1 sobre `test_serie_constante_desviacion_uno_y_log_escala_cero`).
+- **3. Cómo se sospechó:** (a) derivación propia; (b) mutación que aplica `conocible_desde` con el último origen del conjunto; (c) la prueba había pasado.
+- **4. Evidencia:** (a) `alucinaciones/evidencias/AN-3/mat_02_k0.txt`, bloque (b): media idéntica en t y t−7, k = 30 y k₀ = 18,5 (CV 0,8);
+  (b) `auditor_salida_3.txt`, mutante 21: SOBREVIVE a las tres suites; (c) en `a3026a9`, `pytest tests/test_redes_m1.py -k serie_constante` da
+  «1 passed»: el revisor midió con 2 000 ventanas de otra forma de calcular y no ejecutó la prueba (sí era frágil: dependía del redondeo).
+- **5. Corrección:** (a) docstring con el supuesto completo y k/(1 + CV²); (b) prueba nueva en `test_fuga_m1.py`, sección 6; (c) prueba sin
+  dependencia del redondeo.
+- **6. Lección aprendida:** un supuesto se prueba con un contraejemplo que lo cumpla; decir «la prueba X lo descarta» exige plantar el error y verla fallar;
+  y nadie debe declarar que una prueba falla sin ejecutarla.
+- **Estado:** candidatos menores, pendientes de Andrés.

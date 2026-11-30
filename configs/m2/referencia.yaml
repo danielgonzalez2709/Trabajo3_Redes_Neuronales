@@ -1,0 +1,45 @@
+# M2 — modelo de referencia (JO-4; docs/spec/partes/jose.md §3.3, D1–D6; Anexo M2, tarea 4).
+# Características de ResNet-18 ImageNet congelada (caché de JO-3) + regresión logística multinomial.
+# Uso: .venv/bin/python run.py m2 --config configs/m2/referencia.yaml [--set modelo.max_iter=2000]
+#      búsqueda completa ≈ 1,5 min en CPU; se acorta con --set 'busqueda.rejilla_c=[0.01,1.0]'
+# Todo parámetro vive aquí; src/m2_conduccion/referencia.py no fija ninguno.
+
+etapa: referencia                # experimento.main despacha por esta clave (JO-6 agregará otras etapas)
+
+entrada:
+  carpeta: data/processed/m2
+  indice: indice.csv             # columnas del núcleo §5.5; `split` lo llenó JO-3
+  procesado: results/data/m2/eda/procesado.json          # sha256_imagenes (evidencia del preprocesamiento)
+  resumen_particion: results/data/m2/particion/resumen.json   # huella_particion; si es null no se contrasta
+  # Orden fijo de las clases (índice de las columnas de las probabilidades y de la matriz de confusión).
+  clases: [other_activities, safe_driving, talking_phone, texting_phone, turning]
+  splits: {train: train, validacion: validacion, prueba: prueba}
+
+caracteristicas:                 # D1: misma sección que configs/m2/particion.yaml (la caché se valida con ella)
+  red: resnet18
+  pesos: data/raw/m2/pesos/resnet18-f37072fd.pth
+  sha256_pesos: f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec
+  media: [0.485, 0.456, 0.406]
+  desviacion: [0.229, 0.224, 0.225]
+  lote: 64
+  dispositivo: cpu
+  cache: data/processed/m2/cache/caracteristicas_resnet18.npz
+
+modelo:                          # D2: StandardScaler solo con train + regresión logística multinomial
+  solver: lbfgs
+  penalizacion: l2
+  class_weight: null             # ninguno (razón de balance 1,42, JO-2)
+  max_iter: 1000
+
+busqueda:                        # D3 (corregida el 29-nov): rejilla de C = 10^-7 … 10^2 (10 valores, log); con 10^-4 el óptimo quedó en el borde
+  rejilla_c: [1.0e-7, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 1.0, 1.0e+1, 1.0e+2]
+  criterio: f1_macro             # en validación; empate → C menor (más regularizado)
+
+salida:                          # D6
+  summary: results/data/m2/summary.json         # clave del modelo; no se borran otros modelos
+  modelo_clave: logistica
+  carpeta: results/data/m2/referencia           # busqueda.json, metricas_prueba.json, predicciones_prueba.csv
+  modelo: models/m2/logistica.npz               # sin pickle ni joblib
+  device: cpu                                   # la logística corre en CPU (sklearn)
+  nota_determinismo: >-
+    lbfgs es determinista: una corrida (n_corridas = 1, desviación 0). Las 30 semillas son para las redes (§6).

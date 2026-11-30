@@ -1,0 +1,803 @@
+{
+  "evidencia": {
+    "particion_huella": "b35cd70b0475e901816f140dafc637f5a4063a29728f16b8d467b8d86b58e8b8",
+    "particion_huella_formato": "SHA-256 del texto UTF-8 «usuario_id,destino_id,split\\n» seguido de una línea «<usuario_id>,<destino_id>,<split>\\n» por interacción (enteros en base 10, sin índice ni comillas), en orden ascendente de (usuario_id, destino_id).",
+    "sha256_parquet": {
+      "interacciones": "4e14362608ea5531e981a1ffeb2765b46f95a1b79801ddee318a56df785e315e",
+      "destinos": "064bd2dbe130fffaa0595d2183721bce11a3746915da28614689cbedf1dcb6b8",
+      "usuarios": "8135ee4a7382c05e43cc938a692e998c22ed4f6dc238e7e802992037a0569c7e"
+    }
+  },
+  "config": {
+    "negocio": {
+      "azar": {
+        "campana_bootstrap": 100,
+        "h7": 101,
+        "h8": 102,
+        "h9": 103,
+        "campana_predictivo": 104,
+        "lugar_condicionado": 105
+      },
+      "usuarios_nuevos": {
+        "repeticiones": 30,
+        "n_usuarios": 100,
+        "emparejamiento_preferencia_tipo": {
+          "Beaches": "Beach",
+          "Historical": "Historical",
+          "City": "City",
+          "Adventure": "Adventure",
+          "Nature": "Nature"
+        }
+      },
+      "concentracion": {
+        "fracciones_top": [
+          0.01,
+          0.05,
+          0.1
+        ],
+        "tope_grupo_popularidad": 5,
+        "k_destacados": [
+          1,
+          5
+        ],
+        "holguras": [
+          1.0,
+          1.2,
+          1.5
+        ],
+        "n_bootstrap": 2000,
+        "nivel_ic": 0.95
+      },
+      "campana": {
+        "fraccion_objetivo": 0.2,
+        "k_criterio": 5,
+        "nivel_ic": 0.95,
+        "n_bootstrap": 2000,
+        "comprobacion_en_prueba": true,
+        "n_simulaciones_predictivo": 100000
+      },
+      "usuarios_ejemplo": {
+        "k": 5
+      },
+      "hipotesis": {
+        "config_eda": "configs/m3/eda.yaml",
+        "efecto_minimo_ndcg5": 0.003,
+        "efecto_minimo_acierto": 0.003,
+        "efecto_minimo_ndcg5_sensibilidad": 0.001
+      }
+    },
+    "semillas": {
+      "base_seed": 0,
+      "n": 30
+    },
+    "evaluacion": {
+      "k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "k_lugar": [
+        1,
+        3
+      ],
+      "top_guardar": 10,
+      "umbral_pocas_max": 2
+    }
+  },
+  "nota": "D29. Cinco usuarios con perfiles distintos. Historial = train ∪ validación (nunca prueba). top5_red es el de la app (mismos puntajes y desempate de exportar.py: puntaje descendente y, en empate, id como texto). La referencia es la mejor de ['mf_als', 'popularidad'] por NDCG@5 medio en prueba (summary.json): mf_als; para un usuario sin train la MF no tiene factor y se usa la popularidad; los empates de ambas referencias se rompen por destino_id ascendente (declarado: el arnés los rompe al azar). «no aplica»: el usuario no tiene destino de prueba. `hechos` son medidas sobre el top-5; `explicacion` solo las lee, sin interpretar más allá. Datos generados (D4).",
+  "criterio_de_seleccion": "Codicioso por roles con desempate por id menor: 1) el de más interacciones; 2) uno con una sola interacción; 3) uno de los 141 sin historial; 4) uno de prueba cuyo destino no tiene train; en cada paso, de los que cumplen el rol se prefiere el de menor id con una combinación de preferencias aún no elegida. Si faltan combinaciones se agrega el de menor id de cada una; si hay lugar, el de menor id con 2 interacciones.",
+  "referencia": {
+    "modelo": "mf_als",
+    "ndcg5_medio": {
+      "popularidad": 0.0016066613983710056,
+      "mf_als": 0.0024021556353275215
+    },
+    "criterio": "la de mayor NDCG@5 medio en prueba sin contar el aleatorio ni la red; para un usuario sin train, la popularidad",
+    "desempate": "destino_id ascendente"
+  },
+  "k": 5,
+  "usuarios": [
+    {
+      "usuario_id": 20,
+      "roles": [
+        "muchas_interacciones"
+      ],
+      "preferencias": [
+        "Adventure",
+        "Nature"
+      ],
+      "tipos_de_las_preferencias": [
+        "Adventure",
+        "Nature"
+      ],
+      "n_interacciones_conocidas": 6,
+      "n_interacciones_total": 7,
+      "historial": [
+        {
+          "destino_id": 268,
+          "nombre": "Jaipur City",
+          "tipo": "City",
+          "lugar": "jaipur_city",
+          "origen": "resena"
+        },
+        {
+          "destino_id": 311,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "origen": "historial"
+        },
+        {
+          "destino_id": 429,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "origen": "resena"
+        },
+        {
+          "destino_id": 434,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "origen": "resena"
+        },
+        {
+          "destino_id": 674,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "origen": "historial"
+        },
+        {
+          "destino_id": 831,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "origen": "resena"
+        }
+      ],
+      "destino_de_prueba": {
+        "destino_id": 491,
+        "nombre": "Taj Mahal",
+        "tipo": "Historical",
+        "lugar": "taj_mahal",
+        "frio": false
+      },
+      "top5_red": [
+        {
+          "destino_id": 926,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.599421
+        },
+        {
+          "destino_id": 676,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.613345
+        },
+        {
+          "destino_id": 966,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.616419
+        },
+        {
+          "destino_id": 346,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.61741
+        },
+        {
+          "destino_id": 850,
+          "nombre": "Leh Ladakh",
+          "tipo": "Adventure",
+          "lugar": "leh_ladakh",
+          "puntaje": -0.62015
+        }
+      ],
+      "top5_referencia": {
+        "modelo": "mf_als",
+        "nota": "",
+        "destinos": [
+          {
+            "destino_id": 180,
+            "nombre": "Leh Ladakh",
+            "tipo": "Adventure",
+            "lugar": "leh_ladakh",
+            "puntaje": 0.27743805199491306
+          },
+          {
+            "destino_id": 20,
+            "nombre": "Leh Ladakh",
+            "tipo": "Adventure",
+            "lugar": "leh_ladakh",
+            "puntaje": 0.19787755665888274
+          },
+          {
+            "destino_id": 390,
+            "nombre": "Leh Ladakh",
+            "tipo": "Adventure",
+            "lugar": "leh_ladakh",
+            "puntaje": 0.19506277498245883
+          },
+          {
+            "destino_id": 969,
+            "nombre": "Kerala Backwaters",
+            "tipo": "Nature",
+            "lugar": "kerala_backwaters",
+            "puntaje": 0.1808707470944782
+          },
+          {
+            "destino_id": 586,
+            "nombre": "Taj Mahal",
+            "tipo": "Historical",
+            "lugar": "taj_mahal",
+            "puntaje": 0.18000143364799512
+          }
+        ]
+      },
+      "acierto": {
+        "red": {
+          "destino": false,
+          "lugar": true
+        },
+        "referencia": {
+          "destino": false,
+          "lugar": true
+        }
+      },
+      "hechos": {
+        "red": {
+          "fraccion_tipo_empareja": 0.2,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 2,
+          "destinos_de_lugares_del_historial": 4,
+          "repite_lugares_del_historial": true
+        },
+        "referencia": {
+          "fraccion_tipo_empareja": 0.8,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 3,
+          "destinos_de_lugares_del_historial": 2,
+          "repite_lugares_del_historial": true
+        }
+      },
+      "explicacion": "Preferencias de los tipos Adventure, Nature (40 % del catálogo); 6 interacción(es) conocida(s). El top-5 de la red tiene 20 % de destinos de esos tipos y 2 lugar(es) distinto(s); 4 de 5 son de lugares ya visitados (repite lugares del historial). Destino de prueba: Taj Mahal (taj_mahal); no está en el top-5 y sí coincide el lugar."
+    },
+    {
+      "usuario_id": 6,
+      "roles": [
+        "una_sola_interaccion"
+      ],
+      "preferencias": [
+        "City",
+        "Historical"
+      ],
+      "tipos_de_las_preferencias": [
+        "City",
+        "Historical"
+      ],
+      "n_interacciones_conocidas": 1,
+      "n_interacciones_total": 1,
+      "historial": [
+        {
+          "destino_id": 963,
+          "nombre": "Jaipur City",
+          "tipo": "City",
+          "lugar": "jaipur_city",
+          "origen": "resena"
+        }
+      ],
+      "destino_de_prueba": null,
+      "top5_red": [
+        {
+          "destino_id": 587,
+          "nombre": "Goa Beaches",
+          "tipo": "Beach",
+          "lugar": "goa_beaches",
+          "puntaje": -0.56283
+        },
+        {
+          "destino_id": 189,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "puntaje": -0.571279
+        },
+        {
+          "destino_id": 287,
+          "nombre": "Goa Beaches",
+          "tipo": "Beach",
+          "lugar": "goa_beaches",
+          "puntaje": -0.572108
+        },
+        {
+          "destino_id": 399,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "puntaje": -0.575111
+        },
+        {
+          "destino_id": 969,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "puntaje": -0.57715
+        }
+      ],
+      "top5_referencia": {
+        "modelo": "mf_als",
+        "nota": "",
+        "destinos": [
+          {
+            "destino_id": 348,
+            "nombre": "Jaipur City",
+            "tipo": "City",
+            "lugar": "jaipur_city",
+            "puntaje": 1.0092491659545597e-06
+          },
+          {
+            "destino_id": 676,
+            "nombre": "Taj Mahal",
+            "tipo": "Historical",
+            "lugar": "taj_mahal",
+            "puntaje": 9.54258811448272e-07
+          },
+          {
+            "destino_id": 390,
+            "nombre": "Leh Ladakh",
+            "tipo": "Adventure",
+            "lugar": "leh_ladakh",
+            "puntaje": 9.402740504724237e-07
+          },
+          {
+            "destino_id": 103,
+            "nombre": "Jaipur City",
+            "tipo": "City",
+            "lugar": "jaipur_city",
+            "puntaje": 8.134517465938933e-07
+          },
+          {
+            "destino_id": 404,
+            "nombre": "Kerala Backwaters",
+            "tipo": "Nature",
+            "lugar": "kerala_backwaters",
+            "puntaje": 7.605679150711628e-07
+          }
+        ]
+      },
+      "acierto": {
+        "red": {
+          "destino": "no aplica",
+          "lugar": "no aplica"
+        },
+        "referencia": {
+          "destino": "no aplica",
+          "lugar": "no aplica"
+        }
+      },
+      "hechos": {
+        "red": {
+          "fraccion_tipo_empareja": 0.0,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 2,
+          "destinos_de_lugares_del_historial": 0,
+          "repite_lugares_del_historial": false
+        },
+        "referencia": {
+          "fraccion_tipo_empareja": 0.6,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 4,
+          "destinos_de_lugares_del_historial": 2,
+          "repite_lugares_del_historial": true
+        }
+      },
+      "explicacion": "Preferencias de los tipos City, Historical (40 % del catálogo); 1 interacción(es) conocida(s). El top-5 de la red tiene 0 % de destinos de esos tipos y 2 lugar(es) distinto(s); 0 de 5 son de lugares ya visitados. Sin destino de prueba: no hay acierto que medir."
+    },
+    {
+      "usuario_id": 19,
+      "roles": [
+        "sin_historial"
+      ],
+      "preferencias": [
+        "Beaches",
+        "Historical"
+      ],
+      "tipos_de_las_preferencias": [
+        "Beach",
+        "Historical"
+      ],
+      "n_interacciones_conocidas": 0,
+      "n_interacciones_total": 0,
+      "historial": [],
+      "destino_de_prueba": null,
+      "top5_red": [
+        {
+          "destino_id": 346,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.500067
+        },
+        {
+          "destino_id": 676,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.528066
+        },
+        {
+          "destino_id": 511,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.531534
+        },
+        {
+          "destino_id": 886,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.535122
+        },
+        {
+          "destino_id": 926,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.535559
+        }
+      ],
+      "top5_referencia": {
+        "modelo": "popularidad",
+        "nota": "el usuario no tiene interacciones en train: la MF no tiene su factor; se usa la popularidad",
+        "destinos": [
+          {
+            "destino_id": 348,
+            "nombre": "Jaipur City",
+            "tipo": "City",
+            "lugar": "jaipur_city",
+            "puntaje": 6.0
+          },
+          {
+            "destino_id": 24,
+            "nombre": "Kerala Backwaters",
+            "tipo": "Nature",
+            "lugar": "kerala_backwaters",
+            "puntaje": 5.0
+          },
+          {
+            "destino_id": 273,
+            "nombre": "Jaipur City",
+            "tipo": "City",
+            "lugar": "jaipur_city",
+            "puntaje": 5.0
+          },
+          {
+            "destino_id": 886,
+            "nombre": "Taj Mahal",
+            "tipo": "Historical",
+            "lugar": "taj_mahal",
+            "puntaje": 5.0
+          },
+          {
+            "destino_id": 969,
+            "nombre": "Kerala Backwaters",
+            "tipo": "Nature",
+            "lugar": "kerala_backwaters",
+            "puntaje": 5.0
+          }
+        ]
+      },
+      "acierto": {
+        "red": {
+          "destino": "no aplica",
+          "lugar": "no aplica"
+        },
+        "referencia": {
+          "destino": "no aplica",
+          "lugar": "no aplica"
+        }
+      },
+      "hechos": {
+        "red": {
+          "fraccion_tipo_empareja": 1.0,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 1,
+          "destinos_de_lugares_del_historial": 0,
+          "repite_lugares_del_historial": false
+        },
+        "referencia": {
+          "fraccion_tipo_empareja": 0.2,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 3,
+          "destinos_de_lugares_del_historial": 0,
+          "repite_lugares_del_historial": false
+        }
+      },
+      "explicacion": "Preferencias de los tipos Beach, Historical (40 % del catálogo); historial vacío: el top-5 sale solo de sus preferencias. El top-5 de la red tiene 100 % de destinos de esos tipos y 1 lugar(es) distinto(s); 0 de 5 son de lugares ya visitados. Sin destino de prueba: no hay acierto que medir."
+    },
+    {
+      "usuario_id": 1,
+      "roles": [
+        "destino_de_prueba_frio"
+      ],
+      "preferencias": [
+        "Beaches",
+        "Historical"
+      ],
+      "tipos_de_las_preferencias": [
+        "Beach",
+        "Historical"
+      ],
+      "n_interacciones_conocidas": 1,
+      "n_interacciones_total": 2,
+      "historial": [
+        {
+          "destino_id": 941,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "origen": "historial"
+        }
+      ],
+      "destino_de_prueba": {
+        "destino_id": 467,
+        "nombre": "Goa Beaches",
+        "tipo": "Beach",
+        "lugar": "goa_beaches",
+        "frio": true
+      },
+      "top5_red": [
+        {
+          "destino_id": 346,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.504538
+        },
+        {
+          "destino_id": 676,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.533571
+        },
+        {
+          "destino_id": 511,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.537316
+        },
+        {
+          "destino_id": 886,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.5401
+        },
+        {
+          "destino_id": 926,
+          "nombre": "Taj Mahal",
+          "tipo": "Historical",
+          "lugar": "taj_mahal",
+          "puntaje": -0.540933
+        }
+      ],
+      "top5_referencia": {
+        "modelo": "mf_als",
+        "nota": "",
+        "destinos": [
+          {
+            "destino_id": 311,
+            "nombre": "Taj Mahal",
+            "tipo": "Historical",
+            "lugar": "taj_mahal",
+            "puntaje": 1.3377474352960818e-06
+          },
+          {
+            "destino_id": 429,
+            "nombre": "Kerala Backwaters",
+            "tipo": "Nature",
+            "lugar": "kerala_backwaters",
+            "puntaje": 1.3377026925549776e-06
+          },
+          {
+            "destino_id": 831,
+            "nombre": "Taj Mahal",
+            "tipo": "Historical",
+            "lugar": "taj_mahal",
+            "puntaje": 1.2307105592126192e-06
+          },
+          {
+            "destino_id": 434,
+            "nombre": "Kerala Backwaters",
+            "tipo": "Nature",
+            "lugar": "kerala_backwaters",
+            "puntaje": 1.0774087752471348e-06
+          },
+          {
+            "destino_id": 180,
+            "nombre": "Leh Ladakh",
+            "tipo": "Adventure",
+            "lugar": "leh_ladakh",
+            "puntaje": 8.986362684669222e-07
+          }
+        ]
+      },
+      "acierto": {
+        "red": {
+          "destino": false,
+          "lugar": false
+        },
+        "referencia": {
+          "destino": false,
+          "lugar": false
+        }
+      },
+      "hechos": {
+        "red": {
+          "fraccion_tipo_empareja": 1.0,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 1,
+          "destinos_de_lugares_del_historial": 5,
+          "repite_lugares_del_historial": true
+        },
+        "referencia": {
+          "fraccion_tipo_empareja": 0.4,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 3,
+          "destinos_de_lugares_del_historial": 2,
+          "repite_lugares_del_historial": true
+        }
+      },
+      "explicacion": "Preferencias de los tipos Beach, Historical (40 % del catálogo); 1 interacción(es) conocida(s). El top-5 de la red tiene 100 % de destinos de esos tipos y 1 lugar(es) distinto(s); 5 de 5 son de lugares ya visitados (repite lugares del historial). Destino de prueba: Goa Beaches (goa_beaches, sin train); no está en el top-5 y no coincide el lugar."
+    },
+    {
+      "usuario_id": 3,
+      "roles": [
+        "dos_interacciones_con_prueba_no_fria"
+      ],
+      "preferencias": [
+        "City",
+        "Historical"
+      ],
+      "tipos_de_las_preferencias": [
+        "City",
+        "Historical"
+      ],
+      "n_interacciones_conocidas": 1,
+      "n_interacciones_total": 2,
+      "historial": [
+        {
+          "destino_id": 904,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "origen": "historial"
+        }
+      ],
+      "destino_de_prueba": {
+        "destino_id": 421,
+        "nombre": "Taj Mahal",
+        "tipo": "Historical",
+        "lugar": "taj_mahal",
+        "frio": false
+      },
+      "top5_red": [
+        {
+          "destino_id": 189,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "puntaje": -0.56201
+        },
+        {
+          "destino_id": 399,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "puntaje": -0.56598
+        },
+        {
+          "destino_id": 969,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "puntaje": -0.567838
+        },
+        {
+          "destino_id": 24,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "puntaje": -0.570896
+        },
+        {
+          "destino_id": 374,
+          "nombre": "Kerala Backwaters",
+          "tipo": "Nature",
+          "lugar": "kerala_backwaters",
+          "puntaje": -0.571321
+        }
+      ],
+      "top5_referencia": {
+        "modelo": "mf_als",
+        "nota": "",
+        "destinos": [
+          {
+            "destino_id": 878,
+            "nombre": "Jaipur City",
+            "tipo": "City",
+            "lugar": "jaipur_city",
+            "puntaje": 0.0003452754313237591
+          },
+          {
+            "destino_id": 507,
+            "nombre": "Goa Beaches",
+            "tipo": "Beach",
+            "lugar": "goa_beaches",
+            "puntaje": 0.0003264326051132607
+          },
+          {
+            "destino_id": 537,
+            "nombre": "Goa Beaches",
+            "tipo": "Beach",
+            "lugar": "goa_beaches",
+            "puntaje": 0.0003136008846770082
+          },
+          {
+            "destino_id": 20,
+            "nombre": "Leh Ladakh",
+            "tipo": "Adventure",
+            "lugar": "leh_ladakh",
+            "puntaje": 0.00029351437627321125
+          },
+          {
+            "destino_id": 208,
+            "nombre": "Jaipur City",
+            "tipo": "City",
+            "lugar": "jaipur_city",
+            "puntaje": 0.00023333192390315773
+          }
+        ]
+      },
+      "acierto": {
+        "red": {
+          "destino": false,
+          "lugar": false
+        },
+        "referencia": {
+          "destino": false,
+          "lugar": false
+        }
+      },
+      "hechos": {
+        "red": {
+          "fraccion_tipo_empareja": 0.0,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 1,
+          "destinos_de_lugares_del_historial": 5,
+          "repite_lugares_del_historial": true
+        },
+        "referencia": {
+          "fraccion_tipo_empareja": 0.4,
+          "fraccion_tipo_empareja_catalogo": 0.4,
+          "lugares_distintos": 3,
+          "destinos_de_lugares_del_historial": 0,
+          "repite_lugares_del_historial": false
+        }
+      },
+      "explicacion": "Preferencias de los tipos City, Historical (40 % del catálogo); 1 interacción(es) conocida(s). El top-5 de la red tiene 0 % de destinos de esos tipos y 1 lugar(es) distinto(s); 5 de 5 son de lugares ya visitados (repite lugares del historial). Destino de prueba: Taj Mahal (taj_mahal); no está en el top-5 y no coincide el lugar."
+    }
+  ],
+  "tiempo_s": 0.9327044000383466
+}
