@@ -7,6 +7,7 @@ solo donde hace falta: igualdad exacta, divergencia, fuga y `main`.
 from __future__ import annotations
 
 import copy
+import hashlib
 import io
 import json
 import math
@@ -176,10 +177,27 @@ def test_si_falta_el_espacio_es_un_valueerror_util_y_no_un_keyerror(quitar):
         del cfg["busqueda"]["espacio"]
     else:
         del cfg["busqueda"]["espacio"][quitar]
-    with pytest.raises(ValueError, match="espacio"):
+    with pytest.raises(ValueError, match="Falta busqueda.espacio"):
         hp.validar_busqueda(cfg)
-    with pytest.raises(ValueError, match="espacio"):
+    with pytest.raises(ValueError, match="Falta busqueda.espacio"):
         hp.espacio_de_familia(cfg, "mlp")
+
+
+@pytest.mark.parametrize("clave", ["entrenamiento.max_epocas", "entrenamiento.epocas", "datos.diaria", "semillas.base_seed",
+                                   "hilos", "device", "modelo.k_inicial_maximo", "perdida.peso_cuantiles",
+                                   "entrenamiento.tam_lote", "regularizacion.no_existe"])
+def test_el_espacio_solo_admite_las_claves_de_s6(clave):
+    cfg = copy.deepcopy(HPO)
+    cfg["busqueda"]["espacio"]["comun"][clave] = {"tipo": "fijo", "valor": 1}
+    with pytest.raises(ValueError, match=clave):
+        hp.espacio_de_familia(cfg, "mlp")
+    with pytest.raises(ValueError, match="S6"):
+        hp.validar_busqueda(cfg)
+
+
+def test_validar_busqueda_exige_los_cuantiles_del_contrato():
+    with pytest.raises(ValueError, match="cuantiles"):
+        hp.validar_busqueda(apply_overrides(HPO, ["cuantiles=[0.5, 0.75, 0.9, 0.99]"]))
 
 
 @pytest.mark.parametrize("cambio, mensaje", [
@@ -618,6 +636,8 @@ def test_la_ganadora_es_la_de_menor_media_no_la_del_mejor_ensayo_individual(monk
     assert a["mase_media"] == pytest.approx(1.2) and b["mase_media"] == pytest.approx(1.05)
     assert a["desviacion"] == pytest.approx(np.std([1.0, 1.3, 1.3], ddof=1)) and b["desviacion"] == pytest.approx(0.0)
     assert (a["mejor"], a["peor"]) == (1.0, 1.3) and a["mejores_epocas"] == [5, 6, 7]
+    # informa del sesgo de selección (la media de 3 incluye la semilla que eligió el top); no elige
+    assert a["media_sin_run_id_0"] == pytest.approx(1.3) and b["media_sin_run_id_0"] == pytest.approx(1.05)
     assert [s["run_id"] for s in a["semillas"]] == [0, 1, 2] and [s["semilla"] for s in a["semillas"]] == [2026, 2027, 2028]
     assert set(a["semillas"][0]) == {"run_id", "semilla", "valor", "mejor_epoca", "epoca_parada", "n_parametros", "tiempo_s",
                                      "metricas"}
@@ -626,6 +646,8 @@ def test_la_ganadora_es_la_de_menor_media_no_la_del_mejor_ensayo_individual(monk
     assert set(ganadora) == {"numero", "params", "overrides", "mase_media", "desviacion", "regla_epocas"}
     assert ganadora["params"] == ensayos[1]["params"]
     assert "mejor_epoca" in ganadora["regla_epocas"] and "fin_busqueda" in ganadora["regla_epocas"]
+    assert "fin_entrenamiento" in ganadora["regla_epocas"] and "D1" in ganadora["regla_epocas"]  # la red nueva de AN-5
+    assert "media_sin_run_id_0" in hp.NOTA and "cuatro" in hp.NOTA  # sesgo de selección: cuatro elecciones, mismos 9 orígenes
     assert apply_overrides(HPO, ganadora["overrides"])["regularizacion"]["dropout"] == 0.22
 
 
@@ -659,6 +681,7 @@ def test_un_candidato_con_una_semilla_fallida_se_registra_y_no_puede_ganar(monke
     candidatos = hp.reevaluar_mejores(cfg, ensayos, None, None, PARTICION)
     a, b = candidatos
     assert a["estado"] == "fallido" and a["mase_media"] is None and a["desviacion"] is None
+    assert a["media_sin_run_id_0"] is None
     assert [s.get("estado", "completado") for s in a["semillas"]] == ["completado", "fallido", "completado"]
     assert "no es finito" in a["semillas"][1]["mensaje"] or "no finitos" in a["semillas"][1]["mensaje"]
     assert b["estado"] == "completado"
@@ -679,6 +702,7 @@ def test_una_sola_semilla_da_desviacion_cero(monkeypatch):
     fabricar_tabla(monkeypatch, {(11, 2026): 1.25})
     (c,) = hp.reevaluar_mejores(cfg, [ensayo_falso(0, 1.25, 0.11)], None, None, PARTICION)
     assert c["desviacion"] == 0.0 and c["mase_media"] == c["mejor"] == c["peor"] == 1.25
+    assert c["media_sin_run_id_0"] is None  # no hay semillas con run_id >= 1
 
 
 def test_empates_en_el_top_y_en_la_ganadora_los_gana_el_ensayo_de_menor_numero(monkeypatch):
@@ -759,11 +783,56 @@ def test_huella_busqueda_cambia_con_la_busqueda_y_no_con_la_prueba():
 def test_evidencia_trae_los_campos_de_s9(tmp_path):
     ev_ = hp.evidencia(HPO, PARTICION)
     assert set(ev_) == {"busqueda_sha256", "particion_sha256", "demanda_diaria_sha256", "calendario_sha256",
-                        "hpo_yaml_sha256", "version_torch", "version_optuna", "hilos", "device"}
+                        "hpo_yaml_sha256", "codigo_sha256", "version_torch", "version_optuna", "version_numpy",
+                        "version_pandas", "hilos", "device"}
+    assert (ev_["version_numpy"], ev_["version_pandas"]) == (np.__version__, pd.__version__)
     assert ev_["particion_sha256"] == PARTICION.huella() and ev_["busqueda_sha256"] == hp.huella_busqueda(PARTICION, HPO)
     assert (ev_["hilos"], ev_["device"], ev_["version_optuna"]) == (1, "cpu", optuna.__version__)
     assert ev_["version_torch"] == str(torch.__version__)
-    assert all(len(ev_[c]) == 64 for c in ("demanda_diaria_sha256", "calendario_sha256", "hpo_yaml_sha256"))
+    assert all(len(ev_[c]) == 64 for c in ("demanda_diaria_sha256", "calendario_sha256", "hpo_yaml_sha256", "codigo_sha256"))
+
+
+def test_cada_sha_corresponde_a_su_archivo_y_hilos_es_el_de_la_config(tmp_path):
+    """Con dos archivos de bytes distintos, cada huella es la de SU archivo (hashlib), no la del otro ni una constante."""
+    diaria, calendario = tmp_path / "d.parquet", tmp_path / "c.parquet"
+    diaria.write_bytes(b"demanda")
+    calendario.write_bytes(b"calendario")
+    cfg = apply_overrides(HPO, [f"datos.diaria={diaria}", f"datos.calendario={calendario}", "hilos=3"])
+    ev_ = hp.evidencia(cfg, PARTICION)
+    assert ev_["demanda_diaria_sha256"] == hashlib.sha256(b"demanda").hexdigest()
+    assert ev_["calendario_sha256"] == hashlib.sha256(b"calendario").hexdigest()
+    assert ev_["hilos"] == 3 and ev_["device"] == cfg["device"]
+    real = hp.evidencia(HPO, PARTICION)
+    for campo, clave in (("demanda_diaria_sha256", "diaria"), ("calendario_sha256", "calendario")):
+        assert real[campo] == hashlib.sha256((ROOT / HPO["datos"][clave]).read_bytes()).hexdigest()
+
+
+def test_huella_de_la_config_cambia_con_cada_bloque():
+    base = hp.evidencia(HPO, PARTICION)["hpo_yaml_sha256"]
+    cambios = [["modelo.k_inicial_maximo=500"], ["perdida.peso_cuantiles=2.0"], ["regularizacion.dropout=0.2"],
+               ["entrenamiento.lr=0.01"], ["semillas.base_seed=1"], ["hilos=2"], ["busqueda.top_reevaluar=2"]]
+    for cambio in cambios:
+        assert hp.evidencia(apply_overrides(HPO, cambio), PARTICION)["hpo_yaml_sha256"] != base, cambio
+    otro_espacio = copy.deepcopy(HPO)
+    otro_espacio["busqueda"]["espacio"]["comun"]["modelo.ventana"]["valores"] = [14, 28]
+    assert hp.evidencia(otro_espacio, PARTICION)["hpo_yaml_sha256"] != base
+
+
+def test_codigo_sha256_cubre_los_cinco_archivos_y_normaliza_los_saltos_de_linea(tmp_path):
+    for nombre in hp.ARCHIVOS_DE_CODIGO:
+        (tmp_path / f"{nombre}.py").write_bytes(f"# {nombre}\nx = 1\n".encode())
+    base = hp.huella_codigo(tmp_path)
+    assert len(base) == 64 and base == hp.huella_codigo(tmp_path)
+    assert set(hp.ARCHIVOS_DE_CODIGO) == {"hpo", "redes", "ventanas", "perdidas", "evaluacion"}
+    for nombre in hp.ARCHIVOS_DE_CODIGO:
+        (tmp_path / f"{nombre}.py").write_bytes(f"# {nombre}\r\nx = 1\r\n".encode())  # Windows: mismo código
+    assert hp.huella_codigo(tmp_path) == base
+    for nombre in hp.ARCHIVOS_DE_CODIGO:
+        original = (tmp_path / f"{nombre}.py").read_bytes()
+        (tmp_path / f"{nombre}.py").write_bytes(original + b"y = 2\n")
+        assert hp.huella_codigo(tmp_path) != base, nombre
+        (tmp_path / f"{nombre}.py").write_bytes(original)
+    assert hp.evidencia(HPO, PARTICION)["codigo_sha256"] == hp.huella_codigo()
 
 
 def test_hpo_yaml_sha256_no_depende_de_las_familias_ni_de_la_salida_pero_si_del_espacio():
@@ -837,12 +906,74 @@ def test_el_modelo_final_de_un_ensayo_se_entrena_hasta_fin_busqueda_y_es_nuevo(s
     assert len(modelos) == 1 and modelos[0].fin == FIN_BUSQUEDA and modelos[0].semilla == 2026
 
 
+def test_el_top_se_ordena_por_la_mase_y_no_por_otra_metrica():
+    a, b = ensayo_falso(0, 1.0, 0.11), ensayo_falso(1, 2.0, 0.22)
+    for metrica in ("pinball_q0.5", "pinball_q0.9", "mae", "rmse", "mase_12m"):
+        a["metricas"]["TODAS"][metrica], b["metricas"]["TODAS"][metrica] = 9.0, 0.1
+    assert hp.mejores_ensayos(diminuta(2), [a, b])[0]["numero"] == 0
+
+
+def test_cada_ensayo_y_cada_semilla_corre_su_propia_curva_y_usa_su_mejor_epoca(monkeypatch):
+    curvas, redes = [], []
+
+    def curva(cfg, s, c, p, semilla):
+        curvas.append((cfg["regularizacion"]["dropout"], semilla))
+        return {"mejor_epoca": len(curvas), "epoca_parada": 500, "perdida_val": [1.0]}
+
+    class RedFalsa:
+        def n_parametros(self):
+            return 1
+
+    def fabrica(cfg, fin, epocas=None, semilla=None):
+        redes.append((cfg["regularizacion"]["dropout"], semilla, fin, epocas))
+        return RedFalsa()
+
+    monkeypatch.setattr(rd, "curva_de_aprendizaje", curva)
+    monkeypatch.setattr(rd, "fabrica_red", fabrica)
+    monkeypatch.setattr(rd, "evaluar_en_validacion",
+                        lambda red, cfg, *a: {"TODAS": {"mase": 1 + cfg["regularizacion"]["dropout"]}, "por_ruta": {}})
+    cfg = diminuta(4, ("mlp",), "busqueda.top_reevaluar=2", "busqueda.semillas_reevaluar=3")
+    hp.buscar_familia(cfg, "mlp", None, None, PARTICION)
+    assert len(curvas) == 4 + 2 * 3
+    assert redes == [(d, s, FIN_BUSQUEDA, i) for i, (d, s) in enumerate(curvas, start=1)]  # cada red usa SU mejor_epoca
+
+
+def test_con_dos_candidatos_toda_red_tiene_fin_busqueda_y_solo_pronostica_origenes_de_validacion(serie, calendario, monkeypatch):
+    fines, origenes = set(), set()
+    ajustar, pronosticar = rd.RedM1.ajustar, rd.RedM1.pronosticar
+    monkeypatch.setattr(rd.RedM1, "ajustar", lambda self, *a: fines.add(self.fin) or ajustar(self, *a))
+    monkeypatch.setattr(rd.RedM1, "pronosticar", lambda self, o, *a: origenes.add(o) or pronosticar(self, o, *a))
+    hp.buscar_familia(diminuta(2, ("mlp",), "busqueda.top_reevaluar=2"), "mlp", serie, calendario, PARTICION)
+    assert fines == {FIN_BUSQUEDA} and origenes == set(PARTICION.origenes_validacion)
+
+
+def test_main_recorta_la_serie_a_fin_entrenamiento_antes_de_buscar(tmp_path, serie, calendario, monkeypatch):
+    """La prueba (> fin_entrenamiento) nunca está en memoria durante la búsqueda."""
+    serie.to_parquet(tmp_path / "serie.parquet", index=False)
+    calendario.to_parquet(tmp_path / "calendario.parquet", index=False)
+    vistas = []
+
+    def espia(cfg, familia, s, *a, **k):
+        vistas.append(s)
+        raise RuntimeError("detener: ya se vio la serie")
+
+    monkeypatch.setattr(hp, "buscar_familia", espia)
+    cfg = diminuta(2, ("mlp",), f"datos.diaria={tmp_path / 'serie.parquet'}",
+                   f"datos.calendario={tmp_path / 'calendario.parquet'}", f"salida.carpeta={tmp_path / 's'}")
+    with pytest.raises(RuntimeError, match="detener"), redirect_stdout(io.StringIO()):
+        hp.main(cfg)
+    fechas = pd.to_datetime(vistas[0]["fecha"])
+    original = pd.to_datetime(serie["fecha"])
+    assert (original > pd.Timestamp(FIN_ENTRENAMIENTO)).any()  # la serie de partida sí tenía prueba
+    assert fechas.max() <= pd.Timestamp(FIN_ENTRENAMIENTO) and len(vistas[0]) == int((original <= pd.Timestamp(FIN_ENTRENAMIENTO)).sum())
+
+
 # ================================================================================================= 10. salida (S10, C2)
 
 def evidencia_falsa(**cambios) -> dict:
     return {"busqueda_sha256": "b" * 64, "particion_sha256": "p" * 64, "demanda_diaria_sha256": "d" * 64,
-            "calendario_sha256": "c" * 64, "hpo_yaml_sha256": "h" * 64, "version_torch": "2.0", "version_optuna": "5.1.0",
-            "hilos": 1, "device": "cpu", **cambios}
+            "calendario_sha256": "c" * 64, "hpo_yaml_sha256": "h" * 64, "codigo_sha256": "k" * 64, "version_torch": "2.0",
+            "version_optuna": "5.1.0", "version_numpy": "2.0", "version_pandas": "3.0", "hilos": 1, "device": "cpu", **cambios}
 
 
 def familia_falsa(marca: str) -> dict:
@@ -882,7 +1013,8 @@ def test_otra_busqueda_sha256_reemplaza_el_archivo_entero(tmp_path):
 
 @pytest.mark.parametrize("campo, otro", [("particion_sha256", "q" * 64), ("demanda_diaria_sha256", "q" * 64),
                                          ("calendario_sha256", "q" * 64), ("hpo_yaml_sha256", "q" * 64),
-                                         ("version_torch", "9.9"), ("version_optuna", "9.9"), ("hilos", 4), ("device", "cuda")])
+                                         ("codigo_sha256", "q" * 64), ("version_torch", "9.9"), ("version_optuna", "9.9"),
+                                         ("version_numpy", "9.9"), ("version_pandas", "9.9"), ("hilos", 4), ("device", "cuda")])
 def test_misma_busqueda_pero_otra_evidencia_es_un_error_que_dice_que_difiere_y_como_arreglarlo(tmp_path, campo, otro):
     hp.escribir_familia(tmp_path, "secuencial", familia_falsa("s"), presupuesto_falso(2), evidencia_falsa())
     antes = (tmp_path / hp.ARCHIVO).read_bytes()
@@ -953,11 +1085,17 @@ def test_dos_procesos_reales_que_escriben_familias_distintas_a_la_vez_terminan_c
     contexto = multiprocessing.get_context("spawn")  # igual en Linux y Windows
     barrera = contexto.Barrier(len(FAMILIAS))
     procesos = [contexto.Process(target=_escribir_en_otro_proceso, args=(str(tmp_path), f, barrera)) for f in FAMILIAS]
-    for proceso in procesos:
-        proceso.start()
-    for proceso in procesos:
-        proceso.join(timeout=60)
-    assert [p.exitcode for p in procesos] == [0, 0]
+    try:
+        for proceso in procesos:
+            proceso.start()
+        for proceso in procesos:
+            proceso.join(timeout=60)
+        assert [p.exitcode for p in procesos] == [0, 0]
+    finally:  # si algo falló, que no queden hijos colgados (p. ej. esperando la barrera)
+        for proceso in procesos:
+            if proceso.is_alive():
+                proceso.terminate()
+                proceso.join()
     doc = load_json(tmp_path / hp.ARCHIVO)
     assert list(doc["familias"]) == list(FAMILIAS) and list(doc["presupuesto"]) == list(FAMILIAS)
     assert not (tmp_path / hp.ARCHIVO_CANDADO).exists()
@@ -1114,3 +1252,162 @@ def test_los_yaml_ganadores_coinciden_con_hpo_ensayos_json(familia):
     assert cfg["entrenamiento"]["epocas"] is None  # C1: cada semilla corre su propia curva
     rd.validar_config(cfg)
     assert hp.cfg_del_ensayo(load_config(ROOT / "configs" / "m1" / "base.yaml"), ganadora["params"]) == cfg
+
+
+# ================================================================================================= 13. coherencia de un hpo_ensayos.json (N2)
+
+def problemas_de_familia(familia: str, fam: dict, presupuesto: dict, cfg: dict) -> list[str]:
+    """Lo que no cuadra en una familia de `hpo_ensayos.json` frente a la config: ensayos, top, semillas, medias y ganadora."""
+    b, base_seed = cfg["busqueda"], cfg["semillas"]["base_seed"]
+    problemas: list[str] = []
+    ensayos = fam["ensayos"]
+    if [e["numero"] for e in ensayos] != list(range(b["n_ensayos"])):
+        problemas.append(f"{familia}: los ensayos no son los números 0..{b['n_ensayos'] - 1}")
+    if presupuesto["n_configuraciones"] != b["n_ensayos"] or len(ensayos) != b["n_ensayos"]:
+        problemas.append(f"{familia}: n_configuraciones o el número de ensayos no es {b['n_ensayos']}")
+    validos = sorted((e for e in ensayos if e["estado"] == "completado"), key=lambda e: (e["valor"], e["numero"]))
+    candidatos = fam["top3_reevaluacion"]
+    if [c["numero"] for c in candidatos] != [e["numero"] for e in validos[: b["top_reevaluar"]]]:
+        problemas.append(f"{familia}: el top no son los {b['top_reevaluar']} ensayos válidos de menor valor")
+    if presupuesto["n_entrenamientos"] != len(ensayos) + sum(len(c["semillas"]) for c in candidatos):
+        problemas.append(f"{familia}: n_entrenamientos no es ensayos + reevaluaciones")
+    por_numero = {e["numero"]: e for e in ensayos}
+    for c in candidatos:
+        problemas += problemas_de_candidato(familia, c, por_numero.get(c["numero"], {}), b["semillas_reevaluar"], base_seed)
+    problemas += problemas_de_ganadora(familia, fam["ganadora"], candidatos, por_numero, cfg)
+    return problemas
+
+
+def problemas_de_candidato(familia: str, c: dict, ensayo: dict, n_semillas: int, base_seed: int) -> list[str]:
+    """Semillas base_seed + 0..n−1, run_id 0 igual al ensayo y media igual a la media de los valores."""
+    nombre, problemas = f"{familia} ensayo {c['numero']}", []
+    semillas = c["semillas"]
+    if [(s["run_id"], s["semilla"]) for s in semillas] != [(i, base_seed + i) for i in range(n_semillas)]:
+        problemas.append(f"{nombre}: las semillas no son base_seed + 0..{n_semillas - 1}")
+    if semillas and semillas[0].get("valor") != ensayo.get("valor"):
+        problemas.append(f"{nombre}: run_id 0 no reproduce el valor del ensayo")
+    valores = [s["valor"] for s in semillas if s.get("estado") != "fallido"]
+    if c["estado"] == "completado" and abs(c["mase_media"] - float(np.mean(valores))) > 1e-12:
+        problemas.append(f"{nombre}: mase_media no es la media de los valores")
+    return problemas
+
+
+def problemas_de_ganadora(familia: str, g: dict, candidatos: list[dict], por_numero: dict, cfg: dict) -> list[str]:
+    """La ganadora es el argmin de la media entre los candidatos completados y sus overrides reproducen sus params."""
+    completados = [c for c in candidatos if c["estado"] == "completado"]
+    problemas: list[str] = []
+    if not completados or g["numero"] != min(completados, key=lambda c: (c["mase_media"], c["numero"]))["numero"]:
+        problemas.append(f"{familia}: la ganadora no es el argmin de la media entre los completados")
+    params = por_numero.get(g["numero"], {}).get("params")
+    if g["params"] != params:
+        problemas.append(f"{familia}: ganadora.params no son los del ensayo {g['numero']}")
+    try:
+        reproducidos = apply_overrides(cfg, g["overrides"])
+        reproduce = all(_clave_de(reproducidos, k) == v for k, v in g["params"].items())
+    except ValueError:
+        reproduce = False
+    if not reproduce or len(g["overrides"]) != len(g["params"]):
+        problemas.append(f"{familia}: los overrides no reproducen los params de la ganadora")
+    return problemas
+
+
+# Campos de la evidencia que dependen de los datos y de la config, no de la máquina ni del código de quien corrió la búsqueda.
+EVIDENCIA_DE_DATOS = ("busqueda_sha256", "particion_sha256", "demanda_diaria_sha256", "calendario_sha256", "hpo_yaml_sha256")
+
+
+def problemas_del_documento(doc: dict, cfg: dict, particion: ev.Particion) -> list[str]:
+    """Todo lo que no cuadra en un `hpo_ensayos.json` frente a `cfg` y los archivos versionados.
+
+    NO compara versiones de torch/numpy/pandas/Optuna, `hilos`, `device` ni `codigo_sha256` con esta máquina: otro integrante
+    pudo correr la búsqueda con otros.
+    """
+    esperada = hp.evidencia(cfg, particion)
+    problemas = [f"evidencia.{c} no coincide con la recalculada" for c in EVIDENCIA_DE_DATOS
+                 if doc["evidencia"].get(c) != esperada[c]]
+    for familia in FAMILIAS:
+        if familia not in doc["familias"]:
+            problemas.append(f"falta la familia {familia}")
+        else:
+            problemas += problemas_de_familia(familia, doc["familias"][familia], doc["presupuesto"][familia], cfg)
+    return problemas
+
+
+def _clave_de(cfg: dict, clave: str):
+    nodo = cfg
+    for parte in clave.split("."):
+        nodo = nodo[parte]
+    return nodo
+
+
+def valor_falso(cfg, serie, calendario, particion, semilla):
+    """Valor determinista de (params, semilla): run_id 0 reproduce el del ensayo y las semillas difieren entre sí."""
+    return salida_falsa(1.0 + cfg["regularizacion"]["dropout"] + 0.01 * (semilla - cfg["semillas"]["base_seed"]) ** 2
+                        * cfg["modelo"]["dim_embedding"])
+
+
+@pytest.fixture(scope="module")
+def documento_bueno() -> dict:
+    """Un documento con el formato real: búsquedas COMPLETAS de la config oficial (25 ensayos, top 3, 5 semillas)."""
+    cfg = load_config(ROOT / "configs" / "m1" / "hpo.yaml")
+    mp = pytest.MonkeyPatch()
+    mp.setattr(hp, "evaluar_ensayo", valor_falso)
+    try:
+        with redirect_stdout(io.StringIO()):
+            familias = {f: hp.buscar_familia(cfg, f, None, None, PARTICION) for f in FAMILIAS}
+    finally:
+        mp.undo()
+    return {"evidencia": hp.evidencia(cfg, PARTICION), "presupuesto": {f: v["presupuesto"] for f, v in familias.items()},
+            "familias": {f: {c: x for c, x in v.items() if c != "presupuesto"} for f, v in familias.items()}, "nota": hp.NOTA}
+
+
+def test_un_documento_bueno_no_tiene_problemas(documento_bueno):
+    assert problemas_del_documento(documento_bueno, HPO, PARTICION) == []
+
+
+def _otra_ganadora(doc: dict) -> None:
+    fam = doc["familias"]["mlp"]
+    otro = next(c for c in fam["top3_reevaluacion"] if c["numero"] != fam["ganadora"]["numero"])
+    ensayo = next(e for e in fam["ensayos"] if e["numero"] == otro["numero"])
+    fam["ganadora"].update(numero=otro["numero"], params=ensayo["params"], overrides=hp.a_overrides(ensayo["params"]))
+
+
+def _un_ensayo_de_mas_valor_en_el_top(doc: dict) -> None:
+    fam = doc["familias"]["secuencial"]
+    en_el_top = {c["numero"] for c in fam["top3_reevaluacion"]}
+    fam["top3_reevaluacion"][0]["numero"] = next(e["numero"] for e in fam["ensayos"] if e["numero"] not in en_el_top)
+
+
+FALSOS = {
+    "evidencia de busqueda falsa": lambda d: d["evidencia"].update(busqueda_sha256="0" * 64),
+    "evidencia de particion falsa": lambda d: d["evidencia"].update(particion_sha256="0" * 64),
+    "evidencia de demanda falsa": lambda d: d["evidencia"].update(demanda_diaria_sha256="0" * 64),
+    "evidencia de calendario falsa": lambda d: d["evidencia"].update(calendario_sha256="0" * 64),
+    "evidencia de config falsa": lambda d: d["evidencia"].update(hpo_yaml_sha256="0" * 64),
+    "una sola configuración": lambda d: d["familias"]["mlp"].update(ensayos=d["familias"]["mlp"]["ensayos"][:1]),
+    "ensayos mal numerados": lambda d: d["familias"]["mlp"]["ensayos"][3].update(numero=99),
+    "ganadora que no es el argmin": _otra_ganadora,
+    "top que no son los de menor valor": _un_ensayo_de_mas_valor_en_el_top,
+    "semilla distinta de base_seed + run_id": lambda d: d["familias"]["mlp"]["top3_reevaluacion"][0]["semillas"][2].update(semilla=7),
+    "mase_media que no es la media": lambda d: d["familias"]["mlp"]["top3_reevaluacion"][0].update(mase_media=0.5),
+    "run_id 0 distinto del ensayo": lambda d: d["familias"]["secuencial"]["top3_reevaluacion"][0]["semillas"][0].update(valor=9.9),
+    "overrides que no reproducen los params": lambda d: d["familias"]["mlp"]["ganadora"].update(overrides=["modelo.ventana=14"]),
+    "presupuesto sin las reevaluaciones": lambda d: d["presupuesto"]["mlp"].update(n_entrenamientos=25),
+    "falta una familia": lambda d: (d["familias"].pop("secuencial"), d["presupuesto"].pop("secuencial")),
+}
+
+
+@pytest.mark.parametrize("nombre", FALSOS)
+def test_cada_documento_falso_tiene_problemas(documento_bueno, nombre):
+    falso = copy.deepcopy(documento_bueno)
+    FALSOS[nombre](falso)
+    assert problemas_del_documento(falso, HPO, PARTICION), nombre
+
+
+def test_el_hpo_ensayos_versionado_es_coherente_con_la_config_y_los_datos():
+    """Se SALTA solo si no existe `results/data/m1/hpo_ensayos.json`; si existe, debe cuadrar con `configs/m1/hpo.yaml` y con
+    los archivos versionados (ver `problemas_del_documento`; no compara versiones ni hilos con esta máquina)."""
+    ruta = ROOT / "results" / "data" / "m1" / "hpo_ensayos.json"
+    if not ruta.is_file():
+        pytest.skip("todavía no hay hpo_ensayos.json versionado (la búsqueda real corre después de AN-4a)")
+    cfg = load_config(ROOT / "configs" / "m1" / "hpo.yaml")
+    assert problemas_del_documento(load_json(ruta), cfg, ev.construir_particion(cfg)) == []

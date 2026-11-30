@@ -6,10 +6,8 @@ Qué hace: dos estudios independientes (`mlp` y `secuencial`; la celda GRU o LST
     curva de aprendizaje (parada temprana, fin = fin_busqueda) → red NUEVA con `mejor_epoca` → 9 orígenes de VALIDACIÓN
     → `metricas(..., fin_escala=fin_busqueda)`      objetivo = MASE «TODAS» (a minimizar)
 
-Método (S1): `TPESampler(seed=busqueda.semilla_sampler)`, en memoria, `n_jobs=1`, sin podado (S1): comparar pérdidas por
-época entre ensayos no es válido (la NLL de Poisson y la de la binomial negativa no están en la misma escala). `NopPruner`
-lo deja explícito y evita que se active el `MedianPruner` por defecto si alguien agregara `trial.report` (sin `report` ese
-podador nunca podaría). Todos los ensayos usan `semillas.base_seed` (S4): solo cambian los hiperparámetros. Los ensayos de arranque
+Método (S1): `TPESampler(seed=busqueda.semilla_sampler)`, en memoria, `n_jobs=1`, sin podado (el motivo está en
+`crear_estudio`). Todos los ensayos usan `semillas.base_seed` (S4): solo cambian los hiperparámetros. Los ensayos de arranque
 (aleatorios) son el valor por defecto de `TPESampler.__init__` en la versión instalada y se guardan en el JSON. Con un
 objetivo y `multivariate=None`, Optuna usa el TPE multivariante (lo decide `TPESampler._is_multivariate`); como el lr es CONDICIONAL al
 optimizador (su rango depende de él), cada optimizador tiene su propio parámetro interno `entrenamiento.lr[adam]` o
@@ -28,8 +26,12 @@ Ensayo fallido (S7): una divergencia (pérdida o pronóstico no finitos) llega c
 búsqueda.
 
 Sin fuga (S8, S9): `redes.particion_oficial(cfg)` al inicio y una sola `Particion`; solo se entrena y pronostica con
-`curva_de_aprendizaje`, `fabrica_red` y el arnés; nada posterior a `fin_entrenamiento` influye (prueba de perturbación en
-`test_hpo_m1.py`). `evidencia.busqueda_sha256` cubre lo que `Particion.huella()` (solo la prueba) no cubre: `fin_busqueda` y
+`curva_de_aprendizaje`, `fabrica_red` y el arnés; `main` recorta la serie a `fecha <= fin_entrenamiento` antes de buscar.
+Lo que cubren las pruebas de `test_hpo_m1.py`: (a) perturbación de `buscar_familia` (familia `mlp`, red diminuta, datos
+sintéticos, 2 ensayos y un candidato): la serie y el calendario posteriores a `fin_entrenamiento` multiplicados, borrados o
+alterados no cambian el resultado, y alterar un día de validación sí; (b) espías: los orígenes evaluados son los 9 de
+validación, `fin_escala = fin_busqueda`, toda red tiene `fin = fin_busqueda` y `main` pasa la serie recortada. NO cubren la
+familia `secuencial` en la perturbación ni los datos reales completos. `evidencia.busqueda_sha256` cubre lo que `Particion.huella()` (solo la prueba) no cubre: `fin_busqueda` y
 los orígenes de validación. La MASE de validación es OPTIMISTA (la época y la configuración se eligen con esos mismos días):
 ordena configuraciones, no se compara con las referencias.
 
@@ -70,7 +72,13 @@ OBJETIVO = "mase"
 TIPOS_ESPACIO = ("categorico", "real", "fijo", "condicional")
 TIPOS_DE_UN_CASO = ("categorico", "real")  # lo que puede ir dentro de `casos` de un condicional
 CAMPOS_EVIDENCIA = ("busqueda_sha256", "particion_sha256", "demanda_diaria_sha256", "calendario_sha256", "hpo_yaml_sha256",
-                    "version_torch", "version_optuna", "hilos", "device")
+                    "codigo_sha256", "version_torch", "version_optuna", "version_numpy", "version_pandas", "hilos", "device")
+CARPETA_CODIGO = Path(__file__).resolve().parent
+ARCHIVOS_DE_CODIGO = ("hpo", "redes", "ventanas", "perdidas", "evaluacion")  # los .py de M1 que deciden el resultado de un ensayo
+# Claves de `base.yaml` que S6 permite buscar; cualquier otra en el espacio es un error (no se cuelan épocas, rutas ni semillas).
+CLAVES_DEL_ESPACIO = ("modelo.tipo", "modelo.ventana", "modelo.capas", "modelo.unidades", "modelo.dim_embedding",
+                      "modelo.unidades_decodificador", "perdida.familia", "regularizacion.dropout",
+                      "regularizacion.weight_decay", "entrenamiento.optimizador", "entrenamiento.lr")
 CAMPOS_SEMILLA = ("valor", "mejor_epoca", "epoca_parada", "n_parametros", "tiempo_s", "metricas")
 
 # Mensajes REALES de divergencia (los leen las pruebas provocando cada error; si alguien los cambia, la prueba falla):
@@ -82,8 +90,8 @@ PATRONES_DIVERGENCIA = (
 )
 # Ojo: «y tiene valores no finitos» (datos) NO es divergencia: detiene la búsqueda.
 
-REGLA_EPOCAS = ("Cada semilla de AN-5 corre su propia curva_de_aprendizaje con fin = fin_busqueda y reentrena una red nueva "
-                "con su mejor_epoca; no se congela un número de épocas (C1).")
+REGLA_EPOCAS = ("Cada semilla de AN-5 corre su propia curva_de_aprendizaje con fin = fin_busqueda para obtener su mejor_epoca "
+                "y con ella reentrena una red nueva con fin = fin_entrenamiento (D1); no se congela un número de épocas (C1).")
 NOTA_PRESUPUESTO = ("n_configuraciones = ensayos; n_entrenamientos = ensayos + reevaluaciones realmente corridas (la de "
                     "run_id = 0 también se vuelve a entrenar); cada entrenamiento es un recorrido completo: curva de "
                     "aprendizaje con parada temprana + red nueva con mejor_epoca + evaluación de los 9 orígenes.")
@@ -92,7 +100,10 @@ NOTA = ("La MASE de validación es optimista: la época (parada temprana) y la c
         "de prueba (AN-5). Las semillas de reevaluación (base_seed + run_id) son parte de las 30 de AN-5. El lr es "
         "condicional al optimizador: Optuna lo muestrea aparte, con un parámetro interno por optimizador. Un entrenamiento "
         "es un recorrido completo (curva + reajuste + evaluación). Bergstra et al. (2011) y Akiba et al. (2019): "
-        "TODO(cita) [VERIFICAR].")
+        "TODO(cita) [VERIFICAR]. Cada candidato trae además media_sin_run_id_0 (media de los run_id >= 1; null con una sola "
+        "semilla): informa del sesgo de selección y NO elige. La media de las semillas incluye la que llevó al ensayo al top, y "
+        "hay cuatro elecciones sobre los mismos 9 orígenes (la época, la configuración, el top y la ganadora), así que la MASE "
+        "de validación es optimista.")
 
 
 # ================================================================================================= configuración
@@ -130,21 +141,13 @@ def validar_busqueda(cfg: dict) -> None:
     if cfg["entrenamiento"]["epocas"] is not None:
         raise ValueError("entrenamiento.epocas debe ser null en la búsqueda: cada ensayo usa la mejor_epoca de su propia "
                          f"curva (es {cfg['entrenamiento']['epocas']!r}); quita --set entrenamiento.epocas")
+    if cfg["cuantiles"] != list(ev.CUANTILES):
+        raise ValueError(f"cuantiles debe ser {list(ev.CUANTILES)} (núcleo §5.3) y es {cfg['cuantiles']!r}")
     for familia in busqueda["familias"]:
         espacio_de_familia(cfg, familia)
 
 
 # ================================================================================================= espacio de búsqueda (S6)
-
-def _existe_en_base(cfg: dict, clave: str) -> bool:
-    """True si la clave con puntos (p. ej. «modelo.ventana») existe en la config base."""
-    nodo = cfg
-    for parte in clave.split("."):
-        if not isinstance(nodo, dict) or parte not in nodo:
-            return False
-        nodo = nodo[parte]
-    return not isinstance(nodo, dict)
-
 
 def _validar_simple(clave: str, spec: dict) -> None:
     """ValueError si una entrada `categorico` o `real` está incompleta o es incoherente."""
@@ -204,8 +207,8 @@ def _colocar_condicionales(entradas: dict[str, dict], familia: str) -> dict[str,
 
 
 def espacio_de_familia(cfg: dict, familia: str) -> dict[str, dict]:
-    """Espacio de una familia = `comun` + el suyo, en orden fijo. ValueError ANTES de empezar si una clave se repite, no
-    existe en `base.yaml`, o una entrada tiene un tipo desconocido o incompleta."""
+    """Espacio de una familia = `comun` + el suyo, en orden fijo. ValueError ANTES de empezar si una clave se repite, no es
+    una de S6 (`CLAVES_DEL_ESPACIO`), o una entrada tiene un tipo desconocido o está incompleta."""
     if familia not in FAMILIAS:
         raise ValueError(f"Familia desconocida {familia!r}: usa {list(FAMILIAS)}")
     espacio = cfg["busqueda"].get("espacio")
@@ -219,8 +222,9 @@ def espacio_de_familia(cfg: dict, familia: str) -> dict[str, dict]:
         raise ValueError(f"busqueda.espacio: claves repetidas en `comun` y `{familia}`: {repetidas}")
     entradas = {**espacio["comun"], **espacio[familia]}
     for clave, spec in entradas.items():
-        if not _existe_en_base(cfg, clave):
-            raise ValueError(f"busqueda.espacio: la clave {clave!r} no existe en configs/m1/base.yaml")
+        if clave not in CLAVES_DEL_ESPACIO:
+            raise ValueError(f"busqueda.espacio: la clave {clave!r} no está entre las que S6 permite buscar: "
+                             f"{list(CLAVES_DEL_ESPACIO)}")
         _validar_entrada(clave, spec)
     return _colocar_condicionales(entradas, familia)
 
@@ -365,7 +369,8 @@ def correr_ensayos(cfg: dict, familia: str, serie: pd.DataFrame, calendario: pd.
 
     def objetivo(trial: optuna.Trial) -> float:
         params = sugerir(trial, espacio)
-        cfg_ensayo, inicio = cfg_del_ensayo(cfg, params), time.perf_counter()
+        cfg_ensayo = cfg_del_ensayo(cfg, params)
+        inicio = time.perf_counter()
         try:
             salida = evaluar_ensayo(cfg_ensayo, serie, calendario, particion, semilla_base)
         except ValueError as error:
@@ -412,15 +417,20 @@ def _correr_semilla(cfg_ensayo: dict, serie: pd.DataFrame, calendario: pd.DataFr
 
 
 def _resumir_semillas(semillas: list[dict]) -> dict:
-    """Estado y estadísticos de un candidato: media, desviación muestral (ddof = 1; con una semilla 0.0), mejor y peor."""
+    """Estado y estadísticos de un candidato: media, desviación muestral (ddof = 1; con una semilla 0.0), mejor y peor.
+
+    `media_sin_run_id_0` (media de los run_id >= 1) informa del sesgo de selección, porque run_id 0 es la semilla que llevó el
+    ensayo al top; NO se usa para elegir.
+    """
     epocas = [s["mejor_epoca"] for s in semillas if s.get("estado") != "fallido"]
     if len(epocas) < len(semillas):  # alguna semilla divergió: el candidato se registra pero no puede ganar
         return {"estado": "fallido", "mase_media": None, "desviacion": None, "mejor": None, "peor": None,
-                "mejores_epocas": epocas}
+                "media_sin_run_id_0": None, "mejores_epocas": epocas}
     valores = [s["valor"] for s in semillas]
     return {"estado": "completado", "mase_media": float(np.mean(valores)),
             "desviacion": float(np.std(valores, ddof=1)) if len(valores) > 1 else 0.0,
-            "mejor": min(valores), "peor": max(valores), "mejores_epocas": epocas}
+            "mejor": min(valores), "peor": max(valores),
+            "media_sin_run_id_0": float(np.mean(valores[1:])) if len(valores) > 1 else None, "mejores_epocas": epocas}
 
 
 def reevaluar_mejores(cfg: dict, ensayos: list[dict], serie: pd.DataFrame, calendario: pd.DataFrame,
@@ -502,6 +512,14 @@ def _huella_config(cfg: dict) -> str:
     return _sha256_canonico(resuelta)
 
 
+def huella_codigo(carpeta: Path = CARPETA_CODIGO) -> str:
+    """SHA-256 canónico del contenido de los .py de `ARCHIVOS_DE_CODIGO` (con los saltos de línea normalizados a `\\n`, para
+    que Windows y Linux den lo mismo): otro código entre dos familias de una misma búsqueda no se mezcla (C2)."""
+    contenidos = {n: hashlib.sha256((carpeta / f"{n}.py").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+                  for n in ARCHIVOS_DE_CODIGO}
+    return _sha256_canonico(contenidos)
+
+
 def evidencia(cfg: dict, particion: ev.Particion) -> dict:
     """Bloque `evidencia` de `hpo_ensayos.json` (núcleo §5.9, S9). Lee los datos solo para su huella.
 
@@ -510,8 +528,9 @@ def evidencia(cfg: dict, particion: ev.Particion) -> dict:
     datos, entorno = cfg["datos"], rd.entorno(cfg)
     return {"busqueda_sha256": huella_busqueda(particion, cfg), "particion_sha256": particion.huella(),
             "demanda_diaria_sha256": rd.sha256(datos["diaria"]), "calendario_sha256": rd.sha256(datos["calendario"]),
-            "hpo_yaml_sha256": _huella_config(cfg), "version_torch": entorno["version_torch"],
-            "version_optuna": optuna.__version__, "hilos": entorno["hilos"], "device": cfg["device"]}
+            "hpo_yaml_sha256": _huella_config(cfg), "codigo_sha256": huella_codigo(),
+            "version_torch": entorno["version_torch"], "version_optuna": optuna.__version__, "version_numpy": np.__version__,
+            "version_pandas": pd.__version__, "hilos": entorno["hilos"], "device": cfg["device"]}
 
 
 # ================================================================================================= salida (S10, C2)
@@ -552,14 +571,14 @@ def _en_orden_estable(por_familia: dict) -> dict:
 
 
 @contextmanager
-def candado(carpeta: Path, espera_s: float | None = None) -> Iterator[None]:
+def candado(carpeta: Path) -> Iterator[None]:
     """Candado de archivo entre procesos: crea `hpo_ensayos.json.lock` con `O_CREAT | O_EXCL` (falla si ya existe; portable
     Linux/Windows, sin dependencias). Reintenta cada `PAUSA_CANDADO_S` hasta `ESPERA_CANDADO_S` y siempre lo libera al salir.
 
     Si no lo consigue, ValueError que dice qué archivo borrar (un proceso que murió sin liberarlo); el parcial sigue ahí.
     """
     ruta = carpeta / ARCHIVO_CANDADO
-    limite = time.monotonic() + (ESPERA_CANDADO_S if espera_s is None else espera_s)
+    limite = time.monotonic() + ESPERA_CANDADO_S
     carpeta.mkdir(parents=True, exist_ok=True)
     while True:
         try:
@@ -578,9 +597,9 @@ def candado(carpeta: Path, espera_s: float | None = None) -> Iterator[None]:
 
 
 def escribir_familia(carpeta: Path, familia: str, contenido: dict, presupuesto: dict, evidencia_nueva: dict) -> None:
-    """Agrega `familia` a `hpo_ensayos.json` bajo `candado` (dos terminales a la vez): relee, vuelve a comprobar la evidencia,
-    conserva la otra familia y escribe de forma atómica. Si la evidencia ya no coincide, ValueError SIN tocar el archivo ni
-    el parcial."""
+    """Agrega `familia` a `hpo_ensayos.json` bajo `candado` (dos terminales a la vez): relee, vuelve a comprobar la evidencia y
+    escribe de forma atómica. Conserva la otra familia si es la misma búsqueda; si no, reemplaza el archivo. Si la evidencia
+    ya no coincide, ValueError SIN tocar el archivo ni el parcial."""
     ruta = carpeta / ARCHIVO
     with candado(carpeta):
         comprobar_archivo_existente(carpeta, evidencia_nueva)
@@ -605,13 +624,14 @@ def main(cfg: dict) -> int:
     """Corre la búsqueda de cada familia de `busqueda.familias` y escribe `<salida.carpeta>/hpo_ensayos.json`.
 
     Valida la config y la partición oficial y comprueba el archivo existente ANTES de leer datos o entrenar. Nunca evalúa la
-    prueba. `run.py` ya imprime la config resuelta.
+    prueba y recorta la serie a `fecha <= fin_entrenamiento` antes de buscar. `run.py` ya imprime la config resuelta.
     """
     validar_busqueda(cfg)
     particion = rd.particion_oficial(cfg)
     evidencia_nueva, carpeta = evidencia(cfg, particion), Path(cfg["salida"]["carpeta"])
     comprobar_archivo_existente(carpeta, evidencia_nueva)
     serie, calendario = pd.read_parquet(cfg["datos"]["diaria"]), pd.read_parquet(cfg["datos"]["calendario"])
+    serie = serie[pd.to_datetime(serie["fecha"]) <= pd.Timestamp(particion.fin_entrenamiento)]  # la búsqueda no recibe la prueba
     for familia in (f for f in FAMILIAS if f in cfg["busqueda"]["familias"]):
         fam = buscar_familia(cfg, familia, serie, calendario, particion,
                              al_avanzar=lambda parcial, f=familia: escribir_parcial(carpeta, f, parcial, evidencia_nueva))

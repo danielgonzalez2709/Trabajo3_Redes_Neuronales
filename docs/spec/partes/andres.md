@@ -181,8 +181,10 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-4.md`. S1–S12 salen del
   {16, 32, 64, 128}. Secuencial: tipo {gru, lstm}, capas {1, 2}, unidades {16, 32, 64}. Lo demás, fijo en `base.yaml`.
 - **S7 Ensayo fallido** (pérdida no finita u otra divergencia): se registra, cuenta en el presupuesto y nunca gana; cualquier otro error detiene.
 - **S8 Sin fuga:** `particion_oficial` y una sola `Particion`; el resultado es idéntico si se altera o se borra todo lo posterior a
-  `fin_entrenamiento` (prueba); la escala de MASE corta en `fin_busqueda`; configuración ganadora congelada antes de mirar la prueba.
-- **S9 Huella propia** `busqueda_sha256`, además de las de partición, datos, calendario y espacio, versiones, hilos y device.
+  `fin_entrenamiento` (prueba); la escala de MASE corta en `fin_busqueda`; configuración ganadora congelada antes de mirar la prueba. La búsqueda recibe la serie
+  recortada en `fin_entrenamiento`. Qué cubre cada prueba: docstring de `hpo.py`; con datos reales y las dos familias lo auditó `auditor-fugas`
+  (`alucinaciones/evidencias/AN-4/`).
+- **S9 Huella propia** `busqueda_sha256`, además de las de partición, datos, calendario y espacio, versiones, hilos, device y código (`codigo_sha256`).
 - **S10 Salida** `results/data/m1/hpo_ensayos.json` (núcleo §5.9); conserva la familia que no se corrió; parciales por ensayo.
 - **S11** `configs/m1/red_{mlp,secuencial}.yaml` a mano desde las ganadoras, vigilados por una prueba; ganadoras en `FABRICAS`.
 - **S12 Archivos:** ver la cabecera.
