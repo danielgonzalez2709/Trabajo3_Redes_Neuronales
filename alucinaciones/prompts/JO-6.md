@@ -7,3 +7,4 @@
 4. «sí, seguí con la semilla 0»
 
 Decisiones: `docs/spec/partes/jose.md` §3.3, D11–D16.
+5. «Si, dale» (aprueba las tres convenciones del analista: ddof = 1, tiempo de búsqueda CNN = ronda 1 + ronda 2, `curvas/` y `arquitectura/` de la semilla 0 con respaldo `_busqueda.json`).

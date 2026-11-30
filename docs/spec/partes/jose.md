@@ -199,6 +199,15 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
     parada, épocas corridas, dispositivo, tiempo, memoria, huellas); bloque de cada red en `summary.json` (media, desviación,
     mejor, peor de cada métrica; `n_parametros`; `n_configuraciones_busqueda` = 30 CNN / 10 ajuste fino; `tiempo_total_s` =
     búsqueda + 30 semillas, con ambos desgloses; `device`; `evidencia`), sin borrar `logistica` ni el otro modelo.
+    [DECIDIDO, José, 30-nov, tras revisor-spec] Desviación **muestral** (ddof = 1, como M3; `None` con una sola corrida, la
+    logística determinista conserva 0,0); tiempo de búsqueda de la CNN = ronda 1 + ronda 2 (D10: 4 761 s); `curvas/<modelo>.json`
+    y `arquitectura/<modelo>.json` pasan a ser los de la semilla 0 y los de la búsqueda se conservan como
+    `<modelo>_busqueda.json`. Campos extra del bloque (`metricas_por_clase`, `epocas`, `memoria_max_cuda_mb`,
+    `n_parametros_congelados`, `tiempo`) aceptados. La semilla del run_id 0 (2026) coincide con la del ensayo 0 de la búsqueda:
+    no es fuga (la búsqueda solo usó validación); se aclara en el blog.
+  - Resultado (30-nov, RTX 3050 Ti, `results/data/m2/summary.json`): F1 macro de prueba CNN propia 0,382 ± 0,070 [0,260;
+    0,563], ajuste fino 0,735 ± 0,027 [0,683; 0,788], logística 0,521; semilla 0: 0,361 y 0,727. Validación de la búsqueda
+    (0,554 / 0,826) por encima de prueba: selección del máximo sobre validación y posible dificultad de prueba (declarar).
   - D14. Modelo final de cada red = **semilla 0** (run_id 0), fijada antes de ver resultados (como D20 de M3); nunca se elige por
     prueba. Solo sus pesos se guardan en `models/m2/<modelo>.pt` (`state_dict`); las otras 29 no se guardan.
   - D15. Del modelo final se guardan las predicciones de prueba con probabilidades (para JO-7/JO-8), como en la logística.
@@ -217,7 +226,7 @@ elegido según costo relativo (en `configs/m2/alertas.yaml`).
 | JO-3 | Casi duplicados y partición por grupos (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | `test_fuga_m2.py` en verde; figura de pares en la frontera | ✅ 28-nov |
 | JO-4 | Características congeladas + logística | jue 26 | implementador (Sonnet) | revisor-spec (Sonnet) | `summary.json` con presupuesto y parámetros | ✅ 29-nov |
 | JO-5 | CNN propia + ajuste fino + búsqueda | jue 26–vie 27 | implementador (Sonnet) | revisor-calidad (Haiku) | Parámetros desde config; `hpo_ensayos.json` | ✅ 29-nov |
-| JO-6 | 30 semillas (GPU) | vie 27–sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | 30 archivos por red; dispositivo y tiempo registrados | ⬜ |
+| JO-6 | 30 semillas (GPU) | vie 27–sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | 30 archivos por red; dispositivo y tiempo registrados | ✅ 30-nov |
 | JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ⬜ |
 | JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ⬜ |
 | JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ⬜ |
