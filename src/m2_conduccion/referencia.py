@@ -68,7 +68,8 @@ def alinear(indice: pd.DataFrame, ids_caracteristicas, z: np.ndarray, clases: li
     return x, y, indice["split"].to_numpy(dtype=str)
 
 
-def _validar_splits(split: np.ndarray, nombres: dict) -> None:
+def validar_splits(split: np.ndarray, nombres: dict) -> None:
+    """Todo split debe ser uno de los tres esperados y ninguno puede estar vacío (lo usan JO-4 y JO-5)."""
     esperados = [nombres[k] for k in NOMBRES_SPLIT]
     fuera = sorted(set(split) - set(esperados))
     if fuera:
@@ -101,9 +102,9 @@ def cargar_datos(cfg: dict) -> Datos:
     """Índice + características (caché válida o recalculadas sin internet) alineados por id; falla si algún split está vacío."""
     ent = cfg["entrada"]
     carpeta = Path(ent["carpeta"])
-    indice = pd.read_csv(carpeta / ent["indice"], dtype=str, keep_default_na=False)
+    indice = leer_indice(ent)
     clases = list(ent["clases"])
-    _validar_splits(indice["split"].to_numpy(dtype=str), ent["splits"])
+    validar_splits(indice["split"].to_numpy(dtype=str), ent["splits"])
     huella = duplicados.huella_imagenes(carpeta, indice["archivo"].tolist())
     t0 = time.perf_counter()
     z, desde_cache, dispositivo = particion.caracteristicas(cfg, carpeta, indice, huella)
@@ -217,22 +218,32 @@ def entrenar_y_evaluar(d: Datos, cfg: dict) -> dict:
             "tiempos": {"busqueda_s": float(sum(f["tiempo_s"] for f in filas)), "ajuste_final_s": float(t_final)}}
 
 
+def leer_indice(entrada: dict) -> pd.DataFrame:
+    """``indice.csv`` como texto (sin NaN por omisión) en ``entrada.carpeta``; lo comparten JO-4 y JO-5."""
+    return pd.read_csv(Path(entrada["carpeta"]) / entrada["indice"], dtype=str, keep_default_na=False)
+
+
+def evidencia_particion(entrada: dict, indice: pd.DataFrame) -> dict:
+    """Evidencia común de JO-4 y JO-5 (§5.9): huella de la partición del ``indice`` (si existe ``entrada.resumen_particion``,
+    falla si no es la de ese archivo) y SHA-256 del ``indice.csv``."""
+    huella = particion.huella_particion(indice)
+    if entrada.get("resumen_particion"):
+        esperada = json.loads(Path(entrada["resumen_particion"]).read_text(encoding="utf-8"))["huella_particion"]
+        if esperada != huella:
+            raise ValueError(f"la huella de la partición de {entrada['indice']} ({huella}) no es la de "
+                             f"{entrada['resumen_particion']} ({esperada})")
+    return {"huella_particion": huella, "sha256_indice": sha256_archivo(Path(entrada["carpeta"]) / entrada["indice"])}
+
+
 def _evidencia(cfg: dict, d: Datos) -> dict:
     """Huellas que atan el resultado a la partición, las imágenes, los pesos y el índice (§5.9)."""
     ent = cfg["entrada"]
-    huella_part = particion.huella_particion(d.indice)
-    if ent.get("resumen_particion"):
-        esperada = json.loads(Path(ent["resumen_particion"]).read_text(encoding="utf-8"))["huella_particion"]
-        if esperada != huella_part:
-            raise ValueError(f"la huella de la partición de {ent['indice']} ({huella_part}) no es la de "
-                             f"{ent['resumen_particion']} ({esperada})")
+    comun = evidencia_particion(ent, d.indice)
     if ent.get("procesado"):
         esperada = json.loads(Path(ent["procesado"]).read_text(encoding="utf-8"))["sha256_imagenes"]
         if esperada != d.huella_imagenes:
             raise ValueError(f"el SHA-256 de las imágenes ({d.huella_imagenes}) no es el de {ent['procesado']} ({esperada})")
-    return {"huella_particion": huella_part, "sha256_imagenes": d.huella_imagenes,
-            "sha256_pesos": cfg["caracteristicas"]["sha256_pesos"],
-            "sha256_indice": sha256_archivo(Path(ent["carpeta"]) / ent["indice"])}
+    return {**comun, "sha256_imagenes": d.huella_imagenes, "sha256_pesos": cfg["caracteristicas"]["sha256_pesos"]}
 
 
 def _entrada_summary(cfg: dict, d: Datos, r: dict, evidencia: dict) -> dict:

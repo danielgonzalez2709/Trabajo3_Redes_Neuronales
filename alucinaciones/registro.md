@@ -8,7 +8,7 @@ evidencia no cuenta.
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
 | M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
-| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
 
@@ -378,6 +378,29 @@ evidencia no cuenta.
   `src/comun/config.py` (l. 186–191).
 - **Corrección:** el ejemplo pasó a `modelo.max_iter=2000` en el commit `eac1dae`. La conclusión práctica del revisor (el ejemplo
   estaba mal y rompería la demo) era correcta; lo falso es el mecanismo.
+- **Estado:** candidato; lo decide el comité de la cacería.
+
+### H-?? (JO-5) — «El rango de lr log [1e-4, 3e-3] sirve para los dos [AdamW y SGD]»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / la propia sesión principal (Opus 5.5) antes de
+  escribir la spec. Dirige: José.
+- **Prompt literal / afirmación:** frase textual a José en `alucinaciones/evidencias/JO-5/afirmaciones_orquestador.md` §1;
+  contexto en `alucinaciones/prompts/JO-5.md` (mensaje 7 y nota posterior).
+- **Qué afirmó:** que al buscar el optimizador ∈ {adamw, sgd} bastaba un solo rango de lr para ambos. José lo aprobó así.
+- **Qué es verdad:** SGD con momento suele necesitar un lr del orden de 10 veces el de Adam(W); con un rango común la búsqueda
+  compara a SGD en desventaja. Evidencia empírica: el mejor ensayo de la ronda 1 de la CNN fue SGD con lr = 0,0268, unas 9
+  veces el techo (3e-3) del rango común propuesto (`results/data/m2/hpo_ensayos_cnn_propia_ronda1.json`).
+- **Corrección:** rangos condicionados al optimizador (`jose.md` §3.3, D6), avisado a José antes de implementar.
+- **Estado:** candidato; lo decide el comité de la cacería.
+
+### H-?? (JO-5) — «La CNN desde cero está limitada por la capacidad»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / la sesión principal (Opus 5.5) al responder una
+  pregunta de José. Dirige: José.
+- **Afirmación:** textual en `alucinaciones/evidencias/JO-5/afirmaciones_orquestador.md` §2 («es un hallazgo honesto para el
+  blog: la CNN desde cero está limitada por la capacidad»).
+- **Qué es verdad:** un solo patrón en 15 ensayos (gana la arquitectura mayor con el lr más alto) no distingue capacidad de
+  datos escasos (5 095 imágenes), entrenamiento corto u optimización. En la ronda 2 (D10) se añadió `ancho_base` = 64 y ninguno
+  de los mejores ensayos lo usa (mejor #9: 4 bloques, ancho 32; `results/data/m2/hpo_ensayos.json`).
+- **Corrección:** la sesión lo reconoció ante la pregunta de José; D10 lo registra como hipótesis y no como hecho.
 - **Estado:** candidato; lo decide el comité de la cacería.
 
 ### H-?? (JJ-4) — La «mejor» factorización de la búsqueda era la solución trivial X = Y = 0
