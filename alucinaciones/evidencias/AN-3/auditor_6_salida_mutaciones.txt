@@ -1,0 +1,4 @@
+12 muerta    usar el respaldo al entrenar (media de la ruta) | ventanas=FALLA test_se_descartan_ventanas_y_objetivos_sin_observados ; redes=ok ; fuga=ok
+21 muerta    conocible_desde contra el ÚLTIMO origen del conjunto (fuga solo en train) | ventanas=ok ; redes=ok ; fuga=FALLA test_regla_0_9_en_train_cada_origen_anula_lo_que_aun_no_conocia
+33 muerta    caché global por (cfg, fin, semilla) de la red entrenada | ventanas=ok ; redes=FALLA test_errores_de_ajustar ; fuga=FALLA test_dos_redes_del_mismo_proceso_no_comparten_cache[red_mlp]
+36 muerta    pronosticar afina la cabeza con los últimos 60 días <= origen (rompe D2) | ventanas=ok ; redes=FALLA test_el_respaldo_de_una_ventana_vacia_es_la_media_de_train ; fuga=FALLA test_d2_la_red_solo_ve_su_ventana_despues_de_fin[red_mlp]

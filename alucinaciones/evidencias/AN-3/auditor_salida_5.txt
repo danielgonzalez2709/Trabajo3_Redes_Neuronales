@@ -1,0 +1,9 @@
+mlp 1 hilo(s): mejor_epoca=24 parada=39 MASE val=1.109496 MAE=417.8612 (27 s)
+mlp 4 hilo(s): mejor_epoca=24 parada=39 MASE val=1.109496 MAE=417.8612 (28 s)
+mlp 8 hilo(s): mejor_epoca=24 parada=39 MASE val=1.107283 MAE=416.6221 (45 s)
+mlp 8 hilo(s): mejor_epoca=24 parada=39 MASE val=1.107283 MAE=416.6221 (36 s)
+gru 1 hilo(s): mejor_epoca=23 parada=38 MASE val=1.067682 MAE=401.3302 (58 s)
+gru 4 hilo(s): mejor_epoca=23 parada=38 MASE val=1.067682 MAE=401.3302 (59 s)
+gru 8 hilo(s): mejor_epoca=33 parada=48 MASE val=1.068431 MAE=404.0373 (115 s)
+gru 8 hilo(s): mejor_epoca=33 parada=48 MASE val=1.068431 MAE=404.0373 (283 s)
+.venv/bin/python alucinaciones/evidencias/AN-3/auditor_5_hilos.py  3441,79s user 23,41s system 500% cpu 11:31,86 total

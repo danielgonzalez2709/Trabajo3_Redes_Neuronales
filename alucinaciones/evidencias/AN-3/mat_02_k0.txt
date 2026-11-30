@@ -1,0 +1,71 @@
+propia vs repo, máx dif rel: 0.0
+
+-- (a) supuestos exactos
+constante mu=20                                k=2     mediana=   2.01 media=   2.02 sesgo=  +0.9% CV=10.2% p5-p95=[1.69,2.38] plug-in=2.00 tope=0.0%  Var(d)=440
+constante mu=20                                k=10    mediana=  10.04 media=  10.12 sesgo=  +1.2% CV=12.5% p5-p95=[8.29,12.35] plug-in=10.00 tope=0.0%  Var(d)=120
+constante mu=20                                k=30    mediana=  30.03 media=  31.02 sesgo=  +3.4% CV=21.9% p5-p95=[22.28,43.31] plug-in=30.00 tope=0.0%  Var(d)=67
+constante mu=20                                k=100   mediana=  98.91 media= 149.11 sesgo= +49.1% CV=113.3% p5-p95=[55.45,401.01] plug-in=100.00 tope=2.5%  Var(d)=48
+constante mu=100                               k=2     mediana=   2.00 media=   2.01 sesgo=  +0.6% CV= 9.5% p5-p95=[1.72,2.34] plug-in=2.00 tope=0.0%  Var(d)=10200
+constante mu=100                               k=10    mediana=  10.01 media=  10.06 sesgo=  +0.6% CV= 8.9% p5-p95=[8.65,11.61] plug-in=10.00 tope=0.0%  Var(d)=2200
+constante mu=100                               k=30    mediana=  30.02 media=  30.22 sesgo=  +0.7% CV=10.4% p5-p95=[25.48,35.67] plug-in=30.00 tope=0.0%  Var(d)=867
+constante mu=100                               k=100   mediana= 100.05 media= 102.25 sesgo=  +2.2% CV=16.4% p5-p95=[78.57,132.27] plug-in=100.00 tope=0.0%  Var(d)=400
+constante mu=400                               k=2     mediana=   2.00 media=   2.01 sesgo=  +0.6% CV= 8.9% p5-p95=[1.73,2.32] plug-in=2.00 tope=0.0%  Var(d)=160800
+constante mu=400                               k=10    mediana=  10.04 media=  10.06 sesgo=  +0.6% CV= 8.3% p5-p95=[8.76,11.51] plug-in=10.00 tope=0.0%  Var(d)=32800
+constante mu=400                               k=30    mediana=  29.94 media=  30.15 sesgo=  +0.5% CV= 8.7% p5-p95=[26.12,34.82] plug-in=30.00 tope=0.0%  Var(d)=11467
+constante mu=400                               k=100   mediana=  99.92 media= 100.59 sesgo=  +0.6% CV=10.0% p5-p95=[85.36,118.00] plug-in=100.00 tope=0.0%  Var(d)=4000
+constante mu=2000                              k=2     mediana=   2.01 media=   2.02 sesgo=  +0.9% CV= 9.0% p5-p95=[1.74,2.34] plug-in=2.00 tope=0.0%  Var(d)=4004000
+constante mu=2000                              k=10    mediana=  10.01 media=  10.05 sesgo=  +0.5% CV= 8.1% p5-p95=[8.81,11.47] plug-in=10.00 tope=0.0%  Var(d)=804000
+constante mu=2000                              k=30    mediana=  30.05 media=  30.20 sesgo=  +0.7% CV= 8.2% p5-p95=[26.32,34.50] plug-in=30.00 tope=0.0%  Var(d)=270667
+constante mu=2000                              k=100   mediana= 100.02 media= 100.43 sesgo=  +0.4% CV= 8.4% p5-p95=[87.48,115.49] plug-in=100.00 tope=0.0%  Var(d)=84000
+
+-- (b) estacionalidad semanal; media IDÉNTICA en t y t-7 (cumple el supuesto escrito en el docstring)
+semanal CV=0.1 -> k/(1+CV^2)=9.90              k=10    mediana=   9.91 media=   9.96 sesgo=  -0.4% CV= 8.4% p5-p95=[8.64,11.38] plug-in=9.90 tope=0.0%  Var(d)=33076
+semanal CV=0.1 -> k/(1+CV^2)=29.70             k=30    mediana=  29.67 media=  29.81 sesgo=  -0.6% CV= 8.6% p5-p95=[25.88,34.29] plug-in=29.70 tope=0.0%  Var(d)=11558
+semanal CV=0.3 -> k/(1+CV^2)=9.17              k=10    mediana=   9.22 media=   9.25 sesgo=  -7.5% CV= 9.4% p5-p95=[7.87,10.75] plug-in=9.17 tope=0.0%  Var(d)=35546
+semanal CV=0.3 -> k/(1+CV^2)=27.52             k=30    mediana=  27.64 media=  27.80 sesgo=  -7.3% CV= 9.8% p5-p95=[23.61,32.58] plug-in=27.52 tope=0.0%  Var(d)=12381
+semanal CV=0.5 -> k/(1+CV^2)=8.00              k=10    mediana=   8.03 media=   8.08 sesgo= -19.2% CV=10.9% p5-p95=[6.74,9.63] plug-in=7.99 tope=0.0%  Var(d)=40573
+semanal CV=0.5 -> k/(1+CV^2)=24.00             k=30    mediana=  24.04 media=  24.22 sesgo= -19.3% CV=10.9% p5-p95=[20.26,28.74] plug-in=23.98 tope=0.0%  Var(d)=14056
+semanal CV=0.8 -> k/(1+CV^2)=6.10              k=10    mediana=   6.13 media=   6.17 sesgo= -38.3% CV=11.7% p5-p95=[5.06,7.44] plug-in=6.08 tope=0.0%  Var(d)=52909
+semanal CV=0.8 -> k/(1+CV^2)=18.29             k=30    mediana=  18.35 media=  18.49 sesgo= -38.4% CV=11.7% p5-p95=[15.20,22.36] plug-in=18.23 tope=0.0%  Var(d)=18167
+
+-- (c) tendencia lineal (media total 400; +-g alrededor)
+tendencia +-10%: k/(1+CV^2)=9.97               k=10    mediana=   9.97 media=   9.99 sesgo=  -0.1% CV= 8.5% p5-p95=[8.68,11.43] plug-in=9.97 tope=0.0%  Var(d)=32904
+tendencia +-10%: k/(1+CV^2)=29.90              k=30    mediana=  29.90 media=  30.05 sesgo=  +0.2% CV= 8.8% p5-p95=[25.99,34.64] plug-in=29.90 tope=0.0%  Var(d)=11501
+tendencia +-30%: k/(1+CV^2)=9.71               k=10    mediana=   9.74 media=   9.77 sesgo=  -2.3% CV= 8.8% p5-p95=[8.39,11.23] plug-in=9.72 tope=0.0%  Var(d)=33737
+tendencia +-30%: k/(1+CV^2)=29.12              k=30    mediana=  29.13 media=  29.27 sesgo=  -2.4% CV= 9.1% p5-p95=[25.14,33.93] plug-in=29.15 tope=0.0%  Var(d)=11779
+tendencia +-50%: k/(1+CV^2)=9.23               k=10    mediana=   9.28 media=   9.31 sesgo=  -6.9% CV= 9.3% p5-p95=[7.95,10.82] plug-in=9.25 tope=0.0%  Var(d)=35403
+tendencia +-50%: k/(1+CV^2)=27.68              k=30    mediana=  27.78 media=  27.89 sesgo=  -7.0% CV= 9.5% p5-p95=[23.79,32.39] plug-in=27.74 tope=0.0%  Var(d)=12334
+tendencia +-90%: k/(1+CV^2)=7.87               k=10    mediana=   7.95 media=   8.00 sesgo= -20.0% CV=10.6% p5-p95=[6.67,9.46] plug-in=7.91 tope=0.0%  Var(d)=41233
+tendencia +-90%: k/(1+CV^2)=23.60              k=30    mediana=  23.78 media=  23.99 sesgo= -20.0% CV=10.8% p5-p95=[19.97,28.46] plug-in=23.74 tope=0.0%  Var(d)=14278
+
+-- (d) cambio de nivel en el día 300 (x1,5 / x2 / x3)
+nivel x1.5                                     k=10    mediana=   9.51 media=   9.55 sesgo=  -4.5% CV= 9.1% p5-p95=[8.21,11.03] plug-in=9.50 tope=0.0%  Var(d)=27640
+nivel x1.5                                     k=30    mediana=  27.96 media=  28.04 sesgo=  -6.5% CV= 9.1% p5-p95=[24.08,32.51] plug-in=27.83 tope=0.0%  Var(d)=9906
+nivel x2.0                                     k=10    mediana=   8.66 media=   8.70 sesgo= -13.0% CV=10.2% p5-p95=[7.33,10.25] plug-in=8.63 tope=0.0%  Var(d)=40769
+nivel x2.0                                     k=30    mediana=  24.35 media=  24.49 sesgo= -18.4% CV= 9.7% p5-p95=[20.72,28.58] plug-in=24.32 tope=0.0%  Var(d)=15007
+nivel x3.0                                     k=10    mediana=   7.25 media=   7.27 sesgo= -27.3% CV=11.1% p5-p95=[6.01,8.68] plug-in=7.19 tope=0.0%  Var(d)=79293
+nivel x3.0                                     k=30    mediana=  19.11 media=  19.23 sesgo= -35.9% CV=10.3% p5-p95=[16.16,22.67] plug-in=19.05 tope=0.0%  Var(d)=30593
+
+-- (e) media AR(1)/efecto que persiste 7 días (media latente lenta común a t y t-7): sube frente a la k MARGINAL
+autocorrelación a 7 días ~0.3: k marginal=10, mediana k0=14.34 (10/(1-rho)=14.3)
+autocorrelación a 7 días ~0.6: k marginal=10, mediana k0=24.81 (10/(1-rho)=25.0)
+autocorrelación a 7 días ~0.9: k marginal=10, mediana k0=99.42 (10/(1-rho)=100.0)
+
+-- (f) ¿'Var crece si la media cambia entre semanas'? contraejemplo: mismas medias, reordenadas
+  tendencia lineal: aporte de E[d] a la varianza = 2.6527333628529336e-27 (d se CENTRA al usar var)
+  Var(d) tendencia: 12334.29261197386  mismas medias barajadas: 39231.54811677993  media constante: 11466.666666666666
+  solo estacionalidad (media NO cambia entre semanas): Var(d) = 13680.833333333334 k0 = 24.685588897981006
+
+-- datos reales, 2021-06-01..2022-09-30 (parquet leído aquí, sin ventanas.py)
+  fin=2022-09-30 11001-15759: n=487 pares=480 m= 2074.90 Var(d)/(2m)= 102.05 k0= 20.533 repo= 20.533 CV semanal^2=0.018 k0*(1+CV^2)=20.90 acf7 sin día-sem=0.57  k por varianza marginal=7.54
+  fin=2022-09-30 11001-76001: n=487 pares=480 m= 3984.82 Var(d)/(2m)= 113.29 k0= 35.486 repo= 35.486 CV semanal^2=0.003 k0*(1+CV^2)=35.58 acf7 sin día-sem=0.57  k por varianza marginal=14.11
+  fin=2022-09-30 15759-11001: n=487 pares=480 m= 3251.74 Var(d)/(2m)=  55.32 k0= 59.868 repo= 59.868 CV semanal^2=0.008 k0*(1+CV^2)=60.35 acf7 sin día-sem=0.63  k por varianza marginal=18.52
+  fin=2022-09-30 52001-52356: n=487 pares=480 m= 1380.33 Var(d)/(2m)=  20.02 k0= 72.561 repo= 72.561 CV semanal^2=0.015 k0*(1+CV^2)=73.64 acf7 sin día-sem=0.73  k por varianza marginal=14.27
+  fin=2022-09-30 52356-52001: n=487 pares=480 m= 1261.93 Var(d)/(2m)=  23.26 k0= 56.698 repo= 56.698 CV semanal^2=0.008 k0*(1+CV^2)=57.13 acf7 sin día-sem=0.74  k por varianza marginal=12.63
+  fin=2022-09-30 76001-11001: n=487 pares=480 m= 2564.70 Var(d)/(2m)=  77.63 k0= 33.470 repo= 33.470 CV semanal^2=0.004 k0*(1+CV^2)=33.60 acf7 sin día-sem=0.58  k por varianza marginal=12.89
+  fin=2022-12-31 11001-15759: n=579 pares=572 m= 2290.42 Var(d)/(2m)= 104.30 k0= 22.172 repo= 22.172 CV semanal^2=0.019 k0*(1+CV^2)=22.60 acf7 sin día-sem=0.71  k por varianza marginal=5.33
+  fin=2022-12-31 11001-76001: n=579 pares=572 m= 3979.23 Var(d)/(2m)= 105.93 k0= 37.923 repo= 37.923 CV semanal^2=0.002 k0*(1+CV^2)=38.01 acf7 sin día-sem=0.56  k por varianza marginal=15.43
+  fin=2022-12-31 15759-11001: n=579 pares=572 m= 3316.78 Var(d)/(2m)=  53.92 k0= 62.680 repo= 62.680 CV semanal^2=0.008 k0*(1+CV^2)=63.17 acf7 sin día-sem=0.62  k por varianza marginal=19.53
+  fin=2022-12-31 52001-52356: n=579 pares=572 m= 1451.82 Var(d)/(2m)=  18.39 k0= 83.464 repo= 83.464 CV semanal^2=0.016 k0*(1+CV^2)=84.76 acf7 sin día-sem=0.78  k por varianza marginal=13.60
+  fin=2022-12-31 52356-52001: n=579 pares=572 m= 1359.72 Var(d)/(2m)=  23.42 k0= 60.656 repo= 60.656 CV semanal^2=0.008 k0*(1+CV^2)=61.15 acf7 sin día-sem=0.79  k por varianza marginal=10.76
+  fin=2022-12-31 76001-11001: n=579 pares=572 m= 2673.91 Var(d)/(2m)=  72.08 k0= 37.619 repo= 37.619 CV semanal^2=0.003 k0*(1+CV^2)=37.74 acf7 sin día-sem=0.61  k por varianza marginal=13.27

@@ -2,7 +2,7 @@
 // entrada (one-hot por opción) → torre de usuario (capas lineales/MLP) → puntaje ⟨u, v_d⟩ + sesgo_d → top-K.
 // Réplica de `codificar_seleccion`, `torre_usuario` y `puntuar` de scripts/generar_juguetes_app.py. Los pesos del
 // juguete son aleatorios; los reales los entrena Juan José y usan este mismo formato. Dominio puro.
-import type { CapaM3, DestinoM3, PreferenciaM3, RecomendacionM3, SeleccionM3 } from "./contratos";
+import type { CapaM3, DestinoM3, PreferenciaM3, RecomendacionM3, SeleccionM3, UsuarioM3 } from "./contratos";
 
 /**
  * Selección → vector de entrada: un 1 por cada opción elegida y un 0 por las demás; preferencias en el orden de la lista
@@ -82,4 +82,27 @@ export function nombresParaMostrar(destinos: Pick<DestinoM3, "id" | "nombre">[])
   const veces = new Map<string, number>();
   for (const d of destinos) veces.set(d.nombre, (veces.get(d.nombre) ?? 0) + 1);
   return new Map(destinos.map((d) => [d.id, (veces.get(d.nombre) ?? 0) > 1 ? `${d.nombre} (#${d.id})` : d.nombre]));
+}
+
+/** Minúsculas y sin tildes, para comparar lo que se escribe en el buscador. */
+function normalizar(texto: string): string {
+  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+/**
+ * Usuarios que coinciden con lo escrito en el buscador: el id exacto primero y luego, en el orden del archivo, los que
+ * contienen la consulta en el id o en el nombre (sin distinguir mayúsculas ni tildes). Consulta vacía → todos.
+ */
+export function filtrarUsuarios<U extends Pick<UsuarioM3, "id" | "nombre">>(usuarios: U[], consulta: string): U[] {
+  const q = normalizar(consulta);
+  if (q === "") return usuarios;
+  const exacto = usuarios.filter((u) => normalizar(u.id) === q);
+  const resto = usuarios.filter((u) => normalizar(u.id) !== q && (normalizar(u.id).includes(q) || normalizar(u.nombre).includes(q)));
+  return [...exacto, ...resto];
+}
+
+/** Texto de la opción del selector: nombre y tamaño del historial («sin historial» si está vacío). */
+export function etiquetaUsuario(u: Pick<UsuarioM3, "nombre" | "historial">): string {
+  const n = u.historial.length;
+  return `${u.nombre} · ${n === 0 ? "sin historial" : `${n} ${n === 1 ? "destino" : "destinos"} en el historial`}`;
 }

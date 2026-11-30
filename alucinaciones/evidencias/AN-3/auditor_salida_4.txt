@@ -1,0 +1,9 @@
+ESCAPA    RedM1: [] (control honesto)
+ESCAPA    CacheGlobalConFuga: [] 
+ESCAPA    AdaptaConLos60DiasRecientes: [] 
+ESCAPA    MiraSoloEnOtrosOrigenes: [] 
+ESCAPA    LeeElDiscoPorOtraVia: [] 
+ESCAPA    VacacionesDelFuturoSoloEnTrain: [] 
+detectado EpocasElegidasConValidacionEnFinal: ['perturbación 2023-07-21 (AssertionError)', 'truncar 6 (AssertionError)', 'entre_train_y_la_ventana (AssertionError)'] 
+detectado SinCorteDelDiaDeFin: ['perturbación 2022-09-30 (AssertionError)', 'perturbación 2022-12-31 (AssertionError)', 'truncar 0 (ValueError)'] 
+.venv/bin/python alucinaciones/evidencias/AN-3/auditor_4_tramposos.py  377,41s user 5,24s system 91% cpu 6:59,97 total

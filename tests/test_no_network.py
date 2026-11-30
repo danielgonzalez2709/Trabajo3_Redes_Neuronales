@@ -16,10 +16,12 @@ from src.comun import cli
 
 RAIZ = Path(__file__).resolve().parents[1]
 MODULOS_DE_RED = {"socket", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib", "smtplib"}
-# Comandos que no necesitan config (los de módulo se agregan al conectarse). Las figuras que guarde `figures` se
-# redirigen a una carpeta temporal (fixture `figuras_a_temporal`); `export` aún no tiene exportadores: cuando los
-# tenga, escribirá en `app/public/model/` y habrá que redirigirlo igual.
+# Comandos que no necesitan config (los de módulo se agregan al conectarse). Sus salidas se redirigen a una carpeta
+# temporal: las figuras de `figures` con `figuras_a_temporal` y las de `export` con `exportes_a_temporal` (hoy solo M3;
+# quien agregue un `exportar.py` de M1 o M2 lo redirige ahí). `test_los_comandos_no_escriben_en_el_repositorio` falla
+# si alguno escribe en las carpetas versionadas.
 COMANDOS = [["export"], ["figures"]]
+CARPETAS_VERSIONADAS = ("app/public/model", "blog/docs/figures", "results")
 
 
 class RedBloqueada(RuntimeError):
@@ -68,24 +70,47 @@ def figuras_a_temporal(monkeypatch, tmp_path):
     return pedidas
 
 
+@pytest.fixture
+def exportes_a_temporal(monkeypatch, tmp_path):
+    """`export` escribe en `app/public/model/<m>/` y en `results/` (versionados): sus rutas de salida van a `tmp_path`.
+    `exportar.main` arma sus opciones al llamarse, así que basta con cambiar las constantes del módulo. Devuelve las
+    carpetas temporales, para comprobar que la exportación sí quedó ahí."""
+    from src.m3_recomendacion import exportar as exportar_m3
+
+    app_m3 = tmp_path / "app" / "public" / "model" / "m3"
+    monkeypatch.setattr(exportar_m3, "APP_DIR", app_m3)
+    monkeypatch.setattr(exportar_m3, "EMBEDDINGS_2D", tmp_path / "results" / "data" / "m3" / "embeddings_2d.json")
+    return {"m3": app_m3}
+
+
 @pytest.mark.parametrize("argv", COMANDOS, ids=lambda a: a[0])
-def test_comandos_de_run_py_corren_sin_red(sin_red, figuras_a_temporal, monkeypatch, tmp_path, argv):
+def test_comandos_de_run_py_corren_sin_red(sin_red, figuras_a_temporal, exportes_a_temporal, monkeypatch, tmp_path, argv):
     """`notebooks` no entra: el kernel de Jupyter se comunica con el proceso por sockets locales (no es internet)."""
     monkeypatch.chdir(RAIZ)
     assert cli.main(argv) == 0
     for ruta in figuras_a_temporal:
         rel = ruta.relative_to(RAIZ) if ruta.is_relative_to(RAIZ) else Path(ruta.name)
         assert (tmp_path / rel).is_file(), f"{rel.as_posix()} no quedó en la carpeta temporal"
+    if argv == ["export"]:
+        for modulo, carpeta in exportes_a_temporal.items():
+            assert any(carpeta.glob("*.json")), f"la exportación de {modulo} no quedó en la carpeta temporal"
 
 
-def test_figures_no_escribe_en_el_repositorio(sin_red, figuras_a_temporal, monkeypatch):
-    """Regresión: `run.py figures` dentro de esta prueba regeneraba las PNG versionadas (llegaron a un PR ajeno)."""
+def _huellas(carpetas) -> dict[Path, tuple[int, int]]:
+    """(mtime, tamaño) de cada archivo bajo las carpetas versionadas que un comando podría reescribir."""
+    return {p: (p.stat().st_mtime_ns, p.stat().st_size) for c in carpetas for p in (RAIZ / c).rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("argv", COMANDOS, ids=lambda a: a[0])
+def test_los_comandos_no_escriben_en_el_repositorio(sin_red, figuras_a_temporal, exportes_a_temporal, monkeypatch, argv):
+    """Regresión: `figures` regeneraba las PNG versionadas (llegaron a un PR ajeno) y `export` reescribía
+    `app/public/model/m3/*.json` y `results/data/m3/embeddings_2d.json` en cada corrida de la suite."""
     monkeypatch.chdir(RAIZ)
-    versionadas = [p for c in ("blog/docs/figures", "results/figures") for p in (RAIZ / c).rglob("*.png")]
-    antes = {p: p.stat().st_mtime_ns for p in versionadas}
-    assert cli.main(["figures"]) == 0
-    despues = {p: p.stat().st_mtime_ns for p in antes if p.exists()}
-    assert despues == antes
+    antes = _huellas(CARPETAS_VERSIONADAS)
+    assert cli.main(argv) == 0
+    despues = _huellas(CARPETAS_VERSIONADAS)
+    cambiados = sorted(p.relative_to(RAIZ).as_posix() for p in antes.keys() | despues.keys() if antes.get(p) != despues.get(p))
+    assert not cambiados, f"`run.py {argv[0]}` escribió en archivos versionados: {cambiados}"
 
 
 def _modulos_importados(archivo: Path) -> set[str]:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatearCuantil, formatearFecha, formatearFechaLarga, formatearNumero, formatearPorcentaje } from "../lib/formato";
+import { formatearCuantil, formatearFecha, formatearFechaLarga, formatearNumero, formatearPorcentaje, frasesNuevas } from "../lib/formato";
 import { escalaLineal, marcasEje, trazoBanda, trazoLinea } from "../lib/grafico";
 
 describe("formato", () => {
@@ -50,5 +50,23 @@ describe("geometría del gráfico", () => {
     expect(trazoLinea([])).toBe("");
     expect(trazoBanda([[0, 0], [1, 0]], [[0, 1], [1, 1]])).toBe("M0.0,0.0 L1.0,0.0 L1.0,1.0 L0.0,1.0 Z");
     expect(trazoBanda([], [])).toBe("");
+  });
+});
+
+describe("frasesNuevas", () => {
+  it("quita las frases del aviso que ya dice el otro texto y conserva el orden de las demás", () => {
+    const modelo = "Red de dos torres. Los datos son generados. Solo hay 3 combinaciones.";
+    expect(frasesNuevas("Entrenada solo con train. Los datos son generados. Solo hay 3 combinaciones.", modelo)).toBe("Entrenada solo con train.");
+  });
+
+  it("si todo ya está dicho devuelve vacío; si nada, el aviso completo", () => {
+    expect(frasesNuevas("A uno. B dos.", "B dos. A uno.")).toBe("");
+    expect(frasesNuevas("A uno. B dos.", "Otra cosa.")).toBe("A uno. B dos.");
+  });
+
+  it("no corta dentro de paréntesis o citas con punto y sin espacio (d = 32, «...»)", () => {
+    expect(frasesNuevas("Red (semilla 0, d = 32) con train. Fuente: «generated for research».", "")).toBe(
+      "Red (semilla 0, d = 32) con train. Fuente: «generated for research».",
+    );
   });
 });

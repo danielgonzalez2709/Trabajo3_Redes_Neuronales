@@ -1,0 +1,60 @@
+5a. cruces en 1400000 filas: e*q 0; /e 0; max(0)+float64 0; luego /e float64 0
+   |q*e/e - q|/|q| máx (float32): 1.177365120952345e-07
+5c. q=0.5: cuantil 1836.5; argmin pinball en pasajeros 1836.5; en unidades de e=700 1836.5
+5c. q=0.75: cuantil 2549.6; argmin pinball en pasajeros 2549.6; en unidades de e=700 2549.6
+5c. q=0.9: cuantil 3340.5; argmin pinball en pasajeros 3340.5; en unidades de e=700 3340.5
+5c. q=0.95: cuantil 3870.5; argmin pinball en pasajeros 3870.5; en unidades de e=700 3870.5
+   mezcla q=0.5: c(escala)=0.983 cobertura conjunta=0.500 por ruta CV .1/.5 = 0.444/0.556 | pérdida en pasajeros: c=0.941 conjunta=0.403
+   mezcla q=0.75: c(escala)=1.106 cobertura conjunta=0.750 por ruta CV .1/.5 = 0.853/0.647 | pérdida en pasajeros: c=1.230 conjunta=0.856
+   mezcla q=0.9: c(escala)=1.375 cobertura conjunta=0.900 por ruta CV .1/.5 = 1.000/0.800 | pérdida en pasajeros: c=1.624 conjunta=0.945
+   mezcla q=0.95: c(escala)=1.661 cobertura conjunta=0.950 por ruta CV .1/.5 = 1.000/0.900 | pérdida en pasajeros: c=1.898 conjunta=0.973
+   pinball óptima en unidades de e, ruta CV=0.1: 0.0254
+   pinball óptima en unidades de e, ruta CV=0.5: 0.1324
+
+6. ejemplos=2754 (por ruta [459, 459, 459, 459, 459, 459]), objetivos observados=80010 (a mano 6*sum min(30, 487-28-i) = 80010)
+   binomial_negativa  w=0.0: repo=16.802118 scipy=16.802117 dif rel=5.3e-08 (NLL 16.8021, pinball 0.2120)
+   binomial_negativa  w=1.0: repo=17.014111 scipy=17.014110 dif rel=3.8e-08 (NLL 16.8021, pinball 0.2120)
+   binomial_negativa  w=2.5: repo=17.332100 scipy=17.332099 dif rel=7.1e-08 (NLL 16.8021, pinball 0.2120)
+   poisson            w=0.0: repo=387.930450 scipy=387.930457 dif rel=1.7e-08 (NLL 387.9305, pinball 0.2120)
+   poisson            w=1.0: repo=388.142456 scipy=388.142449 dif rel=1.7e-08 (NLL 387.9305, pinball 0.2120)
+   poisson            w=2.5: repo=388.460419 scipy=388.460438 dif rel=5.0e-08 (NLL 387.9305, pinball 0.2120)
+   época(lr=1e-30, dropout 0)=15.3314842; todos juntos=15.3314848; scipy float64=15.3314843; media simple de lotes=15.2195072
+
+7. base: entreno con la config por defecto (fin_busqueda) y miro k; luego perfil de k con mu fija
+   curva por defecto MLP: mejor_epoca 24 parada 39 val 7.5735
+   k0        : [20.53 35.49 59.87 72.56 56.7  33.47]
+   entrenado 24 ép. wd=0: k = [21.07 35.38 59.4  72.5  56.16 32.91]
+   entrenado 24 ép. wd=1e-05: k = [20.87 35.02 59.07 71.83 55.86 32.76]
+   entrenado 24 ép. wd=0.0001: k = [19.82 34.54 58.85 71.54 55.68 32.5 ]
+   entrenado 24 ép. wd=0.001: k = [19.52 34.45 58.82 71.51 55.65 32.43]
+   entrenado 24 ép. wd=0.01: k = [19.49 34.44 58.82 71.51 55.65 32.42]
+   k_inicial=0,693, 200 épocas (motivo de B1: 'solo llega a 6,7'): k = [6.65 6.67 6.69 6.72 6.67 6.59]
+   perfil con mu de la red wd=0, TRAIN: k_MV(mu fija) y punto estacionario de  n_r/n*NLL_r(k) + wd/2*theta^2
+     11001-15759: peso=0.167 wd=0: k=29.12; wd=1e-05: k=26.61; wd=0.0001: k=17.90; wd=0.001: k=7.87; wd=0.01: k=2.77 | en k0=20.5: grad NLL=-1.19e-03, grad L2(1e-4)=+2.05e-03
+     11001-76001: peso=0.167 wd=0: k=41.71; wd=1e-05: k=35.38; wd=0.0001: k=20.57; wd=0.001: k=8.26; wd=0.01: k=2.82 | en k0=35.5: grad NLL=-3.47e-04, grad L2(1e-4)=+3.55e-03
+     15759-11001: peso=0.167 wd=0: k=59.25; wd=1e-05: k=44.72; wd=0.0001: k=22.64; wd=0.001: k=8.52; wd=0.01: k=2.84 | en k0=59.9: grad NLL=+1.40e-05, grad L2(1e-4)=+5.99e-03
+     52001-52356: peso=0.167 wd=0: k=100.36; wd=1e-05: k=57.32; wd=0.0001: k=24.69; wd=0.001: k=8.75; wd=0.01: k=2.87 | en k0=72.6: grad NLL=-2.86e-04, grad L2(1e-4)=+7.26e-03
+     52356-52001: peso=0.167 wd=0: k=56.20; wd=1e-05: k=42.90; wd=0.0001: k=22.15; wd=0.001: k=8.45; wd=0.01: k=2.83 | en k0=56.7: grad NLL=+1.19e-05, grad L2(1e-4)=+5.67e-03
+     76001-11001: peso=0.167 wd=0: k=30.78; wd=1e-05: k=27.88; wd=0.0001: k=18.34; wd=0.001: k=7.94; wd=0.01: k=2.78 | en k0=33.5: grad NLL=+2.14e-04, grad L2(1e-4)=+3.35e-03
+   perfil con mu de la red wd=0, VALIDACIÓN: k_MV(mu fija) y punto estacionario de  n_r/n*NLL_r(k) + wd/2*theta^2
+     11001-15759: peso=0.167 wd=0: k=8.98; wd=1e-05: k=8.90; wd=0.0001: k=8.27; wd=0.001: k=5.66; wd=0.01: k=2.49 | en k0=20.5: grad NLL=+5.28e-03, grad L2(1e-4)=+2.05e-03
+     11001-76001: peso=0.167 wd=0: k=38.34; wd=1e-05: k=33.22; wd=0.0001: k=19.99; wd=0.001: k=8.18; wd=0.01: k=2.81 | en k0=35.5: grad NLL=-1.73e-04, grad L2(1e-4)=+3.55e-03
+     15759-11001: peso=0.167 wd=0: k=75.54; wd=1e-05: k=51.22; wd=0.0001: k=23.84; wd=0.001: k=8.66; wd=0.01: k=2.86 | en k0=59.9: grad NLL=-2.81e-04, grad L2(1e-4)=+5.99e-03
+     52001-52356: peso=0.167 wd=0: k=102.79; wd=1e-05: k=58.29; wd=0.0001: k=24.89; wd=0.001: k=8.78; wd=0.01: k=2.87 | en k0=72.6: grad NLL=-3.13e-04, grad L2(1e-4)=+7.26e-03
+     52356-52001: peso=0.167 wd=0: k=51.25; wd=1e-05: k=40.69; wd=0.0001: k=21.76; wd=0.001: k=8.40; wd=0.01: k=2.83 | en k0=56.7: grad NLL=+1.48e-04, grad L2(1e-4)=+5.67e-03
+     76001-11001: peso=0.167 wd=0: k=43.40; wd=1e-05: k=36.39; wd=0.0001: k=20.81; wd=0.001: k=8.29; wd=0.01: k=2.82 | en k0=33.5: grad NLL=-5.62e-04, grad L2(1e-4)=+3.35e-03
+   caso ideal (BN con k verdadera, mu=2000, peso 1/6): k de equilibrio por cuadratura (esperanza exacta con muestra 2e5) y aprox. dk = -6*wd*k*2k^2 (Fisher 1/(2k^2), mu>>k)
+     k=5: wd=1e-05: k=5.00 (-0.1%; aprox -0.3%); wd=0.0001: k=4.87 (-2.5%; aprox -3.0%); wd=0.001: k=4.07 (-18.7%; aprox -30.0%); wd=0.01: k=2.20 (-56.0%; aprox -300.0%)
+     k=10: wd=1e-05: k=9.93 (-0.7%; aprox -1.2%); wd=0.0001: k=9.08 (-9.2%; aprox -12.0%); wd=0.001: k=5.94 (-40.6%; aprox -120.0%); wd=0.01: k=2.53 (-74.7%; aprox -1200.0%)
+     k=20: wd=1e-05: k=19.08 (-4.6%; aprox -4.8%); wd=0.0001: k=14.76 (-26.2%; aprox -48.0%); wd=0.001: k=7.34 (-63.3%; aprox -480.0%); wd=0.01: k=2.71 (-86.4%; aprox -4800.0%)
+     k=35: wd=1e-05: k=30.98 (-11.5%; aprox -14.7%); wd=0.0001: k=19.31 (-44.8%; aprox -147.0%); wd=0.001: k=8.08 (-76.9%; aprox -1470.0%); wd=0.01: k=2.80 (-92.0%; aprox -14700.0%)
+     k=60: wd=1e-05: k=44.94 (-25.1%; aprox -43.2%); wd=0.0001: k=22.64 (-62.3%; aprox -432.0%); wd=0.001: k=8.51 (-85.8%; aprox -4320.0%); wd=0.01: k=2.84 (-95.3%; aprox -43200.0%)
+     k=80: wd=1e-05: k=52.28 (-34.7%; aprox -76.8%); wd=0.0001: k=23.96 (-70.1%; aprox -768.0%); wd=0.001: k=8.67 (-89.2%; aprox -7680.0%); wd=0.01: k=2.86 (-96.4%; aprox -76800.0%)
+   softplus(0) = 0.6931471805599453 = límite de k si domina la L2
+   pinball en unidades de e por ruta (train, red wd=0):
+     11001-15759: pinball/e=0.0564 NLL=7.396 n=13335 cobertura train [0.664, 0.825, 0.892, 0.923] media y/e=1.052
+     11001-76001: pinball/e=0.0433 NLL=7.873 n=13335 cobertura train [0.624, 0.87, 0.945, 0.974] media y/e=1.033
+     15759-11001: pinball/e=0.0370 NLL=7.487 n=13335 cobertura train [0.485, 0.854, 0.958, 0.979] media y/e=1.031
+     52001-52356: pinball/e=0.0305 NLL=6.415 n=13335 cobertura train [0.435, 0.876, 0.975, 0.99] media y/e=1.047
+     52356-52001: pinball/e=0.0364 NLL=6.572 n=13335 cobertura train [0.458, 0.841, 0.945, 0.976] media y/e=1.050
+     76001-11001: pinball/e=0.0467 NLL=7.577 n=13335 cobertura train [0.558, 0.81, 0.905, 0.949] media y/e=1.054

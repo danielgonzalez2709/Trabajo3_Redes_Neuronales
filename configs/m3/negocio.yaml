@@ -1,0 +1,15 @@
+# M3 — SOLO la etapa de negocio (JJ-6; D26–D30): usuarios nuevos, concentración, campaña, cinco usuarios y cierre de H-M3-7..9.
+# Uso: .venv\Scripts\python run.py m3 --config configs/m3/negocio.yaml      (≈ 2 min en CPU, sin internet)
+# No vuelve a correr el experimento: lee los modelos guardados (models/m3/red.{pt,json}, mf_als.{npz,json}) y los resultados
+# (summary.json, recomendaciones_prueba.parquet) de results/data/m3, y antes comprueba que corresponden a la misma partición
+# (huella SHA-256 de los parquet). Solo la simulación de usuarios nuevos (D26) reentrena: popularidad, contenido y la red con el
+# train reducido.
+# AVISO: si alguien vuelve a correr `run.py m3-eda`, H-M3-7..9 de results/data/m3/eda/hipotesis.json vuelven a «pendiente»
+# hasta correr este archivo otra vez.
+hereda: base.yaml
+
+experimento:
+  ejecutar: false
+
+negocio:
+  ejecutar: true

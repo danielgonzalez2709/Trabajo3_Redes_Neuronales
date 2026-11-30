@@ -100,3 +100,69 @@ red:
   # Guarda de degeneración (red.diagnostico_degeneracion): puntajes no finitos, rango de puntajes por usuario < tolerancia o
   # max‖u‖·max‖v_i‖ < tolerancia. [DECIDIDO, Juan José, 27-nov]: 1e-6 porque la red calcula en float32 (la MF usa 1e-8 en float64).
   tolerancia_degenerado: 1.0e-6
+
+# =========================================================================== etapas de `run.py m3` (JJ-6; D26–D30, juanjose.md §3.3)
+# `run.py m3` tiene dos etapas: el experimento (arriba: 4 modelos × 30 semillas, una evaluación en prueba) y el NEGOCIO (abajo:
+# usuarios nuevos, concentración, campaña, cinco usuarios y el cierre de H-M3-7..9). base.yaml corre las dos, en ese orden.
+#   .venv\Scripts\python run.py m3 --config configs/m3/base.yaml      # experimento + negocio (≈ 2–3 min en CPU)
+#   .venv\Scripts\python run.py m3 --config configs/m3/negocio.yaml   # SOLO el negocio, sobre los modelos y resultados guardados
+# La demo (demo.yaml) no corre el negocio: debe seguir en < 2 min.
+experimento:
+  ejecutar: true                                 # false: no se corre el arnés de los 4 modelos (solo el negocio)
+
+negocio:
+  ejecutar: true
+  # Los nombres y rutas de las salidas viven aquí (no en el código): la guarda de test_fuga_m3.py vigila negocio.py y no debe
+  # ver estos nombres escritos en él. carpeta null → <salida.carpeta>/negocio.
+  salida:
+    carpeta: null
+    usuarios_nuevos: usuarios_nuevos.json        # D26 (negocio 1)
+    concentracion: concentracion.json            # D27 (negocio 2)
+    campana: campana.json                        # D28 (negocio 3)
+    usuarios_ejemplo: usuarios_ejemplo.json      # D29 (tarea 6: cinco usuarios)
+    hipotesis_modelado: hipotesis_modelado.json  # D30 (H-M3-7..9)
+  entrada:                                       # lo que el negocio lee de salida.carpeta (el experimento lo escribió antes)
+    resumen: summary.json
+    recomendaciones: recomendaciones_prueba.parquet
+    modelo_mf: mf_als.npz                        # de salida.modelos (semilla base_seed + 0)
+    modelo_mf_meta: mf_als.json
+    modelo_red_meta: red.json
+  azar:                                          # run_id por uso del azar (semilla efectiva = base_seed + run_id, src/comun/seeds.py)
+    campana_bootstrap: 100                       # D28: IC del lift
+    h7: 101
+    h8: 102
+    h9: 103
+    campana_predictivo: 104                      # D28: simulación del intervalo predictivo (beta-binomial)
+    lugar_condicionado: 105                      # D27: bootstrap por usuarios del IC de observado − esperado (acierto por lugar@3)
+  usuarios_nuevos:                               # D26
+    repeticiones: 30                             # r = 0…29; la semilla de la repetición r es base_seed + r
+    n_usuarios: 100                              # usuarios de prueba que se vuelven «nuevos» (sin train ni validación)
+    # D26c [DECIDIDO, Juan José, 29-nov]: copia EXACTA del emparejamiento léxico de configs/m3/eda.yaml (la fuente no lo
+    # documenta); una prueba comprueba que son iguales.
+    emparejamiento_preferencia_tipo: {Beaches: Beach, Historical: Historical, City: City, Adventure: Adventure, Nature: Nature}
+  concentracion:                                 # D27
+    fracciones_top: [0.01, 0.05, 0.10]           # cuota de las exposiciones del top-K que va a ese % de destinos más populares
+    tope_grupo_popularidad: 5                    # grupos de popularidad de train: 0, 1, 2, 3, 4 y «5+» interacciones
+    k_destacados: [1, 5]                         # K con los que se discute (K = 5 es k_defecto de la app)
+    # SUPUESTO (no hay cifras físicas de capacidad): capacidad de un lugar = holgura × su demanda observada.
+    holguras: [1.0, 1.2, 1.5]
+    n_bootstrap: 2000                            # remuestreos de usuarios del IC del acierto por lugar condicionado
+    nivel_ic: 0.95
+  campana:                                       # D28
+    fraccion_objetivo: 0.20                      # grupo objetivo = 20 % con mayor puntaje
+    k_criterio: 5                                # el lugar se elige con el top-5 de la red en prueba (semilla 0), sin resultados
+    nivel_ic: 0.95                               # IC de Wilson y del bootstrap del lift
+    n_bootstrap: 2000
+    comprobacion_en_prueba: true                 # rotulada como comprobación, nunca como estimación
+    n_simulaciones_predictivo: 100000            # intervalo predictivo 95 % de las conversiones de un grupo de N (posterior de Jeffreys)
+  usuarios_ejemplo:                              # D29
+    k: 5
+  hipotesis:                                     # D30
+    config_eda: configs/m3/eda.yaml              # alfa, tolerancia_limite, n_permutaciones, n_bootstrap y nivel_ic de JJ-2
+    archivo_eda: results/data/m3/eda/hipotesis.json   # se actualizan H-M3-7..9; H-M3-1..6 quedan idénticas
+    # [DECIDIDO, Juan José, 29-nov] ≈ NDCG@5 esperado del azar (0,0030): duplicar el azar. Igual para el acierto@K.
+    efecto_minimo_ndcg5: 0.003
+    efecto_minimo_acierto: 0.003
+    efecto_minimo_ndcg5_sensibilidad: 0.001      # H-M3-7: veredicto con otro mínimo (≈ desviación de la red entre semillas)
+# AVISO: `run.py m3-eda` reescribe hipotesis.json con H-M3-7..9 en «pendiente»; para volver a cerrarlas hay que correr después
+# `run.py m3 --config configs/m3/negocio.yaml`.
