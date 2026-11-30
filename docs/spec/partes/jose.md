@@ -117,7 +117,7 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
   Ampliación (José, 28-nov): la misma regla de ≤ 10 s se aplica a los otros dos formatos de nombre con hora que registra JO-1
   (`PATRONES_NOMBRE` de `datos.py`: 183 PNG `AAAA-MM-DDhh-mm-ss` y 11 `photo_AAAA-MM-DD_hh-mm-ss`, resolución de segundos).
 
-### 3.3 Modelos (JO-4, JO-5, JO-6) [DECIDIDO JO-4 y JO-5; JO-6 PROPUESTO]
+### 3.3 Modelos (JO-4, JO-5, JO-6) [DECIDIDO]
 - Referencia: características de una red preentrenada **congelada** (en caché) + regresión logística multinomial (C con búsqueda
   pequeña, contada en el presupuesto).
   **[DECIDIDO, sesión principal por delegación de José, 29-nov] (JO-4).**
@@ -185,6 +185,24 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
     demasiado grueso para el CAM). Presupuesto declarado de la CNN = **30 configuraciones** (15 + 15) frente a 10 del ajuste
     fino; la ronda 1 se conserva en `results/data/m2/hpo_ensayos_cnn_propia_ronda1.json` y `{arquitectura,curvas}/cnn_propia_ronda1.json`.
     Que la CNN esté «limitada por capacidad» es hipótesis (también caben datos escasos, entrenamiento corto u optimización).
+
+  **[DECIDIDO, José, 30-nov] (JO-6; Anexo, Regla de comparación justa: «al menos 30 semillas distintas … media, desviación
+  estándar, mejor y peor valor de cada métrica»).** Medido en `hpo_ensayos.json`: mejor ensayo CNN ≈ 65 s/corrida (962 MB, mejor
+  época 3), ajuste fino ≈ 170 s/corrida (688 MB); 30 + 30 corridas ≈ 2–4 h en la RTX 3050 Ti.
+  - D11. Etapa `semillas` en el despacho de `experimento.py`; `configs/m2/semillas_cnn_propia.yaml` y
+    `configs/m2/semillas_ajuste_fino.yaml` toman los hiperparámetros de la búsqueda (`hiperparametros_desde: config`, desde
+    `cnn_propia.yaml` / `ajuste_fino.yaml`); sin búsqueda nueva.
+  - D12. Semilla efectiva `base_seed + run_id`, run_id = 0…29 (`src/comun/seeds.py`). Cada corrida: pesos solo con train,
+    validación solo para la parada temprana (restaurando la mejor época), **una** evaluación en prueba: exactitud, F1 macro,
+    precisión y sensibilidad por clase, matriz de confusión.
+  - D13. Salidas: `results/data/m2/semillas/<modelo>_seed<k>.json` (30 por red: métricas de prueba y de validación, época de
+    parada, épocas corridas, dispositivo, tiempo, memoria, huellas); bloque de cada red en `summary.json` (media, desviación,
+    mejor, peor de cada métrica; `n_parametros`; `n_configuraciones_busqueda` = 30 CNN / 10 ajuste fino; `tiempo_total_s` =
+    búsqueda + 30 semillas, con ambos desgloses; `device`; `evidencia`), sin borrar `logistica` ni el otro modelo.
+  - D14. Modelo final de cada red = **semilla 0** (run_id 0), fijada antes de ver resultados (como D20 de M3); nunca se elige por
+    prueba. Solo sus pesos se guardan en `models/m2/<modelo>.pt` (`state_dict`); las otras 29 no se guardan.
+  - D15. Del modelo final se guardan las predicciones de prueba con probabilidades (para JO-7/JO-8), como en la logística.
+  - D16. Reanudable: una semilla cuyo JSON existe con la misma huella (config, partición, preprocesamiento) no se repite.
 
 ### 3.4 Evaluación, interpretabilidad y alertas (JO-7, JO-8)
 Métricas sobre test; galería de 10 aciertos y 10 errores; Grad-CAM (Selvaraju et al., cita verificada) sobre aciertos y errores;

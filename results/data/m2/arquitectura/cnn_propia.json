@@ -242,7 +242,8 @@
     "totales": 390181
   },
   "familia": "cnn_propia",
-  "numero_ensayo": 9,
+  "run_id": 0,
+  "semilla": 2026,
   "hiperparametros": {
     "bloques": 4,
     "ancho_base": 32,
