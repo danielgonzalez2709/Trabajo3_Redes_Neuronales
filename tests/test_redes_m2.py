@@ -26,7 +26,8 @@ from PIL import Image
 
 from src.comun import seeds
 from src.m2_conduccion.datos import sha256_archivo
-from src.m2_conduccion import aumentos, busqueda, duplicados, entrenamiento, experimento, particion, redes
+from src.comun import results
+from src.m2_conduccion import aumentos, busqueda, duplicados, entrenamiento, experimento, particion, redes, referencia
 
 RAIZ = Path(__file__).resolve().parents[1]
 CFG_CNN = RAIZ / "configs" / "m2" / "cnn_propia.yaml"
@@ -461,7 +462,10 @@ def test_hpo_ensayos_tiene_las_claves_del_5_9_y_una_familia_no_borra_la_otra(tmp
         for e in fam["ensayos"]:
             assert {"numero", "hiperparametros", "f1_macro_validacion", "exactitud_validacion", "epoca_parada", "epocas_corridas",
                     "tiempo_s", "tiempo_por_epoca_s", "device"} <= set(e)
-        assert fam["mejor"]["numero"] in {e["numero"] for e in fam["ensayos"]}
+        esperado = min((e for e in fam["ensayos"] if e["f1_macro_validacion"] == max(x["f1_macro_validacion"] for x in fam["ensayos"])),
+                       key=lambda e: e["numero"])                                            # mayor F1; empate → menor número
+        assert fam["mejor"]["numero"] == esperado["numero"] and fam["mejor"]["hiperparametros"] == esperado["hiperparametros"]
+        assert fam["mejor"]["f1_macro_validacion"] == esperado["f1_macro_validacion"]
         assert set(fam["en_borde"]) <= set(fam["mejor"]["hiperparametros"])
     # segunda corrida de la misma familia: reemplaza solo su clave
     busqueda.main(cfg_c)
@@ -704,11 +708,15 @@ def test_max_por_clase_invalido_falla(cfg_cnn):
 
 def test_restaurar_mejor_reproduce_el_f1_de_la_mejor_epoca(cfg_cnn):
     imagenes = entrenamiento.cargar_imagenes(cfg_cnn)
-    cfg_cnn["entrenamiento"].update(epocas_max=4, paciencia=4)
-    seeds.fijar_semillas(0)
-    red = redes.CNNPropia(5, 3, 16, 0.2)
+    cfg_cnn["entrenamiento"].update(epocas_max=6, paciencia=6)
     cpu = torch.device("cpu")
-    r = entrenamiento.entrenar(red, imagenes, _hp_cnn(aumento="suave", dropout=0.2), cfg_cnn, cpu, restaurar_mejor=True)
+    for semilla in range(10):                                  # una semilla cuya mejor época NO es la última: así restaurar importa
+        seeds.fijar_semillas(semilla)
+        red = redes.CNNPropia(5, 3, 16, 0.2)
+        r = entrenamiento.entrenar(red, imagenes, _hp_cnn(aumento="suave", dropout=0.2), cfg_cnn, cpu, restaurar_mejor=True)
+        if r["epoca_parada"] < r["epocas_corridas"]:
+            break
+    assert r["epoca_parada"] < r["epocas_corridas"]
     assert all(t.device.type == "cpu" for t in r["estado_mejor"].values())
     val = entrenamiento.evaluar(red, imagenes.x_val, imagenes.y_val, cfg_cnn, cpu)
     assert val["f1_macro"] == pytest.approx(r["f1_macro_validacion"]) and val["exactitud"] == pytest.approx(r["exactitud_validacion"])
@@ -725,7 +733,9 @@ def test_la_busqueda_no_guarda_los_pesos(cfg_cnn):
 
 
 def test_amp_solo_con_cuda_y_si_la_config_lo_pide(cfg_cnn):
+    cfg_cnn["entrenamiento"]["amp"] = True
     assert entrenamiento.amp_activo(cfg_cnn, torch.device("cpu")) is False        # amp: true, pero en CPU
+    assert entrenamiento.amp_activo(cfg_cnn, torch.device("cuda")) is True        # amp: true y CUDA (basta el tipo; no hace falta GPU)
     cfg_cnn["entrenamiento"]["amp"] = False
     assert entrenamiento.amp_activo(cfg_cnn, torch.device("cuda")) is False
 
@@ -742,3 +752,39 @@ def test_familia_elige_el_mejor_f1_y_en_empate_el_primero(cfg_cnn):
     assert fam["mejor"] == {"numero": 1, "hiperparametros": ensayos[1]["hiperparametros"], "f1_macro_validacion": 0.7}
     assert fam["en_borde"] == {"lr": "inferior"}          # 1,1e-4 está en el 10 % inferior de [1e-4, 3e-3]
     assert fam["n_configuraciones_busqueda"] == 4 and fam["tiempo_total_s"] == 12.0
+
+
+def test_la_config_destino_se_escribe_de_forma_atomica(cfg_cnn, monkeypatch):
+    destino = Path(cfg_cnn["salida"]["config_destino"])
+    antes = destino.read_text(encoding="utf-8")
+
+    def falla(origen, objetivo):
+        raise OSError("disco lleno (simulado)")
+
+    monkeypatch.setattr(results.os, "replace", falla)
+    with pytest.raises(OSError, match="simulado"):
+        busqueda.escribir_hiperparametros_en_config(destino, {"bloques": 3}, "prueba")
+    assert destino.read_text(encoding="utf-8") == antes                                       # el archivo anterior queda intacto
+    assert not list(destino.parent.glob("*.tmp"))                                              # y no sobra el temporal
+    monkeypatch.undo()
+    busqueda.escribir_hiperparametros_en_config(destino, {"bloques": 3}, "prueba")
+    assert yaml.safe_load(destino.read_text(encoding="utf-8"))["hiperparametros"] == {"bloques": 3}
+
+
+def test_un_split_vacio_falla_con_la_validacion_compartida(cfg_cnn):
+    ruta = Path(cfg_cnn["entrada"]["carpeta"]) / "indice.csv"
+    indice = pd.read_csv(ruta, dtype=str)
+    indice.loc[indice["split"] == "validacion", "split"] = "train"
+    indice.to_csv(ruta, index=False)
+    with pytest.raises(ValueError, match="está vacío"):
+        entrenamiento.cargar_imagenes(cfg_cnn)
+
+
+def test_la_evidencia_comun_es_la_misma_en_jo4_y_jo5(cfg_cnn):
+    ent = cfg_cnn["entrada"]
+    indice = referencia.leer_indice(ent)
+    comun = referencia.evidencia_particion(ent, indice)
+    assert set(comun) == {"huella_particion", "sha256_indice"}
+    assert comun["huella_particion"] == particion.huella_particion(indice)
+    imagenes = entrenamiento.cargar_imagenes(cfg_cnn)
+    assert {k: busqueda.evidencia(cfg_cnn, imagenes)[k] for k in comun} == comun

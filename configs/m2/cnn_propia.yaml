@@ -1,7 +1,7 @@
 # M2 — CNN propia: búsqueda Optuna (JO-5; docs/spec/partes/jose.md §3.3, D1–D9; Anexo M2, tarea 5).
 # Uso: .venv/Scripts/python run.py m2 --config configs/m2/cnn_propia.yaml [--set busqueda.n_ensayos=2 --set entrenamiento.epocas_max=2]
 #      Solo busca (validación); NO toca prueba. Las 30 semillas y la evaluación en prueba son JO-6.
-#      DEMO EN CPU (≈ 18 s medidos con device=cpu; < 2 min): submuestreo + 2 ensayos + 2 épocas, y TODAS las salidas
+#      DEMO EN CPU (≈ 20–30 s medidos con device=cpu; < 2 min): submuestreo + 2 ensayos + 2 épocas, y TODAS las salidas
 #      (incluida salida.config_destino, que si no pisaría esta config) redirigidas a una copia en results/data/m2_demo/:
 #        mkdir -p results/data/m2_demo && cp configs/m2/cnn_propia.yaml results/data/m2_demo/
 #        .venv/Scripts/python run.py m2 --config configs/m2/cnn_propia.yaml --set device=cpu --set entrada.max_por_clase=20 \

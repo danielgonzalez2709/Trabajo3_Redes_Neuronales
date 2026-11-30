@@ -14,9 +14,10 @@ mejor ensayo se elige con validación. Nada de lo que escribe esta etapa depende
 Salidas (D9): ``<salida.carpeta>/hpo_ensayos.json`` (una clave por familia; reemplaza solo la propia), ``arquitectura/<modelo>.json``
 y ``curvas/<modelo>.json`` del mejor ensayo, y el bloque ``hiperparametros`` de ``salida.config_destino`` con el mejor ensayo.
 
-Orden y garantías de ``main``: lo que puede fallar de antemano (criterio, espacio, marcas de la config destino, splits, huellas) se
-valida ANTES de buscar; la búsqueda no escribe nada; después se escriben los JSON y, al final, la config. Un fallo de disco entre
-esas escrituras podría dejar los JSON nuevos sin la config actualizada (cada archivo se escribe de forma atómica, el conjunto no).
+Orden y garantías de ``main``: criterio, espacio y marcas de la config destino se validan ANTES de cargar y de buscar; la búsqueda
+no escribe nada; luego se escriben ``hpo_ensayos.json``, ``arquitectura/`` y ``curvas/`` y, al final, la config destino. Cada archivo se
+escribe de forma atómica (temporal + ``os.replace``: ante un fallo queda el archivo anterior intacto), pero el conjunto no: si falla
+una escritura posterior, los archivos ya escritos quedan nuevos y los demás quedan como estaban (p. ej. JSON nuevos con la config vieja).
 La búsqueda no guarda pesos en disco (``estado_mejor`` se descarta; JO-6 reentrena).
 """
 from __future__ import annotations
@@ -30,10 +31,9 @@ from pathlib import Path
 import torch
 import yaml
 
-from src.comun import seeds, torch_utils
+from src.comun import results, seeds, torch_utils
 from src.comun.results import save_json
 from src.m2_conduccion import entrenamiento, redes, referencia
-from src.m2_conduccion.datos import sha256_archivo
 
 CRITERIOS = ("f1_macro",)
 ARCHIVO_HPO = "hpo_ensayos.json"
@@ -128,12 +128,11 @@ def evidencia(cfg: dict, imagenes) -> dict:
     declarado = None
     if ent.get("procesado"):
         declarado = json.loads(Path(ent["procesado"]).read_text(encoding="utf-8"))["sha256_imagenes"]
-    ev = {"huella_particion": referencia.huella_particion_contrastada(ent, imagenes.indice),
+    ev = {**referencia.evidencia_particion(ent, imagenes.indice),
           "sha256_imagenes_train_validacion": imagenes.huella_imagenes,
           "n_imagenes_train_validacion": len(imagenes.ids_train) + len(imagenes.ids_val),
           "max_por_clase": ent["max_por_clase"],
           "sha256_imagenes_declarado": declarado,
-          "sha256_indice": sha256_archivo(Path(ent["carpeta"]) / ent["indice"]),
           "preprocesado": {"tamano": ent["tamano"], "media": ent["media"], "desviacion": ent["desviacion"]}}
     if "modelo" in cfg and "sha256_pesos" in cfg["modelo"]:
         ev["sha256_pesos"] = cfg["modelo"]["sha256_pesos"]
@@ -146,7 +145,6 @@ def _correr_ensayos(cfg: dict, imagenes, dispositivo: torch.device) -> tuple[lis
     import optuna
 
     cfg_busqueda, familia = cfg["busqueda"], cfg["familia"]
-    validar_espacio(familia, cfg["espacio"])
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     semilla_sampler = seeds.validar_entero(cfg_busqueda["semilla_sampler"], "busqueda.semilla_sampler")
     estudio = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=semilla_sampler))
@@ -172,18 +170,18 @@ def _correr_ensayos(cfg: dict, imagenes, dispositivo: torch.device) -> tuple[lis
 
 def _familia(cfg: dict, ensayos: list[dict], ev: dict, tiempo_total_s: float, dispositivo: torch.device) -> dict:
     """Entrada de la familia para ``hpo_ensayos.json``."""
-    b, e = cfg["busqueda"], cfg["entrenamiento"]                 # b: bloque busqueda; e: bloque entrenamiento
+    bloque_busqueda, bloque_entrenamiento = cfg["busqueda"], cfg["entrenamiento"]
     mejor = max(ensayos, key=lambda x: (x["f1_macro_validacion"], -x["numero"]))          # empate: el primero
-    revisados, borde = bordes_del_mejor(mejor["hiperparametros"], cfg["espacio"], float(b["fraccion_borde"]))
+    revisados, borde = bordes_del_mejor(mejor["hiperparametros"], cfg["espacio"], float(bloque_busqueda["fraccion_borde"]))
     memorias = [x["memoria_max_cuda_mb"] for x in ensayos if x["memoria_max_cuda_mb"] is not None]
-    return {"familia": cfg["familia"], "criterio": b["criterio"], "objetivo": "F1 macro de validación en la época elegida por la parada temprana",
-            "sampler": "TPESampler", "semilla_sampler": b["semilla_sampler"], "espacio": cfg["espacio"],
-            "epocas_max": e["epocas_max"], "paciencia": e["paciencia"], "amp": entrenamiento.amp_activo(cfg, dispositivo),
+    return {"familia": cfg["familia"], "criterio": bloque_busqueda["criterio"], "objetivo": "F1 macro de validación en la época elegida por la parada temprana",
+            "sampler": "TPESampler", "semilla_sampler": bloque_busqueda["semilla_sampler"], "espacio": cfg["espacio"],
+            "epocas_max": bloque_entrenamiento["epocas_max"], "paciencia": bloque_entrenamiento["paciencia"], "amp": entrenamiento.amp_activo(cfg, dispositivo),
             "n_ensayos": len(ensayos), "n_configuraciones_busqueda": len(ensayos), "tiempo_total_s": tiempo_total_s,
             "device": dispositivo.type, "memoria_max_cuda_mb": max(memorias) if memorias else None,
             "ensayos": ensayos,
             "mejor": {"numero": mejor["numero"], "hiperparametros": mejor["hiperparametros"], "f1_macro_validacion": mejor["f1_macro_validacion"]},
-            "continuos_revisados": revisados, "fraccion_borde": b["fraccion_borde"], "en_borde": borde,
+            "continuos_revisados": revisados, "fraccion_borde": bloque_busqueda["fraccion_borde"], "en_borde": borde,
             "evidencia": ev}
 
 
@@ -220,7 +218,7 @@ def escribir_hiperparametros_en_config(ruta: Path, hp: dict, comentario: str) ->
     if not patron.search(texto):
         raise ValueError(f"{ruta} no tiene las marcas {MARCA_INICIO!r} … {MARCA_FIN!r}")
     cuerpo = yaml.safe_dump({"hiperparametros": hp}, sort_keys=False, allow_unicode=True, default_flow_style=False)
-    ruta.write_text(patron.sub(lambda m: m.group(1) + f"# {comentario}\n" + cuerpo + m.group(3), texto, count=1), encoding="utf-8")
+    results._escribir_atomico(ruta, patron.sub(lambda m: m.group(1) + f"# {comentario}\n" + cuerpo + m.group(3), texto, count=1))
 
 
 def _preparar_determinismo(dispositivo: torch.device) -> dict:

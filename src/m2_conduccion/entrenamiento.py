@@ -31,7 +31,6 @@ from torch import nn
 from src.comun import seeds
 from src.m2_conduccion import aumentos, duplicados, referencia
 
-NOMBRES_SPLIT = ("train", "validacion", "prueba")
 OPTIMIZADORES = ("adamw", "sgd")
 
 
@@ -62,14 +61,6 @@ def amp_activo(cfg: dict, dispositivo: torch.device) -> bool:
 
 
 # --------------------------------------------------------------------------- D1: carga (sin prueba)
-def validar_splits(cfg: dict, indice: pd.DataFrame) -> None:
-    ent = cfg["entrada"]
-    esperados = [ent["splits"][k] for k in NOMBRES_SPLIT]
-    fuera = sorted(set(indice["split"]) - set(esperados))
-    if fuera:
-        raise ValueError(f"filas con split fuera de {esperados}: {fuera} (¿falta correr la partición de JO-3?)")
-
-
 def submuestrear(filas: pd.DataFrame, clases: list[str], max_por_clase: int | None, rng: np.random.Generator) -> pd.DataFrame:
     """Hasta ``max_por_clase`` filas por clase, elegidas al azar con ``rng`` y devueltas en su orden original; None = todas.
     Se aplica ANTES de leer ningún archivo (solo demo en CPU; la búsqueda real usa None)."""
@@ -102,8 +93,6 @@ def _cargar_split(cfg: dict, indice: pd.DataFrame, nombre: str, rng: np.random.G
     ent = cfg["entrada"]
     clases = list(ent["clases"])
     filas = indice[indice["split"] == ent["splits"][nombre]]
-    if filas.empty:
-        raise ValueError(f"el split {ent['splits'][nombre]!r} está vacío")
     filas = submuestrear(filas, clases, ent["max_por_clase"], rng)
     etiquetas = torch.tensor([clases.index(c) for c in filas["clase"]], dtype=torch.int64)
     archivos = filas["archivo"].tolist()
@@ -117,7 +106,7 @@ def cargar_imagenes(cfg: dict) -> Imagenes:
     ent = cfg["entrada"]
     clases = list(ent["clases"])
     indice = referencia.leer_indice(ent)
-    validar_splits(cfg, indice)
+    referencia.validar_splits(indice["split"].to_numpy(dtype=str), ent["splits"])
     desconocidas = sorted(set(indice["clase"]) - set(clases))
     if desconocidas:
         raise ValueError(f"clases del índice que no están en la config: {desconocidas}")
