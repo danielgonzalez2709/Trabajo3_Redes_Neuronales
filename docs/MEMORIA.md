@@ -15,9 +15,8 @@
   `calibracion.multiplicador`).
 - M1 (Andrés): AN-1 ✅ (arnés `src/m1_demanda/evaluacion.py`, resultados en `results/data/m1/evaluacion/`) y AN-2 ✅ (`src/m1_demanda/perdidas.py`). MASE de prueba: ingenuo 1,357; regresión 1,099. Guía:
   `src/m1_demanda/README_evaluacion.md`. AN-3 ✅ (`ventanas.py`, `redes.py`, guía `README_redes.md`): MASE de validación GRU 1,067 y MLP 1,102 (optimista) frente a regresión 1,221 e ingenuo 1,368; cobertura del P90 en 11001-15759 ≈ 0,50.
-- M2 en `main` (José, PR #8): JO-1 (`run.py m2-datos`, Mendeley con SHA-256; 7 276 imágenes 224×224 versionadas, 10 ilegibles) y JO-3 (`configs/m2/particion.yaml`: pHash con espejo d_H ≤ 2, ResNet-18 coseno ≥
-  0,95 o ráfaga ≤ 10 s → 341 grupos; 5 095 / 1 091 / 1 090 estratificado; 0 pares cruzan; huella `e0a6b55a…`). Fuga residual por conductor declarada en `resumen.json` (`fuga_residual`). Pesos y caché
-  no versionados (`scripts/descargar_pesos_m2.py`). Detalle en `jose.md` §3.1–§3.2.
+- M2 en `main` (José, PR #8): JO-1 (`run.py m2-datos`; 7 276 imágenes 224×224 versionadas, 10 ilegibles) y JO-3 (`configs/m2/particion.yaml`: 341 grupos; 5 095 / 1 091 / 1 090; 0 pares cruzan; huella `e0a6b55a…`; fuga residual por conductor declarada). Detalle en `jose.md` §3.1–§3.2.
+- M2 en `dev/jose`, pendientes de PR (José): JO-2 (`run.py m2-eda --config configs/m2/eda.yaml`: balance 16,3–23,1 %, brillo, muestra anotada de 100 con κ ángulo 0,72, H-M2-1…7, blog 06) y JO-4 (`run.py m2 --config configs/m2/referencia.yaml`: logística sobre ResNet-18 congelada; C* = 1e-4 de 1e-7…1e2, interior; prueba exactitud 0,543, F1 macro 0,521; 2 565 parámetros; `results/data/m2/summary.json`).
 - Adelantado: blog 01, 03, 08, 11 y 13; guion del video (`video/guion.md`, 2:30). Entrega: mar 1-dic-2026 (hora por confirmar).
 
 ## Decisiones vigentes
@@ -47,12 +46,10 @@
   todos los modelos, con su huella en la `evidencia`; HPO y parada temprana con validación, modelos finales solo con train y
   una evaluación en prueba; toda estadística de interacciones solo con train (`popularidad_train`); candidatos = catálogo
   menos historial conocido (prueba: train ∪ validación; validación: train); clave de una interacción = `(origen, id_origen)`.
-- M2 [DECIDIDO, José, 27-nov; `docs/spec/partes/jose.md` §3.1]: D1 se versionan las 7 276 imágenes legibles en `data/processed/m2/imagenes/` (~112 MB) y los 10 ilegibles se excluyen y registran en
-  `calidad.csv`; D2 224×224 estirado, bilineal (PIL), RGB, JPEG calidad 85 (la app no recomprime: diferencia declarada en `ficha.json`); D3 orientación EXIF antes de redimensionar (113 imágenes); D4
-  `ancho`/`alto` originales tras EXIF, sin `tipo_vehiculo` (la fuente no lo trae), trazabilidad en `origen.csv`; D5 ids `m2_NNNNN` por posición en el .zip y `n_variables` = 2.
-- M2 [DECIDIDO, José, 27–28-nov; `jose.md` §3.2] JO-3 (D1–D9): pHash 64 bits con espejo (d_H ≤ 2) o ResNet-18 ImageNet congelada (coseno ≥ 0,95), umbrales = los más permisivos que no superan la guarda
-  del 15 %; arista por marca de tiempo ≤ 10 s (D9); estratificación por conteo de clases del grupo; semilla 2026; pares entre clases = misma escena, otra acción (no se corrigen); fuga por conductor
-  declarada (D5, sin id de conductor).
+- M2 [DECIDIDO, José, 27-nov; `docs/spec/partes/jose.md` §3.1]: D1 se versionan las 7 276 imágenes legibles en `data/processed/m2/imagenes/` (~112 MB) y los 10 ilegibles se excluyen y registran en `calidad.csv`; D2 224×224 estirado, bilineal (PIL), RGB, JPEG calidad 85 (la app no recomprime: diferencia declarada en `ficha.json`); D3 orientación EXIF antes de redimensionar (113 imágenes); D4 `ancho`/`alto` originales tras EXIF, sin `tipo_vehiculo` (la fuente no lo trae), trazabilidad en `origen.csv`; D5 ids `m2_NNNNN` por posición en el .zip y `n_variables` = 2.
+- M2 [DECIDIDO, José, 27–28-nov; `jose.md` §3.2] JO-3 (D1–D9): pHash 64 bits con espejo (d_H ≤ 2) o ResNet-18 ImageNet congelada (coseno ≥ 0,95), umbrales = los más permisivos que no superan la guarda del 15 %; arista por marca de tiempo ≤ 10 s (D9); estratificación por conteo de clases del grupo; semilla 2026; pares entre clases = misma escena, otra acción (no se corrigen); fuga por conductor declarada (D5, sin id de conductor).
+- M2 [DECIDIDO, José, 28-nov; `jose.md` §3.1, D6–D9] JO-2: muestra de 100 (20 por clase, una por grupo) anotada en ángulo y vehículo; pre-anotación IA revisada por José (no ciega a la clase; `*_humano` es la verdad); partir `eda.py` pospuesto.
+- M2 [DECIDIDO por la sesión principal por delegación de José, 29-nov; `jose.md` §3.3, D1–D6] JO-4: GAP de la caché de JO-3; escalador y logística solo con train; C por F1 macro de validación (rejilla ampliada por óptimo en el borde); determinista (una corrida).
 - M3 [DECIDIDO, Juan José, 27-nov; `juanjose.md` §3.2–§3.3, D11–D14]: referencias = popularidad de train (empates al azar), MF
   implícita por ALS (Hu, Koren y Volinsky, 2008 [VERIFICAR en JJ-9]) y aleatorio con esperado analítico; Recall@K = acierto@K y
   Precision@K = acierto@K/K (1 relevante por usuario); cobertura /1 000; Gini y HHI de exposiciones; acierto por lugar solo
@@ -73,8 +70,7 @@
   K ∈ {1, 3, 5, 10}; diagnósticos de `resumen.json`, guardas `AJUSTES_SOLO_TRAIN` para JJ-4/JJ-5 y `particion.semilla` = 2026.
 
 ## Avisos para el equipo
-- Windows: clonar en una ruta corta (p. ej. `C:\proy\`); en rutas profundas `pip install` falla por el límite de 260 caracteres.
-- Usar siempre `.venv\Scripts\python` (el `python` del PATH puede ser 3.13).
+- Windows: clonar en una ruta corta (p. ej. `C:\proy\`); en rutas profundas `pip install` falla por el límite de 260 caracteres. Usar siempre `.venv\Scripts\python` (el `python` del PATH puede ser 3.13).
 - M1 (Camila, Andrés): `sin_registro` vale 0 pero no es demanda (enmascarar); `anomalo` nunca como entrada; salto del tránsito en 11001-15759 desde nov-2022; 2021 muy por debajo de 2022–2023. Ver
   `docs/investigacion/DA-3_auditoria_fugas.md`.
 - M1 operación (Camila → Daniel, 27-nov): `dimensionar()` de Python (CA-3d) usa ρ_r = min(1, ρ·m_r) con m_r por ruta calibrado en train, tripulación k = max(k_norma, ⌈t/J_ef⌉), conductores por piernas
@@ -86,6 +82,7 @@
   85 y la app no recomprime (diferencia declarada).
 - M2: la máquina de José no tiene GPU NVIDIA (afecta JO-6).
 - M2 (JO-3): `m2-datos` con `datos.yaml` vacía `grupo_duplicado` y `split`; correr después la partición con `particion.yaml`.
+- M2 (JO-4): la demo con `--set` pisa lo versionado; redirigir `salida.carpeta`, `salida.summary` y `salida.modelo` a `results/data/m2_demo/` y `models/m2_demo/`, o restaurar con `git checkout -- results/data/m2 models/m2`.
 - M3: la demo en vivo con otra semilla debe redirigir las salidas a `results/data/m3_demo/` (orden en `configs/m3/datos.yaml`); sin redirigir se pisan archivos versionados.
 - M3/JJ-5: la red se agrega con una entrada en `referencias.MODELOS`, una en `hpo.BUSQUEDAS` y un bloque `<nombre>:` en la config,
   sin tocar `experimento.py`; su `diagnosticos()` debe traer `degenerado`; el bloque `busqueda:` es de la MF y la red tiene el suyo.
@@ -114,7 +111,7 @@
      miembros privados de `RedDosTorres`, mensaje si falta `red.pt`); texto de `aviso`/`modelo` de los JSON y «141 usuarios» a mano en `usuarios.json["modelo"]` (auditor-fugas O1).
    - JJ-9: verificar Bergsma (2013), Romano et al. (2006), Hu et al. (2008; DOI 10.1109/ICDM.2008.22 según el verificador),
      Rendle et al. (2009; BPR, `TODO(cita)`) y la cifra de páginas; `torch.optim.Adam` a la bibliografía si JJ-8 la cita.
-4. José: JO-1 y JO-3 en `main` (PR #8); JO-2 (descriptivo de M2) como siguiente tarea (el blog de M2 reporta la fuga residual con las cifras de `fuga_residual`); ética (C-6: acuerdo de uso de Zenodo frente a CC BY 4.0 de Mendeley, rostros visibles) para JO-11; GPU para JO-6.
+4. José: PR de JO-2 + JO-4; resolver los 5 `<!-- revisar: José -->` del blog 06; lo [PROPUESTO] de JO-2; siguiente JO-5 (CNN propia + ajuste fino); en el blog, que la logística es determinista; ética (C-6, Zenodo frente a CC BY 4.0, rostros) para JO-11; GPU para JO-6.
 5. Andrés: confirmar los candidatos de AN-1/AN-2/AN-3; AN-4 (búsqueda) y AN-5; `TODO(cita)` de MASE, pinball, Poisson y binomial negativa; blog (A7).
 
 ## Cacería
@@ -133,18 +130,17 @@
   - JJ-7 (2): `__main__` de `exportar.py` descartaba las opciones y escribía en lo versionado (Código, menor; implementador);
     salto de prueba atribuido a datos crudos faltantes (Código, menor; revisor-spec).
 - Candidatos de M1 (sin número): AN-1 (Código, menor: prueba de perturbación); AN-2 (Código: gradiente en k = 1e4; 3 menores de docstring); AN-3 (Código: «bit a bit en CPU»; 3 menores). Evidencia en `alucinaciones/evidencias/AN-{1,2,3}/`.
-- Candidatos de M2 (sin número; evidencia en `alucinaciones/evidencias/JO-<n>/`):
-  - JO-1 (Código, menor; orquestador Opus): «coherente con el preprocesado fijo de la app» omitía la recompresión JPEG.
-  - JO-3 (3): «la partición elimina las ráfagas casi iguales entre splits» (Datos del mundo real; implementador-experto Opus; lo detectó auditor-fugas); «2 / 0,95 son los umbrales más estrictos que no superan la guarda del 15 %» (Conceptos, menor; orquestador Opus, sin prompt literal); «el auditor no encontró versiones rotadas o recortadas cruzando splits» (Datos del mundo real, menor; orquestador Opus → implementador-experto); evidencia en `alucinaciones/evidencias/JO-3/`.
+- Candidatos de M2 (8, sin número; evidencia en `alucinaciones/evidencias/JO-<n>/`): JO-1 ×1 (JPEG 85 «coherente con la app», Código); JO-2 ×3 (conteo 74/26 frente a 70/30; 19 de 100 corregidas; «casi con certeza el mismo conductor»); JO-3 ×3 (ráfagas entre splits; «2 / 0,95 los más estrictos»; «el auditor no encontró versiones rotadas»); JO-4 ×1 (`--set` con clave inexistente «se ignora sin error», Código, menor).
 - Ver `alucinaciones/registro.md`.
 - Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-11-29 · José · JO-4 ✅: logística sobre ResNet-18 congelada (F1 macro 0,521 en prueba), D1–D6; 1 candidato. Merge de `main` en `dev/jose`.
 - 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro; AN-3 ✅ (redes y pruebas contra fuga). Daniel fusiona #12 y #13.
 - 2026-11-28 · Juan José · JJ-7 ✅: exportación de M3 a la app (4 JSON reales, paridad 1e-9, t-SNE); D20–D25; 2 candidatos.
 - 2026-11-28 · Daniel · PR #6, #10, #7, #9 y #8 fusionados y conflictos resueltos; arreglos de CI (torchvision de CPU), `.gitattributes` (CSV byte a byte)
   y `test_no_network`. Clones de Windows: borrar `results/` y `tests/fixtures/` y luego `git checkout -- results tests/fixtures`.
-- 2026-11-28 · José · JO-3 ✅: partición sin fuga de M2 (341 grupos, huella `e0a6b55a…`); D1–D9; fuga residual declarada; 3 candidatos.
+- 2026-11-28 · José · JO-3 ✅ (partición sin fuga de M2, 341 grupos, huella `e0a6b55a…`, D1–D9; 3 candidatos) y JO-2 ✅ (descriptivo de M2, muestra de 100 revisada, 7 hipótesis, blog 06; D6–D9; 3 candidatos).
 - 2026-11-27 · Juan José JJ-4/JJ-5 ✅ (D11–D19, 6 candidatos) · Camila CA-1..CA-4 ✅, CA-5 🟨, CA-6/CA-6a y CA-1c (2 candidatos) ·
   José JO-1 ✅ (7 276 imágenes, D1–D5, 1 candidato).
 - 2026-11-23..26 · Spec v0.1–v0.7; Daniel DA-1..DA-5c, DA-7 (CAM) y DA-11 (PR #1–#5); Juan José JJ-1..JJ-3 (PR #6, 27-nov). Detalle en `git log` y en la sección Estado.

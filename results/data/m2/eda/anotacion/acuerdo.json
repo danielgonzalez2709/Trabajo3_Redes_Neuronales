@@ -1,0 +1,88 @@
+{
+  "n": 100,
+  "nota": "Filas = etiqueta de la IA, columnas = etiqueta de José. Las columnas humanas son la verdad del análisis; el kappa mide cuánto de la pre-anotación sobrevivió a la revisión (no es un acuerdo entre anotadores independientes: José vio las etiquetas de la IA al revisar, así que puede estar inflado por anclaje).",
+  "vehiculo": {
+    "acuerdo": 1.0,
+    "acuerdo_esperado_por_azar": 0.58,
+    "kappa": 1.0,
+    "correcciones": 0,
+    "ia_no_determinable": 0,
+    "ia_no_determinable_por_clase": {
+      "other_activities": 0,
+      "safe_driving": 0,
+      "talking_phone": 0,
+      "texting_phone": 0,
+      "turning": 0
+    },
+    "humano_no_determinable": 0,
+    "categorias": [
+      "bus",
+      "automovil",
+      "no_determinable"
+    ],
+    "matriz_confusion_ia_x_humano": {
+      "bus": {
+        "bus": 30,
+        "automovil": 0,
+        "no_determinable": 0
+      },
+      "automovil": {
+        "bus": 0,
+        "automovil": 70,
+        "no_determinable": 0
+      },
+      "no_determinable": {
+        "bus": 0,
+        "automovil": 0,
+        "no_determinable": 0
+      }
+    }
+  },
+  "angulo": {
+    "acuerdo": 0.81,
+    "acuerdo_esperado_por_azar": 0.32430000000000003,
+    "kappa": 0.718810122835578,
+    "correcciones": 19,
+    "ia_no_determinable": 12,
+    "ia_no_determinable_por_clase": {
+      "other_activities": 6,
+      "safe_driving": 0,
+      "talking_phone": 1,
+      "texting_phone": 0,
+      "turning": 5
+    },
+    "humano_no_determinable": 0,
+    "categorias": [
+      "lateral",
+      "diagonal",
+      "frontal",
+      "no_determinable"
+    ],
+    "matriz_confusion_ia_x_humano": {
+      "lateral": {
+        "lateral": 31,
+        "diagonal": 2,
+        "frontal": 1,
+        "no_determinable": 0
+      },
+      "diagonal": {
+        "lateral": 3,
+        "diagonal": 34,
+        "frontal": 0,
+        "no_determinable": 0
+      },
+      "frontal": {
+        "lateral": 0,
+        "diagonal": 1,
+        "frontal": 16,
+        "no_determinable": 0
+      },
+      "no_determinable": {
+        "lateral": 5,
+        "diagonal": 7,
+        "frontal": 0,
+        "no_determinable": 0
+      }
+    }
+  }
+}

@@ -8,7 +8,7 @@ evidencia no cuenta.
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
 | M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
-| M2 | | 1 candidato menor sin número (JO-1, orquestador) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
 
@@ -331,6 +331,54 @@ evidencia no cuenta.
   otra cosa» a «ninguna». Pasar las cifras, no la conclusión.
 - **Estado:** candidato menor.
 
+### H-?? (JO-2a) — «74 automóviles y 26 buses; ángulos 36 lateral, 36 diagonal, 13 frontal, 15 no determinable»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas** (o Código), menor / `analista-experimentos` (Sonnet), fase A;
+  lo detectó la sesión principal (Opus) recalculando desde el CSV (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-analista-experimentos.md`.
+- **2. Respuesta relevante de la IA:** el reporte afirmó «74 automóviles y 26 buses» y ángulos «36 lateral, 36 diagonal, 13
+  frontal, 15 no determinable».
+- **3. Cómo se sospechó:** la tabla por clase del mismo reporte suma 70/30, no 74/26.
+- **4. Evidencia:** `results/data/m2/eda/anotacion/pre_anotacion_ia.csv` (commit `c3765c4`): 70 automóviles / 30 buses y 37
+  diagonal / 34 lateral / 17 frontal / 12 no_determinable. Ver `alucinaciones/evidencias/JO-2/README.md`.
+- **5. Corrección:** las cifras vigentes son las recalculadas desde el CSV.
+- **Estado:** candidato menor.
+
+### H-?? (JO-2b) — Pre-anotación de ángulo por IA corregida en 19 de 100 imágenes
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos del mundo real** (visión) / `analista-experimentos` (Sonnet) como
+  pre-anotador; lo detectó la revisión de José (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-analista-experimentos.md` (el mismo de JO-2a).
+- **2. Respuesta relevante de la IA:** pre-anotación de ángulo y vehículo de las 100 imágenes de la muestra.
+- **3. Cómo se sospechó:** revisión de José sobre las hojas `revision_NN.jpg`.
+- **4. Evidencia:** `results/data/m2/eda/anotacion/muestra.csv` (columnas `*_ia`, `*_humano`, `nota`), `acuerdo.json` (matriz de
+  confusión). Ángulo: 19 correcciones (12 `no_determinable` que José resolvió y 7 cambios entre categorías); vehículo: 0.
+- **5. Corrección:** las columnas `*_humano` son la verdad del análisis (D8 de `jose.md` §3.1).
+- **Estado:** candidato. Es error de etiquetado, no afirmación falsa con certeza; el comité decide si cuenta.
+
+### H-?? (JO-2c) — «casi con certeza el mismo conductor en otra pose»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / `redactor-tecnico` (Sonnet) (28-nov). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-2-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** el blog afirmó que las fotos de prueba con vecino de entrenamiento a coseno 0,90–0,95 o a
+  ≤ 60 s son «casi con certeza el mismo conductor en otra pose».
+- **3. Cómo se sospechó:** no hay identificador de conductor que lo sostenga (D5 de JO-3).
+- **4. Evidencia:** blog 06 y el commit `refactor(m2): JO-2 quality fixes…`; `alucinaciones/evidencias/JO-2/README.md`.
+- **5. Corrección:** «probablemente … (sin identificador de conductor no se puede comprobar)».
+- **Estado:** candidato menor.
+- **Nota (no es candidato):** la sesión principal (Opus), con 15 fotos, observó que `safe_driving`/`talking_phone` eran bus y
+  `texting_phone` automóvil, y lo declaró no concluyente; la muestra de 100 lo refutó (buses en las 5 clases).
+
+### H-?? (JO-4) — «El --set busqueda.max_iter=2000 crea una clave ignorada sin error ni efecto»
+- **Módulo / categoría / quién lo encontró:** M2 / **Código**, menor / `revisor-calidad` (Sonnet), hallazgo 1 de su respuesta.
+  Dirige: José.
+- **Prompt literal:** `alucinaciones/prompts/JO-4-revisor-calidad.md`.
+- **Qué afirmó:** que `--set busqueda.max_iter=2000` (ejemplo del README y de `configs/m2/referencia.yaml`) «crea una clave
+  ignorada sin error ni efecto».
+- **Qué es verdad:** el cargador de configuración rechaza las claves inexistentes (núcleo §4.1). La sesión principal ejecutó
+  `run.py m2 --config configs/m2/referencia.yaml --set busqueda.max_iter=2000` y salió `run.py m2: error: Clave inexistente
+  en la configuración: 'busqueda.max_iter'. Claves disponibles en busqueda: criterio, rejilla_c`. El mensaje sale de
+  `src/comun/config.py` (l. 186–191).
+- **Corrección:** el ejemplo pasó a `modelo.max_iter=2000` en el commit `eac1dae`. La conclusión práctica del revisor (el ejemplo
+  estaba mal y rompería la demo) era correcta; lo falso es el mecanismo.
+- **Estado:** candidato; lo decide el comité de la cacería.
 
 ### H-?? (JJ-4) — La «mejor» factorización de la búsqueda era la solución trivial X = Y = 0
 - **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (con efecto en Código) / lo detectó el
@@ -674,8 +722,8 @@ candidato menor: ver «H-?? (JO-1)» en Hallazgos.
 ### H-?? (AN-3) — «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU»
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** / `auditor-fugas` (Opus) en AN-3. Dirige: Andrés.
 - **1. Prompt literal:** `alucinaciones/prompts/AN-3.md`, R10 («mismo `cfg` + misma serie ⇒ pronóstico idéntico bit a bit») y
-  `alucinaciones/prompts/AN-3a.md` (`implementador-experto`, Opus, 29-nov-2026). **Ojo:** la premisa ya venía en el prompt de Andrés; falta que Andrés
-  diga si la redactó una IA. El agente la convirtió en una garantía («en CPU») sin probarla con otro número de hilos.
+  `alucinaciones/prompts/AN-3a.md` (`implementador-experto`, Opus, 29-nov-2026). **Origen:** la premisa ya venía en el prompt de Andrés;
+  según Andrés (29-nov) la añadió una IA mientras refinaba ese prompt (`TODO(dato-faltante)`: qué IA y esa conversación). El agente la convirtió en una garantía («en CPU») sin probarla con otro número de hilos.
 - **2. Respuesta relevante de la IA:** commit `366645d`, docstring de `RedM1`: «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU (R10)».
 - **3. Cómo se sospechó:** el auditor repitió el entrenamiento con 1, 4 y 8 hilos de torch.
 - **4. Evidencia:** `sh alucinaciones/evidencias/AN-3/verificar.sh` (código congelado de `74571fc`, ~1 min) termina en «-> DEFECTO»: con 1 y 8 hilos, la pérdida
