@@ -178,6 +178,13 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
     de `experimento.py`). Salidas: `results/data/m2/hpo_ensayos.json` (§5.9; ambas familias), `arquitectura/<modelo>.json` y
     `curvas/<modelo>.json` del mejor ensayo; la mejor configuración se copia a la config (`hiperparametros_desde: config`, patrón
     de M3) para que JO-6 la consuma.
+  - D10. [DECIDIDO, José, 29-nov, tras la ronda 1] Ronda 1 (15 ensayos): CNN propia mejor F1 macro de validación 0,520 con lr de
+    SGD en el borde superior (0,027 de 3e-2), dropout en el piso natural (0) y la arquitectura mayor del espacio; ajuste fino
+    0,826 sin bordes. Ronda 2 solo para la CNN propia (15 ensayos más): lr de SGD log [1e-3, **1e-1**], `ancho_base` ∈ {16, 32,
+    **64**}, `epocas_max` **40**; dropout y bloques sin cambio (0 es piso natural; con 6 bloques el mapa final sería de 3×3,
+    demasiado grueso para el CAM). Presupuesto declarado de la CNN = **30 configuraciones** (15 + 15) frente a 10 del ajuste
+    fino; la ronda 1 se conserva en `results/data/m2/hpo_ensayos_cnn_propia_ronda1.json` y `{arquitectura,curvas}/cnn_propia_ronda1.json`.
+    Que la CNN esté «limitada por capacidad» es hipótesis (también caben datos escasos, entrenamiento corto u optimización).
 
 ### 3.4 Evaluación, interpretabilidad y alertas (JO-7, JO-8)
 Métricas sobre test; galería de 10 aciertos y 10 errores; Grad-CAM (Selvaraju et al., cita verificada) sobre aciertos y errores;

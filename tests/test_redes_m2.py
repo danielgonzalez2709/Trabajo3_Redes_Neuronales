@@ -375,9 +375,9 @@ def _muestrear(cfg: dict, n: int = 60) -> list[dict]:
 def test_rangos_de_lr_condicionados_al_optimizador_cnn(cfg_cnn):
     hps = _muestrear(cfg_cnn, 120)
     for hp in hps:
-        lo, hi = {"adamw": (1e-4, 3e-3), "sgd": (1e-3, 3e-2)}[hp["optimizador"]]
+        lo, hi = {"adamw": (1e-4, 3e-3), "sgd": (1e-3, 1e-1)}[hp["optimizador"]]   # D10: techo de SGD en 1e-1
         assert lo <= hp["lr"] <= hi
-        assert hp["bloques"] in (3, 4, 5) and hp["ancho_base"] in (16, 32) and hp["lote"] in (32, 64)
+        assert hp["bloques"] in (3, 4, 5) and hp["ancho_base"] in (16, 32, 64) and hp["lote"] in (32, 64)
         assert hp["aumento"] in ("ninguno", "suave", "fuerte")
         assert 1e-6 <= hp["weight_decay"] <= 1e-3 and 0.0 <= hp["dropout"] <= 0.5
     assert {h["optimizador"] for h in hps} == {"adamw", "sgd"}
@@ -394,7 +394,7 @@ def test_rangos_de_lr_condicionados_al_optimizador_ajuste_fino(cfg_ajuste):
 
 def test_configs_reales_cumplen_d6():
     c, a = _leer(CFG_CNN), _leer(CFG_AJUSTE)
-    for cfg, ensayos, epocas in ((c, 15, 30), (a, 10, 15)):
+    for cfg, ensayos, epocas in ((c, 15, 40), (a, 10, 15)):   # D10: la CNN pasa a 40 épocas en la ronda 2
         assert cfg["etapa"] == "busqueda" and cfg["device"] == "auto" and cfg["entrenamiento"]["amp"] is True
         assert cfg["busqueda"]["n_ensayos"] == ensayos and cfg["busqueda"]["semilla_sampler"] == 2026
         assert cfg["entrenamiento"]["epocas_max"] == epocas and cfg["entrenamiento"]["paciencia"] == 5
@@ -406,9 +406,9 @@ def test_configs_reales_cumplen_d6():
         assert cfg["entrada"]["max_por_clase"] is None                         # el submuestreo solo es de la demo en CPU
         assert cfg["aumentos"]["suave"]["prob_volteo"] == cfg["aumentos"]["fuerte"]["prob_volteo"] == 0.5
         assert cfg["entrada"]["tamano"] == 224 and cfg["entrada"]["media"] == [0.485, 0.456, 0.406]
-    assert c["espacio"]["lr"] == {"adamw": {"min": 1e-4, "max": 3e-3, "log": True}, "sgd": {"min": 1e-3, "max": 3e-2, "log": True}}
+    assert c["espacio"]["lr"] == {"adamw": {"min": 1e-4, "max": 3e-3, "log": True}, "sgd": {"min": 1e-3, "max": 1e-1, "log": True}}
     assert a["espacio"]["lr"] == {"adamw": {"min": 1e-5, "max": 1e-3, "log": True}, "sgd": {"min": 1e-4, "max": 1e-2, "log": True}}
-    assert c["espacio"]["bloques"]["valores"] == [3, 4, 5] and c["espacio"]["ancho_base"]["valores"] == [16, 32]
+    assert c["espacio"]["bloques"]["valores"] == [3, 4, 5] and c["espacio"]["ancho_base"]["valores"] == [16, 32, 64]
     assert a["espacio"]["descongelar"]["valores"] == ["layer4", "layer3+layer4", "todo"]
     assert c["aumentos"] == a["aumentos"]
     assert a["espacio"]["factor_lr_cabeza"] == {"tipo": "real", "min": 1.0, "max": 10.0, "log": True}
