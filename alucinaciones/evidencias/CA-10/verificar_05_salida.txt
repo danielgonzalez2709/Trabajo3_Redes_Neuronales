@@ -1,0 +1,48 @@
+== Vehiculos maximos por semana (lunes) ==
+semana                     11-28  12-05  12-12  12-19  12-26
+corredor                                                    
+11001-15759 | 15759-11001     87     76     94    101    123
+11001-76001 | 76001-11001     87     97     98    112    107
+52001-52356 | 52356-52001     37     38     41     39     37
+
+== Maximos diarios ==
+                           vehiculos  conductores_servicio  conductores
+corredor                                                               
+11001-15759 | 15759-11001        123                   490          629
+11001-76001 | 76001-11001        112                   364          467
+52001-52356 | 52356-52001         41                   105          135
+
+== Dias en que manda la ida (despachos_ida >= despachos_regreso) y sumas del mes ==
+11001-15759 | 15759-11001 ida>=regreso: 29 de 31  empates: 0  suma ida: 4656  suma regreso: 3602
+11001-76001 | 76001-11001 ida>=regreso: 22 de 31  empates: 3  suma ida: 2190  suma regreso: 2083
+52001-52356 | 52356-52001 ida>=regreso: 13 de 31  empates: 1  suma ida: 4925  suma regreso: 5037
+
+== Bogota-Cali 23, 24, 25 y 31 de diciembre ==
+            despachos_ida  despachos_regreso  vehiculos
+fecha                                                  
+2022-12-23             91                 80        112
+2022-12-24             43                 25         53
+2022-12-25             48                 43         59
+2022-12-31             40                 40         49
+
+== Demanda observada 23 vs 24/25/31 dic por ruta (dimensionamiento_ejemplo.demanda) ==
+ruta_id     11001-15759  11001-76001  15759-11001  52001-52356  52356-52001  76001-11001
+fecha                                                                                   
+2022-12-22       5162.0       5322.0       4023.0       1858.0       2154.0       4371.0
+2022-12-23       6184.0       5720.0       4673.0       2142.0       2115.0       4185.0
+2022-12-24       3766.0       2672.0       2240.0       1606.0       1588.0       1304.0
+2022-12-25       1824.0       2973.0       2669.0       1182.0        955.0       2244.0
+2022-12-30       7552.0       5370.0       4538.0       2166.0       2221.0       4483.0
+2022-12-31       5138.0       2467.0       1786.0       1161.0       1475.0       2082.0
+
+== Ejemplo de tripulacion (5a): Bogota-Cali 2022-12-01 ==
+k=2 h=5.0 L=1 P=142 C_serv=284 (csv 284); veh=ceil(71/0.8182)=87 (csv 87)
+Sogamoso k 1 h 4.0 L 1
+Pasto k 1 h 1.5 L 4
+
+== Variaciones de N* (5-11 vs 19-25 dic) ==
+11001-15759 | 15759-11001 355 -> 442 +24.5 %
+11001-76001 | 76001-11001 375 -> 400 +6.7 %
+52001-52356 | 52356-52001 108 -> 110 +1.9 %
+
+== Sensibilidad analitica: +10 % en rho -> -9.1 % ; redondear v=0,818 a 1 -> 18.2 %

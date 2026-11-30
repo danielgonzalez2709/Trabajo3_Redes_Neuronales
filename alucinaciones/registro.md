@@ -7,7 +7,7 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
 | M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
@@ -701,6 +701,51 @@ evidencia no cuenta.
 - **5. Corrección:** los tres docstrings (AN-2b). La cota medida pasó a 1,4e-11.
 - **6. Lección aprendida:** una cota escrita como «≤» debe ser un máximo medido con su rejilla, o una demostración.
 - **Estado:** candidatos menores, pendientes de Andrés.
+
+<!-- Copiados de docs/investigacion/CA-10_verificacion.md §5 (cazador-alucinaciones, 29-nov). H-CA10-1 lo confirmó por separado el verificador-matematico (media 0,152 con ruido blanco). -->
+### H-?? (CA-10, H-CA10-1) — «Con ruido blanco la fuerza anual daría ~0,4» y «el componente anual es periódico» (MSTL de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (Andrés decide si va en Código, porque el error está en un
+  comentario de código que el blog repite) / cazador-alucinaciones (Opus), verificación CA-10, 29-nov-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-4a.md` (analista-experimentos, Sonnet, 26-nov-2026: «descomposición STL o MSTL
+  con periodos 7 y 365 … justifica cómo los tratas») y `alucinaciones/prompts/CA-4b.md` (correcciones de la misma tarea). El
+  comentario entró en el commit `3a1c6ee` (26-nov-2026), que reúne las dos corridas. Ningún prompt guardado dicta «0,4»,
+  «periódico» ni `seasonal_deg` (búsqueda en `alucinaciones/prompts/`). **Falta confirmar con Camila cuál de las dos corridas lo
+  escribió y si la orquestadora lo editó**: no hay respuesta guardada de CA-4. El redactor de CA-10a (`CA-10a.md`) lo copió al blog
+  atribuyéndolo («según el comentario de `eda.descomposicion`»).
+- **2. Respuesta relevante de la IA:** docstring de `eda.descomposicion` (`src/m1_demanda/eda.py:349-353`): «El componente anual es
+  PERIÓDICO (`VENTANAS_MSTL`, grado 0) … la "fuerza anual" sale sesgada hacia arriba (con ruido blanco y sin ciclo anual, ~0,4)».
+  En el blog: `03-m1-datos-descriptivo.md:361-362` («El componente anual se estima como periódico»), `:374-376` («con ruido blanco
+  y sin ciclo anual daría cerca de 0,4») y los pies de figura `:396` y `:402` («El componente anual es periódico»).
+- **3. Cómo se sospechó:** el «~0,4» es justo la cuenta teórica para un componente periódico **sin** pesos robustos
+  (1 − (1 − 1/2,6) ≈ 0,38), pero la llamada usa `robust=True`. Una media periódica de 2–3 puntos tampoco debería dar una fuerza
+  anual de 0,84 en una sola ruta.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10/experimento_mstl_ruido.py` → `experimento_mstl_ruido_salida.txt`
+  (statsmodels 0.15.0). Reproduce la llamada exacta (periodos 7 y 365, `windows=(11, 100001)`, `iterate=2`, `seasonal_deg=0`)
+  sobre ruido blanco de 944 días, con 20 semillas:
+  - con `robust=True` (la del código), la fuerza anual media es **0,154** (entre 0,073 y 0,216);
+  - con `robust=False`, es 0,390 (entre 0,333 y 0,436): el «~0,4» vale solo sin pesos robustos;
+  - en los datos reales, el componente anual guardado (`descomposicion.parquet`) **no es periódico en 5 de 6 rutas**:
+    max|a(t) − a(t + 365)| llega a 8,176 en log(1 + y) en Sogamoso→Bogotá;
+  - el 2023-05-21 de esa ruta (0 pasajeros con 214 despachos, marcado como anómalo) quedó **dentro del componente anual**
+    (anual = −8,195, residuo ≈ −0,01), mientras el mismo día de 2022 vale −0,019;
+  - si se quitan los días en que el componente anual se aparta de su valor del año anterior o siguiente, la fuerza anual de
+    Sogamoso→Bogotá baja de **0,836 a 0,377**. En las demás rutas el efecto es menor (por ejemplo, Bogotá→Cali pasa de 0,487 a
+    0,427). Solo 11001-15759, la única ruta sin anómalos en la ventana, queda exactamente periódica;
+  - un STL simple sobre la misma entrada, con `seasonal_deg=0` y `robust=False`, da un componente periódico; con `robust=True`, no.
+    La periodicidad se rompe por los pesos robustos.
+- **5. Corrección:**
+  - en `eda.py` y en el blog, cambiar «~0,4» por «con ruido blanco y esta configuración (robusta), ~0,15; sin pesos robustos,
+    ~0,4»;
+  - quitar «periódico», o reportar que con pesos robustos el componente anual absorbe días atípicos;
+  - leer la fuerza anual de 0,84 de Sogamoso→Bogotá como efecto de un día atípico (2023-05-21), no como estacionalidad;
+  - opciones para el código: tratar los días marcados como faltantes antes de MSTL, como ya se hace con `sin_registro`, o usar
+    `robust=False` con el periodo anual;
+  - regenerar `descomposicion_resumen.csv` y la tabla m1-descomposicion. La conclusión cualitativa del blog («no leer la fuerza
+    anual como estacionalidad confirmada») sigue en pie, pero por otra razón.
+- **6. Lección aprendida:** una cifra de referencia («con ruido blanco daría X») es una afirmación empírica, y sale de correr la
+  misma llamada, con los mismos parámetros, sobre ruido. Lo mismo vale para una propiedad («periódico»): se comprueba sobre la
+  salida (a(t) = a(t + 365)), no se deduce de los parámetros. Los pesos robustos de STL cambian ambas cosas.
+- **Estado:** candidato. Prompt identificado (CA-4a/CA-4b), falta confirmar la corrida. Lo numera y decide Andrés.
 
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto

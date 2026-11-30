@@ -1,7 +1,7 @@
 """Figuras del análisis descriptivo de M1 (CA-4, Camila): series, descomposición, perfiles, tendencia, tránsito y clases.
 
 Lee solo `results/data/m1/eda/` (lo escribe `python run.py m1-eda`; los modelos no dibujan, núcleo §3) y guarda en
-`results/figures/m1/`. `python run.py figures` llama a `generar()`; si todavía no hay resultados devuelve `[]`.
+`blog/docs/figures/m1/` (las lee el blog). `python run.py figures` llama a `generar()`; si todavía no hay resultados devuelve `[]`.
 El color sigue a la ruta (o a la clase), nunca a la posición en la figura (`src/viz/paleta.py`).
 """
 
@@ -25,7 +25,7 @@ from src.viz.estilo import aplicar_estilo, guardar_figura  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[2]
 CARPETA_EDA = RAIZ / "results" / "data" / "m1" / "eda"
-CARPETA_FIGURAS = RAIZ / "results" / "figures" / "m1"
+CARPETA_FIGURAS = RAIZ / "blog" / "docs" / "figures" / "m1"
 # Orden fijo de las seis rutas del periodo (rutas.yaml): el color depende de la ruta, no de la subtrama.
 RUTAS_FIJAS = ["11001-76001", "76001-11001", "11001-15759", "15759-11001", "52001-52356", "52356-52001"]
 NOMBRES = {

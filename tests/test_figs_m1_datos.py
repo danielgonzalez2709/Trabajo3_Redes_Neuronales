@@ -53,4 +53,4 @@ def test_cada_ruta_tiene_un_color_fijo():
 
 def test_carpetas_por_defecto_son_relativas_a_la_raiz_del_repo():
     assert figs_m1_datos.CARPETA_EDA.is_absolute() and figs_m1_datos.CARPETA_EDA == eda.RAIZ / "results/data/m1/eda"
-    assert figs_m1_datos.CARPETA_FIGURAS == eda.RAIZ / "results/figures/m1"
+    assert figs_m1_datos.CARPETA_FIGURAS == eda.RAIZ / "blog/docs/figures/m1"
