@@ -1,0 +1,494 @@
+{
+  "evidencia": {
+    "particion_huella": "b35cd70b0475e901816f140dafc637f5a4063a29728f16b8d467b8d86b58e8b8",
+    "particion_huella_formato": "SHA-256 del texto UTF-8 «usuario_id,destino_id,split\\n» seguido de una línea «<usuario_id>,<destino_id>,<split>\\n» por interacción (enteros en base 10, sin índice ni comillas), en orden ascendente de (usuario_id, destino_id).",
+    "sha256_parquet": {
+      "interacciones": "4e14362608ea5531e981a1ffeb2765b46f95a1b79801ddee318a56df785e315e",
+      "destinos": "064bd2dbe130fffaa0595d2183721bce11a3746915da28614689cbedf1dcb6b8",
+      "usuarios": "8135ee4a7382c05e43cc938a692e998c22ed4f6dc238e7e802992037a0569c7e"
+    }
+  },
+  "config": {
+    "negocio": {
+      "azar": {
+        "campana_bootstrap": 100,
+        "h7": 101,
+        "h8": 102,
+        "h9": 103,
+        "campana_predictivo": 104,
+        "lugar_condicionado": 105
+      },
+      "usuarios_nuevos": {
+        "repeticiones": 30,
+        "n_usuarios": 100,
+        "emparejamiento_preferencia_tipo": {
+          "Beaches": "Beach",
+          "Historical": "Historical",
+          "City": "City",
+          "Adventure": "Adventure",
+          "Nature": "Nature"
+        }
+      },
+      "concentracion": {
+        "fracciones_top": [
+          0.01,
+          0.05,
+          0.1
+        ],
+        "tope_grupo_popularidad": 5,
+        "k_destacados": [
+          1,
+          5
+        ],
+        "holguras": [
+          1.0,
+          1.2,
+          1.5
+        ],
+        "n_bootstrap": 2000,
+        "nivel_ic": 0.95
+      },
+      "campana": {
+        "fraccion_objetivo": 0.2,
+        "k_criterio": 5,
+        "nivel_ic": 0.95,
+        "n_bootstrap": 2000,
+        "comprobacion_en_prueba": true,
+        "n_simulaciones_predictivo": 100000
+      },
+      "usuarios_ejemplo": {
+        "k": 5
+      },
+      "hipotesis": {
+        "config_eda": "configs/m3/eda.yaml",
+        "efecto_minimo_ndcg5": 0.003,
+        "efecto_minimo_acierto": 0.003,
+        "efecto_minimo_ndcg5_sensibilidad": 0.001
+      }
+    },
+    "semillas": {
+      "base_seed": 0,
+      "n": 30
+    },
+    "evaluacion": {
+      "k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "k_lugar": [
+        1,
+        3
+      ],
+      "top_guardar": 10,
+      "umbral_pocas_max": 2
+    }
+  },
+  "nota": "D28. Campaña: se promociona un lugar. Se promociona el lugar que la red menos recomienda frente a su demanda de train: el de menor cociente (cuota de las recomendaciones top-5 de la red en los usuarios de prueba, semilla 0) / (cuota de las interacciones de train). Usa solo las listas de la red y el train: no usa tasas de conversión de validación ni etiquetas de prueba (así no se elige al «ganador» de la propia estimación). Puntaje de un usuario para el lugar = máx. s_ui de la red de la app (semilla 0) entre los ids del lugar que no ha visto (población objetivo: fuera de train ∪ validación; estimación en validación: fuera de train, D10). Grupo objetivo = 20 % de los 999 usuarios con mayor puntaje (N = 200). Tasa = proporción del 20 % superior de los 326 usuarios de VALIDACIÓN cuya interacción de validación es de ese lugar (IC de Wilson 95 %); conversiones esperadas = tasa × N con los límites de Wilson × N; grupo al azar = tasa base de validación × N. Lift = diferencia de tasas con IC por bootstrap de usuarios de validación. Desempate de puntajes iguales: usuario_id ascendente. No se usa σ(puntaje): la red se entrenó con negativos muestreados y σ(s) no es una probabilidad calibrada; aun calibrado, σ(máx s) no sería la probabilidad del evento, que es un LUGAR (el máximo sobre ~200 ids del lugar, no un id). Dos intervalos con significados distintos: «IC 95 % del valor esperado N·p (Wilson × N)» refleja solo la incertidumbre de la tasa; el intervalo predictivo 95 % de las conversiones reales de un grupo de N usuarios (beta-binomial con la posterior de Jeffreys Beta(x + 1/2, n − x + 1/2), por simulación) incluye además la variación binomial de N usuarios (semilla declarada en negocio.azar). El predictivo de las conversiones incrementales es la diferencia entre las conversiones del grupo objetivo, Bin(N, p₁), y las de un grupo al azar, Bin(N, p₀), con p₀ la tasa de la base construida con los mismos usuarios del grupo objetivo; `valor_esperado_de_la_diferencia` es N·(p₁ − p₀) sin la variación binomial. Los grupos están anidados: los 66 usuarios del grupo objetivo están dentro de los 326 de la tasa base (sus 13 aciertos están entre los 57); el predictivo lo modela. No modela que un grupo al azar real de 200 de los 999 usuarios compartiría unos 40 usuarios con el objetivo (efecto de segundo orden no modelado).",
+  "eleccion_del_lugar": {
+    "lugar": "jaipur_city",
+    "lugares": {
+      "goa_beaches": {
+        "cuota_top5_red": 0.13960396039603962,
+        "cuota_demanda_train": 0.20544090056285177,
+        "cociente": 0.6795334327953344,
+        "cuota_top5_red_30_semillas": 0.23003300330033002,
+        "cociente_30_semillas": 1.1197040251970403
+      },
+      "jaipur_city": {
+        "cuota_top5_red": 0.0,
+        "cuota_demanda_train": 0.18386491557223264,
+        "cociente": 0.0,
+        "cuota_top5_red_30_semillas": 0.05025302530253025,
+        "cociente_30_semillas": 0.2733149233290676
+      },
+      "kerala_backwaters": {
+        "cuota_top5_red": 0.20165016501650165,
+        "cuota_demanda_train": 0.20075046904315197,
+        "cociente": 1.004481663119583,
+        "cuota_top5_red_30_semillas": 0.24418041804180418,
+        "cociente_30_semillas": 1.2163379702456227
+      },
+      "leh_ladakh": {
+        "cuota_top5_red": 0.15973597359735975,
+        "cuota_demanda_train": 0.2026266416510319,
+        "cociente": 0.7883266104388217,
+        "cuota_top5_red_30_semillas": 0.22177117711771177,
+        "cociente_30_semillas": 1.0944818278124109
+      },
+      "taj_mahal": {
+        "cuota_top5_red": 0.499009900990099,
+        "cuota_demanda_train": 0.2073170731707317,
+        "cociente": 2.4069889341875363,
+        "cuota_top5_red_30_semillas": 0.25376237623762377,
+        "cociente_30_semillas": 1.2240302853814795
+      }
+    },
+    "semilla_red": 0,
+    "lugar_con_las_30_semillas": "jaipur_city",
+    "k": 5,
+    "criterio": "Se promociona el lugar que la red menos recomienda frente a su demanda de train: el de menor cociente (cuota de las recomendaciones top-5 de la red en los usuarios de prueba, semilla 0) / (cuota de las interacciones de train). Usa solo las listas de la red y el train: no usa tasas de conversión de validación ni etiquetas de prueba (así no se elige al «ganador» de la propia estimación)."
+  },
+  "supuestos": [
+    "Conversión = la siguiente interacción del usuario es con ese lugar (los 1 000 ids son 5 lugares; un id suelto no tiene tasa medible).",
+    "Horizonte = una interacción por usuario («este mes»).",
+    "La campaña no tiene efecto propio: el grupo objetivo se comporta como en los datos observados (no se estima uplift causal).",
+    "La tasa se mide en los usuarios de validación (todos con >= 3 interacciones); la población objetivo incluye usuarios con pocas interacciones y los sin historial, cuyo puntaje sale de sus preferencias: la tasa de ellos puede ser distinta.",
+    "La validación influyó en la parada temprana de la red y en la búsqueda de hiperparámetros (20 ensayos por NDCG@5 de validación que eligieron la configuración final): la tasa en validación es algo optimista.",
+    "El puntaje no se convierte en probabilidad con σ(puntaje): la red se entrenó con negativos muestreados, así que σ(s) no es una probabilidad calibrada de conversión.",
+    "Datos generados (D4): la conversión mide coincidencia con un reparto casi uniforme al azar, no gusto de turistas reales."
+  ],
+  "lugar": "jaipur_city",
+  "poblacion_objetivo": {
+    "n_usuarios": 999,
+    "n_grupo": 200,
+    "umbral_puntaje": -0.664621114730835,
+    "usuarios_que_ya_vieron_todo_el_lugar": 0,
+    "ids_grupo": [
+      831,
+      654,
+      561,
+      138,
+      201,
+      840,
+      966,
+      738,
+      570,
+      288,
+      813,
+      888,
+      189,
+      564,
+      975,
+      891,
+      489,
+      693,
+      606,
+      792,
+      75,
+      222,
+      906,
+      399,
+      969,
+      825,
+      195,
+      537,
+      858,
+      618,
+      33,
+      258,
+      876,
+      741,
+      471,
+      993,
+      126,
+      924,
+      91,
+      348,
+      384,
+      624,
+      822,
+      93,
+      297,
+      153,
+      816,
+      84,
+      402,
+      12,
+      303,
+      123,
+      912,
+      972,
+      27,
+      480,
+      135,
+      573,
+      42,
+      204,
+      663,
+      750,
+      807,
+      828,
+      804,
+      6,
+      636,
+      207,
+      873,
+      327,
+      324,
+      885,
+      72,
+      435,
+      621,
+      300,
+      948,
+      24,
+      159,
+      18,
+      127,
+      429,
+      261,
+      360,
+      642,
+      213,
+      63,
+      351,
+      495,
+      732,
+      579,
+      231,
+      51,
+      673,
+      717,
+      459,
+      57,
+      759,
+      114,
+      600,
+      681,
+      264,
+      369,
+      90,
+      96,
+      105,
+      120,
+      150,
+      156,
+      219,
+      243,
+      249,
+      267,
+      270,
+      309,
+      312,
+      339,
+      357,
+      375,
+      396,
+      405,
+      417,
+      420,
+      432,
+      453,
+      456,
+      486,
+      504,
+      519,
+      543,
+      549,
+      630,
+      633,
+      648,
+      675,
+      687,
+      714,
+      726,
+      744,
+      771,
+      795,
+      810,
+      861,
+      879,
+      900,
+      909,
+      921,
+      933,
+      960,
+      963,
+      162,
+      612,
+      916,
+      835,
+      927,
+      210,
+      444,
+      424,
+      240,
+      54,
+      358,
+      849,
+      723,
+      291,
+      591,
+      285,
+      228,
+      198,
+      277,
+      279,
+      957,
+      30,
+      447,
+      903,
+      657,
+      808,
+      108,
+      516,
+      978,
+      336,
+      343,
+      492,
+      501,
+      864,
+      555,
+      238,
+      169,
+      342,
+      214,
+      15,
+      345,
+      996,
+      171,
+      216,
+      721,
+      438,
+      237,
+      372,
+      789,
+      265
+    ],
+    "por_combinacion_de_preferencias": {
+      "Adventure, Nature": {
+        "grupo": 0,
+        "poblacion": 333
+      },
+      "Beaches, Historical": {
+        "grupo": 15,
+        "poblacion": 333
+      },
+      "City, Historical": {
+        "grupo": 185,
+        "poblacion": 333
+      }
+    },
+    "por_interacciones_conocidas": {
+      "0 (sin historial)": {
+        "grupo": 47,
+        "poblacion": 141
+      },
+      "1–2": {
+        "grupo": 136,
+        "poblacion": 727
+      },
+      "3 o más": {
+        "grupo": 17,
+        "poblacion": 131
+      }
+    }
+  },
+  "estimacion_validacion": {
+    "n_usuarios_validacion": 326,
+    "n_grupo": 66,
+    "n_aciertos": 13,
+    "tasa": 0.19696969696969696,
+    "ic_wilson": [
+      0.11888639703610927,
+      0.3083878799417945
+    ],
+    "tasa_base": 0.17484662576687116,
+    "n_aciertos_base": 57,
+    "ic_wilson_base": [
+      0.13746766200440239,
+      0.2197993087457912
+    ],
+    "umbral_puntaje": -0.6676888465881348,
+    "lift": {
+      "diferencia": 0.022123071202825806,
+      "razon": 1.126528442317916,
+      "ic95_diferencia": [
+        -0.06553262688232014,
+        0.10996467744934005
+      ],
+      "ic95_razon": [
+        0.6174242424242424,
+        1.6464646464646464
+      ],
+      "n_bootstrap": 2000,
+      "metodo": "bootstrap de usuarios de validación; en cada réplica se vuelve a elegir el 20 % superior"
+    },
+    "conversiones_esperadas": {
+      "N": 200,
+      "esperadas": 39.39393939393939,
+      "ic": [
+        23.777279407221855,
+        61.6775759883589
+      ],
+      "rotulo": "IC 95 % del valor esperado N·p (Wilson × N)"
+    },
+    "conversiones_grupo_al_azar": {
+      "N": 200,
+      "esperadas": 34.96932515337423,
+      "ic": [
+        27.493532400880476,
+        43.95986174915824
+      ],
+      "rotulo": "IC 95 % del valor esperado N·p (Wilson × N)"
+    },
+    "conversiones_incrementales": 4.4246142405651625,
+    "intervalo_predictivo": {
+      "rotulo": "intervalo predictivo 95 % de las conversiones reales de un grupo de N usuarios (beta-binomial con la posterior de Jeffreys Beta(x + 1/2, n − x + 1/2), por simulación)",
+      "N": 200,
+      "semilla": 104,
+      "grupo_objetivo": {
+        "media": 40.38778,
+        "desviacion": 11.292585473291757,
+        "ic95": [
+          20.0,
+          64.0
+        ]
+      },
+      "grupo_azar": {
+        "media": 35.35264,
+        "desviacion": 6.847405715334823,
+        "ic95": [
+          23.0,
+          49.0
+        ]
+      },
+      "incrementales": {
+        "media": 5.03514,
+        "desviacion": 11.629206558506045,
+        "ic95": [
+          -17.0,
+          29.0
+        ],
+        "valor_esperado_de_la_diferencia": {
+          "media": 4.98820126596741,
+          "desviacion": 8.621571079888465,
+          "ic95": [
+            -10.863328925971032,
+            22.88244820529268
+          ]
+        }
+      },
+      "posterior": "grupos anidados: p₁ ~ Beta(x + 1/2, n − x + 1/2) y p_resto ~ Beta((x0 − x) + 1/2, (n0 − n) − (x0 − x) + 1/2) (Jeffreys), independientes; p₀ = (n·p₁ + (n0 − n)·p_resto)/n0; conversiones ~ Bin(N, p₁) y Bin(N, p₀)",
+      "n_simulaciones": 100000
+    }
+  },
+  "comprobacion_en_prueba": {
+    "rotulo": "Comprobación en prueba (NO es la estimación de la campaña, que sale solo de validación): misma regla, no vistos = fuera de train ∪ validación; se mide una vez, después de fijar el lugar y el procedimiento.",
+    "calculada": true,
+    "n_usuarios_prueba": 606,
+    "n_grupo": 122,
+    "n_aciertos": 30,
+    "tasa": 0.2459016393442623,
+    "ic_wilson": [
+      0.17802260046572874,
+      0.3292939819942614
+    ],
+    "tasa_base": 0.20297029702970298,
+    "ic_wilson_base": [
+      0.17286431275470077,
+      0.23681832722821428
+    ],
+    "conversiones_esperadas": {
+      "N": 200,
+      "esperadas": 49.18032786885246,
+      "ic": [
+        35.604520093145744,
+        65.85879639885228
+      ]
+    }
+  },
+  "tiempo_s": 0.23129180003888905
+}
