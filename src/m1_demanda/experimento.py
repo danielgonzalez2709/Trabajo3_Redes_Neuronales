@@ -7,25 +7,31 @@ Formulación (k = semilla, base_seed + run_id; r = ruta; e = época; o = origen 
     Prueba        ŷ_{k,r,o+h} en los 40 orígenes de prueba, h = 1..30, con datos <= o
     MASE          MASE_{k,r} = MAE_{k,r} / escala_r,  escala_r = media |y_t − y_{t−7}| de train <= fin_entrenamiento (A2)
                   MASE_{k,TODAS} = promedio simple de las MASE_{k,r} (D5)
-    Resumen       x̄ = media_k x_k,  s = raíz(Σ_k (x_k − x̄)² / (K − 1))   K = semillas VÁLIDAS; desviación MUESTRAL (ddof = 1); K = 1 → 0
+    Resumen       x̄ = media_k x_k,  s = raíz(Σ_k (x_k − x̄)² / (K − 1))   K = semillas VÁLIDAS; MUESTRAL (ddof = 1); K = 1 → 0
     Comparación   d_k = MASE_k − MASE_regresión:  media, s y número de k con d_k < 0 (la regresión es determinista: 1 corrida)
     Mejor red     argmin_familia (MASE media de VALIDACIÓN de la reevaluación de AN-4); no es función de la prueba (T5)
 
-Supuestos: la época viene de una curva con 3 meses menos de datos que la red final (T1, se declara); s mide solo la variabilidad entre
-semillas (pesos iniciales, dropout y orden de los lotes), no la de los datos: no sirve para afirmar significancia.
+Supuestos: la época viene de una curva con 3 meses menos de datos que la red final (T1, se declara); s mide solo la
+variabilidad entre semillas (pesos iniciales, dropout y orden de los lotes), no la de los datos: no sirve para afirmar
+significancia.
 
-Dos modos. OFICIAL (`experimento.redes` = lista): redes congeladas de AN-4, con las guardas T3. EN VIVO (`redes: null`, E1): la red de la
-propia config, sin guardas de AN-4, solo en carpetas `*_demo` y con `oficial: false`. Una corrida = una semilla: se escribe al terminar y su
-JSON va al final (su existencia significa «semilla completa»); al relanzar se salta si su evidencia y sus archivos coinciden (T9).
+Dos modos. OFICIAL (`experimento.redes` = lista): redes congeladas de AN-4, con las guardas T3. EN VIVO (`redes: null`, E1): la
+red de la propia config, sin guardas de AN-4, solo en carpetas `*_demo` y con `oficial: false`. Una corrida = una semilla: se
+escribe al terminar y su JSON va al final (su existencia significa «semilla completa»). Al relanzar, la oficial salta una
+semilla si su evidencia y sus archivos coinciden (T9); en vivo no se reanuda: cada demo reemplaza a la anterior.
 
-Puntos donde podría haber fuga y qué prueba de `test_experimento_m1.py` los descarta (sintéticos y redes diminutas; los datos reales no
-se tocan en las pruebas):
-- La época podría verse influida por la prueba → `correr_semilla` recorta la serie en fin_entrenamiento antes de la curva; espía, y prueba ×10,
-  borrada y calendario posterior alterado: curva y pesos finales idénticos (MLP y GRU), con control positivo en el último día de train.
-- La red final podría entrenar más allá (o más acá) de fin_entrenamiento → espía de `fin` y de lo que llega a `_preparar_entrenador`.
+Puntos donde podría haber fuga y qué prueba de `test_experimento_m1.py` los descarta (sintéticos y redes diminutas; las pruebas
+no tocan los datos reales):
+- La época podría verse influida por la prueba → `correr_semilla` recorta la serie en fin_entrenamiento antes de la curva;
+  espía, y prueba ×10 y calendario posterior alterado (MLP y GRU) o prueba borrada (MLP): curva y pesos finales idénticos, con
+  control positivo en el último día de train.
+- La red final podría entrenar más allá (o más acá) de fin_entrenamiento → espía de `fin` y de lo que llega a
+  `_preparar_entrenador`.
 - Escala de la MASE con otra fecha → escala = MAE/MASE comparada con `escalas_por_ruta` hasta fin_entrenamiento.
-- Elegir la mejor red por la prueba → `mejor_red.json` se escribe antes, sin `read_parquet` (espía), y no cambia aunque la prueba diga lo contrario.
-- Elegir semillas por la prueba (descartar o reemplazar) → una fallida se registra y no se reintenta; el resumen exige todas.
+- Elegir la mejor red por la prueba → `mejor_red.json` se escribe antes, sin `read_parquet` (espía), y no cambia aunque la
+  prueba diga lo contrario.
+- Elegir semillas por la prueba (descartar o reemplazar) → una fallida se registra y no se reintenta (oficial); el resumen
+  exige todas.
 - Mirar la prueba mientras corre → el avance no imprime métricas.
 Lo que NO cubren: que mejor_red.json esté en un commit antes de lanzar (lo hace la persona, E2) ni la auditoría con datos reales.
 
@@ -70,6 +76,8 @@ SUFIJO_DEMO = "_demo"
 SEMILLAS_OFICIALES = 30          # núcleo §6: con menos, summary.json lleva `oficial: false`
 PORCENTAJE_MAX_FALLIDAS = 10     # T3b: 3 de 30; con menos de 10 semillas, ninguna
 DDOF = 1                         # desviación muestral
+NOMBRES_DE_FAMILIA = tuple(f"red_{f}" for f in hp.FAMILIAS)  # los red_*.yaml de AN-4
+PRINCIPALES = ("pred_test", "curva_principal", "arquitectura")  # archivos del modelo: salen de la semilla de run_id 0
 COMPLETADA, FALLIDA = "completada", "fallida"
 PREFIJO_COBERTURA = "cobertura_q"
 CLAVES_EXPERIMENTO = ("redes", "referencias", "presupuesto_referencias", "hpo", "n_semillas", "run_ids", "solo_resumen",
@@ -82,14 +90,16 @@ CAMPOS_PUBLICOS = ("particion_sha256", "busqueda_sha256", "demanda_diaria_sha256
 CRITERIO_MEJOR_RED = ("menor MASE media de validación («TODAS», 9 orígenes) en la reevaluación de AN-4 (hpo_ensayos.json: "
                       "ganadora.mase_media); se escribe antes de evaluar la prueba y la prueba no la cambia (T5, E2)")
 NOTAS = (
-    "La época de cada red final es la mejor_epoca de su propia curva con fin_busqueda; la red se reentrena hasta fin_entrenamiento con "
-    "ese número de épocas, aunque tiene 3 meses más de datos (T1).",
+    "La época de cada red final es la mejor_epoca de su propia curva con fin_busqueda; la red se reentrena hasta "
+    "fin_entrenamiento con ese número de épocas, aunque tiene 3 meses más de datos (T1).",
     "Comparación justa (núcleo §6): las referencias se ajustaron una vez, sin búsqueda; cada red se eligió entre "
     "n_configuraciones_busqueda configuraciones con los orígenes de validación.",
-    "desviacion = muestral (ddof = 1) entre semillas válidas; 0 con una sola. Mide la variabilidad del entrenamiento, no la de los datos.",
-    "mejor y peor: mínimo y máximo en MAE, RMSE, MASE y pinball; en cobertura, la más cercana y la más lejana del cuantil nominal.",
-    "tiempo_total_s de una red = suma de los tiempos de sus semillas (curva + red final + pronósticos + métricas), aunque corran en "
-    "procesos paralelos. Las semillas fallidas no se reemplazan y no entran en las métricas.",
+    "desviacion = muestral (ddof = 1) entre semillas válidas; 0 con una sola. Mide la variabilidad del entrenamiento, no la de "
+    "los datos.",
+    "mejor y peor: mínimo y máximo en MAE, RMSE, MASE y pinball; en cobertura, la más cercana y la más lejana del cuantil "
+    "nominal.",
+    "tiempo_total_s de una red = suma de los tiempos de sus semillas (curva + red final + pronósticos + métricas), aunque "
+    "corran en procesos paralelos. Las semillas fallidas no se reemplazan y no entran en las métricas.",
 )
 
 
@@ -156,11 +166,10 @@ def _exigir_bloque(cfg: dict) -> dict:
 
 
 def numero_de_semillas(cfg: dict) -> int:
-    """`experimento.n_semillas`, o `semillas.n` si es null. Un `semillas.n` distinto del de base.yaml (un `--set`) siempre manda, para que
-    el cambio en vivo del núcleo §4.1 no se ignore en silencio."""
-    n, pedido = cfg["semillas"]["n"], cfg["experimento"]["n_semillas"]
-    if pedido is None or n != load_config(CONFIG_BASE)["semillas"]["n"]:
-        return n
+    """`experimento.n_semillas` si no es null; si no, `semillas.n` (así `--set semillas.n=…` funciona, núcleo §4.1)."""
+    pedido = cfg["experimento"]["n_semillas"]
+    if pedido is None:
+        return cfg["semillas"]["n"]
     if not isinstance(pedido, int) or isinstance(pedido, bool) or pedido < 1:
         raise ValueError(f"experimento.n_semillas debe ser null o un entero >= 1 y es {pedido!r}")
     return pedido
@@ -197,8 +206,8 @@ def validar_experimento(cfg: dict) -> None:
         raise ValueError(f"experimento.referencias debe ser una lista no vacía de rutas y es {e['referencias']!r}")
     nombres = [nombre_de_referencia(r) for r in e["referencias"]]
     if REFERENCIA_COMPARACION not in nombres or len(set(nombres)) != len(nombres):
-        raise ValueError(f"experimento.referencias debe incluir {REFERENCIA_COMPARACION} (contra ella se comparan las redes) y no "
-                         f"repetir modelos; son {nombres}")
+        raise ValueError(f"experimento.referencias debe incluir {REFERENCIA_COMPARACION} (contra ella se comparan las redes) y "
+                         f"no repetir modelos; son {nombres}")
     _run_ids(cfg, numero_de_semillas(cfg))
 
 
@@ -231,14 +240,14 @@ def _diferencias(recibido: dict, esperado: dict, pueden_diferir: Sequence[str] =
 
 
 def _exigir_config_base(cfg: dict) -> None:
-    """Corrida oficial: los bloques de la config deben ser los de base.yaml, porque las redes salen de `red_*.yaml` y un `--set modelo.*`
-    se ignoraría en silencio (ValueError que explica el modo en vivo)."""
+    """Corrida oficial: los bloques de la config deben ser los de base.yaml, porque las redes salen de `red_*.yaml` y un `--set
+    modelo.*` se ignoraría en silencio (ValueError que explica el modo en vivo)."""
     recibida = {c: v for c, v in cfg.items() if c != "experimento"}
     difieren = _diferencias(recibida, load_config(CONFIG_BASE), PUEDEN_DIFERIR_DE_BASE)
     if difieren:
         raise ValueError(f"La corrida oficial usa las redes congeladas en red_*.yaml y no admite cambios en la config: "
-                         f"{'; '.join(difieren)}. Para cambiar la red usa el modo en vivo (experimento.redes: null): "
-                         "python run.py m1 --config configs/m1/demo.yaml --set … ; para otra carpeta de salida, experimento.carpeta")
+                         f"{'; '.join(difieren)}. Para cambiar la red usa el modo en vivo (experimento.redes: null): python "
+                         "run.py m1 --config configs/m1/demo.yaml --set … ; para otra carpeta de salida, experimento.carpeta")
 
 
 def _partes_desde_la_raiz(ruta: str) -> tuple[str, ...]:
@@ -253,8 +262,9 @@ def exigir_carpetas_demo(cfg: dict) -> None:
     for clave in ("carpeta", "modelos"):
         ruta = cfg["experimento"][clave]
         if not any(parte.endswith(SUFIJO_DEMO) for parte in _partes_desde_la_raiz(ruta)):
-            raise ValueError(f"En vivo (experimento.redes: null), experimento.{clave} debe terminar en {SUFIJO_DEMO} o estar dentro de una "
-                             f"carpeta así, para no pisar los resultados oficiales; es {ruta!r}. Usa --set experimento.{clave}=…{SUFIJO_DEMO}")
+            raise ValueError(f"En vivo (experimento.redes: null), experimento.{clave} debe terminar en {SUFIJO_DEMO} o estar "
+                             f"dentro de una carpeta así, para no pisar los resultados oficiales; es {ruta!r}. Usa --set "
+                             f"experimento.{clave}=…{SUFIJO_DEMO}")
 
 
 # ================================================================================================= evidencia (T9)
@@ -266,21 +276,30 @@ def _sha256_canonico(obj: object) -> str:
 
 
 def huella_red(cfg_red: dict) -> str:
-    """SHA-256 de lo que define una corrida de la red: BLOQUES_RED, la semilla base y las fechas de `datos`. No entran el NÚMERO de semillas,
-    las rutas de los datos (van por su propia huella) ni la carpeta de salida."""
+    """SHA-256 de lo que define una corrida de la red: BLOQUES_RED, la semilla base y las fechas de `datos`. No entran el NÚMERO
+    de semillas, las rutas de los datos (van por su propia huella) ni la carpeta de salida."""
     fechas = {c: v for c, v in cfg_red["datos"].items() if c not in ("diaria", "calendario")}
-    return _sha256_canonico({**{b: cfg_red[b] for b in BLOQUES_RED}, "base_seed": cfg_red["semillas"]["base_seed"], "datos": fechas})
+    bloques = {b: cfg_red[b] for b in BLOQUES_RED}
+    return _sha256_canonico({**bloques, "base_seed": cfg_red["semillas"]["base_seed"], "datos": fechas})
+
+
+def _cpu() -> str:
+    """Procesador, arquitectura e instrucciones vectoriales que usa torch (el resultado cambia con ellas); sin nombre de
+    equipo."""
+    return f"{platform.processor()}/{platform.machine()}/{torch.backends.cpu.get_cpu_capability()}"
 
 
 def evidencia_de_red(cfg: dict, cfg_red: dict, particion: ev.Particion, hpo_sha256: str | None, oficial: bool) -> dict:
-    """Lo que debe coincidir para saltar una semilla al reanudar (T9). Lee la demanda solo para su SHA-256. La CPU va sin nombre de equipo
-    ni de usuario."""
+    """Lo que debe coincidir para saltar una semilla al reanudar (T9). Lee la demanda solo para su SHA-256. La CPU va sin nombre
+    de equipo ni de usuario."""
     return {"particion_sha256": particion.huella(), "busqueda_sha256": hp.huella_busqueda(particion, cfg_red),
-            "demanda_diaria_sha256": rd.sha256(cfg["datos"]["diaria"]), "calendario_sha256": rd.sha256(cfg["datos"]["calendario"]),
+            "demanda_diaria_sha256": rd.sha256(cfg["datos"]["diaria"]),
+            "calendario_sha256": rd.sha256(cfg["datos"]["calendario"]),
             "hpo_ensayos_sha256": hpo_sha256, "red_sha256": huella_red(cfg_red), "codigo_sha256": hp.huella_codigo(),
             "version_torch": str(torch.__version__), "version_numpy": np.__version__, "version_pandas": pd.__version__,
-            "version_python": platform.python_version(), "hilos": cfg_red["hilos"], "device": str(resolver_device(cfg_red["device"])),
-            "cpu": f"{platform.processor()}/{platform.machine()}", "oficial": oficial}
+            "version_python": platform.python_version(), "hilos": cfg_red["hilos"],
+            "device": str(resolver_device(cfg_red["device"])),
+            "cpu": _cpu(), "oficial": oficial}
 
 
 # ================================================================================================= guardas de AN-4 (T3, T5)
@@ -291,10 +310,11 @@ def leer_hpo(ruta: Path) -> dict:
         raise ValueError(f"experimento.hpo debe ser el {hp.ARCHIVO} final, no uno parcial: es {ruta}")
     if not ruta.is_file():
         raise ValueError(f"No existe {ruta}: corre la búsqueda de AN-4 (python run.py m1-hpo --config configs/m1/hpo.yaml)")
-    en_curso = [p.name for p in (*sorted(ruta.parent.glob(f"{hp.PREFIJO_PARCIAL}*")), ruta.parent / hp.ARCHIVO_CANDADO) if p.exists()]
+    sospechosos = (*sorted(ruta.parent.glob(f"{hp.PREFIJO_PARCIAL}*")), ruta.parent / hp.ARCHIVO_CANDADO)
+    en_curso = [p.name for p in sospechosos if p.exists()]
     if en_curso:
-        raise ValueError(f"Hay una búsqueda sin terminar en {ruta.parent}: {en_curso}. Espera a que termine (o, si ya no corre ninguna, "
-                         "borra esos archivos) antes de AN-5")
+        raise ValueError(f"Hay una búsqueda sin terminar en {ruta.parent}: {en_curso}. Espera a que termine (o, si ya no corre "
+                         "ninguna, borra esos archivos) antes de AN-5")
     doc = load_json(ruta)
     faltan = [f for f in hp.FAMILIAS if f not in doc.get("familias", {}) or f not in doc.get("presupuesto", {})]
     if faltan:
@@ -305,8 +325,9 @@ def leer_hpo(ruta: Path) -> dict:
 def _diferencias_de_evidencia(doc: dict, cfg: dict, particion: ev.Particion) -> list[str]:
     """Campos de la evidencia de la búsqueda que no son los de ahora (datos, partición, código, versiones, hilos y device)."""
     actual = {"busqueda_sha256": hp.huella_busqueda(particion, cfg), "particion_sha256": particion.huella(),
-              "demanda_diaria_sha256": rd.sha256(cfg["datos"]["diaria"]), "calendario_sha256": rd.sha256(cfg["datos"]["calendario"]),
-              "codigo_sha256": hp.huella_codigo(), "version_torch": str(torch.__version__), "version_optuna": hp.optuna.__version__,
+              "demanda_diaria_sha256": rd.sha256(cfg["datos"]["diaria"]),
+              "calendario_sha256": rd.sha256(cfg["datos"]["calendario"]), "codigo_sha256": hp.huella_codigo(),
+              "version_torch": str(torch.__version__), "version_optuna": hp.optuna.__version__,
               "version_numpy": np.__version__, "version_pandas": pd.__version__, "hilos": cfg["hilos"], "device": cfg["device"]}
     previa = doc.get("evidencia", {})
     return [f"evidencia.{c}: hpo_ensayos.json {previa.get(c)!r}, ahora {v!r}" for c, v in actual.items() if previa.get(c) != v]
@@ -325,13 +346,14 @@ def _candidato_ganador(familia: str, doc: dict) -> dict:
 
 
 def problemas_de_control(familia: str, doc: dict, base_seed: int) -> list[str]:
-    """La reevaluación de la ganadora debe existir, con `run_id` 0..n−1 y semilla base_seed + run_id, y con la misma media: sin ella no
-    habría control de reproducibilidad."""
+    """La reevaluación de la ganadora debe existir, con `run_id` 0..n−1 y semilla base_seed + run_id, y con la misma media: sin
+    ella no habría control de reproducibilidad."""
     candidato, ganadora = _candidato_ganador(familia, doc), doc["familias"][familia]["ganadora"]
     semillas = candidato.get("semillas", [])
-    if not semillas or [(s["run_id"], s["semilla"]) for s in semillas] != list(enumerate(seeds_for_runs(base_seed, len(semillas)))):
-        return [f"{familia}: la reevaluación de la ganadora (ensayo {ganadora['numero']}) falta o no tiene run_id 0..n−1 con semillas "
-                f"{base_seed} + run_id"]
+    esperadas = list(enumerate(seeds_for_runs(base_seed, len(semillas))))
+    if not semillas or [(s["run_id"], s["semilla"]) for s in semillas] != esperadas:
+        return [f"{familia}: la reevaluación de la ganadora (ensayo {ganadora['numero']}) falta o no tiene run_id 0..n−1 con "
+                f"semillas {base_seed} + run_id"]
     if candidato["mase_media"] != ganadora["mase_media"]:
         return [f"{familia}: la MASE media de la ganadora no es la de su reevaluación"]
     return []
@@ -355,8 +377,8 @@ def _nombre_de_red(cfg_red: dict) -> str:
 
 
 def elegir_mejor_red(doc: dict, nombres: dict[str, str], hpo_sha256: str) -> dict:
-    """Contenido de `mejor_red.json` (T5): argmin_familia de la MASE media de VALIDACIÓN de AN-4 (empate: orden de FAMILIAS). Solo mira
-    `hpo_ensayos.json`."""
+    """Contenido de `mejor_red.json` (T5): argmin_familia de la MASE media de VALIDACIÓN de AN-4 (empate: orden de FAMILIAS).
+    Solo mira `hpo_ensayos.json`."""
     mase = {f: {"modelo": nombres[f], "media": doc["familias"][f]["ganadora"]["mase_media"],
                 "desviacion": doc["familias"][f]["ganadora"]["desviacion"]} for f in hp.FAMILIAS}
     familia = min(hp.FAMILIAS, key=lambda f: mase[f]["media"])
@@ -370,10 +392,15 @@ def _redes_pedidas(cfg: dict) -> dict[str, dict]:
     for entrada in cfg["experimento"]["redes"]:
         ruta = ruta_de_red(entrada)
         if not ruta.is_file():
-            raise ValueError(f"experimento.redes: no existe {ruta}; usa la ruta de un red_*.yaml o su nombre (red_mlp, red_secuencial)")
+            raise ValueError(f"experimento.redes: no existe {ruta}; usa la ruta de un red_*.yaml o su nombre (red_mlp, "
+                             "red_secuencial)")
         cfg_red = load_config(ruta)
         rd.validar_config(cfg_red)
-        familia = "mlp" if cfg_red["modelo"]["tipo"] == "mlp" else "secuencial"
+        tipo = cfg_red["modelo"]["tipo"]
+        familia = "mlp" if tipo == "mlp" else "secuencial"
+        if ruta.stem in NOMBRES_DE_FAMILIA and ruta.stem != f"red_{familia}":
+            raise ValueError(f"{ruta} tiene modelo.tipo = {tipo!r}, que es de la familia {familia}: copia en él la ganadora de "
+                             f"su familia (va en red_{familia}.yaml)")
         if familia in pedidas:
             raise ValueError(f"experimento.redes tiene dos redes de la misma familia ({familia}): deja una")
         pedidas[familia] = cfg_red
@@ -383,9 +410,9 @@ def _redes_pedidas(cfg: dict) -> dict[str, dict]:
 def verificar_hpo(cfg: dict, particion: ev.Particion) -> dict:
     """Guardas T3: `hpo_ensayos.json` es final y de esta misma búsqueda, y cada red pedida es su ganadora, con `hilos: 1`.
 
-    Devuelve {redes: {familia: cfg}, pedidas, control, presupuesto, mejor_red, hpo_ensayos_sha256}. `redes` trae SIEMPRE las dos familias (la no
-    pedida, desde la ganadora): el summary nunca pierde una. ValueError con TODAS las diferencias y qué hacer. De la demanda solo
-    lee su SHA-256.
+    Devuelve {redes: {familia: cfg}, pedidas, control, presupuesto, mejor_red, hpo_ensayos_sha256}. `redes` trae SIEMPRE las dos
+    familias (la no pedida, desde la ganadora): el summary nunca pierde una. ValueError con TODAS las diferencias y qué hacer.
+    De la demanda solo lee su SHA-256.
     """
     ruta = Path(cfg["experimento"]["hpo"])
     doc, pedidas = leer_hpo(ruta), _redes_pedidas(cfg)
@@ -397,10 +424,12 @@ def verificar_hpo(cfg: dict, particion: ev.Particion) -> dict:
     for familia in hp.FAMILIAS:
         problemas += problemas_de_control(familia, doc, cfg["semillas"]["base_seed"])
     if problemas:
-        raise ValueError(f"AN-5 no puede usar {ruta}: {'; '.join(problemas)}. Usa la máquina, las versiones, los datos y el código de la "
-                         "búsqueda y copia en red_*.yaml las ganadoras; si algo cambió a propósito, repite run.py m1-hpo")
+        raise ValueError(f"AN-5 no puede usar {ruta}: {'; '.join(problemas)}. Usa la máquina, las versiones, los datos y el "
+                         "código de la búsqueda y copia en red_*.yaml las ganadoras; si algo cambió a propósito, repite run.py "
+                         "m1-hpo")
     sha = rd.sha256(str(ruta))
-    redes = {f: pedidas.get(f) or hp.cfg_del_ensayo(load_config(CONFIG_BASE), doc["familias"][f]["ganadora"]["params"]) for f in hp.FAMILIAS}
+    base = load_config(CONFIG_BASE)
+    redes = {f: pedidas.get(f) or hp.cfg_del_ensayo(base, doc["familias"][f]["ganadora"]["params"]) for f in hp.FAMILIAS}
     return {"redes": redes, "pedidas": [f for f in hp.FAMILIAS if f in pedidas],
             "control": {f: control_de(f, doc) for f in hp.FAMILIAS},
             "presupuesto": {f: _presupuesto_de_busqueda(f, doc) for f in hp.FAMILIAS},
@@ -422,7 +451,8 @@ def _plan_oficial(cfg: dict, particion: ev.Particion, n: int) -> Plan:
 def _plan_en_vivo(cfg: dict, particion: ev.Particion, n: int) -> Plan:
     """Plan del modo en vivo (E1): la red de la propia config, sin AN-4 (ni control, ni presupuesto de búsqueda, ni mejor_red)."""
     if cfg["experimento"]["solo_mejor_red"]:
-        raise ValueError("experimento.solo_mejor_red es de la corrida oficial: en vivo (experimento.redes: null) no hay mejor_red")
+        raise ValueError("experimento.solo_mejor_red es de la corrida oficial: en vivo (experimento.redes: null) no hay "
+                         "mejor_red")
     exigir_carpetas_demo(cfg)
     sin_busqueda = {"n_configuraciones_busqueda": None, "n_entrenamientos_busqueda": None, "tiempo_busqueda_s": None}
     red = RedPlan(_nombre_de_red(cfg), {c: v for c, v in cfg.items() if c != "experimento"},
@@ -446,16 +476,16 @@ def semilla_de(cfg_red: dict, run_id: int) -> int:
 
 @contextmanager
 def _etapa(nombre: str, control: dict | None = None) -> Iterator[None]:
-    """Convierte una divergencia del entrenamiento en `SemillaDivergente(etapa)`; con `control` (AN-4 sí terminó esa curva) es un error de
-    reproducibilidad. Cualquier otra excepción pasa igual."""
+    """Convierte una divergencia del entrenamiento en `SemillaDivergente(etapa)`; con `control` (AN-4 sí terminó esa curva) es
+    un error de reproducibilidad. Cualquier otra excepción pasa igual."""
     try:
         yield
     except ValueError as error:
         if not hp.es_divergencia(error):
             raise
         if control is not None:
-            raise ValueError(f"La curva diverge ({error}) pero en AN-4 terminó: no se reproduce la búsqueda (R10). Usa la misma máquina, "
-                             "`hilos: 1` y versión de torch") from error
+            raise ValueError(f"La curva diverge ({error}) pero en AN-4 terminó: no se reproduce la búsqueda (R10). Usa la "
+                             "misma máquina, `hilos: 1` y versión de torch") from error
         raise SemillaDivergente(nombre, str(error)) from error
 
 
@@ -463,8 +493,8 @@ def _exigir_mismas_epocas(curva: dict, control: dict, run_id: int) -> None:
     """T3: `mejor_epoca` y `epoca_parada` deben ser EXACTAMENTE las de la reevaluación de AN-4."""
     difieren = [f"{c}: ahora {curva[c]}, en AN-4 {control[c]}" for c in ("mejor_epoca", "epoca_parada") if curva[c] != control[c]]
     if difieren:
-        raise ValueError(f"run_id {run_id} no reproduce la curva de AN-4 (R10): {'; '.join(difieren)}. Detén la corrida y revisa máquina, "
-                         "`hilos`, datos y versión de torch; no se evaluó la prueba de esta semilla")
+        raise ValueError(f"run_id {run_id} no reproduce la curva de AN-4 (R10): {'; '.join(difieren)}. Detén la corrida y "
+                         "revisa máquina, `hilos`, datos y versión de torch; no se evaluó la prueba de esta semilla")
 
 
 def _hasta(serie: pd.DataFrame, fin: date) -> pd.DataFrame:
@@ -474,11 +504,12 @@ def _hasta(serie: pd.DataFrame, fin: date) -> pd.DataFrame:
 
 def correr_semilla(cfg_red: dict, serie: pd.DataFrame, calendario: pd.DataFrame, particion: ev.Particion, run_id: int,
                    control: dict | None = None) -> dict:
-    """T1: curva propia (fin_busqueda) → red NUEVA hasta fin_entrenamiento con su `mejor_epoca` → 40 orígenes de prueba → métricas.
+    """T1: curva propia (fin_busqueda) → red NUEVA hasta fin_entrenamiento con su `mejor_epoca` → 40 orígenes de prueba →
+    métricas.
 
     `control` = {"mejor_epoca", "epoca_parada"} de AN-4 para este run_id (o None): se compara antes de entrenar la red final.
-    `entrenamiento.epocas` (solo en vivo) reemplaza a `mejor_epoca`. Devuelve también la predicción, la red y la curva (no van al JSON).
-    SemillaDivergente si la pérdida o el pronóstico no son finitos; ValueError si no se reproduce el control.
+    `entrenamiento.epocas` (solo en vivo) reemplaza a `mejor_epoca`. Devuelve también la predicción, la red y la curva (no van
+    al JSON). SemillaDivergente si la pérdida o el pronóstico no son finitos; ValueError si no se reproduce el control.
     """
     semilla, inicio = semilla_de(cfg_red, run_id), time.perf_counter()
     with _etapa("curva", control):  # la curva recibe la serie SIN la prueba, igual que en AN-4
@@ -535,7 +566,8 @@ def metricas_anidadas(tabla: pd.DataFrame) -> dict:
 # ================================================================================================= modelo guardado
 
 def guardar_modelo(red: rd.RedM1, destino: Path) -> None:
-    """`.pt` con lo necesario para pronosticar sin reentrenar; la media y la desviación de la log-escala van en el `state_dict`."""
+    """`.pt` con lo necesario para pronosticar sin reentrenar; la media y la desviación de la log-escala van en el
+    `state_dict`."""
     contenido = {"state_dict": {c: t.detach().cpu() for c, t in red.red.state_dict().items()}, "config": to_jsonable(red.cfg),
                  "modelo": red.nombre, "semilla": red.semilla, "epocas": red.epocas, "fin": str(red.fin),
                  "rutas": sorted(red._respaldo), "respaldo": dict(red._respaldo), "version_torch": str(torch.__version__)}
@@ -552,7 +584,8 @@ class RedGuardada(rd.RedM1):
         self._historia, self._tabla = ve.leer_serie(serie), ve.tabla_calendario(calendario)
         rutas = sorted(self._historia["ruta_id"].unique())
         if rutas != contenido["rutas"]:
-            raise ValueError(f"La serie tiene las rutas {rutas} y el modelo se entrenó con {contenido['rutas']}: usa la misma serie")
+            raise ValueError(f"La serie tiene las rutas {rutas} y el modelo se entrenó con {contenido['rutas']}: usa la misma "
+                             "serie")
         self._respaldo = dict(contenido["respaldo"])
         cfg = contenido["config"]
         with torch.random.fork_rng(devices=[]):  # los pesos iniciales se descartan: no mueve el generador global
@@ -566,8 +599,9 @@ class RedGuardada(rd.RedM1):
 
 
 def cargar_modelo(ruta: str | Path, serie: pd.DataFrame, calendario: pd.DataFrame) -> RedGuardada:
-    """Pronosticador desde `models/m1/<modelo>_seed<k>.pt`. `serie` (historia hasta donde se quiera pronosticar) y `calendario`, como los del
-    arnés; admite orígenes posteriores al último de prueba si los cubren. ValueError si las rutas no son las del entrenamiento."""
+    """Pronosticador desde `models/m1/<modelo>_seed<k>.pt`. `serie` (historia hasta donde se quiera pronosticar) y `calendario`,
+    como los del arnés; admite orígenes posteriores al último de prueba si los cubren. ValueError si las rutas no son las del
+    entrenamiento."""
     return RedGuardada(torch.load(Path(ruta), map_location="cpu", weights_only=True), serie, calendario)
 
 
@@ -588,8 +622,8 @@ def _desviacion(valores: Sequence[float]) -> float:
 
 
 def _estadisticos(metrica: str, valores: list[float | None]) -> dict:
-    """media, desviación muestral, mediana, mejor y peor. Si alguna semilla no tiene el valor (None), todo queda en None y `n_nulos` lo dice:
-    no se promedian menos semillas."""
+    """media, desviación muestral, mediana, mejor y peor. Si alguna semilla no tiene el valor (None), todo queda en None y
+    `n_nulos` lo dice: no se promedian menos semillas."""
     nulos = sum(v is None for v in valores)
     if nulos:
         return {"media": None, "desviacion": None, "mediana": None, "mejor": None, "peor": None, "n_nulos": nulos}
@@ -614,9 +648,9 @@ def _resumir_grupo(grupos: list[dict], solo_media: bool = False) -> dict:
 def resumir(corridas: list[dict]) -> dict:
     """Resumen entre las semillas VÁLIDAS (estado «completada»): {TODAS, por_ruta, por_tramo, n_validas, n_fallidas}.
 
-    Por métrica: media, desviación MUESTRAL (ddof = 1; con una semilla 0.0), mediana, mejor y peor. «mejor»/«peor» = mínimo/máximo en MAE, RMSE,
-    MASE y pinball; en cobertura, la más CERCANA / más LEJANA del cuantil nominal. `por_tramo`: solo la media. Una semilla con valor
-    nulo deja la métrica en None con `n_nulos`. ValueError si no hay ninguna semilla válida.
+    Por métrica: media, desviación MUESTRAL (ddof = 1; con una semilla 0.0), mediana, mejor y peor. «mejor»/«peor» =
+    mínimo/máximo en MAE, RMSE, MASE y pinball; en cobertura, la más CERCANA / más LEJANA del cuantil nominal. `por_tramo`: solo
+    la media. Una semilla con valor nulo deja la métrica en None con `n_nulos`. ValueError si no hay ninguna semilla válida.
     """
     validas = [c["metricas"] for c in corridas if c["estado"] == COMPLETADA]
     if not validas:
@@ -646,7 +680,8 @@ def comparar_con_referencia(corridas: list[dict], referencia: dict) -> dict:
 # ================================================================================================= referencias (E3)
 
 def presupuesto_de_referencia(nombre: str, cfg: dict, particion: ev.Particion) -> dict:
-    """Bloque del modelo en `presupuesto.json` (Camila), comprobando que es de los mismos datos, calendario y partición (núcleo §6)."""
+    """Bloque del modelo en `presupuesto.json` (Camila), comprobando que es de los mismos datos, calendario y partición (núcleo
+    §6)."""
     ruta = Path(cfg["experimento"]["presupuesto_referencias"])
     if not ruta.is_file():
         raise ValueError(f"No existe {ruta} (experimento.presupuesto_referencias): lo escribe src/m1_demanda/referencia.py")
@@ -655,10 +690,11 @@ def presupuesto_de_referencia(nombre: str, cfg: dict, particion: ev.Particion) -
         raise ValueError(f"{ruta} no trae el modelo {nombre}: corre las referencias de Camila o corrige experimento.referencias")
     actual = {"particion_sha256": particion.huella(), "demanda_diaria_sha256": rd.sha256(cfg["datos"]["diaria"]),
               "calendario_sha256": rd.sha256(cfg["datos"]["calendario"])}
-    difieren = [f"{c}: {bloque['evidencia'].get(c)!r} frente a {v!r}" for c, v in actual.items() if bloque["evidencia"].get(c) != v]
+    previa = bloque["evidencia"]
+    difieren = [f"{c}: {previa.get(c)!r} frente a {v!r}" for c, v in actual.items() if previa.get(c) != v]
     if difieren:
-        raise ValueError(f"La referencia {nombre} es de otros datos (comparación no justa): {'; '.join(difieren)}. Vuelve a correr las "
-                         "referencias con los datos actuales")
+        raise ValueError(f"La referencia {nombre} es de otros datos (comparación no justa): {'; '.join(difieren)}. Vuelve a "
+                         "correr las referencias con los datos actuales")
     return bloque
 
 
@@ -671,8 +707,9 @@ def comprobar_referencias(plan: Plan) -> None:
 
 
 def resumen_referencia(ruta_parquet: str | Path, serie: pd.DataFrame, particion: ev.Particion, cfg: dict) -> dict:
-    """Bloque de una referencia en `summary.json`: métricas de `metricas_desde_archivo` (no se reajusta nada), una corrida, desviación 0, y
-    complejidad, presupuesto, tiempo y device del archivo de Camila (E3: 0 configuraciones). ValueError si no trae los cuantiles."""
+    """Bloque de una referencia en `summary.json`: métricas de `metricas_desde_archivo` (no se reajusta nada), una corrida,
+    desviación 0, y complejidad, presupuesto, tiempo y device del archivo de Camila (E3: 0 configuraciones). ValueError si no
+    trae los cuantiles."""
     tabla = ev.metricas_desde_archivo(ruta_parquet, serie, particion, tramos=cfg["horizontes"]["tramos"])
     faltan = [q for q in cfg["cuantiles"] if f"pinball_{nombre_cuantil(q)}" not in set(tabla["metrica"])]
     if faltan:
@@ -680,12 +717,13 @@ def resumen_referencia(ruta_parquet: str | Path, serie: pd.DataFrame, particion:
     nombre = str(tabla["modelo"].iloc[0])
     p = presupuesto_de_referencia(nombre, cfg, particion)
     return {**resumir([{"estado": COMPLETADA, "metricas": metricas_anidadas(tabla)}]), "n_semillas": 1, "semillas": [],
-            "semillas_fallidas": [], "n_parametros": p["n_parametros"], "n_configuraciones_busqueda": p["n_configuraciones_busqueda"],
-            "n_entrenamientos_busqueda": 0, "tiempo_busqueda_s": 0.0, "tiempo_total_s": p["tiempo_total_s"], "device": p["device"],
-            "hilos": None, "evidencia": p["evidencia"]}
+            "semillas_fallidas": [], "n_parametros": p["n_parametros"],
+            "n_configuraciones_busqueda": p["n_configuraciones_busqueda"], "n_entrenamientos_busqueda": 0,
+            "tiempo_busqueda_s": 0.0, "tiempo_total_s": p["tiempo_total_s"], "device": p["device"], "hilos": None,
+            "evidencia": p["evidencia"]}
 
 
-# ================================================================================================= archivos de una semilla (T4, T6, T9)
+# ================================================================================================= archivos de una semilla
 
 def escribir_atomico(destino: Path, escribir: Callable[[Path], object]) -> None:
     """`escribir(temporal)` en la misma carpeta y `os.replace`: el destino queda entero o como estaba."""
@@ -717,7 +755,8 @@ def rutas_acompanantes(plan: Plan, nombre: str, run_id: int) -> dict[str, Path]:
 
 
 def _documento(red: RedPlan, contenido: dict, archivos: dict[str, str]) -> dict:
-    """JSON de una semilla: lo de la corrida + evidencia (T9) + huella informativa de este archivo + SHA-256 de los acompañantes."""
+    """JSON de una semilla: lo de la corrida + evidencia (T9) + huella informativa de este archivo + SHA-256 de los
+    acompañantes."""
     return {**contenido, "evidencia": red.evidencia, "experimento_sha256": rd.sha256(__file__), "archivos": archivos}
 
 
@@ -752,7 +791,8 @@ def _problemas_de_semilla(plan: Plan, red: RedPlan, run_id: int, doc: dict) -> l
     esperado = {"modelo": red.nombre, "run_id": run_id, "semilla": semilla_de(red.cfg, run_id)}
     problemas = [f"{c} es {doc.get(c)!r} y debería ser {v!r}" for c, v in esperado.items() if doc.get(c) != v]
     evidencia = doc.get("evidencia", {})
-    problemas += [f"evidencia.{c}: archivo {evidencia.get(c)!r}, ahora {v!r}" for c, v in red.evidencia.items() if evidencia.get(c) != v]
+    problemas += [f"evidencia.{c}: archivo {evidencia.get(c)!r}, ahora {v!r}"
+                  for c, v in red.evidencia.items() if evidencia.get(c) != v]
     if doc.get("estado") == COMPLETADA:
         for clave, ruta in rutas_acompanantes(plan, red.nombre, run_id).items():
             if not ruta.is_file():
@@ -772,7 +812,8 @@ def _semillas_escritas(plan: Plan, red: RedPlan) -> list[int]:
 
 
 def comprobar_semillas(plan: Plan, redes: Sequence[RedPlan]) -> None:
-    """Comprueba TODAS las semillas ya escritas de `redes` (T9). ValueError con todas las que no cuadran; no borra ni mezcla nada."""
+    """Comprueba TODAS las semillas ya escritas de `redes` (T9). ValueError con todas las que no cuadran; no borra ni mezcla
+    nada."""
     malas = []
     for red in redes:
         for run_id in _semillas_escritas(plan, red):
@@ -780,8 +821,9 @@ def comprobar_semillas(plan: Plan, redes: Sequence[RedPlan]) -> None:
             problemas = _problemas_de_semilla(plan, red, run_id, load_json(ruta))
             malas += [f"{ruta}: {'; '.join(problemas)}"] if problemas else []
     if malas:
-        raise ValueError(f"Hay semillas de otra corrida o incompletas: {' | '.join(malas)}. No se mezclan: borra esos archivos para "
-                         "repetirlas o usa otras carpetas (--set experimento.carpeta=… --set experimento.modelos=…)")
+        arreglo = ("borra esos archivos para repetirlas o usa otras carpetas (--set experimento.carpeta=… --set "
+                   "experimento.modelos=…)" if plan.oficial else "vuelve a correr la demo sin experimento.solo_resumen")
+        raise ValueError(f"Hay semillas de otra corrida o incompletas: {' | '.join(malas)}. No se mezclan: {arreglo}")
 
 
 def leer_semillas(plan: Plan, red: RedPlan) -> dict[int, dict]:
@@ -800,23 +842,34 @@ def exigir_fallidas_tolerables(plan: Plan, red: RedPlan) -> None:
     """T3b: ValueError si falló `run_id` 0 (la de T4) o si hay más fallidas de las toleradas, contando las ya escritas."""
     fallidas = {k: d for k, d in leer_semillas(plan, red).items() if d["estado"] == FALLIDA}
     if 0 in fallidas:
-        raise ValueError(f"{red.nombre}: falló run_id = 0 en la etapa {fallidas[0]['etapa']} ({fallidas[0]['mensaje']}); es la del "
-                         "pred_test y de la app (T4). Quedó registrada; pregunta a Andrés antes de seguir")
+        raise ValueError(f"{red.nombre}: falló run_id = 0 en la etapa {fallidas[0]['etapa']} ({fallidas[0]['mensaje']}); es la "
+                         "del pred_test y de la app (T4). Quedó registrada; pregunta a Andrés antes de seguir")
     if len(fallidas) > maximo_de_fallidas(plan.n_semillas):
         raise ValueError(f"{red.nombre}: {len(fallidas)} semillas fallidas {sorted(fallidas)} de {plan.n_semillas} y se toleran "
                          f"{maximo_de_fallidas(plan.n_semillas)} (T3b). Quedaron registradas; pregunta a Andrés antes de seguir")
 
 
+def _ruta_candado(ruta_json: Path) -> Path:
+    """Candado de una semilla; `*.tmp` está en .gitignore."""
+    return ruta_json.with_suffix(".lock.tmp")
+
+
+def _error_de_candado(ruta: Path) -> ValueError:
+    """Error (sin lanzar) de una semilla que otro proceso tiene tomada."""
+    return ValueError(f"Otro proceso corre esa semilla (existe {ruta}): usa run_ids distintos en cada proceso; si ya no corre "
+                      "ninguno, borra ese archivo y relanza")
+
+
 @contextmanager
 def candado_semilla(ruta_json: Path) -> Iterator[None]:
-    """Candado entre procesos de UNA semilla (`O_CREAT | O_EXCL`, como `hpo.candado`, pero sin esperar: otra semilla tarda minutos)."""
-    ruta = ruta_json.with_suffix(".lock.tmp")  # *.tmp está en .gitignore
+    """Candado entre procesos de UNA semilla (`O_CREAT | O_EXCL`, como `hpo.candado`, pero sin esperar: otra semilla tarda
+    minutos)."""
+    ruta = _ruta_candado(ruta_json)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     try:
         descriptor = os.open(ruta, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
-        raise ValueError(f"Otro proceso corre esa semilla (existe {ruta}): usa run_ids distintos en cada proceso; si ya no corre ninguno, "
-                         "borra ese archivo y relanza") from None
+        raise _error_de_candado(ruta) from None
     os.close(descriptor)
     try:
         yield
@@ -849,6 +902,55 @@ def correr_y_guardar(plan: Plan, red: RedPlan, run_id: int, serie: pd.DataFrame,
     exigir_fallidas_tolerables(plan, red)
 
 
+# ================================================================================================= en vivo: sin reanudar (E1)
+
+def _archivos_de_redes(plan: Plan) -> Iterator[tuple[str, int, Path]]:
+    """(modelo, run_id, ruta) de cada archivo de semilla que este módulo escribe, en las carpetas del plan (cualquier red). Los
+    principales del modelo (`pred_test_…`, `curvas/<modelo>.json`, `arquitectura/…`) cuentan como de `run_id` 0."""
+    patron = re.compile(rf"(red_(?:{'|'.join(rd.TIPOS)}))_seed(\d+)")
+    semillas = plan.carpeta / "semillas"
+    lugares = ((semillas, ".json"), (semillas / "pred", ".parquet"), (plan.carpeta / "curvas", ".json"), (plan.modelos, ".pt"))
+    for carpeta, extension in lugares:
+        for ruta in sorted(carpeta.glob(f"red_*_seed*{extension}")):
+            if hallado := patron.fullmatch(ruta.stem):
+                yield hallado.group(1), int(hallado.group(2)), ruta
+    for nombre in (f"red_{t}" for t in rd.TIPOS):
+        for clave in PRINCIPALES:
+            ruta = rutas_acompanantes(plan, nombre, 0)[clave]
+            if ruta.is_file():
+                yield nombre, 0, ruta
+
+
+def _semillas_que_se_conservan(plan: Plan, red: RedPlan) -> set[int]:
+    """En vivo: las del rango que NO se piden y cuya evidencia coincide (otro proceso de la misma demo las corre)."""
+    def es_de_otra_red(run_id: int) -> bool:
+        """Hay JSON de esa semilla y su evidencia no es la de esta red."""
+        try:
+            return load_json(ruta_semilla(plan, red.nombre, run_id)).get("evidencia") != red.evidencia
+        except FileNotFoundError:  # no existe todavía, u otro proceso la está rehaciendo
+            return False
+
+    return {k for k in range(plan.n_semillas) if k not in plan.run_ids and not es_de_otra_red(k)}
+
+
+def limpiar_demo(plan: Plan) -> None:
+    """E1: una demo no reanuda. Borra de ESAS carpetas `_demo` los archivos que este módulo escribió en demos anteriores (las
+    semillas que se van a correr, las de otros modelos, otra red u otro rango) y el summary.json. ValueError si el plan es
+    oficial, si las carpetas no son `_demo` o si otro proceso corre una de esas semillas (no borra nada)."""
+    if plan.oficial:
+        raise ValueError("Solo se limpian las carpetas de una demo en vivo; en la corrida oficial nada se borra (T9)")
+    exigir_carpetas_demo(plan.cfg)
+    (red,) = plan.redes
+    tomadas = [c for c in (_ruta_candado(ruta_semilla(plan, red.nombre, k)) for k in plan.run_ids) if c.exists()]
+    if tomadas:
+        raise _error_de_candado(tomadas[0])
+    conservar = _semillas_que_se_conservan(plan, red)
+    for nombre, run_id, ruta in list(_archivos_de_redes(plan)):
+        if nombre != red.nombre or run_id not in conservar:
+            ruta.unlink(missing_ok=True)
+    (plan.carpeta / "summary.json").unlink(missing_ok=True)
+
+
 # ================================================================================================= summary.json (T7)
 
 def semillas_que_faltan(plan: Plan) -> list[str]:
@@ -861,7 +963,8 @@ def _bloque_red(plan: Plan, red: RedPlan, corridas: list[dict]) -> dict:
     """Bloque de una red en `summary.json` (núcleo §5.9 y §6)."""
     parametros = {c["n_parametros"] for c in corridas if c["estado"] == COMPLETADA}
     if len(parametros) > 1:
-        raise ValueError(f"{red.nombre}: las semillas no tienen el mismo número de parámetros {sorted(parametros)}: revisa sus JSON")
+        raise ValueError(f"{red.nombre}: las semillas no tienen el mismo número de parámetros {sorted(parametros)}: revisa sus "
+                         "JSON")
     resumen = resumir(corridas)
     return {**resumen, "n_semillas": plan.n_semillas, "semillas": [c["semilla"] for c in corridas],
             "semillas_fallidas": [c["semilla"] for c in corridas if c["estado"] == FALLIDA], "n_parametros": parametros.pop(),
@@ -889,12 +992,13 @@ def _exigir_no_perder_semillas(plan: Plan) -> None:
     ruta = plan.carpeta / "summary.json"
     previas = load_json(ruta)["n_semillas"] if plan.oficial and ruta.is_file() else 0
     if previas > plan.n_semillas:
-        raise ValueError(f"{ruta} resume {previas} semillas y esta corrida pide {plan.n_semillas}: no se reemplaza. Usa las mismas semillas, "
-                         "bórralo o usa otra carpeta (--set experimento.carpeta=…)")
+        raise ValueError(f"{ruta} resume {previas} semillas y esta corrida pide {plan.n_semillas}: no se reemplaza. Usa las "
+                         "mismas semillas, bórralo o usa otra carpeta (--set experimento.carpeta=…)")
 
 
 def cerrar(plan: Plan, serie: pd.DataFrame) -> int:
-    """Escribe `summary.json` si están todas las semillas de todas las redes; si no, dice cuáles faltan (error con `solo_resumen`)."""
+    """Escribe `summary.json` si están todas las semillas de todas las redes; si no, dice cuáles faltan (error con
+    `solo_resumen`)."""
     faltan = semillas_que_faltan(plan)
     if faltan:
         mensaje = f"summary.json no se escribe: faltan {len(faltan)} semillas: {', '.join(faltan)}"
@@ -914,7 +1018,8 @@ def cerrar(plan: Plan, serie: pd.DataFrame) -> int:
 # ================================================================================================= main
 
 def escribir_mejor_red(plan: Plan) -> int:
-    """`mejor_red.json` (T5, E2), sin abrir la demanda. Si ya existe con otro contenido, ValueError: no se reescribe en silencio."""
+    """`mejor_red.json` (T5, E2), sin abrir la demanda. Si ya existe con otro contenido, ValueError: no se reescribe en
+    silencio."""
     ruta = plan.carpeta / "mejor_red.json"
     if ruta.is_file():
         exigir_mejor_red(plan)
@@ -928,18 +1033,19 @@ def exigir_mejor_red(plan: Plan) -> None:
     """La corrida oficial solo empieza con `mejor_red.json` ya escrito e igual al que sale de `hpo_ensayos.json`."""
     ruta = plan.carpeta / "mejor_red.json"
     if not ruta.is_file():
-        raise ValueError(f"Falta {ruta}: escríbelo con --set experimento.solo_mejor_red=true y súbelo en un commit ANTES de evaluar la "
-                         "prueba (T5, E2)")
+        raise ValueError(f"Falta {ruta}: escríbelo con --set experimento.solo_mejor_red=true y súbelo en un commit ANTES de "
+                         "evaluar la prueba (T5, E2)")
     if load_json(ruta) != plan.mejor_red:
-        raise ValueError(f"{ruta} no coincide con hpo_ensayos.json (mejor red {plan.mejor_red['modelo']}): si la búsqueda cambió a propósito, "
-                         "bórralo, vuelve a escribirlo con experimento.solo_mejor_red=true y súbelo en un commit")
+        raise ValueError(f"{ruta} no coincide con hpo_ensayos.json (mejor red {plan.mejor_red['modelo']}): si la búsqueda "
+                         "cambió a propósito, bórralo, vuelve a escribirlo con experimento.solo_mejor_red=true y súbelo en un "
+                         "commit")
 
 
 def main(cfg: dict) -> int:
     """Corre las semillas pedidas y, cuando están todas, escribe `summary.json`. `run.py` ya imprime la config resuelta.
 
-    Orden: validar y guardas T3 → `mejor_red.json` → referencias → TODAS las semillas ya escritas → recién entonces se abre la demanda y
-    se entrena. Con `solo_mejor_red` o `solo_resumen` no se entrena nada.
+    Orden: validar y guardas T3 → `mejor_red.json` → referencias → (en vivo, limpiar la demo anterior) → TODAS las semillas ya
+    escritas → recién entonces se abre la demanda y se entrena. Con `solo_mejor_red` o `solo_resumen` no se entrena nada.
     """
     plan = preparar(cfg)
     if cfg["experimento"]["solo_mejor_red"]:
@@ -947,13 +1053,15 @@ def main(cfg: dict) -> int:
     if plan.oficial:
         exigir_mejor_red(plan)
     comprobar_referencias(plan)
+    if not plan.oficial and not cfg["experimento"]["solo_resumen"]:
+        limpiar_demo(plan)
     comprobar_semillas(plan, plan.redes_resumen)
     for red in plan.redes_resumen:
         exigir_fallidas_tolerables(plan, red)
     serie, calendario = pd.read_parquet(cfg["datos"]["diaria"]), pd.read_parquet(cfg["datos"]["calendario"])
     if not cfg["experimento"]["solo_resumen"]:
-        print(f"{'Corrida oficial' if plan.oficial else 'Modo en vivo'}: {plan.n_semillas} semillas; run_ids {list(plan.run_ids)} de "
-              f"{[r.nombre for r in plan.redes]}", flush=True)
+        print(f"{'Corrida oficial' if plan.oficial else 'Modo en vivo'}: {plan.n_semillas} semillas; run_ids "
+              f"{list(plan.run_ids)} de {[r.nombre for r in plan.redes]}", flush=True)
         for red in plan.redes:
             for run_id in plan.run_ids:
                 correr_y_guardar(plan, red, run_id, serie, calendario)

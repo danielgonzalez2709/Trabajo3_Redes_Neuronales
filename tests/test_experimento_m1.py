@@ -193,7 +193,7 @@ def cfg_en_vivo(mesa: Path, salida: Path, *overrides: str, n: int = 2) -> dict:
         "entrenamiento.epocas=null", "entrenamiento.max_epocas=2",
         f"datos.diaria={mesa / 'serie.parquet'}", f"datos.calendario={mesa / 'calendario.parquet'}",
         f"experimento.referencias=[{mesa / f'pred_test_{INGENUO}.parquet'}, {mesa / f'pred_test_{REGRESION}.parquet'}]",
-        f"experimento.presupuesto_referencias={mesa / 'presupuesto.json'}", f"experimento.n_semillas={n}",
+        f"experimento.presupuesto_referencias={mesa / 'presupuesto.json'}", f"semillas.n={n}",
         f"experimento.carpeta={salida / 'res_demo'}", f"experimento.modelos={salida / 'mod_demo'}", *overrides])
 
 
@@ -232,7 +232,8 @@ def simulada(corridas_reales, monkeypatch):
         real = corridas_reales[nombre]
         pred = real["prediccion"].assign(punto=real["prediccion"]["punto"] + run_id)
         return {**real, "run_id": run_id, "semilla": 2026 + run_id, "prediccion": pred,
-                "curva": {**real["curva"], "semilla": 2026 + run_id}, "metricas": escalar_mase(real["metricas"], 1 + run_id / 100)}
+                "curva": {**real["curva"], "semilla": 2026 + run_id},
+                "metricas": escalar_mase(real["metricas"], 1 + run_id / 100)}
 
     monkeypatch.setattr(ex, "correr_semilla", falsa)
     return llamadas
@@ -260,9 +261,10 @@ def test_experimento_yaml_trae_lo_decidido():
     assert sin_bloque == load_config(BASE_REAL)  # hereda base.yaml sin cambiar nada
 
 
-def test_demo_yaml_solo_agrega_el_bloque_experimento_en_modo_en_vivo():
+def test_demo_yaml_solo_agrega_el_bloque_experimento_en_vivo_y_dos_semillas():
     e = DEMO["experimento"]
-    assert e["redes"] is None and e["n_semillas"] == 2 and set(e) == set(EXPERIMENTO["experimento"])
+    assert e["redes"] is None and e["n_semillas"] is None
+    assert DEMO["semillas"]["n"] == 2 and set(e) == set(EXPERIMENTO["experimento"])
     assert (e["carpeta"], e["modelos"]) == ("results/data/m1_demo", "models/m1_demo")
     ex.validar_experimento(DEMO)
 
@@ -279,8 +281,9 @@ def test_redes_main_recibe_la_misma_config_de_red_con_demo_yaml(monkeypatch):
     monkeypatch.setattr(pd, "read_parquet", lambda *a, **k: None)
     with pytest.raises(RuntimeError, match="detener"):
         rd.main(DEMO)
-    esperada = apply_overrides(load_config(BASE_REAL), ["modelo.unidades=8", "entrenamiento.epocas=3",
-                                                         "entrenamiento.max_epocas=3", "salida.carpeta=results/data/m1_demo/redes"])
+    esperada = apply_overrides(load_config(BASE_REAL), ["modelo.unidades=8", "entrenamiento.epocas=3", "semillas.n=2",
+                                                         "entrenamiento.max_epocas=3",
+                                                         "salida.carpeta=results/data/m1_demo/redes"])
     assert {k: v for k, v in vistas[0].items() if k != "experimento"} == esperada
 
 
@@ -293,7 +296,7 @@ def test_sin_bloque_experimento_el_error_dice_que_config_usar():
     (["experimento.run_ids=[0, 0]"], "run_ids"), (["experimento.run_ids=[2]"], "run_ids"),
     (["experimento.run_ids=[-1]"], "run_ids"), (["experimento.run_ids=[]"], "run_ids"),
     (["experimento.run_ids=[true]"], "run_ids"), (["experimento.run_ids=[0.5]"], "run_ids"),
-    (["experimento.run_ids=3"], "run_ids"), (["experimento.n_semillas=0", "semillas.n=30"], "n_semillas"),
+    (["experimento.run_ids=3"], "run_ids"), (["experimento.n_semillas=0"], "n_semillas"),
     (["experimento.solo_resumen=si"], "solo_resumen"), (["experimento.redes=[]"], "redes"),
     (["experimento.redes=red_mlp"], "redes"), (["experimento.referencias=[]"], "referencias"),
     (["experimento.referencias=[a/pred_test_ingenuo_estacional.parquet]"], REGRESION),
@@ -305,10 +308,16 @@ def test_validar_experimento_rechaza_lo_invalido(mesa, tmp_path, cambio, mensaje
     assert not (tmp_path / "res").exists()
 
 
-@pytest.mark.parametrize("n_semillas, n, esperado", [("null", 30, 30), ("null", 4, 4), ("2", 30, 2), ("2", 5, 5)])
-def test_n_semillas_null_es_semillas_n_y_un_set_de_semillas_n_siempre_manda(mesa, tmp_path, n_semillas, n, esperado):
+@pytest.mark.parametrize("n_semillas, n, esperado", [("null", 30, 30), ("null", 4, 4), ("2", 30, 2), ("2", 5, 2)])
+def test_n_semillas_null_es_semillas_n_y_si_no_manda_n_semillas(mesa, tmp_path, n_semillas, n, esperado):
     cfg = cfg_oficial(mesa, tmp_path, f"experimento.n_semillas={n_semillas}", n=n)
     assert ex.numero_de_semillas(cfg) == esperado
+
+
+@pytest.mark.parametrize("n", [3, 30])
+def test_en_la_demo_set_semillas_n_funciona_tambien_con_30(n):
+    """Núcleo §4.1: `--set semillas.n=…` sobre demo.yaml, también con el valor de base.yaml."""
+    assert ex.numero_de_semillas(apply_overrides(DEMO, [f"semillas.n={n}"])) == n and ex.numero_de_semillas(DEMO) == 2
 
 
 def test_redes_acepta_rutas_y_nombres(monkeypatch, mesa):
@@ -459,6 +468,14 @@ def test_t3_el_control_no_se_puede_quedar_vacio_ni_con_otras_semillas(otra_mesa,
 def test_t3_no_abre_la_demanda_solo_su_hash(mesa, tmp_path, monkeypatch):
     monkeypatch.setattr(pd, "read_parquet", lambda *a, **k: pytest.fail("verificar_hpo no debe abrir datos"))
     verificar(mesa, tmp_path)
+
+
+@pytest.mark.parametrize("nombre, otra", [("red_mlp", "red_secuencial"), ("red_secuencial", "red_mlp")])
+def test_un_red_yaml_con_el_nombre_de_la_otra_familia_es_un_error_claro(otra_mesa, tmp_path, nombre, otra):
+    """Aunque su contenido SÍ sea una ganadora (la de la otra familia)."""
+    shutil.copy2(otra_mesa / f"{otra}.yaml", otra_mesa / f"{nombre}.yaml")
+    with pytest.raises(ValueError, match=f"{nombre}.yaml.*modelo.tipo"):
+        verificar(otra_mesa, tmp_path, f"experimento.redes=[{otra_mesa / f'{nombre}.yaml'}]")
 
 
 # ================================================================================================= 3. mejor red (T5, E2)
@@ -663,7 +680,8 @@ def test_main_pasa_el_control_solo_a_los_run_id_de_la_reevaluacion(mesa, tmp_pat
     cfg = con_mejor_red(cfg_oficial(mesa, tmp_path, n=3))
     assert ex.main(cfg) == 0
     control = ex.verificar_hpo(cfg, PARTICION)["control"]
-    esperado = {("red_mlp", k): control["mlp"].get(k) for k in range(3)} | {("red_gru", k): control["secuencial"].get(k) for k in range(3)}
+    esperado = {("red_mlp", k): control["mlp"].get(k) for k in range(3)}
+    esperado |= {("red_gru", k): control["secuencial"].get(k) for k in range(3)}
     assert {(n, k): c for n, k, c in simulada} == esperado
     assert esperado[("red_mlp", 1)] is not None and esperado[("red_mlp", 2)] is None
 
@@ -696,7 +714,7 @@ def test_epocas_y_pesos_finales_no_cambian_si_se_altera_la_prueba_o_el_calendari
     cal = calendario.assign(festivo=calendario["festivo"] | despues, fin_de_anio=calendario["fin_de_anio"] | despues)
     for s, c in ((perturbada(serie), calendario), (serie, cal)):
         otra = ex.correr_semilla(cfg, s, c, PARTICION, 0)
-        assert {k: v for k, v in otra["curva"].items() if k != "tiempo_s"} == {k: v for k, v in base["curva"].items() if k != "tiempo_s"}
+        assert sin_tiempos(otra["curva"]) == sin_tiempos(base["curva"])
         assert mismos_pesos(otra, base) and otra["red"]._respaldo == base["red"]._respaldo
         assert not otra["prediccion"].equals(base["prediccion"])  # control: la perturbación sí llegó al pronóstico
 
@@ -728,7 +746,7 @@ def test_el_pronostico_de_un_origen_no_cambia_con_los_datos_posteriores_a_el(mes
 
 
 def test_la_escala_de_la_mase_es_de_train_hasta_fin_entrenamiento(mesa, serie, calendario, corrida):
-    """Alterar la prueba cambia el MAE pero no la escala: escala = MAE / MASE es la de `escalas_por_ruta` hasta fin_entrenamiento."""
+    """escala = MAE / MASE es la de `escalas_por_ruta` hasta fin_entrenamiento, y no la de fin_busqueda."""
     escalas = ev.escalas_por_ruta(serie, PARTICION, FIN_ENTRENAMIENTO)
     otras = ev.escalas_por_ruta(serie, PARTICION, FIN_BUSQUEDA)
     for ruta, m in corrida["metricas"]["por_ruta"].items():
@@ -752,8 +770,10 @@ def test_resumir_contra_calculo_a_mano_tres_semillas():
     # media 3; desviación muestral √((4 + 1 + 9)/2) = √7; la poblacional sería √(14/3)
     assert r["TODAS"]["mae"] == {"media": 3.0, "desviacion": pytest.approx(math.sqrt(7), rel=1e-15), "mediana": 2.0, "mejor": 1.0,
                                  "peor": 6.0}
-    assert r["por_ruta"]["a-b"]["mae"]["media"] == 6.0 and r["por_ruta"]["a-b"]["mae"]["desviacion"] == pytest.approx(2 * math.sqrt(7))
-    assert r["por_tramo"] == {"1-7": {"TODAS": {"mae": 3.0, "cobertura_q0.9": 3.0}, "por_ruta": {"a-b": {"mae": 3.0, "cobertura_q0.9": 3.0}}}}
+    assert r["por_ruta"]["a-b"]["mae"]["media"] == 6.0
+    assert r["por_ruta"]["a-b"]["mae"]["desviacion"] == pytest.approx(2 * math.sqrt(7))
+    nivel = {"mae": 3.0, "cobertura_q0.9": 3.0}
+    assert r["por_tramo"] == {"1-7": {"TODAS": nivel, "por_ruta": {"a-b": nivel}}}
     assert (r["n_validas"], r["n_fallidas"]) == (3, 0)
 
 
@@ -761,7 +781,8 @@ def test_resumir_en_cobertura_mejor_es_la_mas_cercana_al_nominal_y_peor_la_mas_l
     r = ex.resumir([corrida_de(1.0, c) for c in (0.99, 0.88, 0.75, 0.95)])
     # distancias a 0,9: 0,09; 0,02; 0,15; 0,05
     c = r["TODAS"]["cobertura_q0.9"]
-    assert (c["mejor"], c["peor"]) == (0.88, 0.75) and c["media"] == pytest.approx(0.8925) and c["mediana"] == pytest.approx(0.915)
+    assert (c["mejor"], c["peor"]) == (0.88, 0.75)
+    assert c["media"] == pytest.approx(0.8925) and c["mediana"] == pytest.approx(0.915)
 
 
 def test_resumir_una_semilla_y_con_fallidas():
@@ -775,7 +796,8 @@ def test_resumir_sin_validas_es_un_error_y_un_none_no_se_esconde():
         ex.resumir([corrida_de(0, estado="fallida")])
     r = ex.resumir([corrida_de(1.0, 0.9), {**corrida_de(1.0, 0.9), "metricas": {
         "TODAS": {"mae": 3.0, "cobertura_q0.9": None}, "por_ruta": {"a-b": {"mae": 1.0, "cobertura_q0.9": 0.9}},
-        "por_tramo": {"1-7": {"TODAS": {"mae": None, "cobertura_q0.9": 1.0}, "por_ruta": {"a-b": {"mae": 1.0, "cobertura_q0.9": 1.0}}}}}}])
+        "por_tramo": {"1-7": {"TODAS": {"mae": None, "cobertura_q0.9": 1.0},
+                              "por_ruta": {"a-b": {"mae": 1.0, "cobertura_q0.9": 1.0}}}}}}])
     assert r["TODAS"]["cobertura_q0.9"] == {"media": None, "desviacion": None, "mediana": None, "mejor": None, "peor": None,
                                             "n_nulos": 1}
     assert r["TODAS"]["mae"]["media"] == 2.0 and r["por_tramo"]["1-7"]["TODAS"]["mae"] is None
@@ -794,8 +816,8 @@ def test_comparar_con_la_regresion_a_mano():
     ref = {"TODAS": {"mase": {"media": 1.0}}, "por_ruta": {"a-b": {"mase": {"media": 2.0}}}}
     r = ex.comparar_con_referencia([c(0.9, 2.0), c(1.0, 1.0), c(1.4, 3.0), {"estado": "fallida"}], ref)
     # d = −0,1; 0; 0,4 → media 0,1; s = √((0,04 + 0,01 + 0,09)/2) = √0,07; gana estrictamente 1 (el empate no cuenta)
-    assert r["TODAS"] == {"mase_referencia": 1.0, "diferencia_media": pytest.approx(0.1), "desviacion": pytest.approx(math.sqrt(0.07)),
-                          "n_semillas_mejores": 1, "n_validas": 3}
+    assert r["TODAS"] == {"mase_referencia": 1.0, "diferencia_media": pytest.approx(0.1),
+                          "desviacion": pytest.approx(math.sqrt(0.07)), "n_semillas_mejores": 1, "n_validas": 3}
     assert r["por_ruta"]["a-b"]["n_semillas_mejores"] == 1 and r["por_ruta"]["a-b"]["diferencia_media"] == pytest.approx(0.0)
 
 
@@ -889,7 +911,8 @@ def test_pred_test_cumple_el_contrato_y_es_la_corrida_run_id_0(oficial, mesa, mo
     pd.testing.assert_frame_equal(pred, corridas_reales[modelo]["prediccion"], check_exact=True)
     assert pred.equals(pd.read_parquet(salida / "res" / "semillas" / "pred" / f"{modelo}_seed0.parquet"))
     assert not pred.equals(pd.read_parquet(salida / "res" / "semillas" / "pred" / f"{modelo}_seed1.parquet"))
-    tabla = ev.metricas_desde_archivo(salida / "res" / f"pred_test_{modelo}.parquet", pd.read_parquet(mesa / "serie.parquet"), PARTICION)
+    serie_mesa = pd.read_parquet(mesa / "serie.parquet")
+    tabla = ev.metricas_desde_archivo(salida / "res" / f"pred_test_{modelo}.parquet", serie_mesa, PARTICION)
     semilla0 = load_json(salida / "res" / "semillas" / f"{modelo}_seed0.json")
     assert ex.metricas_anidadas(tabla) == semilla0["metricas"]  # el archivo basta para reproducir las métricas
 
@@ -899,8 +922,8 @@ def test_el_json_de_la_semilla_es_compacto_y_trae_lo_pedido(oficial):
     ruta = salida / "res" / "semillas" / "red_mlp_seed1.json"
     assert ruta.read_text(encoding="utf-8").count("\n") == 1
     doc = load_json(ruta)
-    assert {"modelo", "run_id", "semilla", "estado", "mejor_epoca", "epoca_parada", "epocas", "n_parametros", "tiempo_s", "metricas",
-            "evidencia", "experimento_sha256", "archivos"} <= set(doc)
+    assert {"modelo", "run_id", "semilla", "estado", "mejor_epoca", "epoca_parada", "epocas", "n_parametros", "tiempo_s",
+            "metricas", "evidencia", "experimento_sha256", "archivos"} <= set(doc)
     assert (doc["modelo"], doc["run_id"], doc["semilla"], doc["estado"]) == ("red_mlp", 1, 2027, "completada")
     assert set(doc["metricas"]) == {"TODAS", "por_ruta", "por_tramo", "por_dia"}
     assert list(doc["metricas"]["por_tramo"]) == ["1-7", "8-14", "15-30"]
@@ -925,8 +948,8 @@ def test_evidencia_de_la_semilla_t9(oficial, mesa):
     cfg, salida = oficial
     e = load_json(salida / "res" / "semillas" / "red_gru_seed0.json")["evidencia"]
     assert set(e) == {"particion_sha256", "busqueda_sha256", "demanda_diaria_sha256", "calendario_sha256", "hpo_ensayos_sha256",
-                      "red_sha256", "codigo_sha256", "version_torch", "version_numpy", "version_pandas", "version_python", "hilos",
-                      "device", "cpu", "oficial"}
+                      "red_sha256", "codigo_sha256", "version_torch", "version_numpy", "version_pandas", "version_python",
+                      "hilos", "device", "cpu", "oficial"}
     assert e["demanda_diaria_sha256"] == hashlib.sha256((mesa / "serie.parquet").read_bytes()).hexdigest()
     assert e["calendario_sha256"] == hashlib.sha256((mesa / "calendario.parquet").read_bytes()).hexdigest()
     assert e["hpo_ensayos_sha256"] == hashlib.sha256((mesa / "hpo" / "hpo_ensayos.json").read_bytes()).hexdigest()
@@ -934,6 +957,7 @@ def test_evidencia_de_la_semilla_t9(oficial, mesa):
     assert e["codigo_sha256"] == hp.huella_codigo() and e["oficial"] is True and e["hilos"] == 1
     mlp = load_json(salida / "res" / "semillas" / "red_mlp_seed0.json")["evidencia"]
     assert {c for c in e if e[c] != mlp[c]} == {"red_sha256"}
+    assert e["cpu"].split("/")[-1] == torch.backends.cpu.get_cpu_capability()  # instrucciones vectoriales: cambian el resultado
     assert socket.gethostname() not in json.dumps(e) and os.environ.get("USER", "¿?") not in e["cpu"]
 
 
@@ -968,9 +992,9 @@ def test_orden_de_escritura_todo_lo_que_acompana_existe_cuando_se_escribe_el_jso
 
     monkeypatch.setattr(ex, "save_json", espia)
     ex.main(cfg)
-    assert vistos[0] == {"res/pred_test_red_mlp.parquet", "res/semillas/pred/red_mlp_seed0.parquet", "res/curvas/red_mlp_seed0.json",
-                         "res/curvas/red_mlp.json", "res/arquitectura/red_mlp.json", "mod/red_mlp_seed0.pt",
-                         "res/semillas/red_mlp_seed0.lock.tmp"}
+    assert vistos[0] == {"res/pred_test_red_mlp.parquet", "res/semillas/pred/red_mlp_seed0.parquet",
+                         "res/curvas/red_mlp_seed0.json", "res/curvas/red_mlp.json",
+                         "res/arquitectura/red_mlp.json", "mod/red_mlp_seed0.pt", "res/semillas/red_mlp_seed0.lock.tmp"}
 
 
 def test_la_escritura_atomica_no_deja_temporales_ni_toca_el_archivo_si_falla(tmp_path):
@@ -1015,7 +1039,8 @@ def test_summary_trae_todo_lo_de_t7(oficial, mesa, serie):
     assert {"particion_sha256", "busqueda_sha256", "demanda_diaria_sha256", "calendario_sha256", "hpo_ensayos_sha256",
             "version_torch"} <= set(doc["evidencia"]) and doc["evidencia"]["hpo_ensayos_sha256"]
     texto = json.dumps(doc, ensure_ascii=False)
-    assert "significativ" not in texto and any("fin_busqueda" in n for n in doc["notas"]) and any("ddof" in n for n in doc["notas"])
+    assert "significativ" not in texto and any("fin_busqueda" in n for n in doc["notas"])
+    assert any("ddof" in n for n in doc["notas"])
 
 
 def test_summary_es_oficial_solo_con_las_30_semillas(oficial, mesa, tmp_path, simulada):
@@ -1023,7 +1048,8 @@ def test_summary_es_oficial_solo_con_las_30_semillas(oficial, mesa, tmp_path, si
     cfg = con_mejor_red(cfg_oficial(mesa, tmp_path, n=30))
     ex.main(cfg)
     doc = load_json(tmp_path / "res" / "summary.json")
-    assert doc["oficial"] is True and doc["modelos"]["red_mlp"]["n_validas"] == 30 and doc["modelos"]["red_mlp"]["semillas"] == list(range(2026, 2056))
+    assert doc["oficial"] is True and doc["modelos"]["red_mlp"]["n_validas"] == 30
+    assert doc["modelos"]["red_mlp"]["semillas"] == list(range(2026, 2056))
 
 
 def test_un_resumen_oficial_con_menos_semillas_no_reemplaza_a_uno_con_mas(mesa, tmp_path, simulada):
@@ -1037,7 +1063,8 @@ def test_un_resumen_oficial_con_menos_semillas_no_reemplaza_a_uno_con_mas(mesa, 
 
 def test_una_corrida_con_una_sola_red_no_borra_la_otra_del_summary(mesa, tmp_path, simulada, capsys):
     cfg = con_mejor_red(cfg_oficial(mesa, tmp_path))
-    solo = {m: apply_overrides(cfg, [f"experimento.redes=[{mesa / f'red_{f}.yaml'}]"]) for f, m in (("mlp", "red_mlp"), ("secuencial", "red_gru"))}
+    solo = {m: apply_overrides(cfg, [f"experimento.redes=[{mesa / f'red_{f}.yaml'}]"])
+            for f, m in (("mlp", "red_mlp"), ("secuencial", "red_gru"))}
     assert ex.main(solo["red_mlp"]) == 0
     assert not (tmp_path / "res" / "summary.json").exists()
     salida = capsys.readouterr().out
@@ -1086,14 +1113,17 @@ def test_reanudar_corre_solo_la_que_falta_y_es_identico_a_una_corrida_limpia(ofi
     (tmp_path / "res" / "semillas" / "red_mlp_seed1.json").unlink()
     (tmp_path / "mod" / "red_mlp_seed1.pt").write_bytes(b"a medias")  # una corrida interrumpida dejó restos
     original, corridas = ex.correr_semilla, []
-    monkeypatch.setattr(ex, "correr_semilla", lambda *a, **k: corridas.append((a[0]["modelo"]["tipo"], a[4])) or original(*a, **k))
+    monkeypatch.setattr(ex, "correr_semilla",
+                        lambda *a, **k: corridas.append((a[0]["modelo"]["tipo"], a[4])) or original(*a, **k))
     assert ex.main(cfg) == 0
     assert corridas == [("mlp", 1)]
-    limpia = {n: load_json(oficial[1] / "res" / n) for n in ("semillas/red_mlp_seed1.json", "summary.json", "curvas/red_mlp_seed1.json")}
+    limpia = {n: load_json(oficial[1] / "res" / n) for n in (
+        "semillas/red_mlp_seed1.json", "summary.json", "curvas/red_mlp_seed1.json")}
     for nombre, doc in limpia.items():
         assert sin_tiempos(load_json(tmp_path / "res" / nombre)) == sin_tiempos(doc), nombre
     pred = "semillas/pred/red_mlp_seed1.parquet"
-    pd.testing.assert_frame_equal(pd.read_parquet(tmp_path / "res" / pred), pd.read_parquet(oficial[1] / "res" / pred), check_exact=True)
+    nueva, anterior = (pd.read_parquet(r / "res" / pred) for r in (tmp_path, oficial[1]))
+    pd.testing.assert_frame_equal(nueva, anterior, check_exact=True)
 
 
 def test_relanzar_todo_completo_no_entrena_nada_ni_cambia_el_summary(oficial, mesa, tmp_path, simulada):
@@ -1103,8 +1133,9 @@ def test_relanzar_todo_completo_no_entrena_nada_ni_cambia_el_summary(oficial, me
     assert (tmp_path / "res" / "summary.json").read_bytes() == antes
 
 
-CAMPOS_T9 = ("particion_sha256", "busqueda_sha256", "demanda_diaria_sha256", "calendario_sha256", "hpo_ensayos_sha256", "red_sha256",
-             "codigo_sha256", "version_torch", "version_numpy", "version_pandas", "version_python", "hilos", "device", "cpu", "oficial")
+CAMPOS_T9 = ("particion_sha256", "busqueda_sha256", "demanda_diaria_sha256", "calendario_sha256", "hpo_ensayos_sha256",
+             "red_sha256", "codigo_sha256", "version_torch", "version_numpy", "version_pandas", "version_python", "hilos",
+             "device", "cpu", "oficial")
 
 
 @pytest.mark.parametrize("campo", CAMPOS_T9)
@@ -1118,7 +1149,7 @@ def test_una_semilla_con_otra_evidencia_es_error_antes_de_entrenar(oficial, mesa
     antes = ruta.read_bytes()
     with pytest.raises(ValueError, match=campo) as error:
         ex.main(apply_overrides(cfg, [f"experimento.redes=[{mesa / 'red_mlp.yaml'}]"]))
-    assert "red_gru_seed1.json" in str(error.value) and "borra" in str(error.value).lower() and "experimento.carpeta" in str(error.value)
+    assert all(x in str(error.value) for x in ("red_gru_seed1.json", "borra", "experimento.carpeta"))
     assert simulada == [] and ruta.read_bytes() == antes
 
 
@@ -1216,7 +1247,8 @@ def test_una_fallida_se_registra_no_se_reemplaza_ni_se_reintenta_y_el_summary_la
     assert (resumen["n_validas"], resumen["n_fallidas"], resumen["n_semillas"]) == (9, 1, 10)
     assert resumen["semillas"] == list(range(2026, 2036)) and resumen["semillas_fallidas"] == [2030]
     assert len(list((tmp_path / "res" / "semillas").glob("red_mlp_seed*.json"))) == 10  # no hay semilla 10 de reemplazo
-    valores = [load_json(tmp_path / "res" / "semillas" / f"red_mlp_seed{k}.json")["metricas"]["TODAS"]["mase"] for k in range(10) if k != 4]
+    docs = [load_json(tmp_path / "res" / "semillas" / f"red_mlp_seed{k}.json") for k in range(10) if k != 4]
+    valores = [d["metricas"]["TODAS"]["mase"] for d in docs]
     assert resumen["TODAS"]["mase"]["media"] == pytest.approx(np.mean(valores), rel=1e-12)
     antes, n = ruta.read_bytes(), len(simulada)
     assert ex.main(cfg) == 0 and len(simulada) == n and ruta.read_bytes() == antes  # no se reintenta
@@ -1386,11 +1418,86 @@ def test_en_vivo_solo_mejor_red_es_un_error(mesa, tmp_path):
         ex.main(cfg_en_vivo(mesa, tmp_path, "experimento.solo_mejor_red=true"))
 
 
-def test_en_vivo_con_otra_red_en_la_misma_carpeta_es_error_que_dice_como_arreglarlo(mesa, tmp_path, simulada):
+def test_en_vivo_dos_demos_seguidas_con_distinta_red_en_la_misma_carpeta(mesa, tmp_path):
+    """Corridas reales: el cambio en vivo (núcleo §4.1) termina y da lo de la SEGUNDA, como en una carpeta limpia."""
     ex.main(cfg_en_vivo(mesa, tmp_path))
-    with pytest.raises(ValueError, match="red_sha256.*experimento.carpeta"):
-        ex.main(cfg_en_vivo(mesa, tmp_path, "modelo.unidades=4"))
-    ex.main(cfg_en_vivo(mesa, tmp_path / "otra", "modelo.unidades=4"))
+    primero = load_json(tmp_path / "res_demo" / "summary.json")
+    ex.main(cfg_en_vivo(mesa, tmp_path, "modelo.unidades=4"))
+    ex.main(cfg_en_vivo(mesa, tmp_path / "limpia", "modelo.unidades=4"))
+    segundo, limpio = (load_json(r / "res_demo" / "summary.json") for r in (tmp_path, tmp_path / "limpia"))
+    assert sin_tiempos(segundo) == sin_tiempos(limpio)
+    assert segundo["modelos"]["red_mlp"]["n_parametros"] < primero["modelos"]["red_mlp"]["n_parametros"]
+    assert archivos(tmp_path / "res_demo") == archivos(tmp_path / "limpia" / "res_demo")
+
+
+@pytest.mark.parametrize("tipo", ["gru", "mlp"])
+def test_en_vivo_se_vuelve_a_correr_todo_y_se_borran_los_restos_de_otras_demos(mesa, tmp_path, simulada, tipo):
+    """Otro modelo, o menos semillas: no quedan archivos de la demo anterior; la misma config tampoco se salta nada."""
+    ex.main(cfg_en_vivo(mesa, tmp_path, n=3))
+    simulada.clear()
+    ex.main(cfg_en_vivo(mesa, tmp_path, f"modelo.tipo={tipo}", n=2))
+    assert [(m, k) for m, k, _ in simulada] == [(f"red_{tipo}", 0), (f"red_{tipo}", 1)]
+    limpia = tmp_path / "limpia"
+    ex.main(cfg_en_vivo(mesa, limpia, f"modelo.tipo={tipo}", n=2))
+    for carpeta in ("res_demo", "mod_demo"):
+        assert archivos(tmp_path / carpeta) == archivos(limpia / carpeta)
+    assert load_json(tmp_path / "res_demo" / "summary.json")["n_semillas"] == 2
+
+
+def test_en_vivo_solo_borra_lo_que_este_modulo_escribe(mesa, tmp_path, simulada):
+    ajenos = ["res_demo/redes/curvas/red_mlp.json", "res_demo/hpo_ensayos.json", "res_demo/pred_test_ingenuo_estacional.parquet",
+              "res_demo/semillas/notas.json", "res_demo/semillas/otro_seed0.json", "mod_demo/red_mlp.pt",
+              "mod_demo/otro_seed0.pt", "res_demo/mejor_red.json"]
+    for a in ajenos:
+        (tmp_path / a).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / a).write_text("no me borres", encoding="utf-8")
+    ex.main(cfg_en_vivo(mesa, tmp_path, n=3))
+    ex.main(cfg_en_vivo(mesa, tmp_path, "modelo.tipo=gru"))
+    assert all((tmp_path / a).read_text(encoding="utf-8") == "no me borres" for a in ajenos)
+
+
+def test_en_vivo_run_ids_no_borra_las_de_otro_proceso_y_si_las_de_otra_red(mesa, tmp_path, simulada):
+    """Misma red: la semilla que no se pide es de otro proceso y se conserva. Otra red: es un resto y no puede mezclarse."""
+    res = tmp_path / "res_demo"
+    ex.main(cfg_en_vivo(mesa, tmp_path, "experimento.run_ids=[1]"))
+    antes = (res / "semillas" / "red_mlp_seed1.json").read_bytes()
+    ex.main(cfg_en_vivo(mesa, tmp_path, "experimento.run_ids=[0]"))
+    assert (res / "semillas" / "red_mlp_seed1.json").read_bytes() == antes and (res / "summary.json").is_file()
+    ex.main(cfg_en_vivo(mesa, tmp_path, "experimento.run_ids=[0]", "modelo.unidades=4"))
+    assert not (res / "semillas" / "red_mlp_seed1.json").exists() and not (res / "summary.json").exists()
+
+
+def test_en_vivo_con_la_semilla_en_curso_en_otro_proceso_no_se_borra_nada(mesa, tmp_path, simulada):
+    ex.main(cfg_en_vivo(mesa, tmp_path))
+    (tmp_path / "res_demo" / "semillas" / "red_mlp_seed1.lock.tmp").write_text("")
+    antes = archivos(tmp_path)
+    with pytest.raises(ValueError, match="red_mlp_seed1.lock.tmp"):
+        ex.main(cfg_en_vivo(mesa, tmp_path))
+    assert archivos(tmp_path) == antes
+
+
+def test_en_vivo_solo_resumen_exige_la_misma_evidencia_y_no_borra(mesa, tmp_path, simulada):
+    ex.main(cfg_en_vivo(mesa, tmp_path))
+    antes = archivos(tmp_path)
+    n = len(simulada)
+    with pytest.raises(ValueError, match="red_sha256.*solo_resumen"):
+        ex.main(cfg_en_vivo(mesa, tmp_path, "modelo.unidades=4", "experimento.solo_resumen=true"))
+    assert ex.main(cfg_en_vivo(mesa, tmp_path, "experimento.solo_resumen=true")) == 0
+    assert archivos(tmp_path) == antes and len(simulada) == n
+
+
+def test_en_vivo_una_fallida_se_vuelve_a_intentar(mesa, tmp_path, simulada, diverge_en):
+    diverge_en({("red_mlp", 1): "final"})
+    with pytest.raises(ValueError, match="1 semillas fallidas"):
+        ex.main(cfg_en_vivo(mesa, tmp_path))
+    diverge_en({("red_mlp", 1): None})
+    assert ex.main(cfg_en_vivo(mesa, tmp_path)) == 0
+
+
+def test_la_corrida_oficial_nunca_limpia_una_carpeta(mesa, tmp_path, simulada):
+    plan = ex.preparar(cfg_oficial(mesa, tmp_path))
+    with pytest.raises(ValueError, match="en vivo"):
+        ex.limpiar_demo(plan)
 
 
 # ================================================================================================= 14. modelo guardado
@@ -1461,7 +1568,7 @@ def test_el_avance_no_muestra_metricas_de_prueba(mesa, tmp_path, simulada, capsy
     assert len(avance) == 4 and all(
         re.fullmatch(r"\[red_\w+\] run_id \d+ semilla \d+: completada, época \d+/\d+, \d+ s", x) for x in avance)  # nada más
     assert not re.search(r"mase|mae|rmse|pinball|cobertura", salida, re.I)
-    for valor in (corridas_reales["red_mlp"]["metricas"]["TODAS"]["mase"], corridas_reales["red_gru"]["metricas"]["TODAS"]["mae"]):
+    for valor in (corridas_reales[m]["metricas"]["TODAS"]["mase"] for m in ("red_mlp", "red_gru")):
         assert f"{valor:.3f}" not in salida
     assert "hereda" not in salida and "regularizacion:" not in salida  # run.py ya imprime la config
 
