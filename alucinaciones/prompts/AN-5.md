@@ -172,3 +172,10 @@ La pregunta va resumida; la respuesta es la opción que Andrés eligió, literal
 | E1 | T3 exige la ganadora y la demo (T8) usa una red diminuta; además los `--set modelo.*` no harían nada | Modo en vivo (Recomendado) |
 | E2 | T5 escribe `mejor_red` antes de la prueba y T9 escribe `summary.json` al final | Archivo aparte (Recomendado) |
 | E3 | Configuraciones de búsqueda de las referencias: 1 (T7) o 0 (archivo de Camila) | El de Camila: 0 (Recomendado) |
+
+### Respuestas antes de lanzar (2026-11-30)
+| Pregunta (resumen) | Respuesta literal |
+|---|---|
+| ¿Sondeo de bordes antes de mirar la prueba? | No, no lo haremos |
+| Aviso formal de que la búsqueda terminó (§6) | La búsqueda terminó (no tengo más procesos de shell ejecutandose en segundo plano) |
+| ¿PR de AN-4 y AN-5 juntos o separados? | Juntos |

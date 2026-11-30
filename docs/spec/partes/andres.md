@@ -210,6 +210,7 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-4.md`. S1–S12 salen del
   - Las ganadoras superan a su segunda por 0,003, menos que el ruido entre semillas (3 de 5 semillas en las dos familias): son «las elegidas», no «las mejores». La MLP no mejoró a la
     de AN-3; la secuencial sí bajó (≈ 0,03).
   - **Bordes:** las dos en ventana 56, embedding 4 y decodificador 16; la secuencial además en 2 capas, lr 2,97e-3 (tope 3e-3) y dropout 0,288 (tope 0,3): el óptimo puede estar fuera.
+    [DECIDIDO, Andrés, 30-nov, antes de mirar la prueba] no se amplía el espacio: se declara en el blog.
   - **Calibración:** en 11001-15759 el P90 cubre 0,52 (MLP) y 0,61 (GRU), y 0,95–1,00 en las otras cinco; el P50 agregado cubre 0,39 y 0,32 (debería ser 0,5). Poisson, Adam y GRU
     van confundidos en los ensayos: no se concluye cuál es mejor.
   - Configuraciones ya miradas en validación antes de la búsqueda: 4 del prototipo y 2 de AN-3.
