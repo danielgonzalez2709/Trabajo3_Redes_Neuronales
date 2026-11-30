@@ -92,7 +92,7 @@ Next.js estático en Vercel, como el Trabajo 2. Página de inicio con enlaces a 
 | DA-7 | Página de conducción (ONNX + CAM + umbral) | sáb 28–dom 29 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Paridad de probabilidades y mapa con los casos de `meta.json` | 🟨 (CAM pintado y CAM ≡ Grad-CAM verificado con el juguete; falta el modelo real) |
 | DA-8 | Página de recomendación (existente + perfil nuevo) | dom 29 | implementador-web (Sonnet) | revisor-spec (Sonnet) | Paridad del top-K | ✅ (29-nov: JSON reales de JJ-7; paridad de los 14 casos en `servido.test.ts`; buscador de usuarios y avisos de los datos) |
 | DA-9 | Blog: integración, secciones propias, publicación | lun 30 | redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | `mkdocs build --strict` sin errores; sin figuras huérfanas | 🟨 (borrador de 08 «Aplicación web») |
-| DA-10 | Video promocional | jue 26–lun 30 | implementador-web (Sonnet) | — | 2–3 min, publicado, enlazado en app y blog | 🟨 (guion listo) |
+| DA-10 | Video promocional | jue 26–lun 30 | implementador-web (Sonnet) | — | 2–3 min, publicado, enlazado en app y blog | 🟨 (29-nov: proyecto Remotion con las 9 escenas, 2:30; faltan clips, música y cifras de M1/M2) |
 | DA-11 | Notebook `00_sustentacion` (una celda por módulo) | dom 29 | implementador (Sonnet) | tutor-sustentacion (Sonnet) | Corre completo en < 2 min por módulo | 🟨 (29-nov: M3 corre en vivo ≈ 21 s; M1 espera `run.py m1` de AN-5 y M2 `configs/m2/demo.yaml`) |
 | DA-12 | Sección uso de IA (prompts principales e impacto) | dom 29 | redactor-tecnico (Sonnet) | — | Prompts literales enlazados a `alucinaciones/prompts/` | ✅ (29-nov: blog 11 con 13 prompts principales enlazados e impacto con cifras de la cacería) |
 
