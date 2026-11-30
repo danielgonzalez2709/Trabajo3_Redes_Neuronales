@@ -1,0 +1,30 @@
+# M2 — CNN propia: 30 semillas (JO-6; docs/spec/partes/jose.md §3.3, D11-D16; Anexo, «Regla de comparación justa»).
+# Uso (REAL, escribe en lo versionado; ≈ 2-3 h con la RTX 3050 Ti; ~65 s por corrida según hpo_ensayos.json):
+#   .venv/Scripts/python run.py m2 --config configs/m2/semillas_cnn_propia.yaml
+# PRUEBA DE HUMO (2 corridas; TODAS las salidas redirigidas, nunca pisa lo versionado):
+#   .venv/Scripts/python run.py m2 --config configs/m2/semillas_cnn_propia.yaml --set semillas.n_corridas=2 #     --set salida.carpeta=results/data/m2_demo --set salida.summary=results/data/m2_demo/summary.json #     --set salida.modelo=models/m2_demo/cnn_propia.pt
+# D11: NO se copia nada de la búsqueda: `hereda` toma entrada, aumentos, modelo, espacio, entrenamiento (épocas máximas, paciencia,
+#      AMP) y el bloque `hiperparametros` elegido directamente de cnn_propia.yaml (`hiperparametros_desde: config`), así que no pueden
+#      desincronizarse. Si se repite la búsqueda, la huella de cada semilla cambia y D16 recalcula las 30.
+# Los JSON por semilla van a <salida.carpeta>/semillas/ (D13); curvas/ y arquitectura/ del run_id_final reemplazan a los de la
+# búsqueda (los de la búsqueda se conservan como <modelo>_busqueda.json).
+
+hereda: cnn_propia.yaml
+
+etapa: semillas                  # D11: experimento.main despacha por esta clave
+
+semillas:                        # D12
+  base_seed: 2026                # semilla efectiva de la corrida k = base_seed + k (src/comun/seeds.py, núcleo §7.1)
+  n_corridas: 30                 # run_id = 0…29 (Anexo: al menos 30 semillas)
+  run_id_final: 0                # D14: el modelo final es la semilla 0, fijada ANTES de ver resultados; nunca por prueba
+
+salida:                          # D13-D15
+  carpeta: results/data/m2       # semillas/, curvas/, arquitectura/ y semillas/<modelo>_predicciones_prueba.csv
+  summary: results/data/m2/summary.json    # clave `modelo_clave`; no se borran `logistica` ni la otra red
+  modelo_clave: cnn_propia
+  modelo: models/m2/cnn_propia.pt            # state_dict del run_id_final únicamente (D14)
+  config_destino: null           # heredado de la búsqueda; esta etapa NO reescribe configs
+
+busqueda_previa:                 # de dónde salen n_configuraciones_busqueda y el tiempo de búsqueda (no a mano)
+  hpo: results/data/m2/hpo_ensayos.json      # clave `cnn_propia` (solo lectura)
+  rondas_anteriores: [{archivo: results/data/m2/hpo_ensayos_cnn_propia_ronda1.json, clave: cnn_propia}]   # D10: 30 = 15 de la ronda 2 + 15 de la ronda 1

@@ -1,14 +1,15 @@
 """M2 — experimento (``python run.py m2 --config ...``; núcleo §4). Despacha por la clave ``etapa`` de la config.
 
 Etapas: ``referencia`` (JO-4: características de ResNet-18 congelada + regresión logística) y ``busqueda`` (JO-5: búsqueda
-Optuna de la CNN propia y del ajuste fino, según ``familia``). JO-6 agregará las 30 semillas sobre este mismo despacho, sin
-tocar ``run.py``.
+Optuna de la CNN propia y del ajuste fino, según ``familia``) y ``semillas`` (JO-6: 30 semillas de cada red, sobre este mismo
+despacho y sin tocar ``run.py``).
 """
 from __future__ import annotations
 
 import importlib
 
-ETAPAS = {"referencia": "src.m2_conduccion.referencia", "busqueda": "src.m2_conduccion.busqueda"}
+ETAPAS = {"referencia": "src.m2_conduccion.referencia", "busqueda": "src.m2_conduccion.busqueda",
+          "semillas": "src.m2_conduccion.semillas"}
 
 
 def main(cfg: dict) -> int:
