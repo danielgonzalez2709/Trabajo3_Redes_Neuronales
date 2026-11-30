@@ -95,11 +95,11 @@ export const E7Confianza: React.FC = () => {
         archivo=""
         toma="T4 + T3"
         quien="Camila y Andrés"
-        texto="Camila: «No te prometemos magia. Cada red compite contra un modelo de referencia, con los mismos datos y el mismo presupuesto.» Andrés: «Repetimos cada entrenamiento con 30 semillas, para ver cuánto varía.»"
+        texto="Camila: «No te prometemos magia. Cada red compite contra un modelo de referencia, con los mismos datos y el mismo presupuesto.» Andrés: «Repetimos cada entrenamiento con 30 semillas. Y te contamos qué ganó y qué no: en las fotos de cabina ganó la red; en los destinos, nada superó al azar.»"
         inicio={0}
         compacto
         silenciar={false}
-        style={{ position: "absolute", left: 140, top: 830, width: 1640, height: 150 }}
+        style={{ position: "absolute", left: 140, top: 815, width: 1640, height: 200 }}
       />
     </AbsoluteFill>
   );
