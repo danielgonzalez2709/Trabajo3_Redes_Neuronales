@@ -1,14 +1,14 @@
 ## Uso de IA
 
-<!-- borrador DA-9a (redactor-tecnico, Sonnet): solo la parte metodológica y ejemplos reales de revisión de DA-1 y DA-3. Falta la lista final de prompts principales y la discusión final de impacto (DA-12). Pendiente de revisión de Daniel. -->
+<!-- DA-9a (redactor-tecnico, Sonnet): metodología y revisiones de DA-1 y DA-3. DA-12 (sesión de Daniel, 29-nov): prompts principales e impacto, con cifras de alucinaciones/prompts/ y alucinaciones/registro.md. -->
 
 El enunciado espera que se use inteligencia artificial y advierte que esta se equivoca, a veces con total seguridad. Este equipo
 trabajó con Claude Code y organizó el uso de la IA como un proceso con reglas, no como una conversación suelta: un Spec que manda,
 subagentes con tareas pequeñas y revisores que no son quien escribió. Esta sección explica el proceso, dónde queda la evidencia
 y qué detectaron los revisores en las dos primeras tareas de datos de M1 (DA-1 y DA-3).
 
-Este borrador fue escrito por el agente `redactor-tecnico` (Sonnet) a partir de un prompt guardado en
-`alucinaciones/prompts/DA-9a.md`, y los juicios sobre impacto quedan marcados para que Daniel los valide.
+Esta misma sección la escribió primero el agente `redactor-tecnico` (Sonnet) con el prompt `alucinaciones/prompts/DA-9a.md`; la
+sesión de Daniel la completó con los prompts principales y el impacto, a partir de lo que registran el repositorio y la cacería.
 
 ### Spec Driven y Subagent Driven Development
 
@@ -90,7 +90,42 @@ letra: `DA-1a`, `DA-1b`… son los prompts de implementación de la tarea DA-1; 
 `DA-1-revision.md` y `DA-3-revision.md` contienen los prompts de los revisores. La razón es doble: el enunciado exige el prompt
 literal de cada hallazgo de la cacería, y un prompt que se reconstruye de memoria después deja de ser evidencia.
 
-<!-- pendiente: lista final de los prompts principales con enlace al repositorio y discusión de su impacto en el resultado final (DA-12). -->
+Los prompts se guardan por tarea y por agente: [`JJ-6`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/JJ-6.md) es el que el integrante escribió a su sesión principal y
+`JJ-6-verificador-matematico.md` el que esa sesión envió al verificador. A la entrega hay 212 prompts literales: 102 de Juan José,
+36 de José, 27 de Andrés, 27 de Camila y 20 de Daniel ([carpeta completa](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts)). La diferencia no mide quién usó más la IA:
+mide cuántas vueltas de revisión necesitó cada tarea y cuánto se partió el trabajo entre agentes.
+
+### Prompts principales
+
+La [[tab:uso-ia-prompts]] reúne, por módulo, los prompts que produjeron las piezas centrales del trabajo. Se eligieron los que abren
+cada tarea (el que escribe el integrante o el que envía su sesión al primer implementador) y, para cada uno, lo que salió y qué
+error atrapó después un revisor. Los demás (correcciones, revisores, documentador) están en la misma carpeta con el mismo prefijo.
+
+::: tabla uso-ia-prompts
+Título: Prompts principales del trabajo, qué pedían y qué salió de ellos
+Fuente: `alucinaciones/prompts/` (prompts literales) y `alucinaciones/registro.md` (candidatos de la cacería, con su evidencia). Los prompts de la sesión principal son mensajes del integrante; los demás, de la sesión principal a un subagente.
+
+| Módulo | Integrante | Prompt | Lo recibe | Qué pedía | Qué salió y qué se corrigió |
+|---|---|---|---|---|---|
+| Común | Daniel | [`DA-1b`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/DA-1b.md) | `implementador` (Sonnet) | Portar del Trabajo 2 la infraestructura: configuración, CLI, semillas, pruebas, hook del blog | La infraestructura que usan los cinco; también el origen de H-01: la marca `\bibliografia` quedó guardada con un carácter de control |
+| M1 | Daniel | [`DA-3a`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/DA-3a.md) | `curador-datos` (Sonnet) | Construir las 6 series diarias de M1 desde el crudo de datos.gov.co con la regla de anómalos y días sin registro | `demanda_diaria.parquet`; los revisores corrigieron un conteo y la fecha de descarga ([[tab:uso-ia-revisiones]]) |
+| M1 | Camila | [`CA-3a`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/CA-3a.md) | `implementador-experto` (Opus) | `dimensionar()`: flota y conductores a partir del pronóstico y de los parámetros operativos con fuente | La operación de M1; en su continuación (CA-3d) una cifra falsa en el comentario de una prueba |
+| M1 | Camila | [`CA-6a`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/CA-6a.md) | `investigador-fuentes` (Sonnet) | Buscar fuentes de costos de flota para la pregunta de negocio 4 | El `cazador-alucinaciones` encontró una conclusión que el índice citado no permite («arrendar mueve ~un tercio de los costos») |
+| M1 | Andrés | [`AN-1`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/AN-1.md) | sesión principal (Opus) | Prompt de 202 líneas de Andrés: partición, origen rodante, métricas y pérdidas, explicado paso a paso | El arnés de evaluación; el `auditor-fugas` corrigió lo que el implementador afirmaba de la prueba de perturbación |
+| M1 | Andrés | [`AN-2a`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/AN-2a.md) | `implementador-experto` (Opus) | Pérdidas binomial negativa y cuantílica «en espacio log, estable» | El `verificador-matematico` halló un gradiente erróneo en k = 10⁴ por un `clamp` que nadie pidió |
+| M1 | Andrés | [`AN-3`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/AN-3.md) | sesión principal (Opus) | MLP, GRU y LSTM con parada temprana fuera de `ajustar()` | Las redes de M1; la premisa «bit a bit en CPU», que venía en el prompt y no se cumplía con otro número de hilos |
+| M2 | José | [`JO-3`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/JO-3.md) | sesión principal (Opus) | Tres mensajes cortos: arrancar JO-3 y aceptar las decisiones D1–D5 que propuso la sesión | La partición sin fuga de M2 (341 grupos); tres candidatos: uno del implementador que el `auditor-fugas` desmintió y dos de la propia sesión principal |
+| M2 | José | [`JO-4`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/JO-4.md) | sesión principal (Opus) | «Toma las decisiones que consideres adecuado»: la sesión decidió D1–D6 por delegación | La logística de referencia (F1 macro 0,521); el `revisor-calidad` afirmó un comportamiento del CLI que no existe |
+| M3 | Juan José | [`JJ-3`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/JJ-3.md) | sesión principal (Opus) | Partición por usuario sin fuga, con la premisa humana de que un acierto por lugar «es trivial» | La partición de M3; el `auditor-fugas` mostró que el acierto observado (204) es el esperado por azar (198,0): la premisa no se sostenía |
+| M3 | Juan José | [`JJ-4`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/JJ-4.md) | sesión principal (Opus) | Popularidad, factorización ALS y métricas @K, con rangos de búsqueda propuestos por la sesión | La «mejor» factorización era la solución trivial X = Y = 0; la detectó el `verificador-matematico` |
+| M3 | Juan José | [`JJ-5`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/JJ-5.md) | sesión principal (Opus) | Red de dos torres, búsqueda de 20 ensayos y 30 semillas | La red de M3; una medida de «personalización» propuesta en el prompt que no mide la personalización del ranking |
+| M3 | Juan José | [`JJ-6`](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales/blob/main/alucinaciones/prompts/JJ-6.md) | sesión principal (Opus) | Preguntas de negocio, cinco usuarios y figuras mínimas | En cuatro vueltas, el `verificador-matematico` corrigió cinco errores del blog 07 y el intervalo de la campaña |
+:::
+
+Hay dos formas de dirigir en la tabla. Andrés y Juan José escribieron prompts largos y estructurados (qué leer, reglas, criterios de
+aceptación, qué decisiones siguen abiertas); José dio mensajes cortos y delegó decisiones en la sesión principal, que las dejó
+escritas como «[DECIDIDO por la sesión principal por delegación de José]» en su spec. Las dos funcionaron porque las decisiones
+quedan en el Spec, donde cualquiera las puede revisar, y no solo en la conversación.
 
 ### Qué detectaron los revisores en DA-1 y DA-3
 
@@ -117,24 +152,62 @@ Fuente: `alucinaciones/prompts/DA-1-revision.md` y `DA-1d.md` (DA-1); `alucinaci
 
 Dos aclaraciones sobre estos ejemplos. Primero, son defectos del código y de la documentación que generó la IA y que el flujo
 atrapó antes de que otro integrante los consumiera; por sí solos no son «hallazgos de la cacería» hasta que tengan su prompt
-literal, la respuesta de la IA y la evidencia, con las seis partes que pide el enunciado (el registro de hallazgos a la fecha de
-este borrador no tiene hallazgos confirmados, `docs/MEMORIA.md`). Segundo, las inconsistencias entre el diccionario de datos.gov.co
+literal, la respuesta de la IA y la evidencia, con las seis partes que pide el enunciado (a la entrega el registro tiene 36 candidatos y Andrés, que consolida la cacería, decide cuáles se numeran como hallazgos;
+ver la sección «Cacería de la alucinación»). Segundo, las inconsistencias entre el diccionario de datos.gov.co
 y los datos mismos, documentadas en la sección de datos de M1, son un hallazgo sobre los datos, no una alucinación, salvo que alguna
 IA haya afirmado lo contrario con un prompt guardado.
 
 <!-- revisar: Daniel — decide cuáles de estas filas pasan al registro de la cacería (alucinaciones/registro.md). El auditor-fugas (DA-3) declaró «candidatos a hallazgo: ninguno». -->
 
-### Impacto
+### Impacto en el resultado final
 
-<!-- revisar: Daniel — todo lo de este apartado es juicio sobre el impacto de la IA y debe ser tuyo; lo siguiente es solo un borrador basado en lo medible. -->
+**Qué hizo la IA y qué hicieron las personas.** Casi todo el código, las pruebas y los borradores del blog los escribieron
+subagentes. Las personas escribieron el Spec, tomaron las decisiones marcadas como [DECIDIDO] en cada spec personal, revisaron
+cada pull request y decidieron qué se corregía. Cuando una decisión se delegó en la IA (JO-4, por ejemplo), quedó escrita como
+delegada, con su justificación, para que el integrante la pueda defender.
 
-Lo que se puede afirmar con evidencia del repositorio es lo siguiente. El flujo con revisores separados atrapó defectos reales en
-la infraestructura (DA-1) y en las series de M1 (DA-3) antes de que alguien los consumiera, y llevó a cambios en el Spec
-(la versión 0.5, «a partir de auditor-fugas», en la cabecera de `docs/spec/SPEC.md`). El verificador de fugas pudo cuantificar cuánto cambiaría una
-métrica si se usara una variable no conocible 30 días antes, algo que ni el implementador ni la revisión de código revisan por sí solos.
+**Lo que los revisores atraparon.** El registro de la cacería tiene 36 candidatos: 20 de M3, 8 de M2, 7 de M1 y 1 común
+(`alucinaciones/registro.md`). En 25 de ellos el detector fue uno de los tres verificadores adversariales en Opus
+(`verificador-matematico`, `auditor-fugas` o `cazador-alucinaciones`); el resto lo encontraron el `revisor-spec`, el
+`revisor-calidad`, la propia sesión principal o un integrante. Sin esos verificadores habrían llegado al reporte, entre otros:
 
-Lo que este reporte todavía no puede afirmar, y debe decidir Daniel con la evidencia que reúna el resto del equipo: cuánto tiempo
-ahorró la IA en la práctica, qué porcentaje del código quedó tal como lo generó el implementador, y si hubo errores que ningún
-revisor atrapó y se descubrieron después.
+- una factorización «óptima» que era la solución trivial X = Y = 0 (JJ-4);
+- un gradiente erróneo de la binomial negativa en k = 10⁴ (AN-2);
+- una garantía de reproducibilidad «bit a bit» que no se cumplía al cambiar el número de hilos (AN-3);
+- conclusiones del blog que la tabla de al lado contradice (JJ-6) y una interpretación de un índice de costos que la fuente no
+  permite (CA-6a).
 
-<!-- pendiente: impacto cuantitativo (tiempo, proporción de código generado, errores no atrapados) y lecciones del equipo completo (DA-12). -->
+**Los errores también nacen en el prompt.** Varios candidatos no los inventó el agente que los escribió: venían como premisa en el
+prompt (de una persona o de la sesión principal) y el agente los convirtió en un hecho. Pasó con «un acierto por lugar es trivial»
+(JJ-3, premisa humana; lo observado era lo esperado por azar), con «bit a bit en CPU» (AN-3), con los rangos de búsqueda que
+llevaron a X = Y = 0 (JJ-4) y con la medida de «personalización» (JJ-5). Por eso los verificadores reciben el criterio de
+aceptación y no las conclusiones esperadas.
+
+**El Spec cambió por la IA, a propósito.** El `auditor-fugas` de DA-3 llevó tres reglas al núcleo (v0.5: lista blanca de columnas,
+prueba sin excluir anómalos y último origen anclado al 2023-12-01), y la verificación de AN-1 llevó a la v0.8 (`modelo.fin`
+obligatorio y comprobado por el arnés). Son cambios que una persona aprobó por pull request, no decisiones silenciosas de un agente.
+
+**Lo que ningún revisor atrapó.** Algunos defectos aparecieron después, al usar el trabajo:
+
+- La marca `\bibliografia` del blog (H-01) pasó todos los builds hasta que alguien escribió la primera cita.
+- `test_no_network` reescribía los JSON de M3 de la app en cada corrida de la suite desde que existió el exportador; lo reportaron
+  Andrés y José al ver archivos modificados que no habían tocado.
+- Una prueba de M1 usa `/tmp` como ruta absoluta: pasa en la integración continua (Linux) y falla en los computadores con Windows del equipo.
+
+Los tres se corrigieron o están anotados, y los dos primeros llevan ahora una prueba que los detecta.
+
+La prueba de H-01 ya sirvió: mientras se escribía esta misma sección, un script de la sesión de Daniel volvió a guardar la
+marca con un carácter de retroceso, y esta vez `tests/test_blog.py` lo detectó antes del commit.
+
+**Costo.** El flujo no es gratis: 212 prompts guardados, tareas con hasta seis vueltas de implementador (JO-3) y revisores que a
+veces se equivocan (el `revisor-calidad` de JO-4 afirmó un comportamiento del CLI que no existe, y es un candidato más). No se
+midió el tiempo que la IA ahorró ni qué proporción del código quedó tal como la escribió el primer implementador, así que este
+reporte no da esas cifras.
+
+**Lecciones.** La IA aceleró la escritura, y la verificación adversarial fue lo que hizo confiable el resultado. Las reglas que más
+pesaron:
+
+- prohibir inventar datos y exigir `TODO(dato-faltante)`;
+- guardar cada prompt antes de enviarlo;
+- separar a quien escribe de quien revisa;
+- poner en Opus a los verificadores de matemáticas y de fugas, que son donde un error suena convincente.

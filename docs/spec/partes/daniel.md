@@ -94,7 +94,7 @@ Next.js estático en Vercel, como el Trabajo 2. Página de inicio con enlaces a 
 | DA-9 | Blog: integración, secciones propias, publicación | lun 30 | redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | `mkdocs build --strict` sin errores; sin figuras huérfanas | 🟨 (borrador de 08 «Aplicación web») |
 | DA-10 | Video promocional | jue 26–lun 30 | implementador-web (Sonnet) | — | 2–3 min, publicado, enlazado en app y blog | 🟨 (guion listo) |
 | DA-11 | Notebook `00_sustentacion` (una celda por módulo) | dom 29 | implementador (Sonnet) | tutor-sustentacion (Sonnet) | Corre completo en < 2 min por módulo | 🟨 (29-nov: M3 corre en vivo ≈ 21 s; M1 espera `run.py m1` de AN-5 y M2 `configs/m2/demo.yaml`) |
-| DA-12 | Sección uso de IA (prompts principales e impacto) | dom 29 | redactor-tecnico (Sonnet) | — | Prompts literales enlazados a `alucinaciones/prompts/` | ⬜ |
+| DA-12 | Sección uso de IA (prompts principales e impacto) | dom 29 | redactor-tecnico (Sonnet) | — | Prompts literales enlazados a `alucinaciones/prompts/` | ✅ (29-nov: blog 11 con 13 prompts principales enlazados e impacto con cifras de la cacería) |
 
 ## 5. Puntos calientes de alucinación
 - Identificador, columnas y significado de las variables del conjunto de datos.gov.co (una IA los inventa con facilidad).
