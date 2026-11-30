@@ -12,3 +12,20 @@ entrenamiento:
 
 salida:
   carpeta: results/data/m1_demo/redes
+
+# Uso (AN-5): python run.py m1 --config configs/m1/demo.yaml [--set modelo.unidades=16 …]
+# Modo en vivo (E1): entrena la red de ESTA config y la evalúa; no es una corrida oficial. Con otra red, usa otra subcarpeta:
+#   --set experimento.carpeta=results/data/m1_demo/otra --set experimento.modelos=models/m1_demo/otra
+experimento:
+  redes: null
+  referencias:
+    - results/data/m1/pred_test_ingenuo_estacional.parquet
+    - results/data/m1/pred_test_regresion_calendario.parquet
+  presupuesto_referencias: results/data/m1/referencia/presupuesto.json
+  hpo: results/data/m1/hpo_ensayos.json  # no se usa en vivo
+  n_semillas: 2                          # un --set semillas.n distinto del de base.yaml manda
+  run_ids: null
+  solo_resumen: false
+  solo_mejor_red: false
+  carpeta: results/data/m1_demo
+  modelos: models/m1_demo
