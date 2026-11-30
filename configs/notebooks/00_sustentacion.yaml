@@ -1,14 +1,18 @@
 # Notebook 00_sustentacion (núcleo §5.10): una demo por módulo. Cada demo corre `python run.py <subcomando> --config <config>`.
 # Las configs de demo las crean sus dueños; mientras no existan, la celda imprime «Pendiente» y no falla.
-# TODO(pendiente-dueños): `salida_temporal` (clave de la carpeta de salida de cada demo) no está definida en el Spec;
-#   cuando los dueños la fijen, se añade por demo para que la sustentación no sobrescriba results/.
+# `salida_temporal`: clave de la carpeta de salida de la demo; la celda la manda a una carpeta temporal para que la
+# sustentación no pise ni siquiera la salida de una demo corrida a mano. `requiere`: archivos sin los cuales la celda dice
+# «Pendiente» (p. ej. el módulo que conecta el subcomando).
 demos:
   m1:
     subcomando: m1
     config: configs/m1/demo.yaml
+    # configs/m1/demo.yaml (AN-3) hoy se corre con `python -m src.m1_demanda.redes`; `run.py m1` llega con AN-5.
+    requiere: [src/m1_demanda/experimento.py]
   m2:
     subcomando: m2
     config: configs/m2/demo.yaml
   m3:
     subcomando: m3
-    config: configs/m3/demo.yaml
+    config: configs/m3/demo.yaml     # JJ-4/JJ-5: 4 modelos, 3 semillas, < 1 min en CPU
+    salida_temporal: salida.carpeta  # los modelos van a models/m3_demo/ (en .gitignore)

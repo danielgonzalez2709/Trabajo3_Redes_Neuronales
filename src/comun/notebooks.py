@@ -67,8 +67,14 @@ def correr_demo(cfg: dict, nombre: str, cambios: dict | None = None, timeout_s: 
     if _faltantes(demo):
         print("Pendiente: todavía no existe " + ", ".join(_faltantes(demo)))
         return {"estado": "pendiente"}
-    args = _argumentos(demo, cambios or {}, tempfile.mkdtemp(prefix=f"demo_{nombre}_"))
-    print("$ python run.py " + " ".join(args))
+    temporal = tempfile.mkdtemp(prefix=f"demo_{nombre}_")
+    args = _argumentos(demo, cambios or {}, temporal)
+
+    def mostrar(texto: str) -> str:
+        # Lo impreso queda en el .ipynb versionado: la ruta temporal (con el usuario del equipo) va con un rótulo.
+        return texto.replace(temporal, "<carpeta temporal>")
+
+    print(mostrar("$ python run.py " + " ".join(args)))
     inicio = time.perf_counter()
     try:
         proceso = subprocess.run([sys.executable, "run.py", *args], capture_output=True, text=True, encoding="utf-8",
@@ -80,9 +86,9 @@ def correr_demo(cfg: dict, nombre: str, cambios: dict | None = None, timeout_s: 
         print(mensaje)
         return {"estado": "timeout", "segundos": round(segundos, 1), "mensaje": mensaje, "salida": ""}
     segundos = time.perf_counter() - inicio
-    print(proceso.stdout[-6000:])
+    print(mostrar(proceso.stdout[-6000:]))
     if proceso.returncode != 0:
-        print(proceso.stderr[-3000:])
+        print(mostrar(proceso.stderr[-3000:]))
     return {"estado": "ok" if proceso.returncode == 0 else "error", "codigo": proceso.returncode,
             "segundos": round(segundos, 1), "salida": proceso.stdout}
 
