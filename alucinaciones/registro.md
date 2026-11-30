@@ -7,7 +7,7 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
 | M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
@@ -794,3 +794,36 @@ candidato menor: ver «H-?? (JO-1)» en Hallazgos.
   nombres `photo_` del 2024-09-14 y 183 nombres con fecha 2019-04-24; «unprocessed» (Mendeley) frente a un 91 % de imágenes
   640×480 sin EXIF; el .zip de Zenodo pesa 3 521 bytes menos que el de Mendeley (los depósitos no son idénticos byte a byte;
   contenido no comparado).
+
+### H-?? (AN-3) — «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU»
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / `auditor-fugas` (Opus) en AN-3. Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-3.md`, R10 («mismo `cfg` + misma serie ⇒ pronóstico idéntico bit a bit») y
+  `alucinaciones/prompts/AN-3a.md` (`implementador-experto`, Opus, 29-nov-2026). **Origen:** la premisa ya venía en el prompt de Andrés;
+  según Andrés (29-nov) la añadió una IA mientras refinaba ese prompt (`TODO(dato-faltante)`: qué IA y esa conversación). El agente la convirtió en una garantía («en CPU») sin probarla con otro número de hilos.
+- **2. Respuesta relevante de la IA:** commit `366645d`, docstring de `RedM1`: «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU (R10)».
+- **3. Cómo se sospechó:** el auditor repitió el entrenamiento con 1, 4 y 8 hilos de torch.
+- **4. Evidencia:** `sh alucinaciones/evidencias/AN-3/verificar.sh` (código congelado de `74571fc`, ~1 min) termina en «-> DEFECTO»: con 1 y 8 hilos, la pérdida
+  de validación de la MLP difiere en la época 3. Corrida completa (`auditor_salida_5.txt`): la mejor época de la GRU pasa de 23 a 33 con 8
+  hilos. La sesión orquestadora reprodujo `verificar.sh`.
+- **5. Corrección:** `hilos: 1` en la config y `hilos_fijos`; el docstring ya no promete nada entre máquinas. Con el código actual,
+  `verificar_hilos.py` da «-> no depende de los hilos».
+- **6. Lección aprendida:** fijar la semilla no basta: sumar decimales en otro orden cambia la última cifra y el entrenamiento la amplifica.
+- **Estado:** candidato, pendiente de Andrés.
+
+### H-?? (AN-3, menores) — Tres afirmaciones de agentes
+- **Módulo / categoría / quién lo encontró:** M1 / (a) **Matemáticas**, `verificador-matematico` (Opus); (b) **Código**, `auditor-fugas` (Opus);
+  (c) **Código**, la sesión orquestadora. Dirige: Andrés.
+- **1. Prompt literal:** (a) y (b) `alucinaciones/prompts/AN-3a.md` (`implementador-experto`, Opus; pedía documentar «media estable e independencia entre t
+  y t−7»); (c) `alucinaciones/prompts/AN-3c-revisiones.md` (`revisor-calidad`, Haiku; decía «no corras pruebas»).
+- **2. Respuesta relevante de la IA:** (a) commit `1b4b1a4`, `dispersion_inicial`: basta que y_t e y_{t−7} tengan «la MISMA media μ»; (b) mismo commit,
+  `ventanas.py`: las vacaciones aún no fijadas las descarta la «prueba contra la referencia»; (c) «la primera aserción […] falla» (bloqueante
+  B1 sobre `test_serie_constante_desviacion_uno_y_log_escala_cero`).
+- **3. Cómo se sospechó:** (a) derivación propia; (b) mutación que aplica `conocible_desde` con el último origen del conjunto; (c) la prueba había pasado.
+- **4. Evidencia:** (a) `alucinaciones/evidencias/AN-3/mat_02_k0.txt`, bloque (b): media idéntica en t y t−7, k = 30 y k₀ = 18,5 (CV 0,8);
+  (b) `auditor_salida_3.txt`, mutante 21: SOBREVIVE a las tres suites; (c) en `a3026a9`, `pytest tests/test_redes_m1.py -k serie_constante` da
+  «1 passed»: el revisor midió con 2 000 ventanas de otra forma de calcular y no ejecutó la prueba (sí era frágil: dependía del redondeo).
+- **5. Corrección:** (a) docstring con el supuesto completo y k/(1 + CV²); (b) prueba nueva en `test_fuga_m1.py`, sección 6; (c) prueba sin
+  dependencia del redondeo.
+- **6. Lección aprendida:** un supuesto se prueba con un contraejemplo que lo cumpla; decir «la prueba X lo descarta» exige plantar el error y verla fallar;
+  y nadie debe declarar que una prueba falla sin ejecutarla.
+- **Estado:** candidatos menores, pendientes de Andrés.
