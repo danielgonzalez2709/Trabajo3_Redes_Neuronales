@@ -186,7 +186,7 @@ def hilos_fijos(cfg: dict) -> Iterator[None]:
         torch.set_num_threads(anteriores)
 
 
-def _entorno(cfg: dict) -> dict:
+def entorno(cfg: dict) -> dict:
     """Lo que hay que igualar para reproducir bit a bit en la misma máquina: hilos y versión de torch."""
     return {"hilos": cfg["hilos"], "version_torch": str(torch.__version__)}
 
@@ -710,7 +710,7 @@ def curva_de_aprendizaje(cfg: dict, serie: pd.DataFrame, calendario: pd.DataFram
             "perdida_train": perdida_train, "perdida_val": perdida_val, "mejor_epoca": mejor_epoca,
             "epoca_parada": len(perdida_val), "paciencia": cfg["entrenamiento"]["paciencia"],
             "max_epocas": cfg["entrenamiento"]["max_epocas"], "n_train": len(entrenador.ejemplos["ruta"]),
-            "n_val": len(validacion["ruta"]), **_entorno(cfg), "tiempo_s": time.perf_counter() - comienzo}
+            "n_val": len(validacion["ruta"]), **entorno(cfg), "tiempo_s": time.perf_counter() - comienzo}
 
 
 # ================================================================================================= main
@@ -722,12 +722,12 @@ def _totales(tabla: pd.DataFrame) -> dict:
     return {ev.TODAS: por_ruta.pop(ev.TODAS), "por_ruta": por_ruta}
 
 
-def _sha256(ruta: str) -> str:
+def sha256(ruta: str) -> str:
     """Ayuda de `main`: huella de un archivo de datos para el bloque `evidencia` (núcleo §5.9)."""
     return hashlib.sha256(Path(ruta).read_bytes()).hexdigest()
 
 
-def _evaluar_en_validacion(red: RedM1, cfg: dict, serie: pd.DataFrame, calendario: pd.DataFrame,
+def evaluar_en_validacion(red: RedM1, cfg: dict, serie: pd.DataFrame, calendario: pd.DataFrame,
                            particion: ev.Particion) -> dict:
     """Ajusta `red` y la mide en los 9 orígenes de VALIDACIÓN, con la escala de MASE hasta `fin_busqueda` (A2)."""
     pred = ev.evaluar_origen_rodante(red, serie, calendario, particion.origenes_validacion, particion.horizonte,
@@ -757,15 +757,15 @@ def main(cfg: dict) -> int:
     curva = curva_de_aprendizaje(cfg, serie, calendario, particion, semilla)
     red = fabrica_red(cfg, particion.fin_busqueda, cfg["entrenamiento"]["epocas"] or curva["mejor_epoca"], semilla)
     comienzo = time.perf_counter()
-    metricas = _evaluar_en_validacion(red, cfg, serie, calendario, particion)
+    metricas = evaluar_en_validacion(red, cfg, serie, calendario, particion)
     tiempos = {"curva_s": curva["tiempo_s"], "ajuste_y_evaluacion_s": time.perf_counter() - comienzo}
     resumen = {
         "modelo": red.nombre, "fase": "validación", "n_parametros": red.n_parametros(), "epocas": red.epocas,
         "mejor_epoca": curva["mejor_epoca"], "epoca_parada": curva["epoca_parada"], "semilla": semilla, "device": cfg["device"],
         "metricas": metricas, "tiempos": tiempos,
         "nota": "la época se eligió con estos mismos días de validación: las métricas son optimistas",
-        "evidencia": {"particion_sha256": particion.huella(), "demanda_diaria_sha256": _sha256(cfg["datos"]["diaria"]),
-                      "calendario_sha256": _sha256(cfg["datos"]["calendario"]), **_entorno(cfg)},
+        "evidencia": {"particion_sha256": particion.huella(), "demanda_diaria_sha256": sha256(cfg["datos"]["diaria"]),
+                      "calendario_sha256": sha256(cfg["datos"]["calendario"]), **entorno(cfg)},
         "config": cfg,
     }
     _escribir_todos(Path(cfg["salida"]["carpeta"]), {f"curvas/{red.nombre}.json": curva,
