@@ -145,12 +145,20 @@ def _red(tipo: str, fin: date) -> rd.RedM1:
     return rd.fabrica_red(apply_overrides(CFG_RED, [f"modelo.tipo={tipo}"]), fin)
 
 
+# AN-4 (S11): las ganadoras con su ventana, celda, capas y unidades reales; solo 2 épocas y lote grande para que tarden poco.
+CFG_GANADORAS = {archivo: apply_overrides(load_config(ROOT / "configs" / "m1" / f"{archivo}.yaml"),
+                                          ["entrenamiento.epocas=2", "entrenamiento.tam_lote=1024"])
+                 for archivo in ("red_mlp", "red_secuencial")}
+
+
 FABRICAS = {
     "ingenuo_estacional": lambda fin: _de_camila("ingenuo_estacional", fin),
     "regresion_calendario": lambda fin: _de_camila("regresion_calendario", fin),
     "ultimo_valor": UltimoValor,
     "red_mlp": lambda fin: _red("mlp", fin),
     "red_gru": lambda fin: _red("gru", fin),
+    "red_mlp_ganadora": lambda fin: rd.fabrica_red(CFG_GANADORAS["red_mlp"], fin),
+    "red_secuencial_ganadora": lambda fin: rd.fabrica_red(CFG_GANADORAS["red_secuencial"], fin),
 }
 TRAMPOSOS = {c.__name__: c for c in (
     TramposoMiraElObjetivo, TramposoRezagoDentroDelHorizonte, TramposoNormalizaConTodaLaSerie)}
@@ -481,7 +489,7 @@ def cambia_con_huecos_en_el_origen(fabrica, serie, calendario, dias: int) -> boo
     return cambia(fabrica, fin, huecos, calendario, origen, por_mil)
 
 
-@pytest.mark.parametrize("dias", [3, 35])
+@pytest.mark.parametrize("dias", [3, 35, 70])  # 70 > 56, la ventana más larga de las redes: queda vacía y entra el respaldo (B2)
 @pytest.mark.parametrize("nombre", FABRICAS)
 def test_con_dias_sin_registro_junto_al_origen_tampoco_entra_el_futuro(nombre, dias, serie, calendario):
     assert not cambia_con_huecos_en_el_origen(FABRICAS[nombre], serie, calendario, dias)
@@ -733,7 +741,6 @@ def test_la_huella_de_la_particion_de_las_redes_es_la_de_las_referencias():
 # `auditor_salida_3.txt` y `auditor_salida_4.txt`). Las redes nuevas (AN-4, AN-5) se agregan a `REDES`.
 
 REDES = [n for n in FABRICAS if n.startswith("red_")]
-VENTANA_RED = CFG_RED["modelo"]["ventana"]
 
 
 def _pronosticos(modelo, serie, calendario, origenes) -> list[pd.DataFrame]:
@@ -788,7 +795,8 @@ def cambia_con_lo_que_ya_salio_de_la_ventana(fabrica, serie, calendario) -> bool
     """`entre_train_y_la_ventana` deja 154 días libres; una red solo puede mirar los L de su ventana: (fin, o − L] es intocable."""
     fin, o = PARTICION.fin_entrenamiento, PARTICION.origenes_prueba[-1]
     f = pd.to_datetime(serie["fecha"])
-    filas = f.between(pd.Timestamp(fin + timedelta(days=1)), pd.Timestamp(o - timedelta(days=VENTANA_RED)))
+    ventana = fabrica(fin).cfg["modelo"]["ventana"]  # la de ESTA red (las ganadoras de AN-4 no usan la de CFG_RED)
+    filas = f.between(pd.Timestamp(fin + timedelta(days=1)), pd.Timestamp(o - timedelta(days=ventana)))
     return not pronostico(fabrica, fin, serie, calendario, o).equals(
         pronostico(fabrica, fin, por_mil(serie, filas), calendario, o))
 
@@ -877,7 +885,7 @@ def test_regla_0_9_en_train_cada_origen_anula_lo_que_aun_no_conocia(serie, calen
     """`test_regla_0_9_*` pone todo `conocible_desde` en 2100: no ve una red que compare con `fin` en vez de con CADA origen.
     Datos reales, otro cálculo (pandas) y el único caso que muerde: 52001, 3 a 5 de enero de 2022 (A7)."""
     ruta = "52001-52356"
-    ej = ve.ejemplos_entre(serie[serie["ruta_id"] == ruta], calendario, VENTANA_RED, PARTICION.inicio_entrenamiento,
+    ej = ve.ejemplos_entre(serie[serie["ruta_id"] == ruta], calendario, CFG_RED["modelo"]["ventana"], PARTICION.inicio_entrenamiento,
                            date(2021, 12, 1), date(2022, 1, 31), PARTICION.fin_entrenamiento)
     cal = calendario.assign(fecha=pd.to_datetime(calendario["fecha"])).set_index("fecha")
     anuladas = 0
