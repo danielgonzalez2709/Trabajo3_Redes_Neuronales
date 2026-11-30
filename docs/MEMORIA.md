@@ -32,7 +32,7 @@
   horizonte frente a una semana normal sin festivos, puentes ni vacaciones escolares. Opciones de flota [DECIDIDO, 27-nov, tras CA-6a y su verificación]: propia = propia o vinculada hasta la capacidad
   máxima fijada (≤ mínima + 20 %, Dec. 1079 art. 2.2.1.4.7.2); arrendada = contrato con servicio especial en alta demanda (art. 2.2.1.6.3.5 mod. Dec. 1048/2026; Res. 264/2020); convenio = figura
   estable (≤ 2 años, ruta completa). Sin costos en pesos con fuente oficial: comparación cualitativa.
-- M1 calendario [DECIDIDO, Camila, 27-nov]: `fin_de_anio` = 10-dic a 15-ene (Res. 264/2020 MinTransporte, art. 8); antes supuesto 15-dic. Cambia `calendario.parquet` (aviso a Andrés).
+- M1 calendario [DECIDIDO, Camila, 27-nov]: `fin_de_anio` = 10-dic a 15-ene (Res. 264/2020 MinTransporte, art. 8); antes supuesto 15-dic. Cambia `calendario.parquet` (aviso a Andrés). Aviso a Daniel (29-nov): Camila agregó un bloque `eda:` al final de `configs/m1/datos.yaml` (valores por defecto de `eda.py`, para `SET` en el notebook 01).
 - M1 [DECIDIDO, Andrés, 28–29-nov; `andres.md` §3.1–§3.2]: D1–D7 y A1–A7. Búsqueda ≤ 2022-09-30 con 9 orígenes de validación (2022-10-06 … 2022-12-01); prueba = 40 orígenes de Camila (huella
   `7b248080…`); `ajustar()` sin `sin_registro` (NaN en `pasajeros`); `mase_12m`; los 2 anómalos de train sí entran en la pérdida; el arnés exige `modelo.fin` (núcleo §5.3, regla 6); regla 0.9 =
   conocible en el origen (declararlo en el blog).
@@ -139,7 +139,7 @@
 - Las inconsistencias del diccionario de M1 son hallazgos de datos para el blog, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
-- 2026-11-29 · Camila · CA-5 ✅; spec §3.3 final; CA-7 y CA-8 aprobados (spec + calidad 2.ª vuelta), 🟨 hasta CA-6/AN-8; esquema CSV de CA-6.
+- 2026-11-29 · Camila · CA-5 ✅; spec §3.3 final; CA-7/CA-8 aprobados (🟨 hasta CA-6/AN-8); CA-9 ✅ (notebooks 01 y 03, ficha en `docs/sustentacion/`).
 - 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro. Daniel fusiona #12 y #13.
 - 2026-11-28 · Juan José · JJ-7 ✅: exportación de M3 a la app (4 JSON reales, paridad 1e-9, t-SNE); D20–D25; 2 candidatos.
 - 2026-11-28 · Daniel · PR #6, #10, #7, #9 y #8 fusionados y conflictos resueltos; arreglos de CI (torchvision de CPU), `.gitattributes` (CSV byte a byte)
