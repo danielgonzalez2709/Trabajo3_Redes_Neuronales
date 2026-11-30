@@ -1,0 +1,44 @@
+== 1. perturbación de lo posterior a fin_entrenamiento (top 2 x 2 semillas, 4 ensayos, espacio real de ventanas y pérdidas)
+    mlp ensayos: [('mlp', 56, 'poi', 'adam', 1, 1.3218), ('mlp', 14, 'bin', 'adam', 4, 1.2549), ('mlp', 56, 'poi', 'sgd', 2, 1.2257), ('mlp', 56, 'poi', 'sgd', 2, 1.2558), ('mlp', 56, 'poi', 'sgd', 3, 1.3448), ('mlp', 14, 'poi', 'sgd', 3, 1.2332)] | épocas top: [[2, 2], [3, 1]] | ganadora 2
+OK    | mlp: serie > FE aleatoria con sin_registro al azar 
+OK    | mlp: serie > FE borrada 
+OK    | mlp: calendario > FE invertido y vacaciones conocibles desde 2020 
+OK    | mlp: calendario > FE borrado 
+OK    | mlp: serie y calendario barajados por filas 
+OK    | mlp: marcas anomalo y despachos cambiados en TODA la serie 
+OK    | control: cambiar SOLO el último día de validación (2022-12-31) sí cambia 
+OK    | control: cambiar SOLO 2023-01-01 no cambia 
+    secuencial ensayos: [('gru', 56, 'poi', 'adam', 2, 1.2255), ('gru', 56, 'poi', 'adam', 2, 1.2961), ('gru', 14, 'poi', 'adam', 4, 1.2594), ('lstm', 14, 'poi', 'sgd', 2, 1.2008)] | épocas top: [[2, 1], [2, 2]] | ganadora 3
+OK    | secuencial: serie > FE aleatoria con sin_registro al azar 
+OK    | secuencial: serie > FE borrada 
+OK    | secuencial: calendario > FE invertido y vacaciones conocibles desde 2020 
+OK    | secuencial: calendario > FE borrado 
+OK    | secuencial: serie y calendario barajados por filas 
+OK    | secuencial: marcas anomalo y despachos cambiados en TODA la serie 
+== 1b. MASE recalculada sin usar el módulo de evaluación (escala a mano hasta fin_busqueda)
+OK    | valor == MASE a mano con escala hasta fin_busqueda 1.288802; con escala a fin_entrenamiento sería 1.246415
+== 2. el ENTRENAMIENTO no usa objetivos > fin_busqueda
+OK    | mlp poisson sgd: pesos, k, normalización, respaldo y pérdida de train iguales si > fin_busqueda vale 999999 
+OK    | mlp poisson sgd: ídem borrando > fin_busqueda 
+OK    | mlp poisson sgd: control, cambiar SOLO el día fin_busqueda sí cambia 
+OK    | mlp poisson sgd: perdida_train de la curva igual (épocas comunes 2), perdida_val distinta 
+OK    | lstm 2 capas nb adam v56: pesos, k, normalización, respaldo y pérdida de train iguales si > fin_busqueda vale 999999 
+OK    | lstm 2 capas nb adam v56: ídem borrando > fin_busqueda 
+OK    | lstm 2 capas nb adam v56: control, cambiar SOLO el día fin_busqueda sí cambia 
+OK    | lstm 2 capas nb adam v56: perdida_train de la curva igual (épocas comunes 4), perdida_val distinta 
+== 4. estado entre ensayos
+OK    | cada ensayo corrido solo, en orden inverso, da lo mismo 
+    (no_grad rompe el entrenamiento, como se esperaba): element 0 of tensors does not require grad and does not have
+OK    | tras ensuciar RNG globales, 5 hilos y determinismo apagado hilos fuera=5
+OK    | la config, la serie y el calendario no se mutan 
+OK    | segunda búsqueda en el mismo proceso == primera 
+OK    | buscar las dos familias juntas == cada una sola 
+OK    | último ensayo en proceso nuevo da el mismo valor 1.2558289507025415 vs 1.2558289507025415 
+OK    | último ensayo en OMP_NUM_THREADS=7 da el mismo valor 1.2558289507025415 vs 1.2558289507025415 
+OK    | último ensayo en PYTHONHASHSEED=123 da el mismo valor 1.2558289507025415 vs 1.2558289507025415 
+FALLA | último ensayo en ATEN_CPU_CAPABILITY=default (simula otra CPU) da el mismo valor 1.2558289624890355 vs 1.2558289507025415 
+FALLA | último ensayo en MKL_CBWR=COMPATIBLE (simula otra CPU) da el mismo valor 1.255874548364544 vs 1.2558289507025415 
+== 5. C1: recorrido de AN-5 (curva con fin_busqueda -> modelo final hasta fin_entrenamiento) para 5 semillas
+OK    | C1: mejor_epoca y pesos finales iguales con prueba aleatoria épocas [4, 1, 3, 3, 3]
+OK    | C1: mejor_epoca y pesos finales iguales con prueba borrada épocas [4, 1, 3, 3, 3]
+OK    | C1: mejor_epoca y pesos finales iguales con calendario de prueba invertido épocas [4, 1, 3, 3, 3]

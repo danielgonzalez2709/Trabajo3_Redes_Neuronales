@@ -1,0 +1,7 @@
+ 0 | control: sin mutación | 3 passed, 93 deselected in 50.98s
+15 | top-3 ordenado por la pinball y no por la MASE | detectada por test_aud_el_top_se_ordena_por_la_mase_y_no_por_otra_metrica
+19 | ganadora entre candidatos por MAE de PRUEBA | detectada por test_aud_con_dos_candidatos_toda_red_tiene_fin_busqueda_y_solo_pronostica_origenes_de_validacion
+20 | caché de evaluar_ensayo por config SIN semilla | detectada por test_aud_cada_ensayo_y_cada_semilla_corre_su_propia_curva_y_usa_su_mejor_epoca
+21 | caché entre ensayos: la curva del primer ensayo (por tipo) se reutiliza | detectada por test_aud_cada_ensayo_y_cada_semilla_corre_su_propia_curva_y_usa_su_mejor_epoca
+22 | caché: mejor_epoca de la primera semilla para todas (contra C1) | detectada por test_aud_cada_ensayo_y_cada_semilla_corre_su_propia_curva_y_usa_su_mejor_epoca
+28 | red nueva con epoca_parada en vez de mejor_epoca | detectada por test_aud_cada_ensayo_y_cada_semilla_corre_su_propia_curva_y_usa_su_mejor_epoca
