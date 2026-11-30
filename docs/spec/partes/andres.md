@@ -194,6 +194,26 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-4.md`. S1–S12 salen del
 - **Aviso:** la MASE de validación es optimista (la época y la configuración se eligen con esos días): ordena configuraciones, no se compara
   con las referencias.
 
+- **Resultados (validación, 30-nov; `results/data/m1/hpo_ensayos.json`).** 25 + 25 ensayos y 15 + 15 reevaluaciones, 0 fallidos, ninguno agotó 200 épocas; 32 min (MLP) y
+  97 min (secuencial). Reentrenar desde los YAML con la semilla 2026 reproduce exactamente los dos valores.
+
+| Red (5 semillas) | Configuración | Parámetros | MASE media ± desv. | Sin `run_id` 0 | Mejor / peor | Cob. P90 | Cob. P50 |
+|---|---|---|---|---|---|---|---|
+| **MLP, ensayo 24** | 2×32, ventana 56, emb. 4, dec. 16, SGD 7,2e-3, dropout 0,184, NB | 9 203 | 1,104 ± 0,013 | 1,109 | 1,084 / 1,117 | 0,901 | 0,392 |
+| MLP, ensayo 1 | 2×32, ventana 56, SGD 1,4e-2, NB | 10 115 | 1,107 ± 0,019 | 1,111 | 1,089 / 1,129 | 0,899 | — |
+| MLP, ensayo 20 | 1×64, ventana 14, Adam 2,3e-4, NB | 5 085 | 1,118 ± 0,023 | 1,125 | 1,091 / 1,154 | 0,878 | — |
+| **Secuencial, ensayo 24** | GRU 2×32, ventana 56, emb. 4, dec. 16, Adam 3,0e-3, dropout 0,288, Poisson | 10 931 | 1,065 ± 0,021 | 1,066 | 1,046 / 1,096 | 0,932 | 0,319 |
+| Secuencial, ensayo 11 | GRU 2×64, ventana 28, Adam 2,8e-3, Poisson | 41 283 | 1,068 ± 0,039 | 1,070 | 1,008 / 1,107 | 0,870 | — |
+| Secuencial, ensayo 23 | GRU 2×32, ventana 56, Adam 2,8e-3, Poisson | 11 843 | 1,124 ± 0,029 | 1,136 | 1,079 / 1,156 | 0,984 | — |
+| Config de AN-3, MLP / GRU (a pedido de Andrés, fuera de la búsqueda) | 2×64 / 1×32 | 14 237 / 5 469 | 1,102 ± 0,019 / 1,096 ± 0,022 | 1,102 / 1,103 | 1,070–1,120 / 1,067–1,123 | 0,870 / 0,866 | — |
+
+  - Las ganadoras superan a su segunda por 0,003, menos que el ruido entre semillas (3 de 5 semillas en las dos familias): son «las elegidas», no «las mejores». La MLP no mejoró a la
+    de AN-3; la secuencial sí bajó (≈ 0,03).
+  - **Bordes:** las dos en ventana 56, embedding 4 y decodificador 16; la secuencial además en 2 capas, lr 2,97e-3 (tope 3e-3) y dropout 0,288 (tope 0,3): el óptimo puede estar fuera.
+  - **Calibración:** en 11001-15759 el P90 cubre 0,52 (MLP) y 0,61 (GRU), y 0,95–1,00 en las otras cinco; el P50 agregado cubre 0,39 y 0,32 (debería ser 0,5). Poisson, Adam y GRU
+    van confundidos en los ensayos: no se concluye cuál es mejor.
+  - Configuraciones ya miradas en validación antes de la búsqueda: 4 del prototipo y 2 de AN-3.
+
 ### 3.4b Semillas y prueba (AN-5) 🧠 [DECIDIDO, Andrés, 30-nov]
 Prompt literal y respuestas: `alucinaciones/prompts/AN-5.md`. T1–T10 salen del prompt; E1–E3 las precisan y mandan donde difieren.
 - **T1** Una corrida = una semilla (`run_id` 0..29): curva hasta `fin_busqueda` → red **nueva** hasta `fin_entrenamiento` con su `mejor_epoca` → 40 orígenes de
@@ -223,7 +243,7 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 | AN-1 | Partición, origen rodante y métricas (§3.1) | mar 24–mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | Métricas contra cálculo a mano; `test_fuga_m1.py` en verde | ✅ (29-nov) |
 | AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ✅ (29-nov) |
 | AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | ✅ (29-nov) |
-| AN-4 | Búsqueda Optuna (§3.4) | dom 29 | implementador (Sonnet) + analista-experimentos (Sonnet) | revisor-spec (Sonnet) + auditor-fugas (Opus) | `hpo_ensayos.json` con presupuesto y tiempo | 🟨 |
+| AN-4 | Búsqueda Optuna (§3.4) | dom 29 | implementador (Sonnet) + analista-experimentos (Sonnet) | revisor-spec (Sonnet) + auditor-fugas (Opus) | `hpo_ensayos.json` con presupuesto y tiempo | ✅ (30-nov) |
 | AN-5 | 30 semillas + pronósticos de test (§3.4b) 🧠 | lun 30 | implementador-experto (Opus) + analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | 🟨 |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |

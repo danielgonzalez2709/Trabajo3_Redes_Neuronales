@@ -7,7 +7,7 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
 | M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
@@ -826,4 +826,19 @@ candidato menor: ver «H-?? (JO-1)» en Hallazgos.
   dependencia del redondeo.
 - **6. Lección aprendida:** un supuesto se prueba con un contraejemplo que lo cumpla; decir «la prueba X lo descarta» exige plantar el error y verla fallar;
   y nadie debe declarar que una prueba falla sin ejecutarla.
+- **Estado:** candidatos menores, pendientes de Andrés.
+
+### H-?? (AN-4, menores) — Afirmaciones de agentes en la búsqueda de M1
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / (a) `revisor-calidad` (Haiku); (b) `auditor-fugas` (Opus); (c) la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** (a) y (b) `alucinaciones/prompts/AN-4a.md` (`implementador`, Sonnet; S1 venía en el prompt de Andrés: «el podado compara pérdidas por época»);
+  (c) `alucinaciones/prompts/AN-4g-analista.md` (`analista-experimentos`, Sonnet).
+- **2. Respuesta relevante de la IA:** (a) commit `c236fdc`, docstring de `hpo.py`: «el defecto de Optuna, `MedianPruner`, compararía pérdidas por época»; (b) mismo commit: «nada posterior a
+  `fin_entrenamiento` influye (prueba de perturbación en `test_hpo_m1.py`)»; (c) «Ningún ensayo llegó a 0,9 de P90 en esa ruta: el máximo es 0,900 en MLP y 0,904 en secuencial»;
+  «[las 4 paradas en <= 5 épocas] todos son de lr alto o inestable»; «los 5 mejores secuenciales [con Adam] … n.º 11, 21, 23, 24 y 12».
+- **3. Cómo se sospechó:** (a) el código nunca llama a `trial.report`; (b) mutaciones plantadas; (c) la frase se contradice sola y las cifras se recalcularon desde el JSON.
+- **4. Evidencia:** (a) sin valores intermedios `MedianPruner` no poda (`optuna/pruners/_percentile.py`, 5.1.0: `last_step` es None); (b) `alucinaciones/evidencias/AN-4/auditor_salida_1_mutaciones.txt`:
+  «ganadora entre candidatos por MAE de PRUEBA» sobrevivía; (c) `python alucinaciones/evidencias/AN-4/verificar_analista.py`: dos ensayos llegan a 0,9; el ensayo 4 secuencial paró en la época
+  4 con lr 8,9e-4; entre los cinco mejores con Adam está el 0 y no el 12.
+- **5. Corrección:** (a) docstring con el motivo real y `NopPruner` explícito; (b) pruebas nuevas y docstring exacto (AN-4f); (c) cifras recalculadas antes de llevarlas a la spec.
+- **6. Lección aprendida:** un resumen de resultados hecho por una IA se recalcula cifra por cifra desde los datos, aunque la tabla esté bien.
 - **Estado:** candidatos menores, pendientes de Andrés.
