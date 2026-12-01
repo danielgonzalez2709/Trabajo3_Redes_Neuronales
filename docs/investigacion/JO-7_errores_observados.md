@@ -13,6 +13,5 @@ Fuente de las imágenes: `results/data/m2/interpretabilidad/galeria.csv` (tipo `
 ## Lectura para el blog (a confirmar por José en JO-11)
 - 9 de 10 errores no se explican por ambigüedad visual de la imagen ni por la región que mira el modelo: el modelo atiende
   al conductor, pero no distingue la acción. Respuesta a la tarea 7 del Anexo: mira al conductor, no al fondo.
-- Hipótesis (no verificadas): fuga residual por conductor declarada en JO-3 (prueba puede tener conductores no vistos en
-  train), resolución gruesa del mapa (7×7) que no permite saber si se apoya en la mano o en el teléfono, y la clase
-  `other_activities` como clase heterogénea que absorbe casos (6 de 10 errores terminan en ella).
+- Hipótesis (no verificadas): resolución gruesa del mapa (7×7) que no permite saber si se apoya en la mano o en el teléfono,
+  y la clase `other_activities` como clase heterogénea que absorbe casos (6 de 10 errores terminan en ella).
