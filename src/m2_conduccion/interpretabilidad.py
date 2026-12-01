@@ -1,57 +1,15 @@
-"""M2 — evaluación en prueba, galerías de aciertos y errores, y Grad-CAM (JO-7; docs/spec/partes/jose.md §3.4, D1-D6; §3.0;
-Anexo M2, tareas 6 y 7, y figuras mínimas «matriz de confusión del mejor modelo» y «mapas de interpretabilidad»).
+"""M2 — evaluación en prueba, galerías y Grad-CAM de los modelos finales (JO-7; docs/spec/partes/jose.md §3.4, D1-D6; §3.0;
+Anexo M2, tareas 6 y 7). ``python run.py m2 --config configs/m2/interpretabilidad.yaml``: sin reentrenar, en CPU; los modelos NO
+dibujan (las figuras salen de ``src/viz/figs_m2.py``).
 
-Uso: ``python run.py m2 --config configs/m2/interpretabilidad.yaml`` (``etapa: interpretabilidad``). Sin reentrenar (D1): usa los
-modelos finales (semilla 0) de JO-6, ``models/m2/{ajuste_fino,cnn_propia}.pt``, todo en CPU. Los modelos NO dibujan: las
-figuras salen de ``src/viz/figs_m2.py`` (``run.py figures``) a partir de lo que escribe esta etapa.
+Ecuación central (D2, D4). A = salida de ``mapas()`` (el tensor al que la red aplica el GAP), y_c = LOGIT de la clase c:
+    Grad-CAM_c = ReLU( Σ_k α_{c,k} A_k ),  α_{c,k} = (1/(H·W)) Σ_{i,j} ∂y_c/∂A_k(i,j)     (Selvaraju et al., TODO(cita))
+    CAM_c = Σ_k W[c,k] A_k  (W = cabeza.weight, sin sesgo)
+Con cabeza GAP + lineal, ∂y_c/∂A_k(i,j) = W[c,k]/(H·W) ⇒ H·W·Grad-CAM_c = ReLU(CAM_c) (se mide en ``_mapas_y_comparacion``).
+Las reglas de selección, de reescalado y de verificación están en las constantes ``REGLA_*`` (también van a ``resumen.json``).
 
-Formulación
------------
-1. Métricas de prueba (Anexo, tarea 6), desde las predicciones OFICIALES de JO-6 (``<modelo>_predicciones_prueba.csv``), con la
-   matriz de confusión C (filas = clase verdadera i, columnas = predicha j, clases en el orden del entrenamiento):
-       exactitud = Σ_c C[c,c] / N;   precisión_c = C[c,c] / Σ_i C[i,c];   sensibilidad_c = C[c,c] / Σ_j C[c,j];
-       F1_c = 2·precisión_c·sensibilidad_c / (precisión_c + sensibilidad_c);   macro = media simple sobre las clases;
-   un cociente 0/0 vale 0 (la convención ``zero_division=0`` de sklearn; las pruebas lo contrastan con sklearn).
-   Matriz normalizada por fila: C[i,j] / Σ_j C[i,j] (la fila i suma 1: «de las imágenes de la clase i, qué fracción va a j»).
-
-2. Grad-CAM (Selvaraju et al., TODO(cita): se verifica en JO-9/JO-11). Sea A ∈ R^{K×H×W} la salida de ``mapas()``: el tensor al que
-   la red le aplica el GAP (ajuste fino: salida de ``layer4`` tras su ReLU, 512×7×7; CNN propia: salida del último bloque tras su
-   maxpool, 256×14×14). Con y_c el LOGIT de la clase c (antes del softmax):
-       α_{c,k} = (1/(H·W)) Σ_{i,j} ∂y_c / ∂A_k(i,j)          (gradiente con autograd a través de la red real, modo evaluación)
-       Grad-CAM_c = ReLU( Σ_k α_{c,k} · A_k )                  (ReLU final: solo la evidencia A FAVOR de c)
-   c = la clase predicha oficial de JO-6 para esa imagen y esa red. El gradiente es respecto a A, NO respecto a la entrada (eso
-   sería un mapa de saliencia: punto caliente §5).
-
-3. CAM (núcleo §3, §5.6): CAM_c = Σ_k W[c,k] · A_k con W = ``cabeza.weight`` (``RedGAP.pesos_cabeza``), sin sesgo.
-   Identidad (D4, §3.0 condición (6)): en evaluación y_c = Σ_k W[c,k]·(1/(H·W)) Σ_{i,j} A_k(i,j) + b_c, así que
-   ∂y_c/∂A_k(i,j) = W[c,k]/(H·W) (constante en el espacio) ⇒ α_{c,k} = W[c,k]/(H·W) ⇒ H·W·Grad-CAM_c = ReLU(CAM_c).
-   Se mide en float64 para las 20 imágenes, las dos redes y TODAS las clases (``cam_vs_grad_cam`` de ``resumen.json``).
-   Solo vale con cabeza GAP + lineal: cualquier capa entre A y el GAP, o una cabeza no lineal, la rompe.
-
-4. Regla de reescalado para pintar (la misma de la app, ``app/lib/clasificar.ts``, DA-7): M = Grad-CAM / max(Grad-CAM) ∈ [0, 1]
-   (todo cero si max ≤ 0 o no es finito), y luego remuestreo bilineal al tamaño de entrada con la convención de centros de píxel
-   (``torch.nn.functional.interpolate(..., mode="bilinear", align_corners=False)``). Los mapas se guardan SIN interpolar.
-
-5. Galerías del mejor modelo (D3), solo split prueba, a lo sumo una imagen por ``grupo_duplicado`` en las 20, semilla 2026
-   (``seeds.make_rng(semilla, 0)``). Las filas se ordenan por id antes de sortear (el orden del archivo no cambia el resultado).
-   a) Aciertos: por clase, en el orden del entrenamiento, se permutan al azar las imágenes con verdadera = predicha = c y se toman
-      las primeras ``aciertos_por_clase`` cuyo grupo no se haya usado.
-   b) Errores: pares (verdadera → predicha) fuera de la diagonal con n > 0, ordenados por n descendente (empate: por el índice
-      de la verdadera y luego de la predicha). Primera pasada: en ese orden, hasta ``errores_por_par`` por par (permutación al
-      azar, grupo no usado) hasta juntar ``n_errores``; si no alcanza, segunda pasada en el mismo orden sin tope por par.
-   Si no alcanzan los candidatos, error claro (nunca se completa a mano). [PROPUESTO, pendiente de José: «errores_por_par» = 2,
-   el reparto concreto de «los pares más frecuentes» de D3.]
-
-Verificación de la reproducción de JO-6 (antes de nada): las probabilidades recalculadas en CPU (float32) se comparan con las del
-CSV (GPU con AMP fp16): |p_cpu − p_csv| ≤ ``atol_probabilidad`` en todas. Con esa tolerancia la clase predicha puede cambiar SOLO
-en un casi empate (margen del CSV entre las dos primeras ≤ 2·atol); con ``exigir_misma_clase: true`` cualquier cambio es error, y
-con ``false`` cada cambio se lista en ``resumen.json`` (nunca se oculta). Las métricas y la clase de Grad-CAM son SIEMPRE las del
-CSV oficial. [PROPUESTO, pendiente de José: atol 0,01 y ``exigir_misma_clase: false``.]
-
-Dónde podría colarse una fuga y cómo se descarta: esta etapa no entrena ni elige nada con prueba salvo lo declarado en D1 (el
-mejor modelo, por la media de F1 macro de prueba de las 30 semillas, solo para decidir qué galería mostrar). Se exige que los ids
-del CSV sean exactamente los del split prueba del índice, que la huella de la partición sea la de ``particion/resumen.json`` y la
-de JO-6, y que los pesos sean los de JO-6 (SHA-256). La selección rechaza filas que no sean de prueba y no repite grupos.
+Fuga: no se entrena ni se ajusta nada; la única elección con prueba es la de D1 (qué modelo mostrar). Se exige que los ids sean
+exactamente el split prueba, que la partición y el preprocesado sean los de JO-6 y que los pesos sean los suyos (SHA-256).
 """
 from __future__ import annotations
 
@@ -73,20 +31,25 @@ TIPOS = ("acierto", "error")
 FLECHA = "→"
 COLUMNAS_GALERIA = ("orden", "tipo", "id", "clase", "prediccion", "probabilidad", "p_clase_verdadera", "par_confusion", "rango_par",
                     "grupo_duplicado")
+PISO_ESCALA = 1e-300   # guarda numérica (no es un parámetro): evita dividir por 0 si un CAM es todo cero
 REGLA_SELECCION = (
-    "Solo split prueba; a lo sumo una imagen por grupo_duplicado en toda la galería; filas ordenadas por id y sorteo con "
+    "D3. Solo split prueba; a lo sumo una imagen por grupo_duplicado en toda la galería; filas ordenadas por id y sorteo con "
     "seeds.make_rng(semilla, 0). Aciertos: por clase (orden del entrenamiento), permutación al azar de verdadera = predicha = c y "
     "las primeras aciertos_por_clase con grupo no usado. Errores: pares (verdadera → predicha) fuera de la diagonal con n > 0, "
     "por n descendente (empate: índice de la verdadera y luego de la predicha); primera pasada hasta errores_por_par por par "
-    "hasta n_errores; si no alcanza, segunda pasada sin tope por par; si aún no alcanza, error.")
+    "hasta n_errores; si no alcanza, segunda pasada sin tope por par; si aún no alcanza, error (nunca se completa a mano).")
 REGLA_REESCALADO = (
-    "Para pintar (como app/lib/clasificar.ts): M = mapa / max(mapa) en [0, 1] (todo cero si max <= 0 o no es finito); luego "
+    "Para pintar (como app/lib/clasificar.ts): ReLU, M = mapa / max(mapa) en [0, 1] (todo cero si max <= 0 o no es finito) y "
     "remuestreo bilineal al tamaño de entrada con align_corners=False (centros de píxel). Los mapas de mapas.npz están SIN "
     "interpolar, a la resolución de la rejilla de la última convolución.")
+REGLA_VERIFICACION = (
+    "Las probabilidades recalculadas en CPU (float32) deben estar a <= atol_probabilidad de las de JO-6 (GPU, AMP fp16); con esa "
+    "tolerancia la clase solo puede cambiar en un casi empate (margen <= 2·atol). exigir_misma_clase: true → cualquier cambio es "
+    "error; false → cada cambio se lista en resumen.json. Métricas y clase de Grad-CAM: SIEMPRE las del CSV oficial de JO-6.")
 NOTA_CITA = "Grad-CAM: Selvaraju et al., TODO(cita) (se verifica en JO-9/JO-11)."
 
 
-# --------------------------------------------------------------------------- 1. métricas (desde la matriz de confusión)
+# --------------------------------------------------------------------------- métricas (desde la matriz de confusión)
 def _cociente(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """a / b elemento a elemento, con 0/0 = 0 (``zero_division=0``)."""
     a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
@@ -104,7 +67,8 @@ def metricas(y: np.ndarray, pred: np.ndarray, clases: list[str]) -> dict:
     """Exactitud, precisión, sensibilidad y F1 por clase y macro, y matriz de confusión (cruda y normalizada por fila).
 
     Ecuaciones (C = matriz de confusión, filas = verdad):  exactitud = tr(C)/N;  P_c = C[c,c]/Σ_i C[i,c];  R_c = C[c,c]/Σ_j C[c,j];
-    F1_c = 2·P_c·R_c/(P_c + R_c); macro = media simple; 0/0 = 0. Mismas claves que ``referencia.metricas`` (JO-4/JO-6)."""
+    F1_c = 2·P_c·R_c/(P_c + R_c); macro = media simple; 0/0 = 0. Normalizada por fila: C[i,j]/Σ_j C[i,j] (cada fila suma 1, salvo
+    una clase sin muestras verdaderas, cuya fila es 0/0 = 0 y suma 0). Mismas claves que ``referencia.metricas`` (JO-4/JO-6)."""
     c = matriz_confusion(y, pred, len(clases))
     acierto = np.diag(c).astype(np.float64)
     precision = _cociente(acierto, c.sum(axis=0))
@@ -119,7 +83,7 @@ def metricas(y: np.ndarray, pred: np.ndarray, clases: list[str]) -> dict:
             "matriz_confusion_normalizada": _cociente(c, np.broadcast_to(filas, c.shape)).tolist()}
 
 
-# --------------------------------------------------------------------------- 5. galerías (D3)
+# --------------------------------------------------------------------------- galerías (D3)
 def pares_confusion(matriz: np.ndarray, clases: list[str]) -> list[dict]:
     """Pares (verdadera → predicha) fuera de la diagonal con n > 0, por n descendente; empate por (índice verdadera, índice predicha)."""
     m = np.asarray(matriz)
@@ -130,11 +94,12 @@ def pares_confusion(matriz: np.ndarray, clases: list[str]) -> list[dict]:
 
 
 def seleccionar_galeria(tabla: pd.DataFrame, clases: list[str], matriz: np.ndarray, semilla: int, aciertos_por_clase: int,
-                        n_errores: int, errores_por_par: int) -> pd.DataFrame:
+                        n_errores: int, errores_por_par: int, etiqueta_prueba: str = "prueba") -> pd.DataFrame:
     """Galería reproducible del mejor modelo (regla en ``REGLA_SELECCION``). ``tabla``: id, clase, prediccion, grupo_duplicado,
-    split y p_<clase> de las predicciones de prueba. Devuelve las filas elegidas con ``COLUMNAS_GALERIA``."""
-    if (tabla["split"] != "prueba").any():
-        raise ValueError("la galería solo puede salir del split prueba; hay filas de otros splits")
+    split y p_<clase> de las predicciones de prueba; ``etiqueta_prueba`` = valor de ``split`` que marca la prueba en el índice
+    (``entrada.splits.prueba``). Devuelve las filas elegidas con ``COLUMNAS_GALERIA``."""
+    if (tabla["split"] != etiqueta_prueba).any():
+        raise ValueError(f"la galería solo puede salir del split prueba ({etiqueta_prueba!r}); hay filas de otros splits")
     if tabla["id"].duplicated().any():
         raise ValueError("ids repetidos en las predicciones")
     tabla = tabla.sort_values("id", kind="stable").reset_index(drop=True)
@@ -180,18 +145,18 @@ def seleccionar_galeria(tabla: pd.DataFrame, clases: list[str], matriz: np.ndarr
     return salida[list(COLUMNAS_GALERIA)].reset_index(drop=True)
 
 
-# --------------------------------------------------------------------------- 2-3. Grad-CAM y CAM
+# --------------------------------------------------------------------------- Grad-CAM y CAM (D2, D4)
 def grad_cam_por_clase(red, x: torch.Tensor, clases_idx) -> dict:
     """Grad-CAM de UNA imagen ``x`` (1, 3, H, W) para cada clase de ``clases_idx`` con un solo paso hacia adelante.
 
     Ecuación: α_{c,k} = (1/(H·W)) Σ_{i,j} ∂y_c/∂A_k(i,j) (y_c = logit, antes del softmax; A = salida de ``mapas()``);
     Grad-CAM_c = ReLU(Σ_k α_{c,k} A_k). El gradiente se toma con autograd a través de ``red.con_mapas`` (la cabeza real de la red),
     en modo evaluación. ``x`` se marca con ``requires_grad`` solo para que el grafo exista aunque la base esté congelada."""
+    if x.shape[0] != 1:
+        raise ValueError(f"grad_cam espera una sola imagen (lote de tamaño 1); se recibieron {x.shape[0]}")
     red.eval()
-    with torch.enable_grad():
+    with torch.enable_grad():                       # local: no cambia el estado global de autograd
         logits, a = red.con_mapas(x.detach().clone().requires_grad_(True))
-        if a.shape[0] != 1:
-            raise ValueError("grad_cam espera una sola imagen (lote de tamaño 1)")
         salida = {"logits": logits[0].detach().cpu().numpy(), "mapas": a[0].detach().cpu().numpy(), "por_clase": {}}
         clases_idx = list(clases_idx)
         for n, c in enumerate(clases_idx):
@@ -204,7 +169,9 @@ def grad_cam_por_clase(red, x: torch.Tensor, clases_idx) -> dict:
 
 
 def grad_cam(red, x: torch.Tensor, clase: int) -> dict:
-    """Grad-CAM de la clase ``clase`` → {grad_cam (H, W), alfa (K), gradiente (K, H, W), mapas (K, H, W), logits (clases)}."""
+    """Grad-CAM de la clase ``clase`` → {grad_cam (H, W), alfa (K), gradiente (K, H, W), mapas (K, H, W), logits (clases)}.
+
+    API simple para pruebas y demo (una clase); la etapa usa ``grad_cam_por_clase`` (todas las clases con un solo paso)."""
     r = grad_cam_por_clase(red, x, [clase])
     return {"logits": r["logits"], "mapas": r["mapas"], **r["por_clase"][int(clase)]}
 
@@ -276,8 +243,8 @@ def validar(cfg: dict) -> None:
     for clave in ("aciertos_por_clase", "n_errores", "errores_por_par"):
         seeds.validar_entero(g[clave], f"galeria.{clave}", minimo=1)
     v = cfg["verificacion"]
-    if not (float(v["atol_probabilidad"]) > 0 and float(v["rtol_cam"]) > 0):
-        raise ValueError("verificacion.atol_probabilidad y verificacion.rtol_cam deben ser > 0")
+    if not all(float(v[k]) > 0 for k in ("atol_probabilidad", "atol_metricas", "rtol_cam")):
+        raise ValueError("verificacion.atol_probabilidad, verificacion.atol_metricas y verificacion.rtol_cam deben ser > 0")
     for nombre, m in cfg["modelos"].items():
         for clave in ("config", "pesos", "predicciones", "registro_semilla"):
             if not Path(m[clave]).is_file():
@@ -355,123 +322,122 @@ def _cargar_modelo(nombre: str, m: dict, clases_ref: list[str] | None) -> dict:
             "sha256_predicciones": sha256_archivo(Path(m["predicciones"]))}
 
 
-def _mejor_por_summary(ruta_summary: str, nombres: list[str]) -> str:
-    s = json.loads(Path(ruta_summary).read_text(encoding="utf-8"))
-    return max(nombres, key=lambda n: s[n]["metricas"]["f1_macro"]["media"])
-
-
-def main(cfg: dict) -> int:
-    t0 = time.perf_counter()
-    validar(cfg)
+def _cargar_modelos(cfg: dict) -> tuple[dict, list[str]]:
+    """Las redes de ``cfg['modelos']`` (D1); comprueba antes que ``mejor_modelo`` es el de mayor media de F1 macro en summary.json."""
     nombres = list(cfg["modelos"])
-    mejor = cfg["mejor_modelo"]
-    if _mejor_por_summary(cfg["summary"], nombres) != mejor:
-        raise ValueError(f"D1: mejor_modelo = {mejor!r}, pero la media de F1 macro de prueba en {cfg['summary']} favorece a otro")
-    torch.set_grad_enabled(True)
+    s = json.loads(Path(cfg["summary"]).read_text(encoding="utf-8"))
+    if max(nombres, key=lambda n: s[n]["metricas"]["f1_macro"]["media"]) != cfg["mejor_modelo"]:
+        raise ValueError(f"D1: mejor_modelo = {cfg['mejor_modelo']!r}, pero la media de F1 macro de prueba en {cfg['summary']} favorece a otro")
     modelos, clases = {}, None
     for n in nombres:
         modelos[n] = _cargar_modelo(n, cfg["modelos"][n], clases)
         clases = list(modelos[n]["cfg"]["entrada"]["clases"])
-    cfg_ref = modelos[mejor]["cfg"]
-    ent = cfg_ref["entrada"]
-    indice = referencia.leer_indice(ent)
-    evidencia = {**referencia.evidencia_particion(ent, indice),
-                 "preprocesado": {"tamano": ent["tamano"], "media": ent["media"], "desviacion": ent["desviacion"]}}
+    return modelos, clases
+
+
+def _evidencia(ent: dict, indice: pd.DataFrame, modelos: dict) -> dict:
+    """Huella de la partición y preprocesado (deben ser los de JO-6) y SHA-256 de pesos y predicciones de cada red."""
+    ev = {**referencia.evidencia_particion(ent, indice),
+          "preprocesado": {"tamano": ent["tamano"], "media": ent["media"], "desviacion": ent["desviacion"]}}
     for n, m in modelos.items():
         ev_jo6 = m["registro"]["evidencia"]
-        if (ev_jo6["huella_particion"], ev_jo6["preprocesado"]) != (evidencia["huella_particion"], evidencia["preprocesado"]):
+        if (ev_jo6["huella_particion"], ev_jo6["preprocesado"]) != (ev["huella_particion"], ev["preprocesado"]):
             raise ValueError(f"la partición o el preprocesado de {n} en JO-6 no son los actuales")
-        evidencia[n] = {"sha256_pesos": m["sha256_pesos"], "sha256_predicciones": m["sha256_predicciones"], "huella_jo6": ev_jo6["huella"]}
+        ev[n] = {"sha256_pesos": m["sha256_pesos"], "sha256_predicciones": m["sha256_predicciones"], "huella_jo6": ev_jo6["huella"]}
+    return ev
 
-    # Prueba completa (solo para predecir; nada se ajusta). Sus ids deben ser EXACTAMENTE los del CSV de cada red.
-    t_carga = time.perf_counter()
-    prueba = semillas.cargar_prueba(cfg_ref)
-    ids_prueba = list(prueba.ids)
-    if set(ids_prueba) != set(indice.loc[indice["split"] == ent["splits"]["prueba"], "id"]):
-        raise ValueError("las imágenes cargadas no son exactamente el split prueba del índice")
-    t_carga = time.perf_counter() - t_carga
-    cols_p = [f"p_{c}" for c in clases]
-    reproduccion, metricas_por_red, t_pred = {}, {}, {}
-    for n, m in modelos.items():
-        csv = m["csv"].set_index("id")
-        if set(csv.index) != set(ids_prueba) or csv.index.has_duplicates:
-            raise ValueError(f"los ids del CSV de {n} no son los del split prueba")
-        t = time.perf_counter()
-        prob = probabilidades(m["red"], prueba.imagenes, m["cfg"])
-        t_pred[n] = time.perf_counter() - t
-        v = cfg["verificacion"]
-        reproduccion[n] = verificar_reproduccion(prob, csv.loc[ids_prueba, cols_p].to_numpy(), ids_prueba,
-                                                 float(v["atol_probabilidad"]), bool(v["exigir_misma_clase"]))
-        for cambio in reproduccion[n]["cambios_de_clase"]:
-            cambio["clase_csv"], cambio["clase_cpu"] = clases[cambio["clase_csv"]], clases[cambio["clase_cpu"]]
-        # Métricas desde las predicciones OFICIALES; deben coincidir con las que JO-6 guardó para la semilla final.
-        y = csv["clase"].map(clases.index).to_numpy()
-        pred = csv["prediccion"].map(clases.index).to_numpy()
-        if not np.array_equal(pred, csv[cols_p].to_numpy().argmax(axis=1)):
-            raise ValueError(f"en el CSV de {n} la columna prediccion no es el argmax de las probabilidades")
-        metricas_por_red[n] = {"n_prueba": int(len(y)), **metricas(y, pred, clases)}
-        jo6 = m["registro"]["metricas_prueba"]
-        if jo6["matriz_confusion"] != metricas_por_red[n]["matriz_confusion"] or abs(jo6["f1_macro"] - metricas_por_red[n]["f1_macro"]) > 1e-9:
-            raise ValueError(f"las métricas de {n} desde el CSV no coinciden con las de JO-6 ({m['cfg']['familia']}_seed*.json)")
 
-    # Galerías del mejor modelo (D3).
-    tabla = modelos[mejor]["csv"].merge(indice[["id", "grupo_duplicado", "split", "archivo"]], on="id", how="left", validate="one_to_one")
-    tabla["split"] = tabla["split"].replace({ent["splits"]["prueba"]: "prueba"})
-    g = cfg["galeria"]
-    galeria = seleccionar_galeria(tabla, clases, np.array(metricas_por_red[mejor]["matriz_confusion"]), int(cfg["semilla"]),
-                                  int(g["aciertos_por_clase"]), int(g["n_errores"]), int(g["errores_por_par"]))
+def _metricas_de_red(nombre: str, m: dict, prueba, clases: list[str], verif: dict) -> tuple[dict, dict, float]:
+    """(métricas de prueba desde el CSV oficial, verificación de la reproducción en CPU, segundos de predicción) de UNA red."""
+    ids, cols_p = list(prueba.ids), [f"p_{c}" for c in clases]
+    csv = m["csv"].set_index("id")
+    if set(csv.index) != set(ids) or csv.index.has_duplicates:
+        raise ValueError(f"los ids del CSV de {nombre} no son los del split prueba")
+    t = time.perf_counter()
+    prob = probabilidades(m["red"], prueba.imagenes, m["cfg"])
+    segundos = time.perf_counter() - t
+    rep = verificar_reproduccion(prob, csv.loc[ids, cols_p].to_numpy(), ids, float(verif["atol_probabilidad"]),
+                                 bool(verif["exigir_misma_clase"]))
+    for cambio in rep["cambios_de_clase"]:
+        cambio["clase_csv"], cambio["clase_cpu"] = clases[cambio["clase_csv"]], clases[cambio["clase_cpu"]]
+    y = csv["clase"].map(clases.index).to_numpy()
+    pred = csv["prediccion"].map(clases.index).to_numpy()
+    if not np.array_equal(pred, csv[cols_p].to_numpy().argmax(axis=1)):
+        raise ValueError(f"en el CSV de {nombre} la columna prediccion no es el argmax de las probabilidades")
+    met = {"n_prueba": int(len(y)), **metricas(y, pred, clases)}
+    jo6 = m["registro"]["metricas_prueba"]
+    if jo6["matriz_confusion"] != met["matriz_confusion"] or abs(jo6["f1_macro"] - met["f1_macro"]) > float(verif["atol_metricas"]):
+        raise ValueError(f"las métricas de {nombre} desde el CSV no coinciden con las de JO-6 ({m['cfg']['familia']}_seed*.json)")
+    return met, rep, segundos
+
+
+def _armar_galeria(cfg: dict, modelos: dict, indice: pd.DataFrame, clases: list[str], matriz_mejor) -> pd.DataFrame:
+    """Galería del mejor modelo (D3) + archivo y, por red, su predicción y probabilidad (para las figuras lado a lado)."""
+    ent, g = modelos[cfg["mejor_modelo"]]["cfg"]["entrada"], cfg["galeria"]
+    tabla = modelos[cfg["mejor_modelo"]]["csv"].merge(indice[["id", "grupo_duplicado", "split", "archivo"]], on="id", how="left",
+                                                      validate="one_to_one")
+    galeria = seleccionar_galeria(tabla, clases, np.array(matriz_mejor), int(cfg["semilla"]), int(g["aciertos_por_clase"]),
+                                  int(g["n_errores"]), int(g["errores_por_par"]), etiqueta_prueba=ent["splits"]["prueba"])
     galeria["archivo"] = galeria["id"].map(tabla.set_index("id")["archivo"])
     for n, m in modelos.items():
         csv = m["csv"].set_index("id")
         galeria[f"prediccion_{n}"] = csv.loc[galeria["id"], "prediccion"].to_numpy()
         galeria[f"probabilidad_{n}"] = [float(csv.loc[i, f"p_{csv.loc[i, 'prediccion']}"]) for i in galeria["id"]]
+    return galeria
 
-    # Grad-CAM y CAM en float64 (D2, D4): 20 imágenes × 2 redes × todas las clases para la comparación; se guarda la predicha.
-    t = time.perf_counter()
-    posicion = {i: k for k, i in enumerate(ids_prueba)}
-    x_gal = prueba.imagenes[[posicion[i] for i in galeria["id"]]]
-    arrays: dict[str, np.ndarray] = {"ids": galeria["id"].to_numpy(dtype=str), "orden_clases": np.array(clases, dtype=str)}
-    comparacion = {}
-    for n, m in modelos.items():
-        red = m["red"].double().eval()
+
+def _mapas_y_comparacion(nombre: str, m: dict, x_gal: torch.Tensor, clase_pred: np.ndarray, n_clases: int) -> tuple[dict, dict]:
+    """Grad-CAM y CAM de la galería para UNA red, en float64 (D2, D4).
+
+    Para cada imagen y CADA clase c se mide  max |H·W·Grad-CAM_c − ReLU(CAM_c)| / max|CAM_c|  (debe ser ≈ 0) y
+    max |∂y_c/∂A − W[c]/(H·W)| (gradiente constante); se guardan solo Grad-CAM, CAM, clase y logits de la clase predicha."""
+    red = m["red"].double().eval()
+    try:
         W = red.pesos_cabeza()[0].detach().numpy()
-        clase_pred = galeria[f"prediccion_{n}"].map(clases.index).to_numpy()
-        gcs, cams, logits, difs, grads_const = [], [], [], [], []
-        for k in range(len(galeria)):
-            r = grad_cam_por_clase(red, preparar(x_gal[k:k + 1], m["cfg"]).double(), range(len(clases)))
+        gcs, cams, logits, difs, grads = [], [], [], [], []
+        for k in range(len(x_gal)):
+            r = grad_cam_por_clase(red, preparar(x_gal[k:k + 1], m["cfg"]).double(), range(n_clases))
             hw = r["mapas"].shape[1] * r["mapas"].shape[2]
-            for c in range(len(clases)):
+            for c in range(n_clases):
                 cm = cam(r["mapas"], W, c)
-                escala = max(float(np.abs(cm).max()), 1e-300)
-                difs.append(float(np.abs(hw * r["por_clase"][c]["grad_cam"] - np.maximum(cm, 0.0)).max() / escala))
-                grads_const.append(float(np.abs(r["por_clase"][c]["gradiente"] - (W[c] / hw)[:, None, None]).max()))
+                # H·W·Grad-CAM_c = ReLU(CAM_c): la equivalencia que usa la app.
+                difs.append(float(np.abs(hw * r["por_clase"][c]["grad_cam"] - np.maximum(cm, 0.0)).max() / max(float(np.abs(cm).max()), PISO_ESCALA)))
+                grads.append(float(np.abs(r["por_clase"][c]["gradiente"] - (W[c] / hw)[:, None, None]).max()))
             c = int(clase_pred[k])
             gcs.append(r["por_clase"][c]["grad_cam"])
             cams.append(cam(r["mapas"], W, c))
             logits.append(r["logits"])
-        arrays[f"{n}__grad_cam"], arrays[f"{n}__cam"] = np.stack(gcs), np.stack(cams)
-        arrays[f"{n}__clase"], arrays[f"{n}__logits"] = clase_pred.astype(np.int64), np.stack(logits)
-        comparacion[n] = {"max_dif_relativa": max(difs), "max_dif_gradiente_vs_w_sobre_hw": max(grads_const),
-                          "n_comparaciones": len(difs), "rejilla": list(arrays[f"{n}__grad_cam"].shape[1:]),
-                          "capa": "salida de mapas() (tensor al que se aplica el GAP)",
-                          "regla": "max |H·W·Grad-CAM_c − ReLU(CAM_c)| / max|CAM_c| sobre imágenes y clases (float64)"}
-        if comparacion[n]["max_dif_relativa"] > float(cfg["verificacion"]["rtol_cam"]):
-            raise ValueError(f"CAM ≢ Grad-CAM en {n}: diferencia relativa {comparacion[n]['max_dif_relativa']:.3g}")
+    finally:
         m["red"].float()
-    t_mapas = time.perf_counter() - t
+    arrays = {f"{nombre}__grad_cam": np.stack(gcs), f"{nombre}__cam": np.stack(cams), f"{nombre}__clase": clase_pred.astype(np.int64),
+              f"{nombre}__logits": np.stack(logits)}
+    comparacion = {"max_dif_relativa": max(difs), "max_dif_gradiente_vs_w_sobre_hw": max(grads), "n_comparaciones": len(difs),
+                   "rejilla": list(arrays[f"{nombre}__grad_cam"].shape[1:]), "capa": "salida de mapas() (tensor al que se aplica el GAP)",
+                   "regla": "max |H·W·Grad-CAM_c − ReLU(CAM_c)| / max|CAM_c| sobre imágenes y clases (float64)"}
+    return arrays, comparacion
 
-    carpeta = Path(cfg["salida"]["carpeta"])
+
+def _escribir_salidas(cfg: dict, carpeta: Path, clases: list[str], metricas_por_red: dict, galeria: pd.DataFrame, arrays: dict,
+                      resumen: dict) -> None:
+    """metricas_prueba.json, galeria.csv, mapas.npz (sin pickle) y resumen.json; luego valida el esquema."""
     carpeta.mkdir(parents=True, exist_ok=True)
     results.save_json(carpeta / "metricas_prueba.json", {
-        "mejor_modelo": mejor, "criterio_mejor": cfg["criterio_mejor"], "orden_clases": clases,
+        "mejor_modelo": cfg["mejor_modelo"], "criterio_mejor": cfg["criterio_mejor"], "orden_clases": clases,
         "fuente": "predicciones oficiales de JO-6 (semilla final), <modelo>_predicciones_prueba.csv", "modelos": metricas_por_red})
     galeria.to_csv(carpeta / "galeria.csv", index=False, float_format="%.8g")
-    np.savez_compressed(carpeta / "mapas.npz", **arrays)
-    pares = pares_confusion(np.array(metricas_por_red[mejor]["matriz_confusion"]), clases)
+    np.savez_compressed(carpeta / "mapas.npz", ids=galeria["id"].to_numpy(dtype=str), orden_clases=np.array(clases, dtype=str), **arrays)
+    results.save_json(carpeta / "resumen.json", resumen)
+    validar_salidas(carpeta)
+
+
+def _resumen(cfg: dict, clases: list[str], matriz_mejor, galeria: pd.DataFrame, comparacion: dict, reproduccion: dict,
+             evidencia: dict, tiempos: dict, t0: float) -> dict:
+    pares = pares_confusion(np.array(matriz_mejor), clases)
     elegidos = galeria[galeria["tipo"] == "error"]["par_confusion"].value_counts()
-    resumen = {
-        "tarea": "JO-7", "modelos": nombres, "mejor_modelo": mejor, "criterio_mejor": cfg["criterio_mejor"],
-        "semilla": int(cfg["semilla"]), "galeria": dict(g), "regla_seleccion": REGLA_SELECCION, "regla_reescalado": REGLA_REESCALADO,
+    return {
+        "tarea": "JO-7", "modelos": list(cfg["modelos"]), "mejor_modelo": cfg["mejor_modelo"], "criterio_mejor": cfg["criterio_mejor"],
+        "semilla": int(cfg["semilla"]), "galeria": dict(cfg["galeria"]), "regla_seleccion": REGLA_SELECCION,
+        "regla_reescalado": REGLA_REESCALADO, "regla_verificacion": REGLA_VERIFICACION,
         "metodo": "Grad-CAM sobre la salida de mapas() respecto al logit (antes del softmax) de la clase predicha oficial de JO-6, "
                   "con ReLU final; CAM = Σ_k W[c,k]·A_k con cabeza.weight, sin sesgo. " + NOTA_CITA,
         "pares_confusion_mejor": pares,
@@ -480,13 +446,48 @@ def main(cfg: dict) -> int:
         "cam_vs_grad_cam": comparacion, "reproduccion_jo6": reproduccion,
         "evidencia": {**evidencia, "sha256_config": _sha256_texto(json.dumps(cfg, sort_keys=True, ensure_ascii=False, default=str))},
         "device": "cpu", "dtype_mapas": "float64", "dtype_prediccion": "float32",
-        "tiempo": {"carga_prueba_s": t_carga, "prediccion_s": t_pred, "mapas_s": t_mapas},
-        "tiempo_total_s": time.perf_counter() - t0,
+        "tiempo": tiempos, "tiempo_total_s": time.perf_counter() - t0,
         "nota": "Sin métrica cuantitativa de «mira al conductor» (D5): no hay anotación de su ubicación. Las explicaciones de los "
                 "errores las escribe José (blog).",
     }
-    results.save_json(carpeta / "resumen.json", resumen)
-    validar_salidas(carpeta)
+
+
+def main(cfg: dict) -> int:
+    """Validar → cargar redes (D1) → métricas y verificación contra JO-6 → galería (D3) → Grad-CAM y CAM (D2, D4) → escribir."""
+    t0 = time.perf_counter()
+    validar(cfg)
+    modelos, clases = _cargar_modelos(cfg)
+    ent = modelos[cfg["mejor_modelo"]]["cfg"]["entrada"]
+    indice = referencia.leer_indice(ent)
+    evidencia = _evidencia(ent, indice, modelos)
+
+    t = time.perf_counter()
+    prueba = semillas.cargar_prueba(modelos[cfg["mejor_modelo"]]["cfg"])      # solo para predecir; nada se ajusta
+    if set(prueba.ids) != set(indice.loc[indice["split"] == ent["splits"]["prueba"], "id"]):
+        raise ValueError("las imágenes cargadas no son exactamente el split prueba del índice")
+    tiempos = {"carga_prueba_s": time.perf_counter() - t, "prediccion_s": {}}
+
+    metricas_por_red, reproduccion = {}, {}
+    for n, m in modelos.items():
+        metricas_por_red[n], reproduccion[n], tiempos["prediccion_s"][n] = _metricas_de_red(n, m, prueba, clases, cfg["verificacion"])
+    matriz_mejor = metricas_por_red[cfg["mejor_modelo"]]["matriz_confusion"]
+    galeria = _armar_galeria(cfg, modelos, indice, clases, matriz_mejor)
+
+    t = time.perf_counter()
+    posicion = {i: k for k, i in enumerate(prueba.ids)}
+    x_gal = prueba.imagenes[[posicion[i] for i in galeria["id"]]]
+    arrays, comparacion = {}, {}
+    for n, m in modelos.items():
+        clase_pred = galeria[f"prediccion_{n}"].map(clases.index).to_numpy()
+        a, comparacion[n] = _mapas_y_comparacion(n, m, x_gal, clase_pred, len(clases))
+        arrays.update(a)
+        if comparacion[n]["max_dif_relativa"] > float(cfg["verificacion"]["rtol_cam"]):
+            raise ValueError(f"CAM ≢ Grad-CAM en {n}: diferencia relativa {comparacion[n]['max_dif_relativa']:.3g}")
+    tiempos["mapas_s"] = time.perf_counter() - t
+
+    resumen = _resumen(cfg, clases, matriz_mejor, galeria, comparacion, reproduccion, evidencia, tiempos, t0)
+    carpeta = Path(cfg["salida"]["carpeta"])
+    _escribir_salidas(cfg, carpeta, clases, metricas_por_red, galeria, arrays, resumen)
     _imprimir(resumen, metricas_por_red, carpeta)
     return 0
 

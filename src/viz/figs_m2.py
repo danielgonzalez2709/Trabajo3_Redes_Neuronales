@@ -47,6 +47,7 @@ NOMBRES_RED = {"ajuste_fino": "Ajuste fino (ResNet-18)", "cnn_propia": "CNN prop
 MAPA_CALOR = "viridis"                         # el de la app (app/lib/clasificar.ts, DA-7)
 ALFA_MAPA = 0.5                                # opacidad del mapa sobre la foto
 COLOR_ERROR = p.CATEGORICA[7]
+PLURAL_TIPO = {"acierto": "aciertos", "error": "errores"}   # tipo de galeria.csv → nombre en títulos y archivos
 
 
 def _f(x: float, dec: int = 3) -> str:
@@ -148,7 +149,7 @@ def figura_galeria(galeria: pd.DataFrame, tipo: str, modelo: str, carpeta_proces
         color = p.TINTA if tipo == "acierto" else COLOR_ERROR
         ax.set_title(f"{f['id']}\nverdadera: {f['clase']}\npredicha: {f['prediccion']} (p = {_f(float(f['probabilidad']), 2)})",
                      fontsize=8, color=color)
-    titulo = "aciertos" if tipo == "acierto" else "errores"
+    titulo = PLURAL_TIPO[tipo]
     fig.suptitle(f"Galería de {titulo} en prueba — {_nombre_red(modelo)} (selección reproducible, semilla en resumen.json)", fontsize=12)
     fig.tight_layout()
     return fig
@@ -176,7 +177,7 @@ def figura_gradcam(galeria: pd.DataFrame, mapas: dict, modelos: list[str], tipo:
             color = p.TINTA if pred == f["clase"] else COLOR_ERROR
             cabecera = f"{f['id']} · verdadera: {f['clase']}\n" if r == 0 else "\n"
             ax.set_title(f"{cabecera}{_nombre_red(red)}: {pred} (p = {_f(float(f[f'probabilidad_{red}']), 2)})", fontsize=7.5, color=color)
-    titulo = "aciertos" if tipo == "acierto" else "errores"
+    titulo = PLURAL_TIPO[tipo]
     fig.suptitle(f"Grad-CAM sobre los {titulo} del mejor modelo — las dos redes lado a lado (clase predicha por cada red; "
                  f"rojo = esa red se equivoca)", fontsize=11)
     fig.tight_layout()
@@ -196,7 +197,7 @@ def generar_interpretabilidad(carpeta_resultados: Path, carpeta_figuras: Path, c
     mapas["ids"] = [str(i) for i in mapas["ids"]]
     mejor, modelos = resumen["mejor_modelo"], [resumen["mejor_modelo"]] + [m for m in resumen["modelos"] if m != resumen["mejor_modelo"]]
     salidas = [guardar_figura(figura_matriz_confusion(metricas, mejor), carpeta_figuras / f"matriz_confusion_{mejor}.png")]
-    for tipo, nombre in (("acierto", "aciertos"), ("error", "errores")):
+    for tipo, nombre in PLURAL_TIPO.items():
         salidas.append(guardar_figura(figura_galeria(galeria, tipo, mejor, carpeta_procesada), carpeta_figuras / f"galeria_{nombre}.png"))
         salidas.append(guardar_figura(figura_gradcam(galeria, mapas, modelos, tipo, carpeta_procesada), carpeta_figuras / f"gradcam_{nombre}.png"))
     return salidas

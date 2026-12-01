@@ -47,7 +47,8 @@
 
 ## Evaluación, galerías y Grad-CAM (JO-7; `docs/spec/partes/jose.md` §3.4, D1–D6)
 - **Comando:** `.venv/bin/python run.py m2 --config configs/m2/interpretabilidad.yaml` (`etapa: interpretabilidad`; CPU, sin
-  reentrenar, ≈ 50 s). Figuras: `.venv/bin/python run.py figures`.
+  reentrenar; medido ≈ 50 s, 48–55 s). Figuras: `.venv/bin/python run.py figures` (≈ 17 s; reescribe también los PNG de
+  M1 y M3 con diferencias de renderizado: restaurarlos con `git checkout -- blog/docs/figures/m1 blog/docs/figures/m3`).
 - **Qué hace:** reconstruye los modelos finales de JO-6 (semilla 0; SHA-256 e hiperparámetros contra su registro), comprueba en CPU
   que reproducen las probabilidades de JO-6 (`verificacion.atol_probabilidad`), calcula las métricas de prueba desde las
   predicciones oficiales (deben coincidir con `semillas/<modelo>_seed0.json`), elige la galería del mejor modelo (regla en el
@@ -56,4 +57,4 @@
   archivos) y `blog/docs/figures/m2/{matriz_confusion_ajuste_fino, galeria_aciertos, galeria_errores, gradcam_aciertos,
   gradcam_errores}.png`. Demo con otra semilla: redirigir `--set salida.carpeta=results/data/m2_demo/interpretabilidad`.
 - **Pruebas:** `tests/test_interpretabilidad_m2.py` (CAM ≡ Grad-CAM con los modelos reales en float64, Grad-CAM a mano y contra
-  diferencias finitas, métricas contra sklearn, selección e invariantes de las salidas; ≈ 7 s).
+  diferencias finitas, métricas contra sklearn, selección e invariantes de las salidas; medido ≈ 12–14 s).

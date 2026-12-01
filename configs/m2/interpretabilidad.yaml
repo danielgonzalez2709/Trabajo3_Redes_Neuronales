@@ -1,9 +1,10 @@
 # M2 — evaluación en prueba, galerías y Grad-CAM de los modelos finales (JO-7; docs/spec/partes/jose.md §3.4, D1-D6; §3.0).
-# Uso: .venv/bin/python run.py m2 --config configs/m2/interpretabilidad.yaml   (CPU; sin reentrenar; ~1 min)
+# Uso: .venv/bin/python run.py m2 --config configs/m2/interpretabilidad.yaml   (CPU; sin reentrenar; medido ≈ 50 s, 48–55 s)
 #      Figuras: .venv/bin/python run.py figures   (src/viz/figs_m2.py → blog/docs/figures/m2/)
 # Escribe SOLO en salida.carpeta (no toca summary.json ni otros archivos de results/data/m2/). Para una prueba en vivo con otra
 # semilla, redirigir: --set semilla=7 --set salida.carpeta=results/data/m2_demo/interpretabilidad
-# Todo parámetro vive aquí; src/m2_conduccion/interpretabilidad.py no fija ninguno.
+# Todo parámetro vive aquí; src/m2_conduccion/interpretabilidad.py solo fija una guarda numérica con nombre (PISO_ESCALA = 1e-300,
+# evita dividir por cero si un CAM es todo cero), que no es un parámetro.
 
 etapa: interpretabilidad         # D6: experimento.main despacha por esta clave
 device: cpu                      # D1: todo en CPU
@@ -34,6 +35,7 @@ verificacion:
   atol_probabilidad: 0.01        # [PROPUESTO] |p_cpu − p_JO-6| máximo admitido (JO-6 corrió en GPU con AMP fp16; medido ≈ 4e-3)
   exigir_misma_clase: false      # [PROPUESTO] false: un cambio de clase en un casi empate (margen ≤ 2·atol) se lista en resumen.json;
                                  # true: cualquier cambio detiene la etapa
+  atol_metricas: 1.0e-9         # diferencia máxima admitida del F1 macro recalculado frente al de JO-6 (<modelo>_seed0.json)
   rtol_cam: 1.0e-5               # D4: tolerancia de H·W·Grad-CAM = ReLU(CAM) (float64)
 
 salida:

@@ -26,7 +26,7 @@ import torch
 from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
 
 from src.comun import config
-from src.m2_conduccion import experimento
+from src.m2_conduccion import entrenamiento, experimento
 from src.m2_conduccion import interpretabilidad as it
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -56,6 +56,16 @@ def test_metricas_coinciden_con_sklearn(semilla):
     normal = np.array(m["matriz_confusion_normalizada"])
     np.testing.assert_allclose(normal.sum(axis=1), 1.0, atol=1e-12)
     assert m["por_clase"]["turning"]["precision"] == 0.0
+
+
+def test_metricas_clase_sin_muestras_verdaderas():
+    # La clase c nunca es verdadera: sensibilidad 0/0 = 0 y su fila normalizada es 0/0 = 0 (suma 0, no 1).
+    m = it.metricas(np.array([0, 0, 1, 1]), np.array([0, 2, 1, 1]), ["a", "b", "c"])
+    assert m["por_clase"]["c"]["sensibilidad"] == 0.0 and m["por_clase"]["c"]["n"] == 0
+    assert m["por_clase"]["c"]["precision"] == 0.0 and m["por_clase"]["c"]["f1"] == 0.0
+    assert m["matriz_confusion_normalizada"][2] == [0.0, 0.0, 0.0]
+    _, r, _, _ = precision_recall_fscore_support([0, 0, 1, 1], [0, 2, 1, 1], labels=range(3), zero_division=0)
+    assert m["sensibilidad_macro"] == pytest.approx(r.mean())
 
 
 def test_metricas_caso_a_mano():
@@ -156,6 +166,23 @@ def test_galeria_rellena_desde_el_siguiente_par():
     assert errores["par_confusion"].value_counts()["safe_driving→other_activities"] == 4
 
 
+def test_galeria_falla_si_no_alcanzan_los_errores():
+    celdas = {(i, i): 12 for i in range(5)}
+    celdas.update({(1, 0): 3})                       # solo 3 errores en total y se piden 10
+    with pytest.raises(ValueError, match="errores"):
+        _seleccion(_tabla(celdas))
+
+
+def test_galeria_etiqueta_de_prueba_configurable():
+    # Si el índice llama «test» al split de prueba, se pasa como argumento (sin renombrar la columna).
+    tabla = _tabla(_celdas_reales(), split="test")
+    with pytest.raises(ValueError, match="prueba"):
+        _seleccion(tabla)
+    a = _seleccion(tabla, etiqueta_prueba="test")
+    b = _seleccion(_tabla(_celdas_reales()))
+    pd.testing.assert_frame_equal(a, b)
+
+
 def test_galeria_falla_si_no_alcanzan():
     celdas = {(i, i): 1 for i in range(5)}
     celdas.update({(1, 0): 20})
@@ -187,6 +214,30 @@ def test_grad_cam_caso_a_mano():
     np.testing.assert_allclose(r["alfa"], [1.0, -1.5], atol=1e-12)
     # El logit (antes del softmax): y_0 = 1·(1+4+0+1) − 1·(0+1+1+1) = 3.
     assert r["logits"][0] == pytest.approx(3.0)
+
+
+class _Contador(_CabezaCuadratica):
+    def __init__(self, u):
+        super().__init__(u)
+        self.llamadas = 0
+
+    def con_mapas(self, x):
+        self.llamadas += 1
+        return super().con_mapas(x)
+
+
+def test_grad_cam_rechaza_lotes_antes_del_paso_hacia_adelante():
+    red = _Contador(torch.ones(2, 2, dtype=torch.float64))
+    with pytest.raises(ValueError, match="una sola imagen"):
+        it.grad_cam(red, torch.zeros(2, 2, 3, 3, dtype=torch.float64), clase=0)
+    assert red.llamadas == 0
+
+
+def test_grad_cam_no_cambia_el_estado_global_de_autograd():
+    red = _CabezaCuadratica(torch.ones(2, 2, dtype=torch.float64))
+    with torch.no_grad():
+        it.grad_cam(red, torch.ones(1, 2, 2, 2, dtype=torch.float64), clase=0)
+        assert not torch.is_grad_enabled()
 
 
 def test_grad_cam_gradiente_contra_diferencias_finitas():
@@ -223,7 +274,6 @@ def _imagenes_prueba(cfg: dict, n: int) -> tuple[list[str], torch.Tensor]:
     indice = pd.read_csv(RAIZ / cfg["entrada"]["carpeta"] / cfg["entrada"]["indice"], dtype=str, keep_default_na=False)
     prueba = indice[indice["split"] == "prueba"].sort_values("id")
     filas = prueba.groupby("clase", sort=True).head(1).head(n)
-    from src.m2_conduccion import entrenamiento
     x = entrenamiento.cargar_uint8(RAIZ / cfg["entrada"]["carpeta"], filas["archivo"].tolist(), int(cfg["entrada"]["tamano"]))
     return filas["id"].tolist(), x
 
@@ -289,7 +339,6 @@ def test_predicciones_cpu_reproducen_jo6(familia, monkeypatch):
     csv = pd.read_csv(RAIZ / cfg["salida"]["carpeta"] / "semillas" / f"{familia}_predicciones_prueba.csv").set_index("id")
     indice = pd.read_csv(RAIZ / cfg["entrada"]["carpeta"] / cfg["entrada"]["indice"], dtype=str, keep_default_na=False)
     filas = indice[indice["split"] == "prueba"].sort_values("id").head(24)
-    from src.m2_conduccion import entrenamiento
     x8 = entrenamiento.cargar_uint8(RAIZ / cfg["entrada"]["carpeta"], filas["archivo"].tolist(), 224)
     prob = it.probabilidades(red, x8, cfg)
     esperado = csv.loc[filas["id"], [f"p_{c}" for c in CLASES]].to_numpy()
@@ -351,6 +400,9 @@ def test_reescalado_para_pintar():
     # align_corners=False: la esquina (0, 0) de salida cae en u = -0,25 → recortada a 0 → valor del píxel (0, 0) = 0.
     assert r[0, 0] == pytest.approx(0.0) and r[-1, -1] == pytest.approx(1.0)
     np.testing.assert_array_equal(it.reescalar_para_pintar(np.zeros((2, 2)), 3), np.zeros((3, 3)))
+    # Todo negativo → tras la ReLU el máximo es 0 → todo cero; máximo no finito → todo cero (nunca NaN).
+    np.testing.assert_array_equal(it.reescalar_para_pintar(-np.ones((2, 2)), 3), np.zeros((3, 3)))
+    np.testing.assert_array_equal(it.reescalar_para_pintar(np.array([[np.inf, 1.0], [0.0, 2.0]]), 3), np.zeros((3, 3)))
 
 
 # --------------------------------------------------------------------------- (h) despacho
@@ -360,3 +412,4 @@ def test_etapa_registrada():
     assert cfg["etapa"] == "interpretabilidad" and cfg["device"] == "cpu"
     assert cfg["semilla"] == 2026
     assert cfg["galeria"] == {"aciertos_por_clase": 2, "n_errores": 10, "errores_por_par": 2}
+    assert cfg["verificacion"]["atol_metricas"] == pytest.approx(1e-9)
