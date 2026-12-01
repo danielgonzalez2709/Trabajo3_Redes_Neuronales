@@ -630,7 +630,12 @@ def _flechas(ax) -> list:
     return [a for a in ax.texts if isinstance(a, matplotlib.text.Annotation)]
 
 
-UNION = "Entrada del decodificador"
+UNION = f.UNION
+
+
+def test_f3_el_pie_dice_que_la_escala_multiplica_las_salidas(falsos, tmp_path, capturar):
+    fig, _ = _figura("arquitectura_gru", falsos, tmp_path, capturar)
+    assert "mu y cuantiles se multiplican por la escala" in " ".join(" ".join(x.get_text() for x in fig.texts).split())
 
 
 def test_f3_flechas_entre_capas_consecutivas_y_por_la_primera_y_ultima_del_grupo(falsos, tmp_path, capturar):

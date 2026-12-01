@@ -507,6 +507,10 @@ ESPACIO_GRUPOS, ESPACIO_ENTRADAS, ALTO_LINEA = 0.4, 0.55, 0.2
 SEPARACION_SALIDAS = 0.5    # los centros de mu y cuantiles quedan a esta distancia (arriba y abajo) de la capa que los emite
 X_ENTRADA, X_CENTRO, X_UNION, X_DECOD, X_SALIDA = (0.1, 2.6), (3.1, 5.9), (7.0, 8.9), (9.4, 12.2), (12.8, 14.4)
 ANCHO_DIBUJO = 14.5
+X_CANAL_THETA = 2.85                 # por donde baja la flecha ruta → theta_ruta
+ANCHO_ACTIVACIONES = 34              # caracteres por línea en la caja de activaciones
+MARGEN_UNION_ARRIBA, MARGEN_UNION_ABAJO, HOLGURA_DECOD = 0.15, 0.35, 0.6
+HUECO_ESCALA, HUECO_THETA, HUECO_ACTIVACIONES, LINEAS_EXTRA = 0.05, 0.6, 0.45, 1.6
 
 
 def _comprobar_parametros(a: dict, modelo: str) -> None:
@@ -556,17 +560,17 @@ class Disposicion:
 def _disposicion(a: dict, grupos: dict[str, list[dict]]) -> Disposicion:
     """Calcula las posiciones de arriba abajo: codificador, embedding, banda de entradas, theta_ruta y activaciones."""
     e, d = len(grupos["codificador"]), len(grupos["decodificador"])
-    lineas = [x for k, v in a["activaciones"].items() for x in textwrap.fill(f"{k}: {v}", 34).split("\n")]
-    alto_act = ALTO_LINEA * (len(lineas) + 1.6)
+    lineas = [x for k, v in a["activaciones"].items() for x in textwrap.fill(f"{k}: {v}", ANCHO_ACTIVACIONES).split("\n")]
+    alto_act = ALTO_LINEA * (len(lineas) + LINEAS_EXTRA)
     o_emb = MARGEN_SUPERIOR + _alto_pila(e) + ESPACIO_GRUPOS + ALTO_CAPA / 2              # distancias desde arriba
-    o_union_0 = MARGEN_SUPERIOR - 0.15
-    o_union_1 = o_emb + ALTO_CAPA / 2 + ESPACIO_GRUPOS + ESPACIO_ENTRADAS + 0.3 + 0.05    # hasta debajo de «calendario»
-    holgura = max(0.0, _alto_pila(d) + 0.6 - (o_union_1 - o_union_0))                     # que quepa el decodificador
-    o_escala = o_emb + ALTO_CAPA / 2 + ESPACIO_GRUPOS + 0.05 + holgura
+    o_union_0 = MARGEN_SUPERIOR - MARGEN_UNION_ARRIBA
+    o_union_1 = o_emb + ALTO_CAPA / 2 + ESPACIO_GRUPOS + ESPACIO_ENTRADAS + MARGEN_UNION_ABAJO    # hasta debajo de «calendario»
+    holgura = max(0.0, _alto_pila(d) + HOLGURA_DECOD - (o_union_1 - o_union_0))           # que quepa el decodificador
+    o_escala = o_emb + ALTO_CAPA / 2 + ESPACIO_GRUPOS + HUECO_ESCALA + holgura
     o_calendario = o_escala + ESPACIO_ENTRADAS
-    o_theta = o_calendario + 0.6 + ALTO_CAPA / 2
+    o_theta = o_calendario + HUECO_THETA + ALTO_CAPA / 2
     o_union_1 += holgura
-    total = max(o_theta + ALTO_CAPA / 2, o_calendario + 0.45 + alto_act) + MARGEN_INFERIOR
+    total = max(o_theta + ALTO_CAPA / 2, o_calendario + HUECO_ACTIVACIONES + alto_act) + MARGEN_INFERIOR
 
     def y(o: float) -> float:
         return total - o
@@ -574,7 +578,7 @@ def _disposicion(a: dict, grupos: dict[str, list[dict]]) -> Disposicion:
     centro_union = y((o_union_0 + o_union_1) / 2)
     return Disposicion(total, y(MARGEN_SUPERIOR), centro_union + _alto_pila(d) / 2, y(o_emb), y(o_escala), y(o_calendario),
                        y(o_theta), (centro_union, o_union_1 - o_union_0),
-                       (y(o_calendario + 0.45) - alto_act / 2, alto_act), lineas)
+                       (y(o_calendario + HUECO_ACTIVACIONES) - alto_act / 2, alto_act), lineas)
 
 
 def _caja_d(ax, x: tuple[float, float], yc: float, alto: float, texto: str, color: str, relleno: float = 0.08,
@@ -629,10 +633,11 @@ def _dibujar_arquitectura(ax, a: dict, grupos: dict[str, list[dict]], d: Disposi
     _caja_d(ax, X_ENTRADA, d.activaciones[0], d.activaciones[1], "Activaciones\n" + "\n".join(d.lineas_activaciones), gris, 0.04)
     _flecha_d(ax, (X_ENTRADA[1], enc[0]), (X_CENTRO[0], enc[0]))                                  # pasado → codificador
     _flecha_d(ax, (X_ENTRADA[1], d.embedding), (X_CENTRO[0], d.embedding))                        # ruta → embedding
-    _flecha_d(ax, (X_ENTRADA[1], d.embedding), (2.85, d.embedding), (2.85, d.theta), (X_CENTRO[0], d.theta))   # ruta → theta_ruta
+    _flecha_d(ax, (X_ENTRADA[1], d.embedding), (X_CANAL_THETA, d.embedding), (X_CANAL_THETA, d.theta),
+              (X_CENTRO[0], d.theta))                                                                 # ruta → theta_ruta
     _flecha_d(ax, (X_CENTRO[1], enc[-1]), (X_UNION[0], enc[-1]))                  # contexto: última del codificador
     if cfg["tipo"] in CODIFICADORES_RECURRENTES:
-        ax.text(sum((X_CENTRO[1], X_UNION[0])) / 2, enc[-1] + 0.06, "contexto: estado\ndel último día", ha="center", va="bottom",
+        ax.text((X_CENTRO[1] + X_UNION[0]) / 2, enc[-1] + 0.06, "contexto: estado\ndel último día", ha="center", va="bottom",
                 fontsize=6.5, color=gris)
     _flecha_d(ax, (X_CENTRO[1], d.embedding), (X_UNION[0], d.embedding))                          # embedding → unión
     for nombre in ("escala", "calendario"):
@@ -662,6 +667,7 @@ def fig_arquitectura(carpeta: Path, destino: Path, modelo: str) -> Path:
     _pie(fig, _frases(
         f"{FUENTE}arquitectura/{modelo}.json (capas, formas, activaciones, parámetros y total).",
         "Conexiones: docstring y RedDemanda._entradas_decodificador de src/m1_demanda/redes.py.",
+        "Al final, mu y cuantiles se multiplican por la escala (RedDemanda.forward).",
         "«lote» es la dimensión del lote.", f"dropout = {_n(a['dropout'])}; configuración: {resto}."),
         y=(MARGEN_PIE - 0.1) / alto_fig)
     return guardar_figura(fig, _png(destino, f"arquitectura_{_nombre_png(modelo)}"))
@@ -1016,8 +1022,7 @@ def generar(carpeta_resultados: str | Path | None = None, carpeta_figuras: str |
     """Escribe todas las figuras de las redes y devuelve sus rutas. Faltan insumos → FileNotFoundError con el comando.
 
     Orden: F1, F2, F3, F4, F5, F6, F11, F13, F12, F1b, F7. `run.py figures` también la llama (`src/comun/cli.py:_figures` recorre
-    todos los `src/viz/figs_*.py`); en AN-6 se genera con esta función porque `run.py figures` reescribe además las figuras de
-    otros módulos.
+    todos los `src/viz/figs_*.py`).
     """
     res = Path(carpeta_resultados) if carpeta_resultados is not None else CARPETA_RESULTADOS
     out = Path(carpeta_figuras) if carpeta_figuras is not None else CARPETA_FIGURAS

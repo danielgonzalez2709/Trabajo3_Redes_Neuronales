@@ -229,7 +229,7 @@ def test_guarda_de_reproduccion_falla_y_no_escribe(raiz, tmp_path):
     pred.to_parquet(ruta)
     escribir_semilla(raiz)
     salida = tmp_path / "salida.json"
-    with pytest.raises(ValueError, match="no reproduce|diferencia"):
+    with pytest.raises(ValueError, match="no reproduce pred_test"):
         sr.escribir(_cfg_experimento(), salida, raiz)
     assert not salida.exists() and not list(tmp_path.glob(".salida*"))
 
@@ -383,6 +383,16 @@ def test_el_orden_de_rutas_del_tensor_es_el_de_las_rutas_pedidas(monkeypatch):
     sr.exigir_orden_de_rutas(Falso(), ORIGEN, ["b", "a"])                  # mismo orden: no falla
     with pytest.raises(ValueError, match="orden de rutas"):
         sr.exigir_orden_de_rutas(Falso(), ORIGEN, ["a", "b"])
+
+
+def test_construir_comprueba_el_orden_de_rutas_antes_de_contar_dias(raiz, monkeypatch):
+    """Si `construir` dejara de llamar a la guarda, esta prueba falla."""
+    def rechaza(modelo, origen, rutas):
+        raise ValueError(f"orden rechazado {origen} {rutas}")
+
+    monkeypatch.setattr(sr, "exigir_orden_de_rutas", rechaza)
+    with pytest.raises(ValueError, match="orden rechazado"):
+        construir(raiz)
 
 
 def test_dos_corridas_son_identicas_byte_a_byte(raiz, tmp_path):
