@@ -91,6 +91,9 @@ def exportes_a_temporal(monkeypatch, tmp_path):
     ruta_cfg = tmp_path / "exportar_m2.yaml"
     ruta_cfg.write_text(yaml.safe_dump(cfg_m2, allow_unicode=True), encoding="utf-8")
     monkeypatch.setattr(exportar_m2, "CONFIG_POR_DEFECTO", ruta_cfg)
+    # Sin el zip crudo de M2 (no versionado: clon limpio y CI), `export` conserva lo servido y no escribe nada de M2.
+    if not (RAIZ / cfg_m2["originales"]["zip"]).is_file():
+        return {"m3": app_m3}
     return {"m2": app_m2, "m3": app_m3}
 
 

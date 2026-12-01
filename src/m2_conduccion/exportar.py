@@ -396,7 +396,14 @@ def main(cfg: dict | None = None) -> int:
     """Validar → cargar el modelo final → ONNX → casos y ejemplos de prueba → paridad → meta.json → limpiar lo obsoleto → resumen.
     ``cfg=None`` (``run.py export``) usa ``CONFIG_POR_DEFECTO``."""
     t0 = time.perf_counter()
+    desde_run_export = cfg is None
     cfg = config_mod.load_config(CONFIG_POR_DEFECTO) if cfg is None else cfg
+    if desde_run_export and not Path(cfg["originales"]["zip"]).is_file():
+        # Clon limpio (el zip crudo no se versiona): `run.py export` no falla ni toca lo servido, que ya está versionado.
+        print(f"export M2: falta {cfg['originales']['zip']}; se conservan los archivos servidos de "
+              f"{cfg['salida']['carpeta_app']}. Para regenerarlos: scripts/descargar_m2.py y luego "
+              "`python run.py m2 --config configs/m2/exportar.yaml`.")
+        return 0
     validar(cfg)
     m, ent, indice, ev = _cargar_modelo_final(cfg)
     clases, lado, red, carpeta_app = list(ent["clases"]), int(ent["tamano"]), m["red"], Path(cfg["salida"]["carpeta_app"])
