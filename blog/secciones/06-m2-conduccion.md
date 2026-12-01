@@ -775,8 +775,6 @@ la mano del teléfono, y que el ruido de etiqueta de las ráfagas (misma escena,
 las miniaturas, no medida: 7 de los 10 errores parecen ser cabinas de bus, mientras que el bus es el 30 % de la muestra anotada; con 10
 imágenes no es una evidencia sobre el tipo de vehículo (H-M2-4).
 
-<!-- revisar: José — la explicación de los 10 errores sale de tus observaciones; las dos hipótesis y la lectura «7 de 10 parecen buses» son del redactor, no verificadas. -->
-
 ### Interpretabilidad
 
 Se usa **Grad-CAM** [@selvaraju2020] sobre el tensor al que se aplica el promedio global (la salida de `mapas()`), con respecto al logit (antes del
@@ -807,8 +805,6 @@ Título: Grad-CAM sobre los 10 errores del mejor modelo, con las dos redes lado 
 Fuente: Elaboración propia a partir de results/data/m2/interpretabilidad/mapas.npz y galeria.csv; método de [@selvaraju2020]; datos de [@afridi2024]. Contiene rostros visibles de conductores.
 ![Imágenes de los 10 errores con el mapa Grad-CAM del ajuste fino y de la CNN propia (viridis), con la clase predicha por cada red](figures/m2/gradcam_errores.png)
 :::
-
-<!-- revisar: José — la descripción de los mapas (ajuste fino sobre el conductor, CNN a veces sobre vidrio y fondo) combina tu observación de JO-7 con una lectura del redactor de las figuras; sin métrica cuantitativa. -->
 
 ### Cierre de las hipótesis
 
