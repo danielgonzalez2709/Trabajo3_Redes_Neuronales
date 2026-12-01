@@ -1,0 +1,25 @@
+# M1 — MLP final (AN-4): ganadora de la familia `mlp` = ensayo 24 de results/data/m1/hpo_ensayos.json (S5: menor MASE media de 5 semillas).
+# Copiada a mano; `tests/test_hpo_m1.py` falla si se repite la búsqueda sin copiarla de nuevo. Los decimales son exactos: no redondear.
+# Sin épocas fijas (C1): cada semilla usa la mejor_epoca de su propia curva.
+
+hereda: base.yaml
+
+modelo:
+  tipo: mlp
+  ventana: 56
+  capas: 2
+  unidades: 32
+  dim_embedding: 4
+  unidades_decodificador: 16
+
+perdida:
+  familia: binomial_negativa
+
+regularizacion:
+  dropout: 0.18434517256137356
+  weight_decay: 1.910302916543853e-06
+
+entrenamiento:
+  optimizador: sgd
+  lr: 0.0072062126729021386
+  epocas: null

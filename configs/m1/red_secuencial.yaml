@@ -1,0 +1,25 @@
+# M1 — red secuencial final (AN-4): ganadora de la familia `secuencial` = ensayo 24 de results/data/m1/hpo_ensayos.json (GRU; S5: menor
+# MASE media de 5 semillas). Copiada a mano; `tests/test_hpo_m1.py` falla si se repite la búsqueda sin copiarla de nuevo. Los decimales
+# son exactos: no redondear. Sin épocas fijas (C1): cada semilla usa la mejor_epoca de su propia curva.
+
+hereda: base.yaml
+
+modelo:
+  tipo: gru
+  ventana: 56
+  capas: 2
+  unidades: 32
+  dim_embedding: 4
+  unidades_decodificador: 16
+
+perdida:
+  familia: poisson
+
+regularizacion:
+  dropout: 0.2881838064083227
+  weight_decay: 0.00011057717370165352
+
+entrenamiento:
+  optimizador: adam
+  lr: 0.0029654701889911894
+  epocas: null

@@ -403,7 +403,7 @@ def test_configs_del_repositorio_validas_y_con_una_sola_particion(archivo):
 
 def test_demo_es_diminuta_y_no_pisa_resultados():
     cfg = load_config(ROOT / "configs" / "m1" / "demo.yaml")
-    assert (cfg["modelo"]["unidades"], cfg["entrenamiento"]["epocas"], cfg["entrenamiento"]["max_epocas"]) == (8, 3, 3)
+    assert (cfg["modelo"]["unidades"], cfg["entrenamiento"]["epocas"], cfg["entrenamiento"]["max_epocas"]) == (8, None, 3)
     assert cfg["salida"]["carpeta"] == "results/data/m1_demo/redes"
 
 

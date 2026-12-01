@@ -1,0 +1,12 @@
+referencias recalculadas (MASE TODAS): {'ingenuo_estacional': 1.5734, 'regresion_calendario': 2.3918}
+limpia: []
+referencias recalculadas (MASE TODAS): {'ingenuo_estacional': 1.5734, 'regresion_calendario': 2.3918}
+MASE editada: ["red_mlp 1: las métricas del JSON no son las de su parquet (('total', 'TODAS', 'mase'): 9.46e-01)"]
+referencias recalculadas (MASE TODAS): {'ingenuo_estacional': 1.5734, 'regresion_calendario': 2.3918}
+pinball de h=5 editada: ["red_mlp 1: las métricas del JSON no son las de su parquet (('h5', 'TODAS', 'pinball_q0.9'): 1.00e+00)"]
+referencias recalculadas (MASE TODAS): {'ingenuo_estacional': 1.5734, 'regresion_calendario': 2.3918}
+fallida a mano: ['red_mlp 1: «fallida» pero tiene pred/.pt/curva: ¿descartada a mano?', 'red_mlp: el resumen no es el de sus parquet (recalculado 1.6339, summary 1.7366)']
+referencias recalculadas (MASE TODAS): {'ingenuo_estacional': 1.5734, 'regresion_calendario': 2.3918}
+épocas editadas: ['red_mlp 1: épocas incoherentes argmin 2, curva 2, JSON 2/3, .pt 2']
+referencias recalculadas (MASE TODAS): {'ingenuo_estacional': 1.5734, 'regresion_calendario': 2.3918}
+otro código: ['semillas escritas con 2 versiones de experimento.py']

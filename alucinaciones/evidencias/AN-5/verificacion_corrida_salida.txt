@@ -1,0 +1,5 @@
+referencias recalculadas (MASE TODAS): {'ingenuo_estacional': 1.3569, 'regresion_calendario': 1.0992}
+SIN PROBLEMAS
+lun 30 nov 2026 18:50:57 -05
+
+[exited with code 0]

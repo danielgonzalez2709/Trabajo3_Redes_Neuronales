@@ -1,0 +1,68 @@
+(filtrado: se quitaron los avisos/traceback que Optuna escribe en stderr cuando un ensayo detiene la búsqueda)
+== 3a. --set
+--set datos.fin_busqueda='2022-11-30'                                      | ValueError: La partición difiere en fin_busqueda (esperado 2022-09-30, recibido 2022-11-30); origenes_validacion (esperado
+--set datos.fin_busqueda=2022-09-30                                        | ValueError: Tipo no convertible a JSON en $.datos.fin_busqueda: date (datetime.date(2022, 9, 30)). AN-3 no admite --set de
+--set datos.fin_busqueda='2022-09-30 23:00'                                | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+--set datos.fin_entrenamiento='2023-06-30'                                 | ValueError: El origen 2023-03-03 queda antes de fin_entrenamiento (2023-06-30): reduce n_origenes o paso_dias. AN-3 no adm
+--set datos.inicio_entrenamiento='2021-01-01'                              | ValueError: La partición difiere en inicio_entrenamiento (esperado 2021-06-01, recibido 2021-01-01). AN-3 no admite --set 
+--set particion.validacion.ultimo_origen='2022-11-24'                      | ValueError: La partición difiere en origenes_validacion (esperado (datetime.date(2022, 10, 6), datetime.date(2022, 10, 13)
+--set particion.validacion.paso_dias=1                                     | ValueError: La partición difiere en origenes_validacion (esperado (datetime.date(2022, 10, 6), datetime.date(2022, 10, 13)
+--set particion.prueba.n_origenes=48                                       | ValueError: La partición difiere en origenes_prueba (esperado (datetime.date(2023, 3, 3), datetime.date(2023, 3, 10), date
+--set particion.prueba.ultimo_origen='2022-12-31'                          | ValueError: El origen 2022-04-02 queda antes de fin_entrenamiento (2022-12-31): reduce n_origenes o paso_dias. AN-3 no adm
+--set particion.horizonte=14                                               | ValueError: particion.horizonte debe ser 30 (contrato del núcleo §5.3) y es 14
+--set horizontes.tramos=[[1, 30]]                                          | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+--set horizontes.tramos=[[1, 7]]                                           | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+--set cuantiles=[0.1, 0.2, 0.3, 0.4]                                       | CORRE | cambia la evidencia: ['busqueda_sha256', 'hpo_yaml_sha256']
+--set entrenamiento.epocas=5                                               | ValueError: entrenamiento.epocas debe ser null en la búsqueda: cada ensayo usa la mejor_epoca de su propia curva (es 5); q
+--set entrenamiento.epocas=0                                               | ValueError: entrenamiento.epocas debe ser null o un entero >= 1 y es 0
+--set entrenamiento.max_epocas=3                                           | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+--set entrenamiento.paciencia=200                                          | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+--set semillas.base_seed=7                                                 | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+--set busqueda.semilla_sampler=7                                           | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+--set hilos=4                                                              | CORRE | cambia la evidencia: ['hpo_yaml_sha256', 'hilos']
+--set device=auto                                                          | CORRE | cambia la evidencia: ['hpo_yaml_sha256', 'device']
+--set busqueda.objetivo=pinball                                            | ValueError: busqueda.objetivo debe ser 'mase' (MASE «TODAS» de validación) y es 'pinball'
+--set datos.diaria=data/sintetico/m1/demanda_diaria.parquet                | CORRE | cambia la evidencia: ['demanda_diaria_sha256', 'hpo_yaml_sha256']
+--set datos.calendario=<tmp>/cal.parquet                                   | CORRE | cambia la evidencia: ['calendario_sha256', 'hpo_yaml_sha256']
+--set busqueda.espacio.comun.modelo.ventana=[7]                            | ValueError: Clave inexistente en la configuración: 'busqueda.espacio.comun.modelo.ventana'. Claves disponibles en busqueda
+--set predicciones=[results/otra.parquet]                                  | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+== 3b. claves prohibidas dentro de busqueda.espacio (editando/heredando hpo.yaml); aquí el ensayo es REAL (2 épocas)
+espacio.comun[datos.fin_busqueda] = fijo 2022-12-01                        | ValueError: datos.fin_busqueda='2022-12-01' no sobrevive a la ida y vuelta por YAML ('2022-12-01')
+espacio.comun[datos.fin_entrenamiento] = fijo 2023-06-30                   | ValueError: datos.fin_entrenamiento='2023-06-30' no sobrevive a la ida y vuelta por YAML ('2023-06-30')
+espacio.comun[datos.inicio_entrenamiento] = fijo 2021-01-01                | ValueError: datos.inicio_entrenamiento='2021-01-01' no sobrevive a la ida y vuelta por YAML ('2021-01-01')
+espacio.comun[particion.validacion.paso_dias] = fijo 1                     | ValueError: La partición difiere en origenes_validacion (esperado (datetime.date(2022, 9, 30), datetime.date(2022, 10, 1),
+espacio.comun[particion.prueba.n_origenes] = fijo 48                       | ValueError: La partición difiere en origenes_prueba (esperado (datetime.date(2023, 1, 6), datetime.date(2023, 1, 13), date
+espacio.comun[particion.horizonte] = fijo 30                               | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[cuantiles] = fijo [0.1, 0.2, 0.3, 0.4]                       | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[horizontes.tramos] = fijo [[1, 30]]                          | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[entrenamiento.epocas] = fijo 50                              | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[entrenamiento.max_epocas] = fijo 1                           | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[datos.diaria] = fijo data/sintetico/m1/demanda_diaria.parquet | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[semillas.base_seed] = fijo 99                                | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[hilos] = fijo 3                                              | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[device] = fijo auto                                          | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[busqueda.n_ensayos] = fijo 1                                 | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+espacio.comun[salida.carpeta] = fijo x                                     | CORRE | cambia la evidencia: ['hpo_yaml_sha256']
+== 6a. C2: segunda corrida en la MISMA carpeta con algo cambiado
+control: nada cambia                                                       | CORRE | familias en el archivo: ['mlp', 'secuencial']
+otra ruta de datos con los mismos bytes                                    | ValueError: <tmp>/c45/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+hilos=2                                                                    | ValueError: <tmp>/c47/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+device=auto                                                                | ValueError: <tmp>/c49/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+semilla del sampler                                                        | ValueError: <tmp>/c51/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+base_seed                                                                  | ValueError: <tmp>/c53/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+n_ensayos (presupuesto distinto por familia)                               | ValueError: <tmp>/c55/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+max_epocas                                                                 | ValueError: <tmp>/c57/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+tramos                                                                     | ValueError: <tmp>/c59/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+cuantiles -> otra busqueda_sha256                                          | CORRE | familias en el archivo: ['mlp']
+espacio de la OTRA familia                                                 | ValueError: <tmp>/c63/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: hpo | familias en el archivo: ['secuencial']
+versión de torch                                                           | ValueError: <tmp>/ver/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: ver
+un pasajero más en el último día de la serie (mismo archivo)               | ValueError: <tmp>/dat/hpo_ensayos.json es de la misma búsqueda (mismo busqueda_sha256) pero difiere en: dem
+== 6b. lo que la evidencia NO cubre
+campos de la evidencia: ('busqueda_sha256', 'particion_sha256', 'demanda_diaria_sha256', 'calendario_sha256', 'hpo_yaml_sha256', 'version_torch', 'version_optuna', 'hilos', 'device')
+otro CÓDIGO de redes/hpo entre familias                                    | CORRE | familias: ['mlp', 'secuencial']
+otra versión de numpy                                                      | CORRE | familias: ['mlp', 'secuencial']
+otra versión de pandas                                                     | CORRE | familias: ['mlp', 'secuencial']
+otra máquina (arquitectura)                                                | CORRE | familias: ['mlp', 'secuencial']
+datos cambiados ENTRE la huella y la lectura (dos lecturas del disco)      | CORRE
+== 6c. ¿alguna prueba ata el hpo_ensayos.json versionado a hpo.yaml y a los datos? (copia temporal con JSON y YAML falsos)
+hpo_ensayos.json con evidencia FALSA, 1 ensayo de 25, y ganadora que NO es la de menor media: 18 passed, 75 deselected in 43.02s

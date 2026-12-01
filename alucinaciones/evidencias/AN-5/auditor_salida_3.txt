@@ -1,0 +1,9 @@
+mlp, huecos=False: 2040 valores (total, 3 tramos, 30 días × rutas y TODAS × 12 métricas); peor diferencia relativa (np.float64(0.0), ('total', 'TODAS', 'rmse'))
+mlp, huecos=True: 2040 valores (total, 3 tramos, 30 días × rutas y TODAS × 12 métricas); peor diferencia relativa (np.float64(0.0), ('total', 'TODAS', 'rmse'))
+  control con la escala hasta 2022-09-30: métricas que difieren = ['mase', 'mase_12m']
+  escalas 00001-00002 {'mase': np.float64(89.32053742802303), 'mase_12m': np.float64(97.25696594427245)} | con fin_busqueda serían {'mase': 87.05239179954442, 'mase_12m': 93.76758409785933}
+secuencial, huecos=False: 2040 valores (total, 3 tramos, 30 días × rutas y TODAS × 12 métricas); peor diferencia relativa (np.float64(0.0), ('total', 'TODAS', 'rmse'))
+secuencial, huecos=True: 2040 valores (total, 3 tramos, 30 días × rutas y TODAS × 12 métricas); peor diferencia relativa (np.float64(0.0), ('total', 'TODAS', 'rmse'))
+  control con la escala hasta 2022-09-30: métricas que difieren = ['mase', 'mase_12m']
+  escalas 00001-00002 {'mase': np.float64(89.32053742802303), 'mase_12m': np.float64(97.25696594427245)} | con fin_busqueda serían {'mase': 87.05239179954442, 'mase_12m': 93.76758409785933}
+orígenes evaluados: 40 2023-03-03 … 2023-12-01 | objetivos hasta 2023-12-31

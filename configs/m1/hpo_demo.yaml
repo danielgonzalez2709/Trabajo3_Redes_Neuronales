@@ -1,0 +1,25 @@
+# M1 — demo de la búsqueda (< 2 min en CPU): datos reales, redes diminutas, 3 épocas, 2 ensayos por familia. No es un resultado del blog.
+# Uso: python run.py m1-hpo --config configs/m1/hpo_demo.yaml
+
+hereda: hpo.yaml
+
+busqueda:
+  n_ensayos: 2
+  top_reevaluar: 1
+  semillas_reevaluar: 2
+  espacio:
+    comun:
+      modelo.ventana: {valores: [14]}
+      modelo.unidades_decodificador: {valores: [8, 16]}
+    mlp:
+      modelo.capas: {valores: [1, 2]}
+      modelo.unidades: {valores: [4, 8]}
+    secuencial:
+      modelo.capas: {valores: [1]}
+      modelo.unidades: {valores: [4, 8]}
+
+entrenamiento:
+  max_epocas: 3
+
+salida:
+  carpeta: results/data/m1_demo
