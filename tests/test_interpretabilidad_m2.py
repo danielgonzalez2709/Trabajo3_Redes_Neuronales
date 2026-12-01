@@ -346,6 +346,45 @@ def test_predicciones_cpu_reproducen_jo6(familia, monkeypatch):
     assert r["max_dif_probabilidad"] < 0.01
 
 
+# --------------------------------------------------------------------------- (f2) criterio de mejor_modelo (D1, JO-8 D12)
+def _cfg_criterio(tmp_path, f1_val: dict, f1_log: float) -> dict:
+    """Config sintética: 2 semillas por familia con el F1 de validación dado; logística con C elegido 0,1."""
+    sem = tmp_path / "semillas"
+    sem.mkdir()
+    for fam, v in f1_val.items():
+        for i in range(2):
+            (sem / f"{fam}_seed{i}.json").write_text(json.dumps({"metricas_validacion": {"f1_macro": v + (0.01 if i else -0.01)}}))
+    bus = tmp_path / "busqueda.json"
+    bus.write_text(json.dumps({"c_elegido": 0.1, "configuraciones": [{"c": 1.0, "f1_macro_validacion": 0.99},
+                                                                      {"c": 0.1, "f1_macro_validacion": f1_log}]}))
+    return {"modelos": {n: {} for n in f1_val}, "mejor_modelo": "ajuste_fino", "carpeta_semillas": str(sem), "n_semillas": 2,
+            "busqueda_referencia": str(bus), "nombre_referencia": "logistica"}
+
+
+def test_mejor_modelo_se_elige_por_validacion_incluida_la_logistica(tmp_path, monkeypatch):
+    monkeypatch.setattr(it, "_cargar_modelo", lambda *a, **k: {"cfg": {"entrada": {"clases": ["a"]}}})
+    # La logística gana en validación: mejor_modelo = ajuste_fino debe fallar.
+    cfg = _cfg_criterio(tmp_path, {"ajuste_fino": 0.8, "cnn_propia": 0.5}, 0.9)
+    with pytest.raises(ValueError, match="VALIDACIÓN"):
+        it._cargar_modelos(cfg)
+
+
+def test_mejor_modelo_validacion_carga_las_redes_y_calcula_las_medias(tmp_path, monkeypatch):
+    monkeypatch.setattr(it, "_cargar_modelo", lambda *a, **k: {"cfg": {"entrada": {"clases": ["a"]}}})
+    cfg = _cfg_criterio(tmp_path, {"ajuste_fino": 0.8, "cnn_propia": 0.5}, 0.6)
+    modelos, _ = it._cargar_modelos(cfg)
+    assert set(modelos) == {"ajuste_fino", "cnn_propia"}
+    medias = it.medias_validacion(cfg)
+    assert medias == pytest.approx({"ajuste_fino": 0.8, "cnn_propia": 0.5, "logistica": 0.6})
+
+
+def test_medias_validacion_exige_n_semillas(tmp_path):
+    cfg = _cfg_criterio(tmp_path, {"ajuste_fino": 0.8, "cnn_propia": 0.5}, 0.6)
+    cfg["n_semillas"] = 3
+    with pytest.raises(ValueError, match="semillas"):
+        it.medias_validacion(cfg)
+
+
 # --------------------------------------------------------------------------- (g) salidas versionadas
 def _salidas_o_saltar():
     if not (SALIDAS / "resumen.json").is_file():

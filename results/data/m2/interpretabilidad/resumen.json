@@ -5,7 +5,12 @@
     "cnn_propia"
   ],
   "mejor_modelo": "ajuste_fino",
-  "criterio_mejor": "media de F1 macro de prueba sobre las 30 semillas (summary.json), no la semilla 0 (D1)",
+  "criterio_mejor": "media de F1 macro de VALIDACIÓN sobre las 30 semillas (la logística, su F1 de validación con el C elegido), no la semilla 0 (D1, corregido en JO-8 D12)",
+  "medias_validacion_f1_macro": {
+    "ajuste_fino": 0.8155098991607507,
+    "cnn_propia": 0.4409780834232004,
+    "logistica": 0.5294983119698131
+  },
   "semilla": 2026,
   "galeria": {
     "aciertos_por_clase": 2,
@@ -267,19 +272,19 @@
       "sha256_predicciones": "3394cffc0c3060182681e77a0e26af34af38d65d75398f2713da092a6e8a3f7c",
       "huella_jo6": "28be31287f34797ac6b8659af40477c5bc0fe7db9f233da93b2f34bbcce6b71e"
     },
-    "sha256_config": "842c72dd7223e4ea7dc3f137e835e94d02f4f3e81f5ff05ed563d4107d1361bf"
+    "sha256_config": "766db9cf36c71ce780633901f63937be9cef381c2c11ca42aec9f8e923a9ab8f"
   },
   "device": "cpu",
   "dtype_mapas": "float64",
   "dtype_prediccion": "float32",
   "tiempo": {
-    "carga_prueba_s": 0.6580405139975483,
+    "carga_prueba_s": 0.41818262800370576,
     "prediccion_s": {
-      "ajuste_fino": 23.658330940997985,
-      "cnn_propia": 24.182474049004668
+      "ajuste_fino": 21.39352339600009,
+      "cnn_propia": 18.35497598400252
     },
-    "mapas_s": 2.1355258429975947
+    "mapas_s": 1.8522121569985757
   },
-  "tiempo_total_s": 51.88916441699985,
+  "tiempo_total_s": 43.80030342400278,
   "nota": "Sin métrica cuantitativa de «mira al conductor» (D5): no hay anotación de su ubicación. Las explicaciones de los errores las escribe José (blog)."
 }

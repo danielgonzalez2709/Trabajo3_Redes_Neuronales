@@ -322,12 +322,27 @@ def _cargar_modelo(nombre: str, m: dict, clases_ref: list[str] | None) -> dict:
             "sha256_predicciones": sha256_archivo(Path(m["predicciones"]))}
 
 
+def medias_validacion(cfg: dict) -> dict[str, float]:
+    """Media de F1 macro de VALIDACIÓN por modelo (D1, JO-8 D12): las redes sobre sus ``n_semillas`` registros de JO-6 y la
+    logística con su F1 de validación para el C elegido. No lee ninguna métrica de prueba."""
+    medias = {}
+    for nombre in cfg["modelos"]:
+        regs = sorted(Path(cfg["carpeta_semillas"]).glob(f"{nombre}_seed*.json"))
+        if len(regs) != int(cfg["n_semillas"]):
+            raise ValueError(f"{nombre}: se esperaban {cfg['n_semillas']} registros de semillas y hay {len(regs)} en {cfg['carpeta_semillas']}")
+        medias[nombre] = float(np.mean([json.loads(r.read_text(encoding="utf-8"))["metricas_validacion"]["f1_macro"] for r in regs]))
+    b = json.loads(Path(cfg["busqueda_referencia"]).read_text(encoding="utf-8"))
+    medias[cfg["nombre_referencia"]] = float(next(x["f1_macro_validacion"] for x in b["configuraciones"] if x["c"] == b["c_elegido"]))
+    return medias
+
+
 def _cargar_modelos(cfg: dict) -> tuple[dict, list[str]]:
-    """Las redes de ``cfg['modelos']`` (D1); comprueba antes que ``mejor_modelo`` es el de mayor media de F1 macro en summary.json."""
+    """Las redes de ``cfg['modelos']`` (D1); comprueba antes que ``mejor_modelo`` es el de mayor media de F1 macro de VALIDACIÓN
+    (incluida la logística; JO-8 D12)."""
     nombres = list(cfg["modelos"])
-    s = json.loads(Path(cfg["summary"]).read_text(encoding="utf-8"))
-    if max(nombres, key=lambda n: s[n]["metricas"]["f1_macro"]["media"]) != cfg["mejor_modelo"]:
-        raise ValueError(f"D1: mejor_modelo = {cfg['mejor_modelo']!r}, pero la media de F1 macro de prueba en {cfg['summary']} favorece a otro")
+    medias = medias_validacion(cfg)
+    if max(medias, key=medias.get) != cfg["mejor_modelo"]:
+        raise ValueError(f"D1: mejor_modelo = {cfg['mejor_modelo']!r}, pero la media de F1 macro de VALIDACIÓN favorece a otro: {medias}")
     modelos, clases = {}, None
     for n in nombres:
         modelos[n] = _cargar_modelo(n, cfg["modelos"][n], clases)
@@ -436,7 +451,7 @@ def _resumen(cfg: dict, clases: list[str], matriz_mejor, galeria: pd.DataFrame, 
     elegidos = galeria[galeria["tipo"] == "error"]["par_confusion"].value_counts()
     return {
         "tarea": "JO-7", "modelos": list(cfg["modelos"]), "mejor_modelo": cfg["mejor_modelo"], "criterio_mejor": cfg["criterio_mejor"],
-        "semilla": int(cfg["semilla"]), "galeria": dict(cfg["galeria"]), "regla_seleccion": REGLA_SELECCION,
+        "medias_validacion_f1_macro": medias_validacion(cfg), "semilla": int(cfg["semilla"]), "galeria": dict(cfg["galeria"]), "regla_seleccion": REGLA_SELECCION,
         "regla_reescalado": REGLA_REESCALADO, "regla_verificacion": REGLA_VERIFICACION,
         "metodo": "Grad-CAM sobre la salida de mapas() respecto al logit (antes del softmax) de la clase predicha oficial de JO-6, "
                   "con ReLU final; CAM = Σ_k W[c,k]·A_k con cabeza.weight, sin sesgo. " + NOTA_CITA,

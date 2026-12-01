@@ -1,6 +1,6 @@
 {
   "mejor_modelo": "ajuste_fino",
-  "criterio_mejor": "media de F1 macro de prueba sobre las 30 semillas (summary.json), no la semilla 0 (D1)",
+  "criterio_mejor": "media de F1 macro de VALIDACIÓN sobre las 30 semillas (la logística, su F1 de validación con el C elegido), no la semilla 0 (D1, corregido en JO-8 D12)",
   "orden_clases": [
     "other_activities",
     "safe_driving",

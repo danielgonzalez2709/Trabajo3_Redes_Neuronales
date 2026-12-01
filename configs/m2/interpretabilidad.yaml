@@ -1,7 +1,7 @@
 # M2 — evaluación en prueba, galerías y Grad-CAM de los modelos finales (JO-7; docs/spec/partes/jose.md §3.4, D1-D6; §3.0).
 # Uso: .venv/bin/python run.py m2 --config configs/m2/interpretabilidad.yaml   (CPU; sin reentrenar; medido ≈ 50 s, 48–55 s)
 #      Figuras: .venv/bin/python run.py figures   (src/viz/figs_m2.py → blog/docs/figures/m2/)
-# Escribe SOLO en salida.carpeta (no toca summary.json ni otros archivos de results/data/m2/). Para una prueba en vivo con otra
+# Escribe SOLO en salida.carpeta (no lee ni toca summary.json ni otros archivos de results/data/m2/). Para una prueba en vivo con otra
 # semilla, redirigir: --set semilla=7 --set salida.carpeta=results/data/m2_demo/interpretabilidad
 # Todo parámetro vive aquí; src/m2_conduccion/interpretabilidad.py solo fija una guarda numérica con nombre (PISO_ESCALA = 1e-300,
 # evita dividir por cero si un CAM es todo cero), que no es un parámetro.
@@ -10,9 +10,12 @@ etapa: interpretabilidad         # D6: experimento.main despacha por esta clave
 device: cpu                      # D1: todo en CPU
 semilla: 2026                    # D3: sorteo de la galería (seeds.make_rng(semilla, 0)); la misma de la partición y de M3
 
-summary: results/data/m2/summary.json     # solo lectura: comprueba que mejor_modelo es el de mayor media de F1 macro
-mejor_modelo: ajuste_fino        # D1
-criterio_mejor: "media de F1 macro de prueba sobre las 30 semillas (summary.json), no la semilla 0 (D1)"
+carpeta_semillas: results/data/m2/semillas                  # solo lectura: <modelo>_seed*.json con metricas_validacion.f1_macro
+n_semillas: 30                   # registros esperados por modelo
+busqueda_referencia: results/data/m2/referencia/busqueda.json   # solo lectura: F1 de validación de la logística con c_elegido
+nombre_referencia: logistica     # modelo que compite en el criterio sin ser una de las redes de `modelos`
+mejor_modelo: ajuste_fino        # D1; se comprueba contra criterio_mejor antes de cargar nada
+criterio_mejor: "media de F1 macro de VALIDACIÓN sobre las 30 semillas (la logística, su F1 de validación con el C elegido), no la semilla 0 (D1, corregido en JO-8 D12)"
 
 modelos:                         # D1: modelos finales (run_id 0) de JO-6; se verifican SHA-256 e hiperparámetros contra su registro
   ajuste_fino:
