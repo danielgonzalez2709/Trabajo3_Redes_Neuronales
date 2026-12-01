@@ -42,6 +42,8 @@ FIN_BUSQUEDA, FIN_ENTRENAMIENTO = PARTICION.fin_busqueda, PARTICION.fin_entrenam
 N_REEVALUACION = 2  # semillas de la reevaluación en el hpo_ensayos.json de juguete
 ENTRENAMIENTO = {"max_epocas": 2, "paciencia": 1, "tam_lote": 512}
 OVERRIDES_BASE = [f"entrenamiento.{c}={v}" for c, v in ENTRENAMIENTO.items()]
+DIMINUTA_DEMO = ["entrenamiento.tam_lote=512", "modelo.ventana=14", "modelo.capas=1", "modelo.unidades=8",
+                 "modelo.unidades_decodificador=8"]  # la demo ya es la MLP real: estas pruebas la achican para no alargar la suite
 PARAMS = {"modelo.ventana": 14, "modelo.dim_embedding": 2, "modelo.unidades_decodificador": 8, "modelo.capas": 1,
           "modelo.unidades": 8, "regularizacion.dropout": 0.1, "regularizacion.weight_decay": 1e-4,
           "entrenamiento.optimizador": "adam", "entrenamiento.lr": 1e-3, "perdida.familia": "binomial_negativa"}
@@ -215,8 +217,7 @@ def cfg_oficial(mesa: Path, salida: Path, *overrides: str, n: int = 2) -> dict:
 def cfg_en_vivo(mesa: Path, salida: Path, *overrides: str, n: int = 2) -> dict:
     """demo.yaml apuntando a la mesa; las carpetas terminan en `_demo`."""
     return apply_overrides(DEMO, [
-        "entrenamiento.tam_lote=512", "modelo.ventana=14", "modelo.capas=1", "modelo.unidades_decodificador=8",
-        "entrenamiento.epocas=null", "entrenamiento.max_epocas=2",
+        *DIMINUTA_DEMO, "entrenamiento.epocas=null", "entrenamiento.max_epocas=2",
         f"datos.diaria={mesa / 'serie.parquet'}", f"datos.calendario={mesa / 'calendario.parquet'}",
         f"experimento.referencias=[{mesa / f'pred_test_{INGENUO}.parquet'}, {mesa / f'pred_test_{REGRESION}.parquet'}]",
         f"experimento.presupuesto_referencias={mesa / 'presupuesto.json'}", f"semillas.n={n}",
@@ -287,16 +288,17 @@ def test_experimento_yaml_trae_lo_decidido():
     assert sin_bloque == load_config(BASE_REAL)  # hereda base.yaml sin cambiar nada
 
 
-def test_demo_yaml_solo_agrega_el_bloque_experimento_en_vivo_y_dos_semillas():
+def test_demo_yaml_solo_agrega_el_bloque_experimento_en_vivo_y_una_semilla():
+    """AN-8: la demo es la MLP ganadora (red_mlp.yaml) con una semilla; la garantía completa está en `test_demo_m1.py`."""
     e = DEMO["experimento"]
     assert e["redes"] is None and e["n_semillas"] is None
-    assert DEMO["semillas"]["n"] == 2 and set(e) == set(EXPERIMENTO["experimento"])
+    assert DEMO["semillas"]["n"] == 1 and set(e) == set(EXPERIMENTO["experimento"])
     assert (e["carpeta"], e["modelos"]) == ("results/data/m1_demo", "models/m1_demo")
     ex.validar_experimento(DEMO)
 
 
 def test_redes_main_recibe_la_misma_config_de_red_con_demo_yaml(monkeypatch):
-    """Con espía: `redes.main` con demo.yaml entrena exactamente la misma red que antes del bloque `experimento`."""
+    """Con espía: `redes.main` con demo.yaml entrena exactamente la red de `red_mlp.yaml` (sin el bloque `experimento`)."""
     vistas = []
 
     def curva(cfg, *a):
@@ -307,16 +309,15 @@ def test_redes_main_recibe_la_misma_config_de_red_con_demo_yaml(monkeypatch):
     monkeypatch.setattr(pd, "read_parquet", lambda *a, **k: None)
     with pytest.raises(RuntimeError, match="detener"):
         rd.main(DEMO)
-    esperada = apply_overrides(load_config(BASE_REAL), ["modelo.unidades=8", "semillas.n=2",
-                                                         "entrenamiento.max_epocas=3",
-                                                         "salida.carpeta=results/data/m1_demo/redes"])
+    esperada = apply_overrides(load_config(ROOT / "configs" / "m1" / "red_mlp.yaml"),
+                               ["semillas.n=1", "salida.carpeta=results/data/m1_demo/redes"])
     assert {k: v for k, v in vistas[0].items() if k != "experimento"} == esperada
 
 
 def test_en_la_demo_max_epocas_llega_a_la_red_final(mesa, serie, calendario):
     """El cambio en vivo `--set entrenamiento.max_epocas=6` (núcleo §4.1) cambia la red final: las épocas las decide la curva."""
     corta = [f"datos.{c}={mesa / a}" for c, a in (("diaria", "serie.parquet"), ("calendario", "calendario.parquet"))]
-    cfgs = [apply_overrides(DEMO, [*corta, "entrenamiento.tam_lote=512", f"entrenamiento.max_epocas={n}"]) for n in (3, 6)]
+    cfgs = [apply_overrides(DEMO, [*corta, *DIMINUTA_DEMO, f"entrenamiento.max_epocas={n}"]) for n in (3, 6)]
     tres, seis = (ex.correr_semilla(cfg, serie, calendario, PARTICION, 0) for cfg in cfgs)
     assert DEMO["entrenamiento"]["epocas"] is None and (tres["epoca_parada"], seis["epoca_parada"]) == (3, 6)
     assert tres["epocas"] == tres["mejor_epoca"] <= 3 < seis["epocas"] == seis["mejor_epoca"] == len(seis["red"].perdida_train)
@@ -324,7 +325,7 @@ def test_en_la_demo_max_epocas_llega_a_la_red_final(mesa, serie, calendario):
 
 def test_redes_main_con_la_demo_sigue_funcionando_con_sinteticos(mesa, tmp_path):
     cfg = apply_overrides(DEMO, [f"datos.diaria={mesa / 'serie.parquet'}", f"datos.calendario={mesa / 'calendario.parquet'}",
-                                 "entrenamiento.tam_lote=512", f"salida.carpeta={tmp_path}"])
+                                 *DIMINUTA_DEMO, "entrenamiento.max_epocas=3", f"salida.carpeta={tmp_path}"])
     assert rd.main(cfg) == 0
     doc = load_json(tmp_path / "validacion_red_mlp.json")
     assert doc["epocas"] == doc["mejor_epoca"] <= 3 and (tmp_path / "curvas" / "red_mlp.json").is_file()
@@ -360,7 +361,7 @@ def test_n_semillas_null_es_semillas_n_y_si_no_manda_n_semillas(mesa, tmp_path, 
 @pytest.mark.parametrize("n", [3, 30])
 def test_en_la_demo_set_semillas_n_funciona_tambien_con_30(n):
     """Núcleo §4.1: `--set semillas.n=…` sobre demo.yaml, también con el valor de base.yaml."""
-    assert ex.numero_de_semillas(apply_overrides(DEMO, [f"semillas.n={n}"])) == n and ex.numero_de_semillas(DEMO) == 2
+    assert ex.numero_de_semillas(apply_overrides(DEMO, [f"semillas.n={n}"])) == n and ex.numero_de_semillas(DEMO) == 1
 
 
 def test_redes_acepta_rutas_y_nombres(monkeypatch, mesa):
