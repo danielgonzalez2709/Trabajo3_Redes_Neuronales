@@ -19,11 +19,13 @@ import matplotlib.text
 
 matplotlib.use("Agg")
 
+import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
 
 from matplotlib.collections import PathCollection  # noqa: E402
+from matplotlib.patches import FancyBboxPatch  # noqa: E402
 
 from src.comun.config import load_config  # noqa: E402
 from src.m1_demanda import evaluacion as ev  # noqa: E402
@@ -229,7 +231,8 @@ def capturar(monkeypatch):
         return Path(ruta)
 
     monkeypatch.setattr(f, "guardar_figura", falso)
-    return figuras
+    yield figuras
+    plt.close("all")
 
 
 def _todo(fig) -> str:
@@ -430,7 +433,7 @@ def test_f1_los_puntos_son_los_de_la_red_elegida(falsos, tmp_path, capturar):
         ax = fig.axes[0]
         d = _pred_txt(modelo).query("origen == @ORIGENES[-1] and ruta_id == @RUTAS[0]")
         esperado = d.sort_values("h")["punto"].to_numpy()
-        series = [l.get_ydata() for l in ax.lines if len(l.get_ydata()) == H]
+        series = [linea.get_ydata() for linea in ax.lines if len(linea.get_ydata()) == H]
         assert any(np.allclose(s, esperado) for s in series), modelo
 
 
@@ -448,12 +451,12 @@ def test_f1_el_origen_sale_de_particion_json(falsos, tmp_path, capturar):
 def test_f1_historia_60_dias_sin_los_dias_sin_registro(falsos, tmp_path, capturar):
     fig, _ = _figura("pronostico_vs_real", falsos, tmp_path, capturar)
     ax = fig.axes[0]  # primera ruta: 2023-03-10 es sin_registro
-    historia = [l for l in ax.lines if len(l.get_xdata()) == 59][0]  # 60 días menos el día sin registro
+    historia = [linea for linea in ax.lines if len(linea.get_xdata()) == 59][0]  # 60 días menos el día sin registro
     fechas = pd.to_datetime(historia.get_xdata())
     assert pd.Timestamp("2023-03-10") not in set(fechas)
     assert fechas.min() == pd.Timestamp(ORIGENES[-1]) - pd.Timedelta(days=59) and fechas.max() == pd.Timestamp(ORIGENES[-1])
     otra = fig.axes[1]  # la segunda ruta no tiene huecos: 60 puntos
-    assert any(len(l.get_xdata()) == 60 for l in otra.lines)
+    assert any(len(linea.get_xdata()) == 60 for linea in otra.lines)
 
 
 def test_f1_sombrea_fin_de_anio_solo_donde_hay(falsos, tmp_path, capturar):
@@ -519,11 +522,11 @@ def test_f1_sobrecubren_se_calcula_de_las_coberturas(falsos, tmp_path, capturar)
 def test_f1b_pega_los_primeros_siete_dias_de_cada_origen(falsos, tmp_path, capturar):
     fig, _ = _figura("prueba_completa", falsos, tmp_path, capturar)
     ax = fig.axes[0]
-    longitudes = {len(l.get_xdata()) for l in ax.lines}
+    longitudes = {len(linea.get_xdata()) for linea in ax.lines}
     assert len(ORIGENES) * 7 in longitudes
-    real = [l for l in ax.lines if len(l.get_xdata()) == len(ORIGENES) * 7]
+    real = [linea for linea in ax.lines if len(linea.get_xdata()) == len(ORIGENES) * 7]
     esperado = _pred_txt("red_gru").query("ruta_id == @RUTAS[0] and h <= 7").sort_values("fecha")["y"].to_numpy()
-    assert any(np.allclose(l.get_ydata(), esperado) for l in real)
+    assert any(np.allclose(linea.get_ydata(), esperado) for linea in real)
 
 
 def test_f1b_con_un_hueco_en_los_dias_es_valueerror(falsos, tmp_path):
@@ -546,7 +549,7 @@ def test_f1b_con_origenes_no_semanales_es_valueerror(falsos, tmp_path):
 
 # ------------------------------------------------------------------------------------------------ F2
 def _linea(ax, empieza_con: str):
-    return [l for l in ax.lines if l.get_label().startswith(empieza_con)][0]
+    return [linea for linea in ax.lines if linea.get_label().startswith(empieza_con)][0]
 
 
 def test_f2_h_se_ordena_como_numero_y_toma_el_valor_de_su_fila(falsos, tmp_path, capturar):
@@ -572,14 +575,15 @@ def test_f2_redes_media_de_semillas_y_banda_minimo_maximo(falsos, tmp_path, capt
 
 def test_f2_cortes_de_tramo_en_7_y_14_leidos_de_los_archivos(falsos, tmp_path, capturar):
     fig, _ = _figura("error_horizonte", falsos, tmp_path, capturar)
-    xs = sorted(l.get_xdata()[0] for l in fig.axes[0].lines if len(set(l.get_xdata())) == 1)
+    xs = sorted(linea.get_xdata()[0] for linea in fig.axes[0].lines if len(set(linea.get_xdata())) == 1)
     assert xs == [7.5, 14.5]
 
 
 def test_f2_dice_el_dia_de_la_semana_solo_si_es_el_mismo(falsos, tmp_path, capturar):
     res, _ = falsos
     fig, _ = _figura("error_horizonte", falsos, tmp_path, capturar)
-    assert "caen en viernes" in _todo(fig) and "van juntos" in _todo(fig) and "no es efecto del horizonte por sí solo" in _todo(fig)
+    texto = _todo(fig)
+    assert "caen en viernes" in texto and "van juntos" in texto and "no es efecto del horizonte por sí solo" in texto
     part = json.loads((res / "evaluacion" / "particion.json").read_text())
     part["origenes_prueba"] = [*ORIGENES[:-1], "2023-03-18"]
     _json(res / "evaluacion" / "particion.json", part)
@@ -594,6 +598,68 @@ def test_f2_titulo_y_pie_con_numero_de_semillas_leido(falsos, tmp_path, capturar
 
 
 # ------------------------------------------------------------------------------------------------ F3
+def _cajas(ax) -> dict[str, tuple[float, float, float, float]]:
+    """{primera línea del texto (sin « · tipo»): (x0, x1, y0, y1)}: cada texto del diagrama con la caja que lo contiene."""
+    parches = [p for p in ax.patches if isinstance(p, FancyBboxPatch)]
+    cajas = {}
+    for texto in ax.texts:
+        if isinstance(texto, matplotlib.text.Annotation) or not texto.get_text():
+            continue
+        x, y = texto.get_position()
+        for p in parches:
+            if p.get_x() <= x <= p.get_x() + p.get_width() and p.get_y() <= y <= p.get_y() + p.get_height():
+                cajas[texto.get_text().split("\n")[0].split(" · ")[0]] = (p.get_x(), p.get_x() + p.get_width(), p.get_y(),
+                                                                         p.get_y() + p.get_height())
+                break
+    return cajas
+
+
+def _dentro(punto, caja, tol: float = 1e-6) -> bool:
+    x, y = punto
+    return caja[0] - tol <= x <= caja[1] + tol and caja[2] - tol <= y <= caja[3] + tol
+
+
+def _hay_flecha(ax, origen: str, destino: str) -> bool:
+    """¿Hay una flecha cuya cola está en la caja `origen` y cuya punta está en la caja `destino`?"""
+    cajas = _cajas(ax)
+    flechas = [a for a in ax.texts if isinstance(a, matplotlib.text.Annotation)]
+    return any(_dentro(a.xyann, cajas[origen]) and _dentro(a.xy, cajas[destino]) for a in flechas)
+
+
+def _flechas(ax) -> list:
+    return [a for a in ax.texts if isinstance(a, matplotlib.text.Annotation)]
+
+
+UNION = "Entrada del decodificador"
+
+
+def test_f3_flechas_entre_capas_consecutivas_y_por_la_primera_y_ultima_del_grupo(falsos, tmp_path, capturar):
+    fig, _ = _figura("arquitectura_mlp", falsos, tmp_path, capturar)
+    ax = fig.axes[0]
+    assert _hay_flecha(ax, "codificador.red.1.0", "codificador.red.2.0")        # capas consecutivas del codificador
+    assert _hay_flecha(ax, "decodificador.oculta", "decodificador.salida")      # y del decodificador
+    assert not _hay_flecha(ax, "decodificador.salida", "decodificador.oculta")  # en el sentido del JSON
+    assert _hay_flecha(ax, "pasado", "codificador.red.1.0")                     # pasado entra por la primera
+    assert _hay_flecha(ax, "codificador.red.2.0", UNION)                        # el contexto sale de la última
+    assert not _hay_flecha(ax, "codificador.red.1.0", UNION)
+    assert _hay_flecha(ax, UNION, "decodificador.oculta")                       # la unión entra por la PRIMERA del decodificador
+    assert not _hay_flecha(ax, UNION, "decodificador.salida")
+    for salida in ("mu", "cuantiles"):                                          # y mu/cuantiles salen de la ÚLTIMA
+        assert _hay_flecha(ax, "decodificador.salida", salida)
+        assert not _hay_flecha(ax, "decodificador.oculta", salida)
+    assert _hay_flecha(ax, "theta_ruta", "k") and _hay_flecha(ax, "ruta", "embedding") and _hay_flecha(ax, "embedding", UNION)
+    assert _hay_flecha(ax, "escala", UNION) and _hay_flecha(ax, "calendario", UNION)
+    # total: 11 de las conexiones entre grupos + una por cada par de capas consecutivas de cada grupo (1 + 1 en el falso)
+    assert len(_flechas(ax)) == 11 + 1 + 1
+
+
+def test_f3_el_contexto_dice_estado_del_ultimo_dia_solo_si_el_codificador_es_recurrente(falsos, tmp_path, capturar):
+    fig, _ = _figura("arquitectura_gru", falsos, tmp_path, capturar)
+    assert "contexto: estado del último día" in _todo(fig)
+    fig, _ = _figura("arquitectura_mlp", falsos, tmp_path, capturar)
+    assert "estado del último día" not in _todo(fig)
+
+
 def test_f3_es_un_diagrama_con_flechas_formas_capas_y_total(falsos, tmp_path, capturar):
     fig, _ = _figura("arquitectura_mlp", falsos, tmp_path, capturar)
     texto = _todo(fig)
@@ -606,8 +672,6 @@ def test_f3_es_un_diagrama_con_flechas_formas_capas_y_total(falsos, tmp_path, ca
     assert f"{arq['n_parametros']} parámetros entrenables" in texto and "parámetros: 300" in texto  # sin separador de miles
     assert "ReLU" in texto and "softplus" in texto and "0,250" in texto and "(MLP, 2 capas)" in texto
     assert "no es un diagrama" not in texto and "RedDemanda._entradas_decodificador" in texto
-    flechas = [a for a in fig.axes[0].texts if isinstance(a, matplotlib.text.Annotation)]
-    assert len(flechas) == 11  # pasado, ruta (×2), codificador, embedding, escala, calendario, unión, mu, cuantiles, k
 
 
 @pytest.mark.parametrize("nombre", ["raro.capa", "decoder.x"])
@@ -653,20 +717,20 @@ def test_f4_panel1_semilla0_con_mejor_epoca_parada_y_paciencia(falsos, tmp_path,
     fig, _ = _figura("curvas_gru", falsos, tmp_path, capturar)
     ax1, ax2 = fig.axes[:2]
     c0 = _curva("red_gru", 0)
-    verticales = {l.get_xdata()[0]: l for l in ax1.lines if len(set(l.get_xdata())) == 1}
+    verticales = {linea.get_xdata()[0]: linea for linea in ax1.lines if len(set(linea.get_xdata())) == 1}
     assert c0["mejor_epoca"] in verticales and c0["epoca_parada"] in verticales
     assert verticales[c0["mejor_epoca"]].get_linestyle() == "--" and verticales[c0["epoca_parada"]].get_linestyle() == ":"
     leyenda = " ".join(t.get_text() for t in ax1.get_legend().get_texts())
     assert f"paciencia {c0['paciencia']}" in leyenda.lower()
-    curvas = [l for l in ax1.lines if len(l.get_xdata()) == len(c0["perdida_train"])]
-    assert any(np.allclose(l.get_ydata(), c0["perdida_train"]) for l in curvas)
-    assert any(np.allclose(l.get_ydata(), c0["perdida_val"]) for l in curvas)
+    curvas = [linea for linea in ax1.lines if len(linea.get_xdata()) == len(c0["perdida_train"])]
+    assert any(np.allclose(linea.get_ydata(), c0["perdida_train"]) for linea in curvas)
+    assert any(np.allclose(linea.get_ydata(), c0["perdida_val"]) for linea in curvas)
 
 
 def test_f4_panel2_tiene_una_curva_y_un_punto_por_semilla_y_el_rango(falsos, tmp_path, capturar):
     fig, _ = _figura("curvas_gru", falsos, tmp_path, capturar)
     ax2 = fig.axes[1]
-    finas = [l for l in ax2.lines if len(l.get_xdata()) > 5]
+    finas = [linea for linea in ax2.lines if len(linea.get_xdata()) > 5]
     assert len(finas) == N_SEM
     puntos = [c for c in _dispersiones(ax2) if len(c.get_offsets()) == N_SEM]
     assert puntos
@@ -690,13 +754,23 @@ def test_f4_eje_y_con_la_familia_de_la_red_de_hpo_y_sin_peso_inventado(falsos, t
     assert "ponderada" in fig.axes[0].get_ylabel()  # el peso no está en los JSON: no se inventa
 
 
-def test_f4_si_el_peso_esta_en_los_json_se_lee(falsos, tmp_path, capturar):
+def test_f4_el_peso_del_pinball_no_se_busca_en_los_json_el_rotulo_es_fijo(falsos, tmp_path, capturar):
+    """El peso no está en los JSON oficiales: aunque aparezca uno en `arquitectura/`, el rótulo no lo toma (sin búsqueda)."""
     res, _ = falsos
     arq = _arquitectura("red_gru")
     arq["config_modelo"]["peso_cuantiles"] = 0.25
     _json(res / "arquitectura" / "red_gru.json", arq)
     fig, _ = _figura("curvas_gru", falsos, tmp_path, capturar)
-    assert "0,25" in fig.axes[0].get_ylabel()
+    assert "pinball ponderada" in fig.axes[0].get_ylabel() and "0,25" not in fig.axes[0].get_ylabel()
+
+
+def test_f4_si_hpo_no_tiene_la_red_es_valueerror(falsos, tmp_path):
+    res, _ = falsos
+    hpo = _hpo()
+    hpo["familias"]["secuencial"]["ganadora"]["params"]["modelo.tipo"] = "lstm"
+    _json(res / "hpo_ensayos.json", hpo)
+    with pytest.raises(ValueError, match="gru"):
+        f.fig_curvas(res, tmp_path / "fig", "red_gru")
 
 
 def test_f4_pie_con_fechas_n_val_y_aclaraciones(falsos, tmp_path, capturar):
@@ -707,18 +781,28 @@ def test_f4_pie_con_fechas_n_val_y_aclaraciones(falsos, tmp_path, capturar):
     assert "no son directamente comparables" in texto and f"{_curva('red_gru', 0)['mejor_epoca']} épocas" in texto
 
 
+def test_f4_el_n_val_del_pie_sale_del_archivo(falsos, tmp_path, capturar):
+    res, _ = falsos
+    curva = _curva("red_gru", 0)
+    curva["n_val"] = 411
+    _json(res / "curvas" / "red_gru_seed0.json", curva)
+    texto = _todo(_figura("curvas_gru", falsos, tmp_path, capturar)[0])
+    assert "411 ejemplos" in texto and "378" not in texto
+
+
 # ------------------------------------------------------------------------------------------------ F5
 def test_f5_un_panel_por_familia_con_presupuesto_leido(falsos, tmp_path, capturar):
     fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
     a1, a2 = fig.axes[:2]
     assert _titulo(a1).startswith("Familia MLP:") and "6 configuraciones" in _titulo(a1) and "10 min" in _titulo(a1)
-    assert _titulo(a2).startswith("Familia secuencial (GRU y LSTM):") and "7 configuraciones" in _titulo(a2) and "30 min" in _titulo(a2)
+    assert _titulo(a2).startswith("Familia secuencial (GRU y LSTM):")
+    assert "7 configuraciones" in _titulo(a2) and "30 min" in _titulo(a2)
 
 
 def test_f5_ganadora_en_su_numero_y_mase_media(falsos, tmp_path, capturar):
     fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
     for ax, (numero, mase) in zip(fig.axes[:2], [(5, 1.2 - 0.05), (6, 1.2 - 0.06)]):
-        estrellas = [l for l in ax.lines if l.get_marker() == "*"]
+        estrellas = [linea for linea in ax.lines if linea.get_marker() == "*"]
         assert len(estrellas) == 1
         assert list(estrellas[0].get_xdata()) == [numero] and np.allclose(estrellas[0].get_ydata(), [mase])
 
@@ -753,16 +837,40 @@ def test_f5_dibuja_un_punto_por_ensayo_tambien_los_no_completados(falsos, tmp_pa
     fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
     assert [_puntos(ax) for ax in fig.axes[:2]] == [len(fam["ensayos"]) for fam in hpo["familias"].values()] == [6, 8]
     # la medida distingue: sin el ensayo fallido (la mutación «ensayo no completado borrado») la cuenta baja
-    hpo["familias"]["secuencial"]["ensayos"] = [e for e in hpo["familias"]["secuencial"]["ensayos"] if e["estado"] == "completado"]
+    ensayos = hpo["familias"]["secuencial"]["ensayos"]
+    hpo["familias"]["secuencial"]["ensayos"] = [e for e in ensayos if e["estado"] == "completado"]
     _json(res / "hpo_ensayos.json", hpo)
     fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
     assert [_puntos(ax) for ax in fig.axes[:2]] == [6, 7]
 
 
+def test_f5_un_ensayo_sin_valor_no_inventa_un_numero_en_el_eje(falsos, tmp_path, capturar):
+    """El no completado SIN valor va en el borde inferior (transform mezclado): su y no entra en el eje de datos."""
+    fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
+    ax = fig.axes[1]
+    sin_valor = [c for c in _dispersiones(ax) if len(c.get_offsets()) == 1 and c.get_offsets()[0, 1] == f.BORDE_INFERIOR]
+    assert len(sin_valor) == 1
+    assert ax.get_ylim()[0] > 1.0                          # un 0,02 inventado habría arrastrado el eje hasta ahí
+    assert any("sin valor" in t.get_text() for t in ax.get_legend().get_texts())
+
+
+def test_f5_un_ensayo_no_completado_con_valor_va_en_su_valor_y_aparte(falsos, tmp_path, capturar):
+    res, _ = falsos
+    hpo = _hpo()
+    hpo["familias"]["mlp"]["ensayos"].append({"numero": 6, "params": {"modelo.tipo": "mlp", "perdida.familia": "poisson"},
+                                              "estado": "fallido", "valor": 1.31})
+    _json(res / "hpo_ensayos.json", hpo)
+    fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
+    ax = fig.axes[0]
+    marcas = [c for c in _dispersiones(ax) if len(c.get_offsets()) == 1 and tuple(c.get_offsets()[0]) == (6, 1.31)]
+    assert len(marcas) == 1 and _puntos(ax) == 7
+    assert any("no completado" in t.get_text() and "sin valor" not in t.get_text() for t in ax.get_legend().get_texts())
+
+
 def test_f5_el_cuadrado_del_top3_queda_sobre_la_estrella(falsos, tmp_path, capturar):
     fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
     for ax in fig.axes[:2]:
-        estrella = [l for l in ax.lines if l.get_marker() == "*"][0]
+        estrella = [linea for linea in ax.lines if linea.get_marker() == "*"][0]
         cuadrados = [c.lines[0] for c in ax.containers]
         assert max(c.get_zorder() for c in cuadrados) > estrella.get_zorder()
         assert max(c.get_markersize() for c in cuadrados) > estrella.get_markersize()
@@ -776,7 +884,7 @@ def test_f5_el_pie_dice_que_la_mase_de_validacion_es_optimista(falsos, tmp_path,
 def test_f5_escalon_del_mejor_hasta_este_ensayo(falsos, tmp_path, capturar):
     fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
     ax = fig.axes[0]
-    escalon = [l for l in ax.lines if l.get_drawstyle().startswith("steps")]
+    escalon = [linea for linea in ax.lines if linea.get_drawstyle().startswith("steps")]
     assert len(escalon) == 1
     y = list(escalon[0].get_ydata())
     assert y == sorted(y, reverse=True) and np.isclose(y[-1], 1.30 - 0.05)
@@ -789,9 +897,9 @@ def test_f6_dos_paneles_con_los_30_puntos_y_las_referencias(falsos, tmp_path, ca
     for ax in (a1, a2):
         puntos = [c for c in _dispersiones(ax) if len(c.get_offsets()) == N_SEM]
         assert len(puntos) == 2
-    horizontales = {round(float(l.get_ydata()[0]), 6) for l in a1.lines if len(set(l.get_ydata())) == 1}
+    horizontales = {round(float(linea.get_ydata()[0]), 6) for linea in a1.lines if len(set(linea.get_ydata())) == 1}
     assert BASE_MASE["regresion_calendario"] in horizontales and BASE_MASE["ingenuo_estacional"] in horizontales
-    horizontales2 = {round(float(l.get_ydata()[0]), 6) for l in a2.lines if len(set(l.get_ydata())) == 1}
+    horizontales2 = {round(float(linea.get_ydata()[0]), 6) for linea in a2.lines if len(set(linea.get_ydata())) == 1}
     assert BASE_PIN90["regresion_calendario"] in horizontales2
 
 
@@ -866,7 +974,8 @@ def test_f11_pearson_y_mae_de_las_mismas_filas(falsos, tmp_path, capturar):
         assert _coma(r, 3) in titulo and _coma(mae, 1) in titulo, (modelo, titulo)
         puntos = _dispersiones(ax)
         assert sum(len(c.get_offsets()) for c in puntos) == len(d)
-        assert any(l.get_xdata()[0] == l.get_ydata()[0] and l.get_xdata()[-1] == l.get_ydata()[-1] for l in ax.lines)
+        assert any(linea.get_xdata()[0] == linea.get_ydata()[0] and linea.get_xdata()[-1] == linea.get_ydata()[-1]
+                   for linea in ax.lines)
 
 
 def test_f11_color_por_ruta(falsos, tmp_path, capturar):
@@ -951,11 +1060,15 @@ def test_formatos_numericos():
 
 
 # ------------------------------------------------------------------------------------------------ archivos reales
-def _real_listo() -> bool:
-    return (REAL / "summary.json").is_file() and (DATOS_REALES / "calendario.parquet").is_file()
+def _faltan_reales() -> list[str]:
+    """Archivos reales que las pruebas de esta sección necesitan y no están en el repositorio (sin ellos se saltan)."""
+    necesarios = [REAL / "summary.json", REAL / "mejor_red.json", REAL / "sensibilidad_red.json",
+                  DATOS_REALES / "calendario.parquet", DATOS_REALES / "demanda_diaria.parquet"]
+    return [str(r.relative_to(RAIZ)) for r in necesarios if not r.is_file()]
 
 
-pytestmark_real = pytest.mark.skipif(not _real_listo(), reason="faltan results/data/m1 o data/processed/m1")
+pytestmark_real = pytest.mark.skipif(bool(_faltan_reales()),
+                                     reason=f"faltan archivos reales (se generan con run.py m1 y m1-datos): {_faltan_reales()}")
 
 
 @pytest.fixture(scope="module")
@@ -1016,7 +1129,7 @@ def test_real_f3_la_suma_de_parametros_es_n_parametros(red, tmp_path, capturar):
 def test_real_f6_la_media_de_los_30_valores_es_la_del_summary(tmp_path):
     resumen = json.loads((REAL / "summary.json").read_text())
     n = resumen["n_semillas"]
-    for red in REDES:
+    for red in [m for m in resumen["modelos"] if m.startswith("red_")]:
         datos = [json.loads((REAL / "semillas" / f"{red}_seed{k}.json").read_text()) for k in range(n)]
         for metrica in ("mase", "pinball_q0.9"):
             valores = [d["metricas"]["TODAS"][metrica] for d in datos]
@@ -1027,8 +1140,6 @@ def test_real_f6_la_media_de_los_30_valores_es_la_del_summary(tmp_path):
 
 @pytestmark_real
 def test_real_generar_devuelve_todas_las_rutas_esperadas(tmp_path):
-    if not (REAL / "sensibilidad_red.json").is_file():
-        pytest.skip("todavía no existe results/data/m1/sensibilidad_red.json (F12a)")
     rutas = f.generar(REAL, tmp_path, DATOS_REALES)
     assert {r.name for r in rutas} == {f"m1_redes_{n}.png" for n in PNGS_FALSOS}
     assert all(r.is_file() and r.parent == tmp_path for r in rutas)
@@ -1046,26 +1157,33 @@ def test_real_f1_usa_la_mejor_red_y_el_ultimo_origen(tmp_path, capturar):
 
 @pytestmark_real
 def test_real_f1b_los_origenes_son_semanales_y_los_bloques_no_se_traslapan(tmp_path):
-    pred = pd.read_parquet(REAL / "pred_test_red_gru.parquet")
-    for ruta, g in pred[pred["h"] <= 7].groupby("ruta_id"):
+    mejor = json.loads((REAL / "mejor_red.json").read_text())["modelo"]
+    origenes = pd.to_datetime(json.loads((REAL / "evaluacion" / "particion.json").read_text())["origenes_prueba"])
+    pasos = set(origenes.to_series().diff().dropna().dt.days)
+    assert len(pasos) == 1
+    paso = pasos.pop()
+    pred = pd.read_parquet(REAL / f"pred_test_{mejor}.parquet")
+    for ruta, g in pred[pred["h"] <= paso].groupby("ruta_id"):
         fechas = pd.to_datetime(g["fecha"]).sort_values().reset_index(drop=True)
-        assert fechas.is_unique and len(fechas) == 280
+        assert fechas.is_unique and len(fechas) == len(origenes) * paso
         assert set(fechas.diff().dropna().dt.days) == {1}, ruta
     f.fig_prueba_completa(REAL, tmp_path)
 
 
 @pytestmark_real
 def test_real_con_29_de_30_semillas_es_valueerror(tmp_path):
-    """Copia de lo real sin la semilla 29 de la GRU: ni F6 ni F2 ni F7 dibujan con una semilla de menos."""
+    """Copia de lo real sin la última semilla de la mejor red: ni F6 ni F2 ni F7 dibujan con una semilla de menos."""
     import shutil
 
+    mejor = json.loads((REAL / "mejor_red.json").read_text())["modelo"]
+    n = json.loads((REAL / "summary.json").read_text())["n_semillas"]
     copia = tmp_path / "res"
     shutil.copytree(REAL / "semillas", copia / "semillas", ignore=shutil.ignore_patterns("pred"))
     for nombre in ("summary.json", "mejor_red.json"):
         shutil.copy(REAL / nombre, copia / nombre)
     shutil.copytree(REAL / "evaluacion", copia / "evaluacion")
-    assert len(list((copia / "semillas").glob("red_gru_seed*.json"))) == 30
-    (copia / "semillas" / "red_gru_seed29.json").unlink()
+    assert len(list((copia / "semillas").glob(f"{mejor}_seed*.json"))) == n
+    (copia / "semillas" / f"{mejor}_seed{n - 1}.json").unlink()
     for funcion in (f.fig_cajas_semillas, f.fig_error_horizonte, f.fig_mase_por_ruta):
-        with pytest.raises(ValueError, match="29|Faltan 1 de 30"):
+        with pytest.raises(ValueError, match=f"Faltan 1 de {n}"):
             funcion(copia, tmp_path / "fig")

@@ -14,6 +14,7 @@ import itertools
 import json
 import math
 import textwrap
+from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib
@@ -50,6 +51,7 @@ N_PEORES = 3                  # F13: pares (origen, ruta) con mayor MAE
 BANDA = ("q0.5", "q0.9")      # F1, F1b y F13: banda entre estos dos cuantiles
 LINEA_FINA = "q0.95"          # F1: cuantil dibujado como línea fina
 COMPLETADA = "completada"     # `estado` de un archivo de semilla
+BORDE_INFERIOR = 0.02         # F5: altura (fracción del eje) de la marca de un ensayo no completado sin valor
 ENSAYO_OK = "completado"      # `estado` de un ensayo de `hpo_ensayos.json`
 COLOR_LSTM = paleta.CATEGORICA[6]   # GRU naranja, MLP verde, regresión azul, ingenuo amarillo: la LSTM, violeta
 COLORES_ESCENARIO = [paleta.CATEGORICA[i] for i in (0, 4, 6, 3, 7, 5)]
@@ -167,6 +169,26 @@ def _oracion(texto: str) -> str:
     return texto[:1].upper() + texto[1:] + ("" if texto.endswith(".") else ".")
 
 
+def _frases(*frases: str) -> str:
+    """Une frases completas con un espacio (los pies se arman de frases, no de trozos de frase)."""
+    return " ".join(f for f in frases if f)
+
+
+def _asa_real() -> plt.Line2D:
+    """Entrada de leyenda de la demanda real (línea de tinta)."""
+    return plt.Line2D([], [], color=paleta.TINTA, lw=1.4, label="real")
+
+
+def _paneles(n: int, ancho: float, alto_fila: float, columnas: int = 2):
+    """Rejilla de `columnas` columnas para `n` paneles: devuelve (figura, los `n` ejes) y apaga los sobrantes."""
+    nfil = math.ceil(n / columnas)
+    fig, axes = _lienzo(nfil, columnas, ancho, alto_fila * nfil)
+    todos = axes.ravel()
+    for ax in todos[n:]:
+        ax.axis("off")
+    return fig, todos[:n]
+
+
 def _con_art(modelo: str) -> str:
     """«la GRU», «la MLP» (para «de la GRU»); un modelo sin artículo conocido va con su rótulo."""
     return ARTICULO.get(modelo, _etiqueta(modelo))
@@ -250,10 +272,6 @@ def _metrica_por_semilla(datos: list[dict], metrica: str) -> list[float]:
     return [d["metricas"]["TODAS"][metrica] for d in datos]
 
 
-def _mase_seed0(carpeta: Path, modelo: str) -> float:
-    return _leer_json(carpeta / "semillas" / f"{modelo}_seed0.json", CMD_EXPERIMENTO)["metricas"]["TODAS"]["mase"]
-
-
 # ------------------------------------------------------------------------------------------------ dibujo de pronósticos
 def _bloques_de_dias(dias: pd.Series) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
     """Tramos de días consecutivos (para sombrear)."""
@@ -292,29 +310,33 @@ def _historia(demanda: pd.DataFrame, ruta: str, origen: pd.Timestamp) -> pd.Data
     return d[(d["fecha"] >= desde) & (d["fecha"] <= origen) & ~d["sin_registro"].astype(bool)].sort_values("fecha")
 
 
-def _cubren(carpeta: Path, resumen: dict, modelo: str) -> str:
-    """Cobertura del P90 y del P95 de la semilla 0, su media de las semillas y la ruta con menor cobertura del P90."""
-    s0 = _leer_json(carpeta / "semillas" / f"{modelo}_seed0.json", CMD_EXPERIMENTO)["metricas"]
+def _cubren(resumen: dict, modelo: str, s0: dict) -> str:
+    """Cobertura del P90 y del P95 de la semilla 0 (`s0`), su media de las semillas y la ruta con menor cobertura del P90."""
+    metricas = s0["metricas"]
     media = resumen["modelos"][modelo]["TODAS"]
-    cs = [s0["TODAS"][f"cobertura_q{q}"] for q in COBERTURAS]
+    cs = [metricas["TODAS"][f"cobertura_q{q}"] for q in COBERTURAS]
     ms = [media[f"cobertura_q{q}"]["media"] for q in COBERTURAS]
     nominal = [float(q) for q in COBERTURAS]
-    ruta, valor = min(((r, v[f"cobertura_q{COBERTURAS[0]}"]) for r, v in s0["por_ruta"].items()), key=lambda p: p[1])
-    texto = (f"Cobertura del P90 y del P95 en la semilla 0: {_n(cs[0])} y {_n(cs[1])} (nominal {_n(nominal[0], 2)} y "
-             f"{_n(nominal[1], 2)}; media de {resumen['n_semillas']} semillas: {_n(ms[0])} y {_n(ms[1])})")
+    ruta, valor = min(((r, v[f"cobertura_q{COBERTURAS[0]}"]) for r, v in metricas["por_ruta"].items()), key=lambda p: p[1])
+    primera = (f"Cobertura del P90 y del P95 en la semilla 0: {_n(cs[0])} y {_n(cs[1])} (nominal {_n(nominal[0], 2)} y "
+               f"{_n(nominal[1], 2)}; media de {resumen['n_semillas']} semillas: {_n(ms[0])} y {_n(ms[1])})")
     if all(c > q for c, q in zip(cs, nominal, strict=True)):
-        texto += ": en conjunto sobrecubren (bandas altas y anchas)" + (", pero no en todas las rutas" if valor < nominal[0] else "")
-    return texto + f". La ruta con menor cobertura del P90 en la semilla 0 es {_nombre_ruta(ruta)} ({_n(valor)})."
+        no_todas = ", pero no en todas las rutas" if valor < nominal[0] else ""
+        primera += f": en conjunto sobrecubren (bandas altas y anchas){no_todas}"
+    return _frases(primera + ".", f"La ruta con menor cobertura del P90 en la semilla 0 es {_nombre_ruta(ruta)} ({_n(valor)}).")
 
 
-def _pie_pronostico(carpeta: Path, resumen: dict, modelo: str, referencia: str) -> str:
+def _pie_pronostico(resumen: dict, modelo: str, referencia: str, s0: dict) -> str:
     media = resumen["modelos"][modelo]["TODAS"]
-    return (f"{FUENTE}pred_test_{modelo}.parquet, semillas/{modelo}_seed0.json y summary.json; demanda y calendario de "
-            f"data/processed/m1/. Semilla 0 (run_id 0), fijada antes de ver resultados: su MASE de prueba es "
-            f"{_n(_mase_seed0(carpeta, modelo))}, frente a {_n(media['mase']['media'])} de la media de "
-            f"{resumen['n_semillas']} semillas y {_n(resumen['modelos'][referencia]['TODAS']['mase']['media'])} de "
-            f"«{_etiqueta(referencia)}». {_cubren(carpeta, resumen, modelo)} Sombreado: días de fin de año del calendario; los "
-            f"días sin registro no se dibujan.")
+    mase_referencia = resumen["modelos"][referencia]["TODAS"]["mase"]["media"]
+    return _frases(
+        f"{FUENTE}pred_test_{modelo}.parquet, semillas/{modelo}_seed0.json y summary.json; demanda y calendario de "
+        "data/processed/m1/.",
+        f"Semilla 0 (run_id 0), fijada antes de ver resultados: su MASE de prueba es {_n(s0['metricas']['TODAS']['mase'])}, "
+        f"frente a {_n(media['mase']['media'])} de la media de {resumen['n_semillas']} semillas y {_n(mase_referencia)} de "
+        f"«{_etiqueta(referencia)}».",
+        _cubren(resumen, modelo, s0),
+        "Sombreado: días de fin de año del calendario; los días sin registro no se dibujan.")
 
 
 def fig_pronostico_vs_real(carpeta: Path, destino: Path, datos: Path = CARPETA_DATOS) -> Path:
@@ -324,15 +346,16 @@ def fig_pronostico_vs_real(carpeta: Path, destino: Path, datos: Path = CARPETA_D
     referencia = _referencias(resumen)[0]
     origen = pd.Timestamp(max(_particion(carpeta)["origenes_prueba"]))
     origen_txt = origen.strftime("%Y-%m-%d")
-    pred, ref = _pred(carpeta, modelo), _pred(carpeta, referencia)
+    todo, todo_ref = _pred(carpeta, modelo), _pred(carpeta, referencia)
+    pred, ref = todo[todo["origen"] == origen], todo_ref[todo_ref["origen"] == origen]
+    s0 = _leer_json(carpeta / "semillas" / f"{modelo}_seed0.json", CMD_EXPERIMENTO)   # la semilla 0, leída una sola vez
     demanda = _leer_parquet(datos / "demanda_diaria.parquet", CMD_DEMANDA)
     cal = _leer_parquet(datos / "calendario.parquet", CMD_CALENDARIO)
-    pred, ref = (p[p["origen"] == origen] for p in (pred, ref))
     rutas = _rutas(pred)
-    fig, axes = _lienzo(int(np.ceil(len(rutas) / 2)), 2, 12.5, 3.1 * int(np.ceil(len(rutas) / 2)))
+    fig, paneles = _paneles(len(rutas), 12.5, 3.1)
     color, color_ref = color_modelo(modelo), color_modelo(referencia)
     fin_anio = cal.loc[cal["fin_de_anio"].astype(bool), "fecha"]
-    for ax, ruta in zip(axes.ravel(), rutas):
+    for ax, ruta in zip(paneles, rutas):
         g, r = pred[pred["ruta_id"] == ruta].sort_values("h"), ref[ref["ruta_id"] == ruta].sort_values("h")
         h = _historia(demanda, ruta, origen)
         ventana = (origen - pd.Timedelta(days=DIAS_HISTORIA - 1), pd.to_datetime(g["fecha"]).max())
@@ -348,16 +371,14 @@ def fig_pronostico_vs_real(carpeta: Path, destino: Path, datos: Path = CARPETA_D
         ax.set_title(_nombre_ruta(ruta), loc="left", fontsize=10)
         _ejes_fecha(ax, mdates.AutoDateLocator(maxticks=6))
         ax.set_ylabel("pasajeros por día", fontsize=9)
-    for ax in axes.ravel()[len(rutas):]:
-        ax.axis("off")
-    asas = [plt.Line2D([], [], color=paleta.TINTA, lw=1.4, label="real"),
+    asas = [_asa_real(),
             plt.Line2D([], [], color=color, lw=1.5, label=f"{_etiqueta(modelo)}: punto (semilla 0)"),
             _asa_banda(color),
             plt.Line2D([], [], color=color, lw=0.8, label=f"{_etiqueta(modelo)}: {_pct(LINEA_FINA)}"),
             plt.Line2D([], [], color=color_ref, lw=1.3, ls=":", label=f"{_etiqueta(referencia)}: punto")]
     _cabecera(fig, f"Pronóstico a {int(pred['h'].max())} días de {_con_art(modelo)} desde el origen {origen_txt}, por ruta",
               asas, ncol=5)
-    _pie(fig, _pie_pronostico(carpeta, resumen, modelo, referencia))
+    _pie(fig, _pie_pronostico(resumen, modelo, referencia, s0))
     return guardar_figura(fig, _png(destino, "pronostico_vs_real"))
 
 
@@ -391,12 +412,14 @@ def fig_prueba_completa(carpeta: Path, destino: Path) -> Path:
         ax.set_title(_nombre_ruta(ruta), loc="left", fontsize=10)
         ax.set_ylabel("pasajeros por día", fontsize=9)
         _ejes_fecha(ax, mdates.MonthLocator())
-    asas = [plt.Line2D([], [], color=paleta.TINTA, lw=1.4, label="real"),
-            plt.Line2D([], [], color=color_modelo(modelo), lw=1.5, label=f"{_etiqueta(modelo)}: punto"),
+    asas = [_asa_real(), plt.Line2D([], [], color=color_modelo(modelo), lw=1.5, label=f"{_etiqueta(modelo)}: punto"),
             _asa_banda(color_modelo(modelo))]
-    _cabecera(fig, f"Prueba completa: días 1 a {paso} de cada uno de los {n_origenes} orígenes de {_con_art(modelo)}", asas, ncol=3)
-    _pie(fig, f"{FUENTE}pred_test_{modelo}.parquet (semilla 0). Los {n_origenes} orígenes están a {paso} días entre sí, así que "
-              f"los bloques de los días 1 a {paso} se siguen sin huecos ni traslapes ({paso * n_origenes} días por ruta).")
+    _cabecera(fig, f"Prueba completa: días 1 a {paso} de cada uno de los {n_origenes} orígenes de {_con_art(modelo)}",
+              asas, ncol=3)
+    _pie(fig, _frases(
+        f"{FUENTE}pred_test_{modelo}.parquet (semilla 0).",
+        f"Los {n_origenes} orígenes están a {paso} días entre sí, así que los bloques de los días 1 a {paso} se siguen sin "
+        f"huecos ni traslapes ({paso * n_origenes} días por ruta)."))
     return guardar_figura(fig, _png(destino, "prueba_completa"))
 
 
@@ -425,12 +448,15 @@ def fig_error_horizonte(carpeta: Path, destino: Path) -> Path:
     carpeta = Path(carpeta)
     resumen = _resumen(carpeta)
     n = resumen["n_semillas"]
+    horizonte = _particion(carpeta)["horizonte"]
+    h = np.arange(1, horizonte + 1)
     fig, axes = _lienzo(1, 1, 10.5, 5)
     ax = axes[0, 0]
     for red in _redes(resumen, _mejor_red(carpeta)):
         datos = _por_semilla(carpeta, "semillas", red, n)
         m = np.array([d["metricas"]["por_dia"]["TODAS"]["mase"] for d in datos], dtype=float)
-        h = np.arange(1, m.shape[1] + 1)
+        if m.shape[1] != horizonte:
+            raise ValueError(f"{red}: las semillas traen {m.shape[1]} días por horizonte y particion.json dice {horizonte}")
         ax.fill_between(h, m.min(axis=0), m.max(axis=0), color=color_modelo(red), alpha=0.18, lw=0)
         ax.plot(h, m.mean(axis=0), color=color_modelo(red), label=f"{_etiqueta(red)}: media de {n} semillas (banda mín.–máx.)")
     cortes: list[tuple[str, int]] = []
@@ -438,11 +464,12 @@ def fig_error_horizonte(carpeta: Path, destino: Path) -> Path:
         tabla = _leer_parquet(carpeta / "evaluacion" / f"metricas_{ref}.parquet", CMD_EVALUACION)
         s = _mase_por_h(tabla)
         ax.plot(s.index, s.to_numpy(), color=color_modelo(ref), lw=1.6, ls="--", label=f"{_etiqueta(ref)}")
-        cortes = cortes or _cortes_de_tramo(tabla)
+        if not cortes:
+            cortes = _cortes_de_tramo(tabla)
     for _rotulo, fin in cortes[:-1]:
         ax.axvline(fin + 0.5, color=paleta.TINTA_TENUE, lw=0.9, ls=":")
-    ax.set_xlim(0.5, max(h) + 0.5)
-    ax.set_xticks([1, *range(5, int(max(h)) + 1, 5)])
+    ax.set_xlim(0.5, horizonte + 0.5)
+    ax.set_xticks([1, *range(5, horizonte + 1, 5)])
     for rotulo, _fin in cortes:
         a, b = (int(x) for x in rotulo.split("-"))
         ax.text((a + b) / 2, 0.015, f"tramo {rotulo}", transform=ax.get_xaxis_transform(), ha="center", fontsize=8,
@@ -453,29 +480,33 @@ def fig_error_horizonte(carpeta: Path, destino: Path) -> Path:
     ax.set_title("Error de prueba por día del horizonte", loc="left", fontsize=12)
     ax.legend(loc="upper left", fontsize=8.5, ncol=2)
     dia = _dia_de_origenes(carpeta)
-    nota = (f" Todos los orígenes de prueba caen en {dia} (particion.json), así que h y día de la semana van juntos: la oscilación "
-            "de periodo 7 no es efecto del horizonte por sí solo." if dia else "")
-    _pie(fig, f"{FUENTE}semillas/ (redes: media y rango mínimo–máximo de las {n} semillas) y "
-              f"evaluacion/metricas_<referencia>.parquet (deterministas). Líneas punteadas verticales: cortes de los tramos "
-              f"{', '.join(t for t, _ in cortes)}." + nota)
+    nota = (f"Todos los orígenes de prueba caen en {dia} (particion.json), así que h y día de la semana van juntos: la "
+            "oscilación de periodo 7 no es efecto del horizonte por sí solo." if dia else "")
+    _pie(fig, _frases(
+        f"{FUENTE}semillas/ (redes: media y rango mínimo–máximo de las {n} semillas) y evaluacion/metricas_<referencia>.parquet "
+        "(deterministas).",
+        f"Líneas punteadas verticales: cortes de los tramos {', '.join(t for t, _ in cortes)}.", nota))
     return guardar_figura(fig, _png(destino, "error_horizonte"))
 
 
 # ------------------------------------------------------------------------------------------------ F3 arquitectura
-def _comprobar_parametros(a: dict, modelo: str) -> None:
-    suma = sum(c["parametros"] for c in a["capas"])
-    if suma != a["n_parametros"]:
-        raise ValueError(f"La suma de parametros de las capas de {modelo} ({suma}) no es n_parametros ({a['n_parametros']})")
-
-
-# Conexiones del diagrama: docstring y `RedDemanda._entradas_decodificador` de src/m1_demanda/redes.py (no se importa):
-#   pasado → codificador → contexto;  ruta → embedding;  ruta → theta_ruta → k;
-#   [contexto, embedding, escala (log estandarizado), calendario del día, h/30] → decodificador → mu y cuantiles.
+# Conexiones del diagrama: docstring y `RedDemanda._entradas_decodificador`/`forward` de src/m1_demanda/redes.py (no se importa):
+#   pasado → codificador → contexto (si es recurrente, `CodificadorRecurrente.forward` toma el estado del último día);
+#   ruta → embedding;  ruta → theta_ruta → k;
+#   [contexto, embedding, escala (log estandarizado), calendario del día, h/30] → decodificador → z;
+#   en `decodificador.salida`: z_0 → mu y z_1..z_4 → cuantiles. Dentro de un grupo, las capas van en el orden del JSON.
 PREFIJOS_CAPA = ("codificador", "embedding", "decodificador", "theta_ruta")
 ENTRADAS_CONOCIDAS = ("pasado", "calendario", "ruta", "escala")
 SALIDAS_CONOCIDAS = ("mu", "k", "cuantiles")
-ALTO_CAPA, HUECO_CAPA = 0.6, 0.07
-X_ENTRADA, X_CENTRO, X_UNION, X_DECOD, X_SALIDA = (0.1, 2.6), (3.2, 6.0), (6.5, 8.5), (9.0, 11.8), (12.3, 14.4)
+CODIFICADORES_RECURRENTES = ("gru", "lstm")
+UNION = "Entrada del decodificador"
+# medidas del diagrama (pulgadas; las coordenadas de datos son pulgadas)
+ALTO_CAPA, HUECO_CAPA, ALTO_ENTRADA, ALTO_SALIDA = 0.6, 0.22, 0.5, 0.6
+MARGEN_SUPERIOR, MARGEN_INFERIOR, MARGEN_PIE = 1.1, 0.4, 0.9
+ESPACIO_GRUPOS, ESPACIO_ENTRADAS, ALTO_LINEA = 0.4, 0.55, 0.2
+SEPARACION_SALIDAS = 0.5    # los centros de mu y cuantiles quedan a esta distancia (arriba y abajo) de la capa que los emite
+X_ENTRADA, X_CENTRO, X_UNION, X_DECOD, X_SALIDA = (0.1, 2.6), (3.1, 5.9), (7.0, 8.9), (9.4, 12.2), (12.8, 14.4)
+ANCHO_DIBUJO = 14.5
 
 
 def _comprobar_parametros(a: dict, modelo: str) -> None:
@@ -502,6 +533,50 @@ def _grupos_de_capas(a: dict, modelo: str) -> dict[str, list[dict]]:
     return grupos
 
 
+def _alto_pila(n: int) -> float:
+    return n * (ALTO_CAPA + HUECO_CAPA) - HUECO_CAPA
+
+
+@dataclass(frozen=True)
+class Disposicion:
+    """Dónde va cada pieza del diagrama (coordenadas de datos, y hacia arriba); lo calcula `_disposicion` sin dibujar."""
+
+    total: float
+    arriba_codificador: float
+    arriba_decodificador: float
+    embedding: float
+    escala: float
+    calendario: float
+    theta: float
+    union: tuple[float, float]         # (centro, alto)
+    activaciones: tuple[float, float]  # (centro, alto)
+    lineas_activaciones: list[str]
+
+
+def _disposicion(a: dict, grupos: dict[str, list[dict]]) -> Disposicion:
+    """Calcula las posiciones de arriba abajo: codificador, embedding, banda de entradas, theta_ruta y activaciones."""
+    e, d = len(grupos["codificador"]), len(grupos["decodificador"])
+    lineas = [x for k, v in a["activaciones"].items() for x in textwrap.fill(f"{k}: {v}", 34).split("\n")]
+    alto_act = ALTO_LINEA * (len(lineas) + 1.6)
+    o_emb = MARGEN_SUPERIOR + _alto_pila(e) + ESPACIO_GRUPOS + ALTO_CAPA / 2              # distancias desde arriba
+    o_union_0 = MARGEN_SUPERIOR - 0.15
+    o_union_1 = o_emb + ALTO_CAPA / 2 + ESPACIO_GRUPOS + ESPACIO_ENTRADAS + 0.3 + 0.05    # hasta debajo de «calendario»
+    holgura = max(0.0, _alto_pila(d) + 0.6 - (o_union_1 - o_union_0))                     # que quepa el decodificador
+    o_escala = o_emb + ALTO_CAPA / 2 + ESPACIO_GRUPOS + 0.05 + holgura
+    o_calendario = o_escala + ESPACIO_ENTRADAS
+    o_theta = o_calendario + 0.6 + ALTO_CAPA / 2
+    o_union_1 += holgura
+    total = max(o_theta + ALTO_CAPA / 2, o_calendario + 0.45 + alto_act) + MARGEN_INFERIOR
+
+    def y(o: float) -> float:
+        return total - o
+
+    centro_union = y((o_union_0 + o_union_1) / 2)
+    return Disposicion(total, y(MARGEN_SUPERIOR), centro_union + _alto_pila(d) / 2, y(o_emb), y(o_escala), y(o_calendario),
+                       y(o_theta), (centro_union, o_union_1 - o_union_0),
+                       (y(o_calendario + 0.45) - alto_act / 2, alto_act), lineas)
+
+
 def _caja_d(ax, x: tuple[float, float], yc: float, alto: float, texto: str, color: str, relleno: float = 0.08,
             tam: float = 8) -> None:
     """Caja redondeada en coordenadas de datos (1 unidad ≈ 1 pulgada) con el texto centrado."""
@@ -515,141 +590,111 @@ def _flecha_d(ax, *puntos: tuple[float, float]) -> None:
     """Polilínea con punta de flecha en el último tramo."""
     if len(puntos) > 2:
         ax.plot(*zip(*puntos[:-1], strict=True), color=paleta.TINTA_SECUNDARIA, lw=1.2, solid_capstyle="butt")
-    ax.annotate("", xy=puntos[-1], xytext=puntos[-2],
-                arrowprops={"arrowstyle": "-|>", "color": paleta.TINTA_SECUNDARIA, "lw": 1.2, "shrinkA": 0, "shrinkB": 0})
+    ax.annotate("", xy=puntos[-1], xytext=puntos[-2], arrowprops={"arrowstyle": "-|>", "color": paleta.TINTA_SECUNDARIA,
+                                                                   "lw": 1.2, "shrinkA": 0, "shrinkB": 0, "mutation_scale": 9})
 
 
-def _pila_d(ax, x: tuple[float, float], y_arriba: float, capas: list[dict], color: str) -> None:
-    for i, c in enumerate(capas):
+def _pila_d(ax, x: tuple[float, float], y_arriba: float, capas: list[dict], color: str) -> list[float]:
+    """Dibuja las capas de arriba abajo con una flecha entre cada par consecutivo; devuelve el centro de cada una."""
+    centros = [y_arriba - ALTO_CAPA / 2 - i * (ALTO_CAPA + HUECO_CAPA) for i in range(len(capas))]
+    for c, yc in zip(capas, centros, strict=True):
         texto = f"{c['nombre']} · {c['tipo']}\nsalida {_forma(c['forma_salida'])} · parámetros: {_miles(c['parametros'])}"
-        _caja_d(ax, x, y_arriba - ALTO_CAPA / 2 - i * (ALTO_CAPA + HUECO_CAPA), ALTO_CAPA, texto,
-                color, 0.16 if c["parametros"] else 0.05, tam=7.5)
+        _caja_d(ax, x, yc, ALTO_CAPA, texto, color, 0.16 if c["parametros"] else 0.05, tam=7.5)
+    xm = (x[0] + x[1]) / 2
+    for arriba, abajo in zip(centros, centros[1:], strict=False):
+        _flecha_d(ax, (xm, arriba - ALTO_CAPA / 2), (xm, abajo + ALTO_CAPA / 2))
+    return centros
 
 
-def _alto_pila(n: int) -> float:
-    return n * (ALTO_CAPA + HUECO_CAPA) - HUECO_CAPA
+def _dibujar_arquitectura(ax, a: dict, grupos: dict[str, list[dict]], d: Disposicion, color: str) -> None:
+    """Cajas y flechas del diagrama (conexiones en el comentario de arriba)."""
+    gris, formas, cfg = paleta.TINTA_SECUNDARIA, a["formas"], a["config_modelo"]
+    ax.text(sum(X_CENTRO) / 2, d.arriba_codificador + 0.2, f"Codificador ({cfg['tipo'].upper()}, {cfg['capas']} capas)",
+            ha="center", fontsize=9, fontweight="semibold", color=paleta.TINTA)
+    enc = _pila_d(ax, X_CENTRO, d.arriba_codificador, grupos["codificador"], color)
+    _pila_d(ax, X_CENTRO, d.embedding + ALTO_CAPA / 2, grupos["embedding"], color)
+    _pila_d(ax, X_CENTRO, d.theta + ALTO_CAPA / 2, grupos["theta_ruta"], color)
+    ax.text(sum(X_DECOD) / 2, d.arriba_decodificador + 0.3, "Decodificador (para cada día h)", ha="center", fontsize=9,
+            fontweight="semibold", color=paleta.TINTA)
+    dec = _pila_d(ax, X_DECOD, d.arriba_decodificador, grupos["decodificador"], color)
+    horizonte = formas["entrada"]["calendario"][1]
+    _caja_d(ax, X_UNION, d.union[0], d.union[1], f"{UNION}\npara cada día h:\n• contexto del codificador\n• embedding de la ruta"
+            f"\n• escala (log estandarizado)\n• calendario del día\n• h/{horizonte}", gris, 0.05)
+    y_entrada = {"pasado": enc[0], "ruta": d.embedding, "escala": d.escala, "calendario": d.calendario}
+    for nombre, yy in y_entrada.items():
+        _caja_d(ax, X_ENTRADA, yy, ALTO_ENTRADA, f"{nombre}\n{_forma(formas['entrada'][nombre])}", gris, 0.06)
+    y_salida = {"mu": dec[-1] + SEPARACION_SALIDAS, "cuantiles": dec[-1] - SEPARACION_SALIDAS, "k": d.theta}
+    for nombre, yy in y_salida.items():
+        _caja_d(ax, X_SALIDA, yy, ALTO_SALIDA, f"{nombre}\n{_forma(formas['salida'][nombre])}", gris, 0.06)
+    _caja_d(ax, X_ENTRADA, d.activaciones[0], d.activaciones[1], "Activaciones\n" + "\n".join(d.lineas_activaciones), gris, 0.04)
+    _flecha_d(ax, (X_ENTRADA[1], enc[0]), (X_CENTRO[0], enc[0]))                                  # pasado → codificador
+    _flecha_d(ax, (X_ENTRADA[1], d.embedding), (X_CENTRO[0], d.embedding))                        # ruta → embedding
+    _flecha_d(ax, (X_ENTRADA[1], d.embedding), (2.85, d.embedding), (2.85, d.theta), (X_CENTRO[0], d.theta))   # ruta → theta_ruta
+    _flecha_d(ax, (X_CENTRO[1], enc[-1]), (X_UNION[0], enc[-1]))                  # contexto: última del codificador
+    if cfg["tipo"] in CODIFICADORES_RECURRENTES:
+        ax.text(sum((X_CENTRO[1], X_UNION[0])) / 2, enc[-1] + 0.06, "contexto: estado\ndel último día", ha="center", va="bottom",
+                fontsize=6.5, color=gris)
+    _flecha_d(ax, (X_CENTRO[1], d.embedding), (X_UNION[0], d.embedding))                          # embedding → unión
+    for nombre in ("escala", "calendario"):
+        _flecha_d(ax, (X_ENTRADA[1], y_entrada[nombre]), (X_UNION[0], y_entrada[nombre]))
+    _flecha_d(ax, (X_UNION[1], dec[0]), (X_DECOD[0], dec[0]))                     # unión → PRIMERA del decodificador
+    for nombre in ("mu", "cuantiles"):                                            # ÚLTIMA del decodificador → salidas
+        _flecha_d(ax, (X_DECOD[1], dec[-1]), (X_SALIDA[0], y_salida[nombre]))
+    _flecha_d(ax, (X_CENTRO[1], d.theta), (X_SALIDA[0], d.theta))                                 # theta_ruta → k
 
 
 def fig_arquitectura(carpeta: Path, destino: Path, modelo: str) -> Path:
     """F3: diagrama de flujo con las capas del JSON agrupadas por prefijo (forma de salida y parámetros de cada una)."""
     a = _leer_json(Path(carpeta) / "arquitectura" / f"{modelo}.json", CMD_EXPERIMENTO)
     _comprobar_parametros(a, modelo)
-    g = _grupos_de_capas(a, modelo)
-    color, gris = color_modelo(modelo), paleta.TINTA_SECUNDARIA
-    e, d = len(g["codificador"]), len(g["decodificador"])
-    formas, cfg = a["formas"], a["config_modelo"]
-    activ = [x for k, v in a["activaciones"].items() for x in textwrap.fill(f"{k}: {v}", 34).split("\n")]
-    alto_act = 0.2 * (len(activ) + 1.6)
-    # distancias desde el borde superior del dibujo (de arriba abajo)
-    o_enc, o_emb = 1.1, 1.1 + _alto_pila(e) + 0.4 + ALTO_CAPA / 2
-    holgura = max(0.0, _alto_pila(d) + 0.6 - (o_emb + ALTO_CAPA / 2 + 0.45 + 0.55 + 0.3 - 0.95))
-    o_esc = o_emb + ALTO_CAPA / 2 + 0.45 + holgura
-    o_cal = o_esc + 0.55
-    o_th = o_cal + 0.6 + ALTO_CAPA / 2
-    total = max(o_th + ALTO_CAPA / 2, o_cal + 0.45 + alto_act) + 0.4
-    y = lambda o: total - o  # noqa: E731
-    alto_fig = total + 0.9
-    fig, axes = _lienzo(1, 1, 14.4, alto_fig)
+    grupos = _grupos_de_capas(a, modelo)
+    disposicion = _disposicion(a, grupos)
+    alto_fig = disposicion.total + MARGEN_PIE
+    fig, axes = _lienzo(1, 1, ANCHO_DIBUJO - 0.1, alto_fig)
     ax = axes[0, 0]
-    ax.set_position([0.005, 0.9 / alto_fig, 0.99, total / alto_fig])
+    ax.set_position([0.005, MARGEN_PIE / alto_fig, 0.99, disposicion.total / alto_fig])
     ax.axis("off")
-    ax.set_xlim(0, 14.5)
-    ax.set_ylim(0, total)
-    # centro (codificador, embedding, theta_ruta)
-    ax.text((X_CENTRO[0] + X_CENTRO[1]) / 2, y(o_enc - 0.2), f"Codificador ({cfg['tipo'].upper()}, {cfg['capas']} capas)",
-            ha="center", fontsize=9, fontweight="semibold", color=paleta.TINTA)
-    _pila_d(ax, X_CENTRO, y(o_enc), g["codificador"], color)
-    y_enc, y_enc_fin = y(o_enc + ALTO_CAPA / 2), y(o_enc + _alto_pila(e) - ALTO_CAPA / 2)
-    _pila_d(ax, X_CENTRO, y(o_emb - ALTO_CAPA / 2), g["embedding"], color)
-    _pila_d(ax, X_CENTRO, y(o_th - ALTO_CAPA / 2), g["theta_ruta"], color)
-    # unión y decodificador
-    o_c0, o_c1 = o_enc - 0.15, o_cal + 0.3
-    yc = y((o_c0 + o_c1) / 2)
-    horizonte = formas["entrada"]["calendario"][1]
-    _caja_d(ax, X_UNION, yc, o_c1 - o_c0, "Entrada del decodificador\npara cada día h:\n• contexto del codificador\n• embedding de la ruta"
-            f"\n• escala (log estandarizado)\n• calendario del día\n• h/{horizonte}", gris, 0.05)
-    ax.text((X_DECOD[0] + X_DECOD[1]) / 2, yc + _alto_pila(d) / 2 + 0.3, "Decodificador (para cada día h)", ha="center",
-            fontsize=9, fontweight="semibold", color=paleta.TINTA)
-    _pila_d(ax, X_DECOD, yc + _alto_pila(d) / 2, g["decodificador"], color)
-    # entradas
-    cajas = {"pasado": y_enc, "ruta": y(o_emb), "escala": y(o_esc), "calendario": y(o_cal)}
-    for nombre, yy in cajas.items():
-        _caja_d(ax, X_ENTRADA, yy, 0.5, f"{nombre}\n{_forma(formas['entrada'][nombre])}", gris, 0.06)
-    # salidas
-    ys = {"mu": yc + 0.55, "cuantiles": yc - 0.55, "k": y(o_th)}
-    for nombre, yy in ys.items():
-        _caja_d(ax, X_SALIDA, yy, 0.6, f"{nombre}\n{_forma(formas['salida'][nombre])}", gris, 0.06)
-    # flechas
-    _flecha_d(ax, (X_ENTRADA[1], y_enc), (X_CENTRO[0], y_enc))
-    _flecha_d(ax, (X_ENTRADA[1], y(o_emb)), (X_CENTRO[0], y(o_emb)))
-    _flecha_d(ax, (X_ENTRADA[1], y(o_emb)), (2.9, y(o_emb)), (2.9, y(o_th)), (X_CENTRO[0], y(o_th)))
-    _flecha_d(ax, (X_CENTRO[1], y_enc_fin), (X_UNION[0], y_enc_fin))
-    _flecha_d(ax, (X_CENTRO[1], y(o_emb)), (X_UNION[0], y(o_emb)))
-    for nombre in ("escala", "calendario"):
-        _flecha_d(ax, (X_ENTRADA[1], cajas[nombre]), (X_UNION[0], cajas[nombre]))
-    _flecha_d(ax, (X_UNION[1], yc), (X_DECOD[0], yc))
-    for nombre in ("mu", "cuantiles"):
-        _flecha_d(ax, (X_DECOD[1], ys[nombre]), (X_SALIDA[0], ys[nombre]))
-    _flecha_d(ax, (X_CENTRO[1], ys["k"]), (X_SALIDA[0], ys["k"]))
-    _caja_d(ax, X_ENTRADA, y(o_cal + 0.45) - alto_act / 2, alto_act, "Activaciones\n" + "\n".join(activ), gris, 0.04)
+    ax.set_xlim(0, ANCHO_DIBUJO)
+    ax.set_ylim(0, disposicion.total)
+    _dibujar_arquitectura(ax, a, grupos, disposicion, color_modelo(modelo))
     fig.suptitle(f"Arquitectura de {_con_art(modelo)}: {_miles(a['n_parametros'])} parámetros entrenables", y=0.985, fontsize=12)
-    resto = ", ".join(f"{k} = {v}" for k, v in cfg.items())
-    _pie(fig, f"{FUENTE}arquitectura/{modelo}.json (capas, formas, activaciones, parámetros y total). Conexiones: docstring y "
-              f"RedDemanda._entradas_decodificador de src/m1_demanda/redes.py. «lote» es la dimensión del lote. dropout = "
-              f"{_n(a['dropout'])}; configuración: {resto}.", y=0.8 / alto_fig)
+    resto = ", ".join(f"{k} = {v}" for k, v in a["config_modelo"].items())
+    _pie(fig, _frases(
+        f"{FUENTE}arquitectura/{modelo}.json (capas, formas, activaciones, parámetros y total).",
+        "Conexiones: docstring y RedDemanda._entradas_decodificador de src/m1_demanda/redes.py.",
+        "«lote» es la dimensión del lote.", f"dropout = {_n(a['dropout'])}; configuración: {resto}."),
+        y=(MARGEN_PIE - 0.1) / alto_fig)
     return guardar_figura(fig, _png(destino, f"arquitectura_{_nombre_png(modelo)}"))
 
 
 # ------------------------------------------------------------------------------------------------ F4 curvas
-def _buscar(obj, clave: str):
-    """Primer valor de `clave` en un JSON anidado (None si no está)."""
-    if isinstance(obj, dict):
-        if clave in obj:
-            return obj[clave]
-        valores = obj.values()
-    elif isinstance(obj, list):
-        valores = obj
-    else:
-        return None
-    for v in valores:
-        hallado = _buscar(v, clave)
-        if hallado is not None:
-            return hallado
-    return None
-
-
-def _familia_de_perdida(carpeta: Path, modelo: str, jsons: list[dict]) -> str | None:
-    """Familia de la NLL: de los JSON de la red si está; si no, de la ganadora de `hpo_ensayos.json` con su `modelo.tipo`."""
-    for j in jsons:
-        for clave in ("perdida.familia", "familia"):
-            hallada = _buscar(j, clave)
-            if isinstance(hallada, str) and hallada in FAMILIA_ETIQUETA:
-                return hallada
+def _familia_de_perdida(carpeta: Path, modelo: str) -> str:
+    """Familia de la NLL: `perdida.familia` de la ganadora (en `hpo_ensayos.json`) de la familia de búsqueda cuyo
+    `modelo.tipo` es el de la red. ValueError si ninguna familia tiene esa red."""
     hpo = _leer_json(carpeta / "hpo_ensayos.json", CMD_HPO)
     for fam in hpo["familias"].values():
         params = fam["ganadora"]["params"]
-        if params.get("modelo.tipo") == _nombre_png(modelo):
-            return params.get("perdida.familia")
-    return None
+        if params["modelo.tipo"] == _nombre_png(modelo):
+            return params["perdida.familia"]
+    raise ValueError(f"hpo_ensayos.json no tiene una ganadora con modelo.tipo = {_nombre_png(modelo)!r} (red {modelo})")
 
 
-def _etiqueta_perdida(carpeta: Path, modelo: str, jsons: list[dict]) -> str:
-    familia = _familia_de_perdida(carpeta, modelo, jsons)
-    peso = next((p for p in (_buscar(j, "peso_cuantiles") for j in jsons) if isinstance(p, int | float)), None)
-    nll = f"NLL {FAMILIA_ETIQUETA.get(familia, familia.replace('_', ' '))}" if familia else "NLL"
-    pinball = f"{_n(peso, 2)} × pinball" if peso is not None else "pinball ponderada"
-    return f"Pérdida (media por objetivo observado)\n{nll} + {pinball}"
+def _etiqueta_perdida(carpeta: Path, modelo: str) -> str:
+    """Eje y de F4. El peso del pinball no está en los JSON oficiales (`curvas/`, `arquitectura/`): no se inventa."""
+    familia = _familia_de_perdida(carpeta, modelo)
+    nll = FAMILIA_ETIQUETA.get(familia, familia.replace("_", " "))
+    return f"Pérdida (media por objetivo observado)\nNLL {nll} + pinball ponderada"
 
 
 def _pie_curvas(carpeta: Path, modelo: str, c: dict) -> str:
     part = _particion(carpeta)
-    return (f"{FUENTE}curvas/{modelo}_seed<k>.json. La curva es de la corrida con datos hasta {c['fin']} (fin de la búsqueda): "
-            f"se entrena con objetivos hasta esa fecha y se valida con {c['n_val']} ejemplos de "
-            f"orígenes diarios entre {c['fin']} "
-            f"y {part['origenes_validacion'][-1]}. La pérdida de entrenamiento (con dropout, media durante la época) y la de "
-            f"validación no son directamente comparables. El modelo final "
-            f"se reentrena desde cero hasta {part['fin_entrenamiento']} "
-            f"con {c['mejor_epoca']} épocas (la mejor de esta semilla) y sin validación.")
+    return _frases(
+        f"{FUENTE}curvas/{modelo}_seed<k>.json.",
+        f"La curva es de la corrida con datos hasta {c['fin']} (fin de la búsqueda): se entrena con objetivos hasta esa fecha y "
+        f"se valida con {c['n_val']} ejemplos de orígenes diarios entre {c['fin']} y {part['origenes_validacion'][-1]}.",
+        "La pérdida de entrenamiento (con dropout, media durante la época) y la de validación no son directamente comparables.",
+        f"El modelo final se reentrena desde cero hasta {part['fin_entrenamiento']} con {c['mejor_epoca']} épocas (la mejor de "
+        "esta semilla) y sin validación.")
 
 
 def fig_curvas(carpeta: Path, destino: Path, modelo: str) -> Path:
@@ -677,8 +722,7 @@ def fig_curvas(carpeta: Path, destino: Path, modelo: str) -> Path:
     mejores = [c["mejor_epoca"] for c in curvas]
     ax2.set_title(f"Validación de las {len(curvas)} semillas: mejor época entre {min(mejores)} y {max(mejores)}", loc="left",
                   fontsize=11)
-    ax1.set_ylabel(_etiqueta_perdida(carpeta, modelo, [_leer_json(carpeta / "arquitectura" / f"{modelo}.json", CMD_EXPERIMENTO),
-                                                       c0]))
+    ax1.set_ylabel(_etiqueta_perdida(carpeta, modelo))
     for ax in (ax1, ax2):
         ax.set_xlabel("época")
         _formato_auto(ax)
@@ -695,6 +739,19 @@ def _color_tipo(tipo: str) -> str:
 
 def _etiqueta_tipo(tipo: str) -> str:
     return ETIQUETA_MODELO.get(f"red_{tipo}", tipo.upper())
+
+
+def _marcar_no_completados(ax, otros: list[dict]) -> None:
+    """Ensayos no completados, aparte y sin borrar. Con valor: en su valor. SIN valor: en el borde inferior del eje (transform
+    mezclado: x de datos, y del eje) para no inventar un número que distorsione la escala."""
+    con_valor = [e for e in otros if e.get("valor") is not None]
+    sin_valor = [e for e in otros if e.get("valor") is None]
+    estilo = {"marker": "x", "s": 40, "color": paleta.CATEGORICA[7], "zorder": 4}
+    if con_valor:
+        ax.scatter([e["numero"] for e in con_valor], [e["valor"] for e in con_valor], label="ensayo no completado", **estilo)
+    if sin_valor:
+        ax.scatter([e["numero"] for e in sin_valor], [BORDE_INFERIOR] * len(sin_valor), transform=ax.get_xaxis_transform(),
+                   label="ensayo no completado (sin valor: marca en el borde inferior)", **estilo)
 
 
 def _titulo_familia(nombre: str, ensayos: list[dict]) -> str:
@@ -714,17 +771,14 @@ def _panel_busqueda(ax, nombre: str, fam: dict, presupuesto: dict) -> None:
                    linewidth=0.4, zorder=3, label=f"{_etiqueta_tipo(tipo)}: ensayo")
     ax.step([e["numero"] for e in ok], np.minimum.accumulate([e["valor"] for e in ok]), where="post", color=paleta.TINTA_TENUE,
             lw=1.4, label="mejor hasta este ensayo")
-    otros = [e for e in ensayos if e not in ok]
-    if otros:
-        ax.scatter([e["numero"] for e in otros], [e["valor"] if e.get("valor") is not None else 0.02 for e in otros], marker="x",
-                   s=40, color=paleta.CATEGORICA[7], zorder=4, label="ensayo no completado",
-                   transform=ax.transData if all(e.get("valor") is not None for e in otros) else ax.get_xaxis_transform())
+    _marcar_no_completados(ax, [e for e in ensayos if e not in ok])
     top = fam["top3_reevaluacion"]
+    rotulo_top = f"reevaluación del top {len(top)}: media ± desviación de {len(top[0]['semillas'])} semillas"
     for i, t in enumerate(top):
         ax.errorbar(t["numero"], t["mase_media"], yerr=t["desviacion"], fmt="s", mfc="none", color=paleta.TINTA,
                     capsize=3, lw=1.1,
-                    ms=13, zorder=7, label=(f"reevaluación del top {len(top)}: media ± desviación de {len(t['semillas'])} semillas"
-                                           if i == 0 else None))
+                    ms=13, zorder=7,
+                    label=rotulo_top if i == 0 else None)
     g = fam["ganadora"]
     ax.plot(g["numero"], g["mase_media"], marker="*", ms=10, ls="none", color=_color_tipo(g["params"]["modelo.tipo"]),
             mec=paleta.TINTA, mew=0.8, zorder=6, label=f"ganadora (ensayo {g['numero']})")
@@ -746,8 +800,10 @@ def fig_busqueda(carpeta: Path, destino: Path) -> Path:
     for ax in axes[0]:
         ax.set_ylabel("MASE de validación")
     _cabecera(fig, "Búsqueda de hiperparámetros (Optuna, TPE) de las redes")
-    _pie(fig, f"{FUENTE}hpo_ensayos.json. La MASE de validación es optimista (la época y la configuración se eligen con esos "
-              "días): ordena configuraciones, no se compara con la prueba.")
+    _pie(fig, _frases(
+        f"{FUENTE}hpo_ensayos.json.",
+        "La MASE de validación es optimista (la época y la configuración se eligen con esos días): ordena configuraciones, no "
+        "se compara con la prueba."))
     return guardar_figura(fig, _png(destino, "busqueda"))
 
 
@@ -781,19 +837,14 @@ def fig_cajas_semillas(carpeta: Path, destino: Path) -> Path:
     redes, refs = _redes(resumen, _mejor_red(carpeta)), _referencias(resumen)
     datos = {r: _por_semilla(carpeta, "semillas", r, n) for r in redes}
     fig, axes = _lienzo(1, 2, 12, 5)
-    medias_pinball: dict[str, float] = {}
     ref = resumen["comparacion"]["referencia"]
     ref_p90 = resumen["modelos"][ref]["TODAS"]["pinball_q0.9"]["media"]
-    por_encima: dict[str, int] = {}
     for ax, metrica in zip(axes[0], ("mase", "pinball_q0.9")):
         for pos, red in enumerate(redes, start=1):
             valores = _metrica_por_semilla(datos[red], metrica)
             media = resumen["modelos"][red]["TODAS"][metrica]["media"]
             _comprobar_media(valores, media, f"{red} ({metrica})")
             _caja_semillas(ax, pos, valores, color_modelo(red), media)
-            if metrica != "mase":
-                medias_pinball[red] = media
-                por_encima[red] = sum(v > ref_p90 for v in valores)
         for otra, estilo in zip(refs, ("--", ":")):
             v = resumen["modelos"][otra]["TODAS"][metrica]["media"]
             dec = 3 if metrica == "mase" else 1
@@ -801,15 +852,18 @@ def fig_cajas_semillas(carpeta: Path, destino: Path) -> Path:
         ax.set_xticks(range(1, len(redes) + 1), [_etiqueta(r) for r in redes])
         ax.yaxis.set_major_formatter(_decimales(2 if metrica == "mase" else 0))
         _leyenda_fuera(ax, tam=8, desplazamiento=-0.1, title="◇ = media de las semillas", title_fontsize=8, alignment="left")
+    medias_pinball = {r: resumen["modelos"][r]["TODAS"]["pinball_q0.9"]["media"] for r in redes}
+    por_encima = {r: sum(v > ref_p90 for v in _metrica_por_semilla(datos[r], "pinball_q0.9")) for r in redes}
     axes[0, 0].set_title(f"MASE de prueba ({n} semillas por red)", loc="left", fontsize=11)
     axes[0, 1].set_title(_frase_pinball(redes, medias_pinball, por_encima, n, ref_p90, _etiqueta(ref).lower()), loc="left",
                          fontsize=9.5)
     axes[0, 0].set_ylabel("MASE de prueba")
     axes[0, 1].set_ylabel("pinball del P90 de prueba")
     fig.tight_layout()
-    _pie(fig, f"{FUENTE}semillas/ y summary.json. Cada punto es una semilla; la caja va del primer al tercer cuartil "
-              "y la raya es "
-              "la mediana. Las referencias son deterministas (una sola corrida).")
+    _pie(fig, _frases(
+        f"{FUENTE}semillas/ y summary.json.",
+        "Cada punto es una semilla; la caja va del primer al tercer cuartil y la raya es la mediana.",
+        "Las referencias son deterministas (una sola corrida)."))
     return guardar_figura(fig, _png(destino, "cajas_semillas"))
 
 
@@ -843,9 +897,10 @@ def fig_mase_por_ruta(carpeta: Path, destino: Path) -> Path:
     _leyenda_fuera(ax, ncol=3, tam=8.5, desplazamiento=-0.2, handles=[*asas, marca], handletextpad=1.2)
     ax.set_title("MASE de prueba por ruta: dispersión entre semillas de las redes y regresión", loc="left", fontsize=12)
     fig.tight_layout()
-    _pie(fig, f"{FUENTE}semillas/ (MASE de cada ruta, escala de train de esa ruta) y summary.json. Cada caja resume las {n} "
-              "semillas de una red: va del primer al tercer cuartil, la raya es la mediana, los bigotes llegan hasta 1,5 veces el "
-              "rango intercuartílico y los círculos son semillas fuera de los bigotes.")
+    _pie(fig, _frases(
+        f"{FUENTE}semillas/ (MASE de cada ruta, escala de train de esa ruta) y summary.json.",
+        f"Cada caja resume las {n} semillas de una red: va del primer al tercer cuartil, la raya es la mediana, los bigotes "
+        "llegan hasta 1,5 veces el rango intercuartílico y los círculos son semillas fuera de los bigotes."))
     return guardar_figura(fig, _png(destino, "mase_por_ruta"))
 
 
@@ -873,10 +928,10 @@ def fig_predichos_vs_observados(carpeta: Path, destino: Path) -> Path:
     axes[0, 0].set_ylabel("pasajeros observados por día")
     asas = [plt.Line2D([], [], marker="o", ls="none", color=color_ruta(r), label=_nombre_ruta(r)) for r in _rutas(preds[modelo])]
     _cabecera(fig, None, asas, ncol=len(asas))
-    _pie(fig, f"{FUENTE}pred_test_<modelo>.parquet (semilla 0 de la red). Cada punto es un día y un origen de prueba (los "
-              "días se "
-              "repiten entre orígenes que se traslapan); solo prueba, sin predicciones de train. La recta punteada es y = x; r y "
-              "MAE se calculan con estas mismas filas.")
+    _pie(fig, _frases(
+        f"{FUENTE}pred_test_<modelo>.parquet (semilla 0 de la red).",
+        "Cada punto es un día y un origen de prueba (los días se repiten entre orígenes que se traslapan); solo prueba, sin "
+        "predicciones de train.", "La recta punteada es y = x; r y MAE se calculan con estas mismas filas."))
     return guardar_figura(fig, _png(destino, "predichos_vs_observados"))
 
 
@@ -892,15 +947,12 @@ def _traslapes(pares: list[tuple[str, str]], horizonte: int) -> list[tuple[str, 
 
 def _pie_peores(modelo: str, peores: list[tuple[str, str]], horizonte: int) -> str:
     rutas = sorted({r for r, _ in peores})
-    texto = (f"{FUENTE}pred_test_{modelo}.parquet (semilla 0). Los {len(peores)} pares (origen, ruta) con mayor MAE de sus "
-             f"{horizonte} días. ")
-    if len(rutas) == 1:
-        texto += f"Los {len(peores)} son de la ruta {_nombre_ruta(rutas[0])}. "
+    unica = f"Los {len(peores)} son de la ruta {_nombre_ruta(rutas[0])}." if len(rutas) == 1 else ""
     cruces = _traslapes(peores, horizonte)
-    if cruces:
-        lista = "; ".join(f"{_nombre_ruta(r)}, {a} y {b} ({d} días)" for r, a, b, d in cruces)
-        texto += f"Pares que se traslapan en días: {lista}."
-    return texto
+    lista = "; ".join(f"{_nombre_ruta(r)}, {a} y {b} ({d} días)" for r, a, b, d in cruces)
+    return _frases(f"{FUENTE}pred_test_{modelo}.parquet (semilla 0).",
+                   f"Los {len(peores)} pares (origen, ruta) con mayor MAE de sus {horizonte} días.", unica,
+                   f"Pares que se traslapan en días: {lista}." if cruces else "")
 
 
 def fig_peores_pronosticos(carpeta: Path, destino: Path) -> Path:
@@ -918,8 +970,7 @@ def fig_peores_pronosticos(carpeta: Path, destino: Path) -> Path:
                      fontsize=10)
         _ejes_fecha(ax, mdates.AutoDateLocator(maxticks=5))
     axes[0, 0].set_ylabel("pasajeros por día")
-    asas = [plt.Line2D([], [], color=paleta.TINTA, lw=1.4, label="real"),
-            plt.Line2D([], [], color=color_modelo(modelo), lw=1.5, label=f"{_etiqueta(modelo)}: punto"),
+    asas = [_asa_real(), plt.Line2D([], [], color=color_modelo(modelo), lw=1.5, label=f"{_etiqueta(modelo)}: punto"),
             _asa_banda(color_modelo(modelo))]
     _cabecera(fig, f"Los {len(mae)} peores pronósticos de {_con_art(modelo)} en la prueba", asas, ncol=3)
     _pie(fig, _pie_peores(modelo, [(r, f"{o:%Y-%m-%d}") for o, r in mae.index], int(pred["h"].max())))
@@ -933,8 +984,8 @@ def fig_sensibilidad_calendario(carpeta: Path, destino: Path) -> Path:
     fechas = pd.to_datetime(s["fechas"]).to_numpy()
     rutas = _rutas(pd.DataFrame({"ruta_id": list(s["pronosticos"])}))
     colores = {e["id"]: COLORES_ESCENARIO[i % len(COLORES_ESCENARIO)] for i, e in enumerate(s["escenarios"])}
-    fig, axes = _lienzo(int(np.ceil(len(rutas) / 2)), 2, 12.5, 3.2 * int(np.ceil(len(rutas) / 2)))
-    for ax, ruta in zip(axes.ravel(), rutas):
+    fig, paneles = _paneles(len(rutas), 12.5, 3.2)
+    for ax, ruta in zip(paneles, rutas):
         ax.plot(fechas, s["pronosticos"][ruta]["base"]["punto"], color=color_modelo(s["modelo"]), lw=2.0,
                 label=f"{_etiqueta(s['modelo'])}: base")
         for e in s["escenarios"]:
@@ -949,14 +1000,13 @@ def fig_sensibilidad_calendario(carpeta: Path, destino: Path) -> Path:
         ax.set_ylim(bajo, alto + 0.55 * (alto - bajo))   # holgura arriba para la leyenda
         ax.legend(loc="upper left", fontsize=7)
         _ejes_fecha(ax, mdates.AutoDateLocator(maxticks=6))
-    for ax in axes.ravel()[len(rutas):]:
-        ax.axis("off")
     inertes = [e["etiqueta"] for e in s["escenarios"] if all(v == 0 for v in e["dias_activos"].values())]
-    sin_efecto = (f" Escenarios sin efecto posible: 0 días en el horizonte ({', '.join(inertes)})." if inertes else "")
+    sin_efecto = (f"Escenarios sin efecto posible: 0 días en el horizonte ({', '.join(inertes)})." if inertes else "")
     _cabecera(fig, f"Sensibilidad de {_con_art(s['modelo'])} al calendario: pronóstico desde {s['origen']} apagando entradas")
-    _pie(fig, f"{FUENTE}sensibilidad_red.json (run_id {s['run_id']}). Muestra lo que la red aprendió del calendario; no es un "
-              f"efecto causal. {_oracion(s['alcance'])} Diferencia = Σ(escenario − base) del pronóstico puntual "
-              f"en {len(fechas)} días." + sin_efecto)
+    _pie(fig, _frases(
+        f"{FUENTE}sensibilidad_red.json (run_id {s['run_id']}).",
+        "Muestra lo que la red aprendió del calendario; no es un efecto causal.", _oracion(s["alcance"]),
+        f"Diferencia = Σ(escenario − base) del pronóstico puntual en {len(fechas)} días.", sin_efecto))
     return guardar_figura(fig, _png(destino, "sensibilidad_calendario"))
 
 
@@ -965,7 +1015,9 @@ def generar(carpeta_resultados: str | Path | None = None, carpeta_figuras: str |
             carpeta_datos: str | Path | None = None) -> list[Path]:
     """Escribe todas las figuras de las redes y devuelve sus rutas. Faltan insumos → FileNotFoundError con el comando.
 
-    Orden: F1, F2, F3, F4, F5, F6, F11, F13, F12, F1b, F7. No se llama desde `run.py figures`.
+    Orden: F1, F2, F3, F4, F5, F6, F11, F13, F12, F1b, F7. `run.py figures` también la llama (`src/comun/cli.py:_figures` recorre
+    todos los `src/viz/figs_*.py`); en AN-6 se genera con esta función porque `run.py figures` reescribe además las figuras de
+    otros módulos.
     """
     res = Path(carpeta_resultados) if carpeta_resultados is not None else CARPETA_RESULTADOS
     out = Path(carpeta_figuras) if carpeta_figuras is not None else CARPETA_FIGURAS

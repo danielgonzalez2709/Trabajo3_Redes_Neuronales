@@ -13,12 +13,13 @@ semilla 0 y se repite el pronóstico apagando, de a una, cada entrada binaria de
 * La serie es la del arnés (``ruta_id, fecha, pasajeros``, NaN en ``sin_registro``) truncada en ``fecha <= origen``.
 
 Guardas (``ValueError`` y no se escribe nada): las huellas del ``.pt``, de ``pred_test`` (de ``semillas/<modelo>_seed0.json``)
-y de la demanda y el calendario (de su ``evidencia``); y el escenario base debe reproducir las filas de ``pred_test`` de ese origen
-(punto y los 4 cuantiles) con tolerancia relativa ``TOLERANCIA_RELATIVA``. La diferencia relativa es
+y de la demanda y el calendario (de su ``evidencia``); y el escenario base debe reproducir las filas de ``pred_test`` de
+ese origen (punto y los 4 cuantiles) con tolerancia relativa ``TOLERANCIA_RELATIVA``. La diferencia relativa es
 ``|a − b| / max(|b|, 1)`` (el 1 es un pasajero: evita dividir por un cuantil en 0).
 
-No entrena, no recalcula métricas y no dibuja. Sale ``results/data/m1/sensibilidad_red.json`` (atómico y determinista: sin
-fechas de corrida ni tiempos). Muestra lo que la red aprendió del calendario; no es un efecto causal.
+No entrena, no recalcula métricas y no dibuja. Sale ``results/data/m1/sensibilidad_red.json`` (atómico, sin fechas de corrida
+ni tiempos; determinista en la misma máquina y versión de torch: la versión queda en ``evidencia.version_torch``). Muestra lo
+que la red aprendió del calendario; no es un efecto causal.
 
 Uso: ``python -m src.m1_demanda.sensibilidad_red [--config configs/m1/experimento.yaml] [--salida ruta.json]``.
 Usa ``RedM1._predecir`` solo para leer el tensor de entrada (``ejemplo``): el pronóstico sale de ``pronosticar``.
@@ -97,13 +98,16 @@ def _exigir_huella(nombre: str, real: str, esperada: str | None, donde: str) -> 
         raise ValueError(f"la huella de {nombre} no es la de {donde}: {real} frente a {esperada}")
 
 
+# huella calculada → (sección de `semillas/<modelo>_seed0.json`, clave) donde está la esperada
+HUELLAS_ESPERADAS = {"modelo": ("archivos", "modelo"), "pred_test": ("archivos", "pred_test"),
+                     "demanda": ("evidencia", "demanda_diaria_sha256"), "calendario": ("evidencia", "calendario_sha256")}
+
+
 def _verificar_huellas(semilla: dict, archivos: dict[str, Path]) -> dict[str, str]:
+    """Calcula la huella de cada archivo y la compara con la de la semilla 0; ValueError si alguna difiere."""
     huellas = {c: _sha256(a) for c, a in archivos.items()}
-    for clave in ("modelo", "pred_test"):
-        _exigir_huella(clave, huellas[clave], semilla["archivos"].get(clave), f"semillas/*_seed{RUN_ID}.json (archivos.{clave})")
-    for clave in ("demanda_diaria_sha256", "calendario_sha256"):
-        real = huellas["demanda" if clave.startswith("demanda") else "calendario"]
-        _exigir_huella(clave, real, semilla["evidencia"].get(clave), f"semillas/*_seed{RUN_ID}.json (evidencia.{clave})")
+    for archivo, (seccion, clave) in HUELLAS_ESPERADAS.items():
+        _exigir_huella(clave, huellas[archivo], semilla[seccion].get(clave), f"semillas/*_seed{RUN_ID}.json ({seccion}.{clave})")
     return huellas
 
 
@@ -176,7 +180,9 @@ def modelo_con(entradas: Entradas, calendario: pd.DataFrame) -> ex.RedGuardada:
 
 
 def ejemplo(modelo: ex.RedGuardada, origen: date) -> dict[str, np.ndarray]:
-    """Tensores de entrada de todas las rutas en `origen` (pasado, calendario, ruta, escala, origen); calendario (rutas, 30, 13)."""
+    """Tensores de entrada de todas las rutas en `origen` (pasado, calendario, ruta, escala, origen).
+
+    El calendario tiene forma (rutas, 30, 13)."""
     return ve.ejemplo_de_origen(modelo._historia, modelo._tabla, modelo.cfg["modelo"]["ventana"],
                                 modelo.cfg["datos"]["inicio_entrenamiento"], origen, modelo._respaldo)
 
@@ -217,6 +223,13 @@ def reproduccion(base: pd.DataFrame, pred: pd.DataFrame, cuantiles: list[float])
     return relativa
 
 
+def exigir_orden_de_rutas(modelo: ex.RedGuardada, origen: date, rutas: list[str]) -> None:
+    """ValueError si el orden de rutas de los tensores de `ejemplo` (el de `serie_diaria`) no es el de `rutas`."""
+    en_tensor = ve.serie_diaria(modelo._historia, modelo.cfg["datos"]["inicio_entrenamiento"], origen).rutas
+    if list(en_tensor) != list(rutas):
+        raise ValueError(f"el orden de rutas del tensor {list(en_tensor)} no es el de las rutas pedidas {list(rutas)}")
+
+
 def _dias_activos(base: dict, indice: int, rutas: list[str]) -> dict[str, int]:
     return {r: int(round(float(base["calendario"][i, :, indice].sum()))) for i, r in enumerate(rutas)}
 
@@ -229,6 +242,7 @@ def construir(cfg: dict, raiz: Path = RAIZ) -> dict:
     base_df = modelo.pronosticar(e.origen, e.horizonte, e.cuantiles)
     max_dif = reproduccion(base_df, e.pred, e.cuantiles)
     rutas = sorted(modelo._respaldo)
+    exigir_orden_de_rutas(modelo, e.origen, rutas)
     tensores = ejemplo(modelo, e.origen)
     pronosticos = {r: {"base": v} for r, v in _por_ruta(base_df, ["punto", columna_q]).items()}
     lista = escenarios(e.calendario, rutas)

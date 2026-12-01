@@ -293,6 +293,18 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-8.md`. X1–X12 salen del
 - **Avisado a Camila y Daniel:** archivos que cambiaron y que la semilla exportada no es la media. DA-6 (fórmula real en `app/lib/dimensionar.ts`) ya está en `main`, así que los parámetros reales no rompen
   `/demanda`. Daniel hizo que `correr_demo` acepte subcarpetas `_demo` (`salida_temporal` como dict): F2 ya no aplica. Queda en sus archivos: el texto del notebook 00 (aún dice «diminuta, 3 épocas, 2 semillas, 15 s»).
 
+### 3.7 Figuras de las redes (AN-6) [DECIDIDO, Andrés, 1-dic]
+Prompt literal y aclaraciones: `alucinaciones/prompts/AN-6.md`. F1–F13 salen del prompt; G1–G3 los precisan y mandan donde difieren. `src/viz/figs_m1_redes.py` solo lee `results/` (y demanda y calendario
+procesados); no importa torch, no entrena ni recalcula métricas; cifras, mejor red y origen, leídos. Nunca lee `results/data/m1/redes/`. Pies listos para AN-9: `docs/aportes/figuras_m1_redes.md`.
+- **F1** `m1_redes_pronostico_vs_real.png` (mejor red, semilla 0, último origen, 6 rutas, banda P50–P90, P95, regresión, `fin_de_anio` sombreado) · **F1b** `m1_redes_prueba_completa.png` (días 1–7 de los 40
+  orígenes) · **F2** `m1_redes_error_horizonte.png` (los orígenes son todos viernes: h y día de la semana van juntos) · **F3** `m1_redes_arquitectura_{gru,mlp}.png` · **F4** `m1_redes_curvas_{gru,mlp}.png`
+  (*G1:* la pérdida de validación usa 378 ejemplos con orígenes diarios, no los 9 orígenes) · **F5** `m1_redes_busqueda.png` · **F6** `m1_redes_cajas_semillas.png` (pinball del P90 peor que la regresión en 30 de 30
+  semillas de la GRU y 24 de 30 de la MLP) · **F7** `m1_redes_mase_por_ruta.png` · **F11** `m1_redes_predichos_vs_observados.png` · **F13** `m1_redes_peores_pronosticos.png` (los tres son de Bogotá→Sogamoso).
+- **F12** `python -m src.m1_demanda.sensibilidad_red` → `results/data/m1/sensibilidad_red.json` (recarga la GRU de la semilla 0; el base reproduce `pred_test` con diferencia 0) y `m1_redes_sensibilidad_calendario.png`.
+  *G2:* las entradas de calendario se apagan solo en los 30 días futuros. Muestra lo que la red aprendió; no es causal.
+- **F8** `tests/test_figs_m1_redes.py` y `tests/test_sensibilidad_red_m1.py`. **F9** las 13 PNG se miraron una por una. **F10** pies con cifras y su origen. *G3:* el núcleo no se toca en esta tarea.
+- **Generar:** `python -c "from src.viz import figs_m1_redes as f; f.generar()"`; `run.py figures` también las genera, pero reescribe las de otros.
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|

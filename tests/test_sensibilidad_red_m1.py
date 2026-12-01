@@ -1,10 +1,10 @@
 """AN-6 (bloque B, F12a): sensibilidad de la red de M1 al calendario (`src/m1_demanda/sensibilidad_red.py`).
 
-Con una red diminuta entrenada en la prueba (2 rutas sintéticas, 1 época) se comprueba cada regla del módulo; con los archivos reales,
-que el JSON versionado es el de una corrida nueva y que el escenario base reproduce `pred_test`. Sin internet.
+Con una red diminuta entrenada en la prueba (2 rutas sintéticas, 1 época) se comprueba cada regla del módulo; con los
+archivos reales, que el JSON versionado es el de una corrida nueva y que el escenario base reproduce `pred_test`. Sin internet.
 
-Las pruebas que alteran un archivo de entrada reescriben después `semillas/red_gru_seed0.json` con las huellas nuevas: así llegan a
-la regla que se quiere probar y no se quedan en la guarda de las huellas (que tiene sus propias pruebas).
+Las pruebas que alteran un archivo de entrada reescriben después `semillas/red_gru_seed0.json` con las huellas nuevas: así
+llegan a la regla que se quiere probar y no se quedan en la guarda de las huellas (que tiene sus propias pruebas).
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import socket
 from datetime import date, timedelta
 from pathlib import Path
@@ -359,14 +360,29 @@ def test_perturbar_el_futuro_de_la_demanda_no_cambia_el_resultado(raiz, modelo_b
 
 
 def test_perturbar_el_pasado_si_cambia_el_pronostico(raiz):
+    """Con la demanda del día del origen distinta, el pronóstico base cambia y la guarda lo dice con su diferencia."""
     antes = construir(raiz)
+    assert antes["reproduccion_base"]["max_diferencia_relativa"] <= sr.TOLERANCIA_RELATIVA
     serie = pd.read_parquet(raiz / "data" / "demanda.parquet")
     serie.loc[(serie["fecha"] == ORIGEN) & (serie["ruta_id"] == RUTAS[0]), "pasajeros"] = 5000
     serie.to_parquet(raiz / "data" / "demanda.parquet")
     escribir_semilla(raiz)
-    with pytest.raises(ValueError):                                  # el base ya no reproduce pred_test
+    with pytest.raises(ValueError, match="no reproduce pred_test") as error:   # el base ya no reproduce pred_test
         construir(raiz)
-    assert antes["pronosticos"]
+    diferencia = float(re.search(r"relativa máxima ([0-9.e+-]+)", str(error.value)).group(1))
+    assert diferencia > sr.TOLERANCIA_RELATIVA
+
+
+def test_el_orden_de_rutas_del_tensor_es_el_de_las_rutas_pedidas(monkeypatch):
+    """`dias_activos` indexa el tensor por posición: si el orden de `serie_diaria` no fuera el de `rutas`, falla."""
+    class Falso:
+        _historia = None
+        cfg = {"datos": {"inicio_entrenamiento": "2021-06-01"}}
+
+    monkeypatch.setattr(sr.ve, "serie_diaria", lambda *a: type("S", (), {"rutas": ("b", "a")})())
+    sr.exigir_orden_de_rutas(Falso(), ORIGEN, ["b", "a"])                  # mismo orden: no falla
+    with pytest.raises(ValueError, match="orden de rutas"):
+        sr.exigir_orden_de_rutas(Falso(), ORIGEN, ["a", "b"])
 
 
 def test_dos_corridas_son_identicas_byte_a_byte(raiz, tmp_path):
@@ -377,9 +393,19 @@ def test_dos_corridas_son_identicas_byte_a_byte(raiz, tmp_path):
     json.loads(a.read_text(encoding="utf-8"))
 
 
-def test_el_modulo_no_escribe_fechas_ni_tiempos(doc):
-    texto = json.dumps(doc)
-    assert "tiempo" not in texto
+def _claves(obj) -> set[str]:
+    """Todas las claves de un JSON anidado (no los valores)."""
+    if isinstance(obj, dict):
+        return set(obj) | {c for v in obj.values() for c in _claves(v)}
+    if isinstance(obj, list):
+        return {c for v in obj for c in _claves(v)}
+    return set()
+
+
+def test_el_modulo_no_escribe_fechas_de_corrida_ni_tiempos(doc):
+    """Compara claves (no subcadenas: `fechas` y `version_torch` sí van). La versión de torch queda en `evidencia`."""
+    assert _claves(doc).isdisjoint({"tiempo", "tiempo_s", "tiempos", "fecha_corrida", "timestamp", "creado", "generado"})
+    assert doc["evidencia"]["version_torch"] == str(torch.__version__)
 
 
 def test_cli_escribe_en_la_ruta_pedida(raiz, tmp_path, monkeypatch):

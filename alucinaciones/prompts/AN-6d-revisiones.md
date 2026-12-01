@@ -23,3 +23,10 @@ modelos; y del módulo: pronóstico vs. real con banda por ruta, error por horiz
 («capas, dimensiones de entrada y salida, funciones de activación y número de parámetros entrenables», «señalando dónde actuó la parada temprana», …). Luego
 recalcula TÚ, desde `results/`, cada cifra de títulos, ejes, leyendas, pies y de `docs/aportes/figuras_m1_redes.md`, y da una tabla cifra → archivo:clave → coincide o no.
 Comprueba también cada frase cualitativa («por encima», «mayor dispersión», «se traslapan»). Comprueba que los bloques `::: figura` cumplen `blog/hooks/reporte.py`.
+
+## 4. Segunda vuelta (tras AN-6e; contexto común igual)
+- **revisor-spec:** comprueba que tu bloqueante (F3) y tus menores están resueltos (lee el código y mira las dos PNG de arquitectura contra
+  `redes.RedDemanda.forward`), que nada de lo aprobado se rompió (compara las otras 11 PNG) y lee `docs/spec/partes/andres.md` §3.7 y el bloque AN-6 de
+  `alucinaciones/registro.md`: cada afirmación contra el código y los datos. Veredicto.
+- **revisor-calidad:** comprueba los 3 bloqueantes y los recomendados que AN-6e aplicó, y que el refactor no dejó código muerto ni pruebas que no pueden
+  fallar (plántales mutaciones en una copia temporal fuera del repo). Veredicto.
