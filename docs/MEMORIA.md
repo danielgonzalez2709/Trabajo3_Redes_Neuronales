@@ -102,6 +102,7 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-12-01 · Daniel · PR #30 (AN-8) fusionado: `/demanda` con pronóstico y operación reales y la `dimensionar` real (DA-6). Tras la revisión: la página muestra el `aviso` del pronóstico, los globos de ayuda ya no traen las notas internas de los parámetros (siguen en «Todos los parámetros») y el regreso no se lista ahí; la celda de M1 del notebook 00 describe la demo de AN-8 y tiene `timeout_s: 180` propio (`correr_demo` lo lee de la config).
 - 2026-12-01 · Andrés · AN-8 ✅: `run.py export` escribe `pronosticos.json` y `operacion.json` reales de M1 (semilla 0, sin reentrenar); demos `demo.yaml` (72–77 s, MASE 1,0799) y `demo_gru.yaml` (80–85 s); notebook 02 (≈ 75 s); X1–X12 y F1–F4; avisos a Camila y Daniel.
 - 2026-12-01 · José · JO-9 ✅: ONNX real de M2 (ajuste fino, float32, 44,7 MB) con `meta.json` y paridad (PyTorch, ONNX Runtime y onnxruntime-web); ejemplos desde originales de 640×480; D13–D15; pruebas de la app adaptadas; 1 candidato.
 - 2026-11-30 · José · JO-8 ✅: política de alertas de M2 (turning sin alerta; c = 5 → umbral 0,20; 206 FA y 16 ND por 1.000 imágenes de prueba), D8–D12; JO-7 D1 pasa a validación; 1 candidato.

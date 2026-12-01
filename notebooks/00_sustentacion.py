@@ -16,7 +16,7 @@
 CONFIG = "configs/notebooks/00_sustentacion.yaml"
 
 # Un SET por módulo; mismas claves que `--set` en la terminal (clave inexistente = error).
-SET_M1 = {}  # p. ej. {"modelo.unidades": 16} o {"semillas.n": 3} (claves en configs/m1/demo.yaml)
+SET_M1 = {}  # p. ej. {"modelo.unidades": 64} (claves en configs/m1/demo.yaml; más semillas alargan la demo)
 SET_M2 = {}  # ajustar cuando exista la config de demo de José. Ejemplo: {"entrenamiento.lr": 5e-4}
 SET_M3 = {}  # p. ej. {"evaluacion.k": 3} o {"modelo.dim_embedding": 8} (claves en configs/m3/demo.yaml)
 
@@ -27,8 +27,9 @@ cfg = config_notebook(CONFIG)
 
 # %% [markdown]
 # ## M1 · Demanda de pasajeros (series de tiempo)
-# Demuestra el pronóstico de demanda en modo demo (dueño de la demo: Andrés): entrena la red de `configs/m1/demo.yaml`
-# (diminuta, a lo sumo 3 épocas, 2 semillas) y la compara en prueba con las referencias guardadas (unos 15 s en CPU).
+# Demuestra el pronóstico de demanda en modo demo (dueño de la demo: Andrés): entrena la MLP ganadora de la búsqueda
+# (`configs/m1/demo.yaml`, una semilla) y la compara en prueba con las referencias guardadas (unos 75 s en CPU; límite 180 s).
+# Con la semilla 0 sin cambios reproduce la MASE de la corrida oficial. Cierra otros programas antes de correrla.
 # Equivalente en terminal: `python run.py m1 --config configs/m1/demo.yaml`
 
 # %% [markdown]
