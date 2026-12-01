@@ -36,6 +36,8 @@ _CITA = re.compile(r"\[@[^\]\n]+\]|(?<![\w\[@/.])@[a-z]+\d{4}[a-z]?")
 _CLAVE = re.compile(r"@([a-z]+\d{4}[a-z]?)")
 _ENTRADA_BIB = re.compile(r"^@\w+\{([^,\s]+),", re.M)
 _COMENTARIO = re.compile(r"<!--.*?-->", re.S)
+# La marca solo cuenta sola en su línea: si se menciona dentro de un párrafo, una lista o una tabla, se deja tal cual.
+_LINEA_BIBLIOGRAFIA = re.compile(r"^[ \t]*" + re.escape(MARCA_BIBLIOGRAFIA) + r"[ \t]*$", re.M)
 
 _NOMBRE = {"figura": "Figura", "tabla": "Tabla"}
 _PREFIJO = {"figura": "fig", "tabla": "tab"}
@@ -148,12 +150,12 @@ def resolver_citas(texto: str, bib: Path = BIB, csl: Path = CSL) -> str:
     """Reemplaza las citas por su forma APA 7 en el texto y escribe la bibliografía en \\bibliografia."""
     citas = list(dict.fromkeys(_CITA.findall(texto)))  # únicas, en orden de aparición
     if not citas:
-        return texto.replace(MARCA_BIBLIOGRAFIA, "")
+        return _LINEA_BIBLIOGRAFIA.sub("", texto)
     claves = list(dict.fromkeys(k for c in citas for k in _CLAVE.findall(c)))
     faltan = [k for k in claves if k not in claves_bib(bib)]
     if faltan:
         raise ErrorReporte(f"citas que no están en references.bib: {', '.join(faltan)}")
-    if MARCA_BIBLIOGRAFIA not in texto:
+    if not _LINEA_BIBLIOGRAFIA.search(texto):
         raise ErrorReporte(f"hay citas pero falta la marca {MARCA_BIBLIOGRAFIA} para la lista de referencias")
 
     # Una sola llamada a pandoc para todas las citas: cada una en su propio párrafo.
@@ -165,7 +167,8 @@ def resolver_citas(texto: str, bib: Path = BIB, csl: Path = CSL) -> str:
 
     nocite = ", ".join(f"@{k}" for k in claves)
     lista = _pandoc(f'---\nnocite: "{nocite}"\n---\n', "html", False, bib, csl).strip()
-    return texto.replace(MARCA_BIBLIOGRAFIA, f'<div class="apa-referencias">\n{lista}\n</div>')
+    bloque = f'<div class="apa-referencias">\n{lista}\n</div>'
+    return _LINEA_BIBLIOGRAFIA.sub(lambda _: bloque, texto)
 
 
 # ---------------------------------------------------------------- orquestación

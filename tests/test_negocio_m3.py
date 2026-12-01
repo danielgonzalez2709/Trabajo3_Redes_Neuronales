@@ -810,9 +810,27 @@ def test_h7_reporta_semillas_error_estandar_y_sensibilidad(d27_d30, guardadas):
     assert h7["sensibilidad_al_efecto_minimo"]["0.003"]["veredicto"] == "confirmada"
     assert "24 de 30" in h7["resultado"] and "0,001" in h7["resultado"] and "no concluyente" in h7["resultado"]
     assert negocio.nota_efecto_minimo(0.003, negocio._azar_global(ctx)["ndcg@5"]) in mod["nota"]
-    # H-M3-9 no repite la advertencia de «en el límite» cuando la tolerancia no discrimina (igual que H-M3-7)
-    assert "en_el_limite" not in mod["hipotesis"]["H-M3-9"]["resultado"]
-    assert all(p["efecto"]["en_el_limite_discrimina"] is False for p in mod["pruebas"])
+
+
+@real
+def test_en_el_limite_no_se_aplica_a_h7_h8_h9(d27_d30):
+    """[DECIDIDO, Juan José, 29-nov] la tolerancia de JJ-2 (0,005) no es menor que el efecto mínimo (0,003): la marca no informa y
+    no se aplica a la familia «modelado». Ninguna prueba la lleva; una clave explícita dice que no aplica y por qué; ningún texto
+    de H-M3-7..9 la menciona, y H-M3-7 sigue reportando la sensibilidad al efecto mínimo."""
+    _, mod = d27_d30
+    assert len(mod["pruebas"]) > 0
+    for p in mod["pruebas"]:
+        assert "en_el_limite" not in p["efecto"] and "en_el_limite_discrimina" not in p["efecto"]
+    marca = mod["en_el_limite"]
+    assert marca["aplica"] is False
+    assert marca["tolerancia_limite"] == 0.005 and marca["efecto_minimo"] == 0.003 and marca["tolerancia_limite"] >= marca["efecto_minimo"]
+    assert "H-M3-7" in marca["motivo"] and "H-M3-1" in marca["motivo"] and "no informa" in marca["motivo"]
+    assert "tolerancia_limite" not in mod["parametros"]
+    for i in ("H-M3-7", "H-M3-8", "H-M3-9"):
+        assert "en_el_limite" not in mod["hipotesis"][i]["resultado"]
+        assert "no discrimina" not in mod["hipotesis"][i]["resultado"]
+    r7 = mod["hipotesis"]["H-M3-7"]["resultado"]
+    assert "Sensibilidad al efecto mínimo" in r7 and "0,001" in r7 and "no concluyente" in r7
 
 
 # =============================================================================== 3.ª vuelta (correcciones de calidad)

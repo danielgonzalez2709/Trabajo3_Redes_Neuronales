@@ -1199,8 +1199,6 @@ def hipotesis_modelado(cfg: dict, ctx: dict, g: dict, conc: dict, eda_cfg: dict)
     pruebas = ajustar_familia(pruebas)
     for p in pruebas:
         p["veredicto_de_la_prueba"] = _veredicto_prueba(p, alfa) if p["familia"] == FAMILIA_MODELADO else None
-        p["efecto"]["en_el_limite"] = bool(hip.en_el_limite(tuple(p["efecto"]["ic95"]), p["efecto"]["minimo"], tol, p["alternativa"]))
-        p["efecto"]["en_el_limite_discrimina"] = bool(tol < p["efecto"]["minimo"])      # con tol >= mínimo la marca casi siempre se activa
     por_id = {p["id_prueba"]: p for p in pruebas}
     h7, h8, h9 = por_id["H7_red_menos_popularidad_ndcg5"], [p for p in pruebas if p["hipotesis"] == "H-M3-8"], \
         [p for p in pruebas if p["hipotesis"] == "H-M3-9" and p["familia"] == FAMILIA_MODELADO]
@@ -1226,7 +1224,7 @@ def hipotesis_modelado(cfg: dict, ctx: dict, g: dict, conc: dict, eda_cfg: dict)
     r9 = [p["veredicto_de_la_prueba"] for p in h9]
     v8, v9 = veredicto_combinado(r8), veredicto_combinado(r9)
     v = {"sd_red": sd_red, "dif_h7": dif_h7, "propio7": propio7, "propio8": propio8, "propio9": propio9, "v7": v7, "v8": v8, "v9": v9,
-         "tolerancia_limite": tol, "mayor7": mayor7, "se7": se7, "sens7": sens7, "min_n": min_n, "min_sens": min_sens}
+         "mayor7": mayor7, "se7": se7, "sens7": sens7, "min_n": min_n, "min_sens": min_sens}
     textos = _textos_h(cfg, ctx, g, conc, pu, pruebas, vs_azar, v)
     hipotesis = {
         "H-M3-7": {"veredicto": v7, "regla_de_jj2": {"prueba": h7["id_prueba"], "veredicto_de_la_prueba": h7["veredicto_de_la_prueba"],
@@ -1252,8 +1250,8 @@ def hipotesis_modelado(cfg: dict, ctx: dict, g: dict, conc: dict, eda_cfg: dict)
     for i, t in textos.items():
         hipotesis[i].update(t)
     return {
-        "nota": (f"D30. Cierre de H-M3-7, H-M3-8 y H-M3-9 con la regla de veredicto de JJ-2 (alfa, tolerancia_limite, B y bootstrap de "
-                 f"configs/m3/eda.yaml) y efecto mínimo {_c(min_n, 3)} (≈ NDCG@{K_PRINCIPAL} esperado del azar; también para el acierto). Unidad = usuario "
+        "nota": (f"D30. Cierre de H-M3-7, H-M3-8 y H-M3-9 con la regla de veredicto de JJ-2 (alfa, B y bootstrap de "
+                 f"configs/m3/eda.yaml; la marca `en_el_limite` no se aplica, ver la clave `en_el_limite`) y efecto mínimo {_c(min_n, 3)} (≈ NDCG@{K_PRINCIPAL} esperado del azar; también para el acierto). Unidad = usuario "
                  f"de prueba; la métrica de cada usuario es el promedio sobre las {len(g['semillas'])} semillas de recomendaciones_prueba.parquet. p por "
                  "permutación (signos en las pruebas pareadas; etiqueta de grupo en H-M3-9), IC 95 % por bootstrap de usuarios, "
                  "Holm sobre la familia «modelado» (H-M3-7, H-M3-8 y H-M3-9 de popularidad y red; separada de la confirmatoria de JJ-2); "
@@ -1263,7 +1261,12 @@ def hipotesis_modelado(cfg: dict, ctx: dict, g: dict, conc: dict, eda_cfg: dict)
                 + nota_efecto_minimo(min_n, _azar_global(ctx)[f"ndcg@{K_PRINCIPAL}"], min_sens),
         "alfa": alfa, "ajuste": "holm", "familia_modelado": [p["id_prueba"] for p in pruebas if p["familia"] == FAMILIA_MODELADO],
         "regla_de_veredicto": eda["regla_de_veredicto"], "efecto_minimo": {"ndcg5": min_n, "acierto": min_a},
-        "parametros": {"n_permutaciones": B, "n_bootstrap": n_boot, "nivel_ic": nivel, "tolerancia_limite": tol},
+        "parametros": {"n_permutaciones": B, "n_bootstrap": n_boot, "nivel_ic": nivel},
+        "en_el_limite": {"aplica": False, "tolerancia_limite": tol, "efecto_minimo": min_n,
+                         "motivo": (f"[DECIDIDO, Juan José, 29-nov] la marca `en_el_limite` de JJ-2 no se aplica a H-M3-7..9 (D30): su "
+                                    f"tolerancia ({_c(tol)}) no es menor que el efecto mínimo ({_c(min_n, 3)}), así que casi siempre se "
+                                    "activaría y no informa; sigue vigente para H-M3-1..6 (familia confirmatoria de JJ-2). En su lugar "
+                                    "H-M3-7 reporta la sensibilidad al efecto mínimo (`sensibilidad_al_efecto_minimo`).")},
         "pruebas": pruebas, "hipotesis": hipotesis, "tiempo_s": time.perf_counter() - inicio}
 
 
@@ -1295,7 +1298,6 @@ def _textos_h(cfg, ctx, g, conc, pu, pruebas, vs_azar, v) -> dict:
             f"{_c(v['dif_h7'], 4)} frente a una desviación de la red entre semillas de {_c(sd, 4)} → «{v['propio7']}» "
             f"({'coincide' if v['propio7'] == v['v7'] else 'NO coincide'} con la regla de JJ-2)."
             + _frase_h7_semillas(v)
-            + _frase_limite(e7, v)
             + f" Lectura: con datos generados y {_miles(n_train)} interacciones de train, la red no se distingue de la popularidad por más que el "
             "azar; no se afirma nada sobre turistas reales.")
     filas8 = [por_id[i] for i in por_id if por_id[i]["hipotesis"] == "H-M3-8"]
@@ -1364,17 +1366,6 @@ def _frase_h7_semillas(v: dict) -> str:
             f"desviación de la red) la prueba daría «{s[str(v['min_sens'])]['veredicto_de_la_prueba']}» y H-M3-7 quedaría "
             f"«{s[str(v['min_sens'])]['veredicto']}»; con {_c(v['min_n'], 3)}, «{s[str(v['min_n'])]['veredicto']}» (el veredicto depende "
             "del efecto mínimo elegido).")
-
-
-def _frase_limite(e: dict, v: dict) -> str:
-    """Aviso de ``en_el_limite`` de JJ-2. Si la tolerancia de eda.yaml es >= que el efecto mínimo, la marca se activa casi siempre
-    y no discrimina: se dice así en vez de advertir un límite que no es especial."""
-    if not e.get("en_el_limite"):
-        return ""
-    if v["tolerancia_limite"] >= e["minimo"]:
-        return (f" La marca `en_el_limite` de JJ-2 está activa, pero su tolerancia ({_c(v['tolerancia_limite'])}) no es menor que el "
-                f"efecto mínimo ({_c(e['minimo'])}): no discrimina; el IC termina en {_c(e['ic95'][1], 4)}, por debajo del mínimo.")
-    return " Atención: un límite del IC está a menos de la tolerancia del mínimo; el veredicto no debe leerse como hallazgo."
 
 
 def _azar_global(ctx: dict) -> dict:

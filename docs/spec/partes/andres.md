@@ -272,8 +272,8 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-8.md`. X1–X12 salen del
   Tiempos (CPU, 30-nov, `alucinaciones/evidencias/AN-8/tiempos_demo.txt`): MLP 72–77 s y MASE 1,0799 (= semilla 0 oficial); GRU 80–85 s; `modelo.unidades=64` 30–38 s; `modelo.tipo=gru` sobre `demo.yaml` 297 s sin tope (usar
   `demo_gru.yaml`). `operacion.cuantil` todavía no actúa en `run.py m1-operacion` (falta CA-6).
 - **X12 Notebook 02** (`notebooks/02_m1_redes.py`, ≈ 75 s, 27 KB; ayudas en `notebooks_redes.py`); imprime también `regularizacion` (Andrés).
-- **Avisado a Camila y Daniel** (borradores): archivos que cambiaron, la semilla exportada no es la media, y **el PR se fusiona junto con DA-6**: con los parámetros reales `app/lib/dimensionar.ts` lanza «falta el parámetro
-  globales.viajes_por_vehiculo_dia» y `/demanda` se cae; además esa página no muestra `aviso`.
+- **Avisado a Camila y Daniel:** archivos que cambiaron y que la semilla exportada no es la media. DA-6 (fórmula real en `app/lib/dimensionar.ts`) ya está en `main`, así que los parámetros reales no rompen
+  `/demanda`. Daniel hizo que `correr_demo` acepte subcarpetas `_demo` (`salida_temporal` como dict): F2 ya no aplica. Queda en sus archivos: el texto del notebook 00 (aún dice «diminuta, 3 épocas, 2 semillas, 15 s»).
 
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |

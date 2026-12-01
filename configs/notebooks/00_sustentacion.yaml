@@ -7,8 +7,12 @@ demos:
   m1:
     subcomando: m1
     config: configs/m1/demo.yaml
-    # configs/m1/demo.yaml (AN-3) hoy se corre con `python -m src.m1_demanda.redes`; `run.py m1` llega con AN-5.
     requiere: [src/m1_demanda/experimento.py]
+    # AN-5 (E1): en vivo, resultados y modelos deben estar en carpetas terminadas en `_demo`; cada una a su subcarpeta.
+    salida_temporal:
+      experimento.carpeta: resultados_demo
+      experimento.modelos: modelos_demo
+      salida.carpeta: redes_demo
   m2:
     subcomando: m2
     config: configs/m2/demo.yaml

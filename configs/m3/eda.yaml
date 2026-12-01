@@ -81,6 +81,9 @@ regla_de_veredicto: >-
   refutan; en otro caso, no concluyente. Un efecto detectable pero menor que el mínimo nunca confirma.
 # Marca `efecto.en_el_limite`: un límite del IC 95 % a menos de esta tolerancia del mínimo (+mínimo; y −mínimo si es bilateral).
 # Con esa cercanía el veredicto depende del ruido de Monte Carlo (semilla): no se lee como hallazgo. No mueve ningún veredicto.
+# Se aplica SOLO a la familia confirmatoria H-M3-1..6 de JJ-2. NO se aplica a H-M3-7..9 (D30, [DECIDIDO, Juan José, 29-nov]): ahí
+# la tolerancia (0,005) no es menor que el efecto mínimo (0,003), la marca casi siempre se activaría y no informa; en su lugar
+# H-M3-7 reporta la sensibilidad al efecto mínimo (negocio.hipotesis.efecto_minimo_ndcg5_sensibilidad en base.yaml).
 tolerancia_limite: 0.005
 efecto_minimo:
   diferencia_tasa: 0.05        # H-M3-1: tasa de coincidencia − línea base de azar (5 puntos porcentuales)
