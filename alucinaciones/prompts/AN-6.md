@@ -148,3 +148,13 @@ figura lleva un pie corto con «Fuente: …» y las advertencias que se indican.
 - `documentador` actualiza `docs/MEMORIA.md` (estado, aviso: «`figs_m1_redes.generar()` solo; `run.py figures` reescribe las
   de otros», bitácora).
 - Prepárame el texto del PR hacia `main` con la plantilla del repo: lista de figuras, que no cambia ningún resultado, y el aviso para AN-9 de dónde están los pies. No hagas push ni abras el PR hasta que yo lo diga.
+
+---
+
+## Aclaraciones de Andrés antes de implementar (2026-12-01, respuestas a preguntas del orquestador)
+
+- **G1 (F4, pie):** la pérdida de validación de la curva usa orígenes DIARIOS (2022-09-30 … 2022-12-01; 378 ejemplos = `n_val` del JSON),
+  no los 9 orígenes; el pie lo dice así y añade que train (con dropout, media durante la época) y validación no son directamente
+  comparables. Los 9 orígenes son de la MASE de la búsqueda (F5).
+- **G2 (F12):** las entradas de calendario se apagan solo en los 30 días futuros (fecha > origen); el pasado queda igual.
+- **G3 (núcleo):** se omite aquí; la actualización del núcleo va en otro PR, antes de AN-10.
