@@ -1,0 +1,27 @@
+# Fragmentos de Ioffe y Szegedy (2015) y Sutskever et al. (2013), PDF de PMLR, consulta 2026-11-30, cazador R2
+## Ioffe y Szegedy, http://proceedings.mlr.press/v37/ioffe15.pdf (HTTP 200), SHA-256 f2eb20b4e97409aef516a6506ea76c7c051860eeded3006a6d9687c364847b27
+We refer to the change in the distributions of internal nodes of a deep network, in the course of training, as Internal Covariate Shift. Eliminating it offers a promise of faster training. We propose a new mechanism, which we call Batch Normalization, that takes a step towards reducing internal covariate shift, and in doing so dramatically accelerates the training of deep neural nets. It accomplishes this via a normalization step that fixes the means and variances of layer inputs. Batch Normalization also has a beneficial effect on the gradient flow through the network, by reducing the dependence of gradients on the scale of the parameters or of their initial values. This allows us to use much higher learning rates without the risk of divergence. Furthermore, batch normalization regularizes the model and reduces the need for Dropout (Srivastava et al., 2014). Finally, Batch Normalization
+
+Remove Dropout. We have found that removing Dropout from BN-Inception allows the network to achieve higher validation accuracy. We conjecture that Batch Normalization provides similar regularization benefits as Dropout, since the activations observed for a training example are affected by the random selection of examples in the same mini-batch.
+
+## Sutskever et al., http://proceedings.mlr.press/v28/sutskever13.pdf (HTTP 200), SHA-256 0ffbc02e2ce6ddcb50705615389829896b700289548be4afacd9a57903e1a1c9
+1983; 2003), produce results that even surpass those re-   to as classical momentum (CM), is a technique for ac-
+ported by Martens (2010) on certain deep-autencoder        celerating gradient descent that accumulates a velocity
+training tasks. For the long-term dependency RNN           vector in directions of persistent reduction in the ob-
+tasks examined in Martens & Sutskever (2011), which        jective across iterations. Given an objective function
+first appeared in Hochreiter & Schmidhuber (1997),         f () to be minimized, classical momentum is given by:
+we obtain results that fall just short of those reported
+in that work, where a considerably more complex ap-        v = µv "rf ( )  (1)
+proach was used.                                           t+1  t      t
+
+Our results are particularly surprising given that mo-      =  +v          (2)
+mentum and its use within neural network optimiza-         t+1  t t+1
+tion has been studied extensively before, such as in the
+work of Orr (1996), and it was never found to have such    where " > 0 is the learning rate, µ 2 [0, 1] is the mo-
+an important role in deep learning. One explanation is
+that previous theoretical analyses and practical bench-    mentum coe cient, and rf ( ) is the gradient at  .
+marking focused on local convergence in the stochastic             t       t
+setting, which is more of an estimation problem than
+an optimization one (Bottou & LeCun, 2004). In deep        Since directions d of low-curvature have, by defini-
+
+## Nota de torch.optim.SGD (torch 2.15.0, ver r2_pytorch_salida.txt, punto 12): 'The implementation of SGD with Momentum/Nesterov subtly differs from Sutskever et al. and implementations in some other frameworks.'

@@ -1,0 +1,15 @@
+# Holm (1979) - registros consultados por cazador-alucinaciones, R2 de JJ-9, 2026-11-30
+1. JSTOR https://www.jstor.org/stable/4615733 y https://www.jstor.org/citation/ris/4615733: HTTP 200 pero <title>Client Challenge (desafio JS); WebFetch: 'a required part of the site couldn't load'. NO se pudo leer la ficha.
+2. OpenAlex (https://api.openalex.org/works?filter=title.search:...,publication_year:1979):
+    https://openalex.org/W2121044470 | A Simple Sequentially Rejective Multiple Test Procedure | 1979 | https://doi.org/10.2307/4615733 | {'volume': '6', 'issue': None, 'first_page': '65', 'last_page': '70'} | ['Sture Holm'] | Scandinavian Journal of Statistics
+3. El DOI que da OpenAlex, 10.2307/4615733, NO existe: https://doi.org/api/handles/10.2307/4615733 -> {"responseCode":100} y doi.org muestra 'DOI Not Found'; Crossref /works/10.2307/4615733 -> 404. (La entrada del .bib, que no trae DOI, hace bien en no copiarlo.)
+4. Wikidata Q88646612 (https://www.wikidata.org/wiki/Special:EntityData/Q88646612.json):
+    label: A Simple Sequentially Rejective Multiple Test Procedure
+    autor (cadena) ['Sture Holm']
+    fecha [{'time': '+1979-00-00T00:00:00Z', 'timezone': 0, 'before': 0, 'after': 0, 'precision': 9, 'calendarmodel': 'http://www.wikidata.org/entity/Q1985727'}]
+    volumen ['6']
+    numero ['2']
+    paginas ['65-70']
+    JSTOR ['4615733']
+    publicado en (Q15761616) [{'entity-type': 'item', 'numeric-id': 15761616, 'id': 'Q15761616'}]
+Conclusion: autor, ano, titulo, revista, volumen 6, numero 2 y paginas 65-70 coinciden en registros secundarios (OpenAlex sin numero; Wikidata con numero 2); la fuente primaria (JSTOR) sigue sin abrirse. Estado: VERIFICADA PARCIAL.

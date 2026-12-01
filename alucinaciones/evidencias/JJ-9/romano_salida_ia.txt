@@ -1,0 +1,18 @@
+# Salida de la IA para el candidato del 0,147 (copia del arbol de trabajo de dev/juanjose, sin commit, 2026-11-30)
+## blog/secciones/07-m3-recomendacion.md, lineas 262-265 (texto escrito por la sesion orquestadora de JJ-8/JJ-9 en B3)
+pero menor que el mínimo nunca confirma. Los efectos mínimos (0,05 de diferencia de tasa, V de Cramér 0,10, delta de Cliff 0,147,
+ρ de Spearman 0,10 y exceso de Gini 0,05) son una **convención nuestra** declarada en la configuración del análisis. El 0,147 es el
+δ de Cliff que corresponde a un d de Cohen de 0,20 entre dos distribuciones normales [@romano2006]; la V de Cramér se corrige por
+sesgo como propone @bergsma2013. La marca «en el límite» indica que un límite del IC 95 % está a menos de 0,005 del mínimo (tolerancia): con esa cercanía el veredicto depende del ruido de Monte Carlo y no debe leerse como hallazgo; no mueve ningún veredicto. La marca vale para H-M3-1 a H-M3-6 y **no se aplica a H-M3-7 a H-M3-9**: su efecto mínimo (0,003) es menor que la tolerancia (0,005) y la marca no informaría.
+
+## docs/investigacion/JJ-9_verificacion_bibliografia.md (investigador-fuentes, Sonnet, parte A), lineas 112-113 y 599-602
+- Implicación para el blog: 0,147 / 0,33 / 0,474 **no son umbrales empíricos propios de Romano et al.**: son la equivalencia de
+  los d de Cohen (0,20 / 0,50 / 0,80) bajo dos normales. Conviene redactarlo así.
+   y los umbrales 0,147 / 0,33 / 0,474 como «umbrales de δ de Romano». El documento primario existe y el título completo es «…: Should we really be
+   using t-test and Cohen's d for evaluating group differences on the NSSE and other surveys?». Los umbrales **no son resultado empírico**: son la
+   conversión de los d de Cohen 0,20 / 0,50 / 0,80 bajo dos normales (PDF pp. 14–15). La URL original está caída (404); solo existe copia en archivo web.
+   Cualquier texto del blog que diga «umbrales de la literatura» sin esa precisión sobreafirma.
+
+## SHA-256 de los dos archivos en el momento de la copia
+fbf877c10652cf8dd6ca94f6bd088f955c8ebb4b6393ded96ae0eebb8c2da163 *blog/secciones/07-m3-recomendacion.md
+f6b8520e26b06ee491c66314431213b08e7038e3eaf2db7b3a631e4e8d6957d4 *docs/investigacion/JJ-9_verificacion_bibliografia.md

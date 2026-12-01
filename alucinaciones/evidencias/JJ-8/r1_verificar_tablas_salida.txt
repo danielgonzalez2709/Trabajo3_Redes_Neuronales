@@ -1,0 +1,56 @@
+M1 desde origin/dev/andres d4e4ab9
+
+== Redes finales
+OK    M1 finales: ['configs/m1/red_mlp.yaml', 'configs/m1/red_secuencial.yaml']
+OK    M1: red_secuencial = GRU de 2 capas; red_mlp = MLP
+
+== Tabla fc-optimizadores (valor real -> forma del blog -> aparece en el blog)
+OK    M1 red_gru lr: 0.0029654701889911894 -> 2{,}965\times10^{-3}
+OK    M1 red_gru lambda: 0.00011057717370165352 -> 1{,}106\times10^{-4}
+OK    M1 red_mlp lr: 0.0072062126729021386 -> 7{,}206\times10^{-3}
+OK    M1 red_mlp lambda: 1.910302916543853e-06 -> 1{,}910\times10^{-6}
+OK    M2 CNN lr: 0.0013229011988546843 -> 1{,}323\times10^{-3}
+OK    M2 CNN lambda: 0.00017970251456573888 -> 1{,}797\times10^{-4}
+OK    M2 AF lr cuerpo: 0.00018896081802686018 -> 1{,}890\times10^{-4}
+OK    M2 AF lr cabeza: 0.000869611771209231 -> 8{,}696\times10^{-4}
+OK    M2 AF lambda: 6.172344607295385e-05 -> 6{,}172\times10^{-5}
+OK    M3 lr: 0.0007434215990914675 -> 7{,}434\times10^{-4}
+OK    M3 lambda: 0.000359255347484978 -> 3{,}593\times10^{-4}
+OK    M3 MF lambda: 0.002104317845122097 -> 2{,}104\times10^{-3}
+OK    factor lr cabeza 4.60207454799237 -> 4,602
+OK    M1: GRU con adam, MLP con sgd
+OK    M2: adamw en las dos
+OK    M1: momento 0,9 fijo en el codigo, sin nesterov ni dampening
+OK    M1: Adam sin betas/eps explicitos (por defecto)
+OK    M1: theta_ruta en un grupo con weight_decay 0
+OK    M1: recorte sobre red.parameters() (incluye theta_ruta)
+
+== Tabla fc-regularizacion: dropout y parada temprana
+OK    dropout M1 MLP: 0.18434517256137356 -> 0{,}184
+OK    dropout M1 GRU: 0.2881838064083227 -> 0{,}288
+OK    dropout M2 CNN: 0.263948245779351 -> 0{,}264
+OK    dropout M2 AF: 0.23446688943904742 -> 0{,}234
+OK    dropout M3: 0.25122337342804407 -> 0{,}251
+OK    M1: paciencia, max, recorte = (15, 200, 1.0); epocas null
+OK    M1: las dos finales heredan recorte 1,0 (no lo pisan)
+OK    M2: P=5, max 40 (CNN) y 15 (ajuste fino)
+OK    configs/m2/semillas_cnn_propia.yaml: no pisa entrenamiento ni hiperparametros (los hereda)
+OK    configs/m2/semillas_ajuste_fino.yaml: no pisa entrenamiento ni hiperparametros (los hereda)
+OK    M3: P=10, max 100
+OK    M3: dropout de id 0,2
+OK    M2: CNN sin aumento; AF fuerte
+OK    M2 fuerte: {'prob_volteo': 0.5, 'escala_min': 0.6, 'rotacion_grados': 20, 'brillo': 0.4, 'contraste': 0.4}, relleno reflection
+OK    M2 AF: descongelar todo
+OK    M2: amp true
+OK    M2 logistica: C* = 0.0001
+   M2 summary: la cadena cuda aparece 4 veces
+
+== M3: Adam sobre TODOS los parametros (densas y embeddings)
+OK    M3: Adam(self.red.parameters(), ...) un solo grupo
+   parametros: ['torre_usuario.mlp.0.weight', 'torre_usuario.mlp.0.bias', 'torre_usuario.mlp.3.weight', 'torre_usuario.mlp.3.bias', 'torre_usuario.embedding.weight', 'torre_destino.mlp.0.weight', 'torre_destino.mlp.0.bias', 'torre_destino.mlp.3.weight', 'torre_destino.mlp.3.bias', 'torre_destino.embedding.weight']
+OK    parameters() incluye embeddings y capas densas
+OK    un solo grupo con el mismo lambda para todo
+OK    M3: sin BN ni LayerNorm
+   capas M3: ['Linear', 'ReLU', 'Dropout', 'Linear'] ['Linear', 'ReLU', 'Dropout', 'Linear']
+
+RESUMEN: TODO OK

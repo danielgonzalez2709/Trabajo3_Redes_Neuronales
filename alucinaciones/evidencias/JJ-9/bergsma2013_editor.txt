@@ -1,0 +1,58 @@
+# Bergsma (2013) - pagina del editor (Springer Nature Link), consulta 2026-11-30, cazador R2
+URL: https://link.springer.com/article/10.1016/j.jkss.2012.10.002 (HTTP 200)
+<meta name="dc.title" content="A bias-correction for Cramér’s V and Tschuprow’s T"
+<meta name="dc.source" content="Journal of the Korean Statistical Society 2012 42:3"
+<meta name="dc.format" content="text/html"
+<meta name="dc.publisher" content="Springer"
+<meta name="dc.date" content="2012-12-07"
+<meta name="dc.type" content="OriginalPaper"
+<meta name="dc.language" content="En"
+<meta name="dc.copyright" content="2012 Korean Statistical Society"
+<meta name="dc.rights" content="2012 Korean Statistical Society"
+<meta name="citation_pdf_url" content="https://link.springer.com/content/pdf/10.1016/j.jkss.2012.10.002.pdf"
+<meta name="citation_fulltext_html_url" content="https://link.springer.com/article/10.1016/j.jkss.2012.10.002"
+<meta name="citation_journal_title" content="Journal of the Korean Statistical Society"
+<meta name="citation_journal_abbrev" content="J. Korean Stat. Soc."
+<meta name="citation_publisher" content="Springer Singapore"
+<meta name="citation_issn" content="2005-2863"
+<meta name="citation_title" content="A bias-correction for Cramér’s V and Tschuprow’s T"
+<meta name="citation_volume" content="42"
+<meta name="citation_issue" content="3"
+<meta name="citation_publication_date" content="2013/09"
+<meta name="citation_online_date" content="2012/12/07"
+<meta name="citation_firstpage" content="323"
+<meta name="citation_lastpage" content="328"
+<meta name="citation_article_type" content="Article"
+<meta name="citation_language" content="en"
+<meta name="dc.identifier" content="doi:10.1016/j.jkss.2012.10.002"
+<meta name="citation_doi" content="10.1016/j.jkss.2012.10.002"
+<meta name="citation_springer_api_url" content="http://api.springer.com/xmldata/jats?q=doi:10.1016/j.jkss.2012.10.002&amp;api_key="
+<meta name="dc.creator" content="Bergsma, Wicher"
+<meta name="dc.subject" content="Statistical Theory and Methods"
+<meta name="dc.subject" content="Statistics and Computing/Statistics Programs"
+<meta name="dc.subject" content="Applied Statistics"
+<meta name="dc.subject" content="Bayesian Inference"
+<meta name="citation_author" content="Bergsma, Wicher"
+<meta name="citation_author_email" content="w.p.bergsma@lse.ac.uk"
+<meta name="citation_author_institution" content="London School of Economics and Political Science, UK"
+<meta name="citation_cover_date" content="2013/09/01"
+
+Registro de la LSE (https://researchonline.lse.ac.uk/id/eprint/51279/, HTTP 200): <title> =  A bias-correction for Cramér’s and Tschuprow’s 
+Sin texto completo abierto (OpenAlex: is_oa False, oa_status closed). PDF del editor: ver linea siguiente.
+PDF del editor (https://link.springer.com/content/pdf/10.1016/j.jkss.2012.10.002.pdf): devuelve la pagina HTML del articulo (paywall), no el PDF. La formula de la correccion NO se pudo leer en la fuente primaria.
+
+## Fuente SECUNDARIA para la formula (no sustituye a la primaria): Wikipedia, 'Cramer's V', seccion 'Bias correction'
+URL: https://en.wikipedia.org/w/index.php?title=Cram%C3%A9r%27s_V&action=raw (consulta 2026-11-30)
+==Bias correction==
+
+Cramér's V can be a heavily biased estimator of its population counterpart and will tend to overestimate the strength of association. A bias correction, using the above notation, is given by<ref name=bergsma13>{{cite journal |last=Bergsma |first=Wicher |title=A bias correction for Cramér's V and Tschuprow's T |journal=Journal of the Korean Statistical Society |volume=42 |year=2013 |issue=3 |page
+:<math>\tilde V = \sqrt{\frac{\tilde\varphi^2}{\min(\tilde k - 1,\tilde r - 1)}} </math>&nbsp;
+where
+:<math> \tilde\varphi^2 = \max\left(0,\varphi^2 - \frac{(k-1)(r-1)}{n-1}\right) </math>&nbsp;
+and
+:<math> \tilde k = k - \frac{(k-1)^2}{n-1} </math>&nbsp;
+:<math> \tilde r = r - \frac{(r-1)^2}{n-1} </math>&nbsp;
+Then <math>\tilde V</math> estimates the same population quantity as Cramér's V but with typically much smaller [[mean squared error]]. The rationale for the correction is that under independence,
+<math>E[\varphi^2]=\frac{(k-1)(r-1)}{n-1}</math>.<ref>{{cite journal |last=Bartlett |first=Maurice S. |year=1937 |title=Properties of Sufficiency and Statistical Tests |journal=Proceedings of the Royal Society of London |series=Series A |volume=160 |issue=901 |pages=268–282 |jstor=96803 |doi=10.1098/rspa.1937.0109 |bibcode=1937RSPSA.160..268B |doi-access= }}</ref>
+
+Codigo del proyecto (src/m3_recomendacion/eda_estadistica.py, v_corregida_por_lotes, l. 176-184): phi2 = max(0, chi2/n - (r-1)(c-1)/(n-1)); r_c = r - (r-1)^2/(n-1); c_c = c - (c-1)^2/(n-1); V = sqrt(phi2 / min(r_c-1, c_c-1)). Coincide termino a termino con la fuente secundaria.

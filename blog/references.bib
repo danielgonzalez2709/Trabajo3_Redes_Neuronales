@@ -1,10 +1,13 @@
 % Bibliografía del reporte (APA 7.ª edición vía pandoc citeproc + blog/apa.csl).
-% REGLA: toda entrada se obtiene del registro oficial (BibTeX de doi.org / Crossref) y se verifica antes de citarla.
-%   NUNCA escribir una referencia "de memoria". Claves: apellido del primer autor + año, en minúsculas.
-% Vacío a propósito: se llena durante el Trabajo 3.
+% REGLA: toda entrada se obtiene del registro oficial (BibTeX de doi.org / Crossref, actas oficiales, portal oficial) y se
+%   verifica antes de citarla. NUNCA escribir una referencia "de memoria". Claves: apellido del primer autor (o autor
+%   institucional) + año, en minúsculas y sin tildes. Toda entrada debe estar citada en el blog y tener DOI o URL.
+% JJ-9 (30-nov-2026): cada entrada se verificó de nuevo contra la fuente; evidencia (URL, fecha de consulta y discrepancias)
+%   en docs/investigacion/JJ-9_verificacion_bibliografia.md (parte A, métodos) y
+%   docs/investigacion/JJ-9_verificacion_bibliografia_parteB.md (parte B, entradas previas, datos y normas).
 
-% Conjuntos de datos de M1. Datos copiados de las citas APA de docs/investigacion/DA-2_fuentes_m1.md §6
-% (consulta del 24-nov-2026). No hay DOI: la URL es la del portal oficial datos.gov.co.
+% ============================================================================ Conjuntos de datos
+% M1. Supertransporte: sin cambios en JJ-9 (parte B). Sin DOI: la URL es la del portal oficial datos.gov.co.
 @dataset{supertransporte2026,
   author       = {{Superintendencia de Transporte}},
   year         = {2026},
@@ -16,19 +19,42 @@
   note         = {Filas actualizadas el 3 de mayo de 2026},
 }
 
+% M1. DIVIPOLA: JJ-9 corrige el año a 2025 (publicationDate y rowsUpdatedAt del portal = 2025-01-24; 2024 es el corte).
+% La clave dane2024 se conserva para no tocar el texto de otras secciones.
 @dataset{dane2024,
   author       = {{Departamento Administrativo Nacional de Estadística}},
-  year         = {2024},
+  year         = {2025},
   title        = {DIVIPOLA- Códigos municipios},
-  type         = {Conjunto de datos; actualización a corte 30 de diciembre de 2024},
+  type         = {Conjunto de datos},
   publisher    = {Datos Abiertos Colombia},
   url          = {https://www.datos.gov.co/d/gdxc-w37w},
-  urldate      = {2026-11-24},
+  urldate      = {2026-11-30},
+  note         = {Actualización a corte 30 de diciembre de 2024; filas actualizadas el 24 de enero de 2025},
 }
 
-% Conjunto de datos de M3. Datos de docs/investigacion/JJ-1_fuentes_m3.md §1 (fase A de JJ-1; API pública de Kaggle,
-% consulta del 25-nov-2026, 23:16 UTC; respuestas crudas en docs/investigacion/JJ-1_kaggle_metadata.json). No hay DOI: la URL
-% es la de la página oficial del conjunto en Kaggle.
+% M2. Conjunto de Mendeley (DataCite) y artículo de Data in Brief (Crossref); JJ-9 parte B. Se omite el tratamiento «Ms.»
+% del registro de la tercera autora (APA no incluye tratamientos).
+@dataset{afridi2024,
+  author       = {Afridi, Arafat Sahin and Kafy, Arafath and Moon, Nazmun Nessa and Shakil, Md Shahriar},
+  year         = {2024},
+  title        = {Multi-class driver behavior image dataset},
+  version      = {1},
+  type         = {Conjunto de datos},
+  publisher    = {Mendeley Data},
+  doi          = {10.17632/mzb4b6dff3.1},
+}
+
+@article{afridi2025,
+  author       = {Afridi, Arafat Sahin and Kafy, Arafath and Moon, Nazmun Nessa and Shakil, Md Shahriar},
+  year         = {2025},
+  title        = {A multi-class driver behavior dataset for real-time detection and road safety enhancement},
+  journal      = {Data in Brief},
+  volume       = {60},
+  pages        = {Artículo 111529},
+  doi          = {10.1016/j.dib.2025.111529},
+}
+
+% M3. Kaggle (docs/investigacion/JJ-1_fuentes_m3.md §1; API pública, 25-nov-2026); sin cambios en JJ-9 (parte B).
 @dataset{mehra2024,
   author       = {Mehra, Aman},
   year         = {2024},
@@ -40,13 +66,41 @@
   urldate      = {2026-11-25},
 }
 
-% Referencias de M1: operación (CA-10a). Normas y artículo de McNaughton.
-% McNaughton (1959): BibTeX copiado de https://doi.org/10.1287/mnsc.6.1.1 (Accept: application/x-bibtex) y contrastado con
-% Crossref (autor, título, revista, volumen 6, número 1, páginas 1-12, octubre de 1959), consulta del 29-nov-2026.
+% M3. Licencias declaradas en la página del conjunto (JJ-9 parte A, §13). Las páginas no declaran año: APA imprime «s. f.»
+% (la clave lleva 0000 solo para cumplir el formato apellido+año).
+@misc{osi0000,
+  author       = {{Open Source Initiative}},
+  title        = {The {MIT} License},
+  url          = {https://opensource.org/license/mit},
+  urldate      = {2026-11-30},
+}
+
+@misc{creativecommons0000,
+  author       = {{Creative Commons}},
+  title        = {{CC0} 1.0 Universal},
+  url          = {https://creativecommons.org/publicdomain/zero/1.0/legalcode},
+  urldate      = {2026-11-30},
+}
+
+% ============================================================================ M1: series y operación
+% Hyndman y Athanasopoulos: JJ-9 parte B confirma 3.ª edición de mayo de 2021 (Prefacio, cita oficial «OTexts: Melbourne,
+% Australia») y que la sección 4.3 es «STL Features».
+@book{hyndman2021,
+  author       = {Hyndman, Rob J. and Athanasopoulos, George},
+  year         = {2021},
+  title        = {Forecasting: Principles and practice},
+  edition      = {3},
+  publisher    = {OTexts},
+  location     = {Melbourne, Australia},
+  url          = {https://otexts.com/fpp3/},
+  urldate      = {2026-11-30},
+}
+
+% McNaughton (1959): BibTeX de https://doi.org/10.1287/mnsc.6.1.1 contrastado con Crossref (29-nov-2026); sin cambios en JJ-9.
 @article{mcnaughton1959,
   author       = {McNaughton, Robert},
   year         = {1959},
-  title        = {Scheduling with Deadlines and Loss Functions},
+  title        = {Scheduling with deadlines and loss functions},
   journal      = {Management Science},
   volume       = {6},
   number       = {1},
@@ -54,8 +108,8 @@
   doi          = {10.1287/mnsc.6.1.1},
 }
 
-% Normas: títulos y URL de docs/investigacion/CA-2_verificacion.md y CA-6_verificacion.md (textos abiertos en fuente
-% primaria; consulta del 26 y 27-nov-2026). Se escriben como @misc para que el estilo APA no dependa del tipo legal.
+% Normas: títulos y URL de docs/investigacion/CA-2_verificacion.md y CA-6_verificacion.md, revisados en JJ-9 (parte B).
+% Se escriben como @misc para que el estilo APA no dependa del tipo legal.
 @misc{congreso2021,
   author       = {{Congreso de la República de Colombia}},
   year         = {2021},
@@ -83,14 +137,15 @@
   urldate      = {2026-11-26},
 }
 
-% Res. 264 de 2020: la copia abierta es un escaneo firmado; la fecha del acto no es legible (TODO(cita): fecha y
-% vigencia en el normograma de MinTransporte). Título tomado del encabezado de la copia (alucinaciones/evidencias/CA-6/).
+% Res. 264 de 2020: fecha 11-feb-2020 (sello del escaneo y Circular Conjunta Externa de Supertransporte y MinTransporte;
+% JJ-9 parte B). El número de Diario Oficial no está en la copia: no se escribe.
 @misc{mintransporte2020,
   author       = {{Ministerio de Transporte}},
   year         = {2020},
   title        = {Resolución 264 de 2020: Por la cual se establecen los requisitos para la autorización de los convenios de colaboración empresarial que suscriban las empresas habilitadas para el servicio público de transporte terrestre automotor de pasajeros por carretera, o empresas habilitadas para el servicio público de transporte terrestre automotor mixto de radio de acción nacional, se dictan medidas para la formalización de los contratos con empresas de transporte especial para suplir las necesidades de parque automotor de las empresas de transporte de pasajeros por carretera en periodos de alta demanda y se dictan otras disposiciones},
+  howpublished = {Expedida el 11 de febrero de 2020},
   url          = {https://bogota.gov.co/sites/default/files/inline-files/resolucion-264-de-2020.pdf},
-  urldate      = {2026-11-27},
+  urldate      = {2026-11-30},
 }
 
 @misc{presidencia2015,
@@ -102,18 +157,37 @@
   urldate      = {2026-11-27},
 }
 
+% Decreto 1048 de 2026: JJ-9 parte B agrega el Diario Oficial (texto completo en el Sistema de Información Normativa de la
+% Rama Judicial).
 @misc{presidencia2026,
   author       = {{Presidencia de la República de Colombia}},
   year         = {2026},
   title        = {Decreto 1048 de 2026: Por el cual se modifican y derogan unos artículos del Capítulo 6 del Título 1 de la Parte 2 del Libro 2 del Decreto 1079 de 2015, Único Reglamentario del Sector Transporte, en lo relacionado con el Servicio Público de Transporte Terrestre Automotor Especial},
-  howpublished = {Expedido el 5 de agosto de 2026},
-  url          = {https://sisjur.bogotajuridica.gov.co/sisjur/normas/Norma1.jsp?i=193979},
-  urldate      = {2026-11-27},
+  howpublished = {Expedido el 5 de agosto de 2026; Diario Oficial No. 53.580, 6 de agosto de 2026},
+  url          = {https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/5_DECRETOS/DECRETOS%202026/DECRETO%201048%20DE%202026.PDF},
+  urldate      = {2026-11-30},
 }
 
-% Fuentes primarias del calendario exógeno de M1 (CA-10c). Datos tomados de data/fuentes.md (sección «Calendario exógeno»)
-% y docs/investigacion/CA-1_fuentes_calendario.md; el título de la Ley 51 es el de la cita APA de CA-1_fuentes §1
-% (no se contrastó literalmente en CA-1_verificacion.md).
+% Ministerio del Trabajo (JJ-9 parte B, desde CA-2_verificacion.md §1). El concepto no trae fecha legible: solo el año.
+@misc{mintrabajo2023,
+  author       = {{Ministerio del Trabajo}},
+  year         = {2023},
+  title        = {Concepto 08SE20231203000000048585: Respuesta al radicado No. 05EE2023120300000060943, Reducción jornada laboral – turnos de trabajo},
+  howpublished = {Oficina Asesora Jurídica, Grupo de Atención de Consultas en Materia Laboral},
+  url          = {https://www.mintrabajo.gov.co/documents/20147/74864900/05EE2023120300000060943+++REDUCCI%C3%93N+JORNADA++-TURNOS+DE+TRABAJO.pdf/0be54879-6e2f-a25f-a0cb-29b5c0668437},
+  urldate      = {2026-11-30},
+}
+
+@misc{mintrabajo2026,
+  author       = {{Ministerio del Trabajo}},
+  year         = {2026},
+  title        = {A partir de hoy, la jornada laboral máxima en Colombia queda en 42 horas semanales},
+  howpublished = {Comunicado de prensa, Bogotá, 15 de julio de 2026},
+  url          = {https://www.mintrabajo.gov.co/a-partir-de-hoy-la-jornada-laboral-m%C3%A1xima-en-colombia-queda-en-42-horas-semanales},
+  urldate      = {2026-11-30},
+}
+
+% Calendario exógeno de M1. Ley 51 de 1983: título contrastado literalmente en JJ-9 (Procuraduría, Cancillería, Función Pública).
 @misc{congreso1983,
   author       = {{Congreso de la República de Colombia}},
   year         = {1983},
@@ -123,22 +197,271 @@
   urldate      = {2026-11-26},
 }
 
-% Listados del MEN con los calendarios escolares de las secretarías certificadas (data/fuentes.md; CA-1_fuentes §3).
+% Calendarios académicos del MEN: JJ-9 parte B corrige el año (las cuatro páginas dicen «Actualizado: 08 de marzo de 2024») y
+% el título (el anterior no existía en ninguna página; se usa el literal de la de 2021). Las páginas de 2022 a 2024 del mismo
+% micrositio (w3-article-408776, w3-article-413526, w3-article-419296) quedan para entradas propias si Camila las cita (parte B).
 @misc{mineducacion2021,
   author       = {{Ministerio de Educación Nacional}},
-  title        = {Calendarios académicos de las entidades territoriales certificadas, años lectivos 2021 a 2024},
-  howpublished = {Listados por año: https://www.mineducacion.gov.co/1780/w3-article-402903.html (2021), w3-article-408776.html (2022), w3-article-413526.html (2023), w3-article-419296.html (2024)},
+  year         = {2024},
+  title        = {Calendario académico 2021},
+  howpublished = {Resoluciones de las entidades territoriales certificadas; actualizado el 8 de marzo de 2024},
   url          = {https://www.mineducacion.gov.co/1780/w3-article-402903.html},
-  urldate      = {2026-11-26},
+  urldate      = {2026-11-30},
 }
 
-% TODO(cita): año de la 3.ª edición (la clave `hyndman2021` solo cumple el formato apellido+año de tests/test_blog.py; el verificador de CA-10 leyó el capítulo en línea el 29-nov-2026 pero no confirmó el año).
-@book{hyndman2021,
-  author       = {Hyndman, Rob J. and Athanasopoulos, George},
-  title        = {Forecasting: Principles and Practice},
-  edition      = {3},
-  publisher    = {OTexts},
-  howpublished = {Sección 4.3},
-  url          = {https://otexts.com/fpp3/stlfeatures.html},
-  urldate      = {2026-11-29},
+% Decreto 1075 de 2015 (marco del calendario académico, art. 2.4.3.4.1): verificado por el cazador-alucinaciones en Función
+% Pública (R2 de JJ-9, alucinaciones/evidencias/JJ-9/decreto1075_funcionpublica.txt).
+@misc{presidencia2015b,
+  author       = {{Presidencia de la República de Colombia}},
+  year         = {2015},
+  title        = {Decreto 1075 de 2015: Por medio del cual se expide el Decreto Único Reglamentario del Sector Educación},
+  howpublished = {Expedido el 26 de mayo de 2015; Diario Oficial No. 49.523, 26 de mayo de 2015; versión integrada con sus modificaciones, actualización al 29 de abril de 2024; Libro 2, Parte 4, Título 3, Capítulo 4},
+  url          = {https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=77913},
+  urldate      = {2026-11-30},
+}
+
+% M2. Estimador ε² = H/(n − 1) de Kruskal-Wallis (JJ-9 parte B: E²_R = H/[(n² − 1)/(n + 1)] en el PDF). Sin DOI. La URL
+% de la biblioteca digital responde con una verificación de navegador a clientes automáticos (R3); se abrió en la parte B.
+@article{tomczak2014,
+  author       = {Tomczak, Maciej and Tomczak, Ewa},
+  year         = {2014},
+  title        = {The need to report effect size estimates revisited. An overview of some recommended measures of effect size},
+  journal      = {Trends in Sport Sciences},
+  volume       = {21},
+  number       = {1},
+  pages        = {19--25},
+  url          = {https://www.wbc.poznan.pl/dlibra/publication/413565/edition/325867/content},
+  urldate      = {2026-11-30},
+}
+
+% ============================================================================ M3: estadística y recomendación (JJ-9 parte A)
+@misc{romano2006,
+  author       = {Romano, Jeanine and Kromrey, Jeffrey D. and Coraggio, Jesse and Skowronek, Jeff},
+  year         = {2006},
+  title        = {Appropriate statistics for ordinal level data: Should we really be using t-test and {Cohen's} d for evaluating group differences on the {NSSE} and other surveys?},
+  howpublished = {Ponencia en la reunión anual de la Florida Association of Institutional Research, Cocoa Beach, Florida, 1 a 3 de febrero de 2006},
+  url          = {https://web.archive.org/web/20120916044554/http://www.florida-air.org/romano06.pdf},
+  urldate      = {2026-11-30},
+}
+
+% Bergsma (2013): título con V y T confirmado en la página del editor (R2 de JJ-9, bergsma2013_editor.txt).
+@article{bergsma2013,
+  author       = {Bergsma, Wicher},
+  year         = {2013},
+  title        = {A bias-correction for {Cram{\'e}r's} {V} and {Tschuprow's} {T}},
+  journal      = {Journal of the Korean Statistical Society},
+  volume       = {42},
+  number       = {3},
+  pages        = {323--328},
+  doi          = {10.1016/j.jkss.2012.10.002},
+}
+
+% Holm (1979): sin DOI en Crossref; JSTOR responde con «Client Challenge» a clientes automáticos (parte A: verificación
+% parcial con registro secundario; ver la revisión R2 del cazador en alucinaciones/evidencias/JJ-9/r2_cazador.md).
+@article{holm1979,
+  author       = {Holm, Sture},
+  year         = {1979},
+  title        = {A simple sequentially rejective multiple test procedure},
+  journal      = {Scandinavian Journal of Statistics},
+  volume       = {6},
+  number       = {2},
+  pages        = {65--70},
+  url          = {https://www.jstor.org/stable/4615733},
+}
+
+@article{jarvelin2002,
+  author       = {J{\"a}rvelin, Kalervo and Kek{\"a}l{\"a}inen, Jaana},
+  year         = {2002},
+  title        = {Cumulated gain-based evaluation of {IR} techniques},
+  journal      = {ACM Transactions on Information Systems},
+  volume       = {20},
+  number       = {4},
+  pages        = {422--446},
+  doi          = {10.1145/582415.582418},
+}
+
+@inproceedings{ge2010,
+  author       = {Ge, Mouzhi and Delgado-Battenfeld, Carla and Jannach, Dietmar},
+  year         = {2010},
+  title        = {Beyond accuracy: Evaluating recommender systems by coverage and serendipity},
+  booktitle    = {Proceedings of the Fourth {ACM} Conference on Recommender Systems},
+  pages        = {257--260},
+  publisher    = {ACM},
+  doi          = {10.1145/1864708.1864761},
+}
+
+@inproceedings{hu2008,
+  author       = {Hu, Yifan and Koren, Yehuda and Volinsky, Chris},
+  year         = {2008},
+  title        = {Collaborative filtering for implicit feedback datasets},
+  booktitle    = {2008 Eighth {IEEE} International Conference on Data Mining},
+  pages        = {263--272},
+  publisher    = {IEEE},
+  doi          = {10.1109/ICDM.2008.22},
+}
+
+@inproceedings{rendle2009,
+  author       = {Rendle, Steffen and Freudenthaler, Christoph and Gantner, Zeno and Schmidt-Thieme, Lars},
+  year         = {2009},
+  title        = {{BPR}: {Bayesian} personalized ranking from implicit feedback},
+  booktitle    = {Proceedings of the 25th Conference on Uncertainty in Artificial Intelligence},
+  editor       = {Bilmes, Jeff and Ng, Andrew Y.},
+  series       = {Proceedings of Machine Learning Research},
+  volume       = {R7},
+  pages        = {460--469},
+  publisher    = {PMLR},
+  url          = {https://proceedings.mlr.press/r7/rendle09a.html},
+}
+
+@inproceedings{akiba2019,
+  author       = {Akiba, Takuya and Sano, Shotaro and Yanase, Toshihiko and Ohta, Takeru and Koyama, Masanori},
+  year         = {2019},
+  title        = {Optuna: A next-generation hyperparameter optimization framework},
+  booktitle    = {Proceedings of the 25th {ACM} {SIGKDD} International Conference on Knowledge Discovery \& Data Mining},
+  pages        = {2623--2631},
+  publisher    = {ACM},
+  doi          = {10.1145/3292500.3330701},
+}
+
+@inproceedings{bergstra2011,
+  author       = {Bergstra, James and Bardenet, R{\'e}mi and Bengio, Yoshua and K{\'e}gl, Bal{\'a}zs},
+  year         = {2011},
+  title        = {Algorithms for hyper-parameter optimization},
+  booktitle    = {Advances in Neural Information Processing Systems},
+  volume       = {24},
+  publisher    = {Curran Associates, Inc.},
+  url          = {https://proceedings.neurips.cc/paper/2011/hash/86e8f7ab32cfd12577bc2619bc635690-Abstract.html},
+}
+
+@article{vandermaaten2008,
+  author       = {van der Maaten, Laurens and Hinton, Geoffrey},
+  options      = {useprefix=true},
+  year         = {2008},
+  title        = {Visualizing data using {t-SNE}},
+  journal      = {Journal of Machine Learning Research},
+  volume       = {9},
+  pages        = {2579--2605},
+  url          = {https://jmlr.org/papers/v9/vandermaaten08a.html},
+}
+
+@article{wilson1927,
+  author       = {Wilson, Edwin B.},
+  year         = {1927},
+  title        = {Probable inference, the law of succession, and statistical inference},
+  journal      = {Journal of the American Statistical Association},
+  volume       = {22},
+  number       = {158},
+  pages        = {209--212},
+  doi          = {10.1080/01621459.1927.10502953},
+}
+
+% ============================================================================ Fundamentación común (JJ-8; JJ-9 parte A)
+@article{rumelhart1986,
+  author       = {Rumelhart, David E. and Hinton, Geoffrey E. and Williams, Ronald J.},
+  year         = {1986},
+  title        = {Learning representations by back-propagating errors},
+  journal      = {Nature},
+  volume       = {323},
+  number       = {6088},
+  pages        = {533--536},
+  doi          = {10.1038/323533a0},
+}
+
+@book{goodfellow2016,
+  author       = {Goodfellow, Ian and Bengio, Yoshua and Courville, Aaron},
+  year         = {2016},
+  title        = {Deep learning},
+  publisher    = {MIT Press},
+  url          = {https://www.deeplearningbook.org/},
+}
+
+@inproceedings{paszke2019,
+  author       = {Paszke, Adam and Gross, Sam and Massa, Francisco and Lerer, Adam and Bradbury, James and Chanan, Gregory and Killeen, Trevor and Lin, Zeming and Gimelshein, Natalia and Antiga, Luca and Desmaison, Alban and Kopf, Andreas and Yang, Edward and DeVito, Zachary and Raison, Martin and Tejani, Alykhan and Chilamkurthy, Sasank and Steiner, Benoit and Fang, Lu and Bai, Junjie and Chintala, Soumith},
+  year         = {2019},
+  title        = {{PyTorch}: An imperative style, high-performance deep learning library},
+  booktitle    = {Advances in Neural Information Processing Systems},
+  volume       = {32},
+  publisher    = {Curran Associates, Inc.},
+  url          = {https://proceedings.neurips.cc/paper_files/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html},
+}
+
+% ICLR 2015 y 2019: actas sin DOI propio; se enlaza la versión de arXiv (el DOI 10.48550 es del preprint, no del congreso).
+@inproceedings{kingma2015,
+  author       = {Kingma, Diederik P. and Ba, Jimmy},
+  year         = {2015},
+  title        = {{Adam}: A method for stochastic optimization},
+  booktitle    = {3rd International Conference on Learning Representations ({ICLR} 2015)},
+  url          = {https://arxiv.org/abs/1412.6980},
+}
+
+@inproceedings{loshchilov2019,
+  author       = {Loshchilov, Ilya and Hutter, Frank},
+  year         = {2019},
+  title        = {Decoupled weight decay regularization},
+  booktitle    = {7th International Conference on Learning Representations ({ICLR} 2019)},
+  url          = {https://arxiv.org/abs/1711.05101},
+}
+
+@inproceedings{sutskever2013,
+  author       = {Sutskever, Ilya and Martens, James and Dahl, George and Hinton, Geoffrey},
+  year         = {2013},
+  title        = {On the importance of initialization and momentum in deep learning},
+  booktitle    = {Proceedings of the 30th International Conference on Machine Learning},
+  editor       = {Dasgupta, Sanjoy and McAllester, David},
+  series       = {Proceedings of Machine Learning Research},
+  volume       = {28},
+  number       = {3},
+  pages        = {1139--1147},
+  publisher    = {PMLR},
+  url          = {https://proceedings.mlr.press/v28/sutskever13.html},
+}
+
+@article{srivastava2014,
+  author       = {Srivastava, Nitish and Hinton, Geoffrey and Krizhevsky, Alex and Sutskever, Ilya and Salakhutdinov, Ruslan},
+  year         = {2014},
+  title        = {Dropout: A simple way to prevent neural networks from overfitting},
+  journal      = {Journal of Machine Learning Research},
+  volume       = {15},
+  pages        = {1929--1958},
+  url          = {https://jmlr.org/papers/v15/srivastava14a.html},
+}
+
+@inproceedings{ioffe2015,
+  author       = {Ioffe, Sergey and Szegedy, Christian},
+  year         = {2015},
+  title        = {Batch normalization: Accelerating deep network training by reducing internal covariate shift},
+  booktitle    = {Proceedings of the 32nd International Conference on Machine Learning},
+  editor       = {Bach, Francis and Blei, David},
+  series       = {Proceedings of Machine Learning Research},
+  volume       = {37},
+  pages        = {448--456},
+  publisher    = {PMLR},
+  url          = {https://proceedings.mlr.press/v37/ioffe15.html},
+}
+
+@incollection{prechelt1998,
+  author       = {Prechelt, Lutz},
+  year         = {1998},
+  title        = {Early stopping---but when?},
+  booktitle    = {Neural Networks: Tricks of the Trade},
+  editor       = {Orr, Genevieve B. and M{\"u}ller, Klaus-Robert},
+  series       = {Lecture Notes in Computer Science},
+  volume       = {1524},
+  pages        = {55--69},
+  publisher    = {Springer},
+  doi          = {10.1007/3-540-49430-8_3},
+}
+
+@inproceedings{pascanu2013,
+  author       = {Pascanu, Razvan and Mikolov, Tomas and Bengio, Yoshua},
+  year         = {2013},
+  title        = {On the difficulty of training recurrent neural networks},
+  booktitle    = {Proceedings of the 30th International Conference on Machine Learning},
+  editor       = {Dasgupta, Sanjoy and McAllester, David},
+  series       = {Proceedings of Machine Learning Research},
+  volume       = {28},
+  number       = {3},
+  pages        = {1310--1318},
+  publisher    = {PMLR},
+  url          = {https://proceedings.mlr.press/v28/pascanu13.html},
 }

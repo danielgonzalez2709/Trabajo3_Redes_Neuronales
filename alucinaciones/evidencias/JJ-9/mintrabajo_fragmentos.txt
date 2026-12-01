@@ -1,0 +1,32 @@
+# MinTrabajo: concepto 08SE20231203000000048585 (PDF) y comunicado del 15-jul-2026, consulta 2026-11-30, cazador R2
+## Concepto (PDF HTTP 200, SHA-256 f95dce41ce6caf5d7c8e1675fb36ffc093ef2d139181e507f9679438fa7cd1cb), tabla (pdftotext -layout):
+ordinaria de que trata la ley, podrá ser implementada de manera gradual
+por el empleador, en los términos del artículo 3 así:
+
+A PARTIR DE CUANDO                  NUMERO DE HORAS A JORNADA MAXIMA
+
+A partir del 15 de julio de         REDUCIR                             LEGAL
+               2023
+                                    Reducción de una (1) hora Sería de 47 horas
+A partir del 15 de julio de
+               2024                                                     semanales
+
+A partir del 15 de julio de         Reducción de una (1) hora Sería de 46 horas
+               2025
+                                                                        semanales.
+A partir del 15 de julio de
+               2026                 Reducción de dos (2) horas Sería de 44 horas
+
+                                                                        semanales.
+
+                                    Reducción de dos (2) horas Sería de 42 horas
+
+                                                                        semanales.
+
+Se observa, por tanto, que la norma se refiere únicamente a la disminución de
+la jornada laboral máxima de cuarenta y ocho (48) horas a cuarenta y dos (42)
+horas semanales, sin afectación del salario devengado por el trabajador.
+
+
+## Comunicado (HTML HTTP 200):
+BogotÃ¡, 15 de julio de 2026. Desde hoy entra en vigor la Ãºltima etapa de la Ley 2101 de 2021, con la cual la jornada laboral mÃ¡xima semanal en Colombia se reduce de 44 a 42 horas. La medida no implica ninguna disminuciÃ³n del sa

@@ -312,6 +312,12 @@ sin reentrenar, descarta prueba al leer `interacciones.parquet` y escribe los 4 
 ### 3.4 Fundamentación común (JJ-8) y bibliografía (JJ-9)
 Lista cerrada el vie 27 a partir de las configs finales de todos. Cada ecuación revisada por el `verificador-matematico`.
 `references.bib` solo con BibTeX oficial del DOI contrastado con Crossref (`investigador-fuentes` + `cazador-alucinaciones`).
+**Cierre (1-dic):** inventario medido en el código (`alucinaciones/evidencias/JJ-8/inventario_F1.md`; M1 desde `origin/dev/andres`
+`d4e4ab9`): ReLU, sigmoide y tanh (GRU de M1), softplus (salida de M1), softmax (M2), identidad; SGD con momento + L2 (M1 MLP),
+Adam + L2 acoplado (M1 GRU, M3), AdamW (M2); dropout, dropout de id (M3), parada temprana, BN y aumento (M2), recorte de
+gradiente (M1). Sección 02 aprobada por verificador-matematico (2 pasadas), cazador y revisor-spec. Bibliografía: 42 entradas,
+todas citadas y verificadas (`docs/investigacion/JJ-9_verificacion_bibliografia*.md`); quedan `TODO(cita)` de Gini/HHI y
+Recall@K (M3), de las pruebas de M2 (José) y de la vigencia de la Res. 264 (Camila).
 
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
@@ -323,8 +329,8 @@ Lista cerrada el vie 27 a partir de las configs finales de todos. Cada ecuación
 | JJ-5 | Red con contenido, negativos, pérdida, búsqueda, 30 semillas | jue 26–vie 27 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | `summary.json` completo | ✅ 27-nov |
 | JJ-6 | Negocio, 5 usuarios, embeddings 2D | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tablas y figuras mínimas de M3 | ✅ 29-nov |
 | JJ-7 | Exportación para la app + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Top-K igual en Python y en los casos de paridad | ✅ 28-nov |
-| JJ-8 | Fundamentación matemática común | mié 25–dom 29 | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Cubre todo lo usado por los tres módulos | ⬜ |
-| JJ-9 | Bibliografía APA 7 verificada | continuo–dom 29 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Toda entrada con DOI o URL que resuelve y citada en el texto | ⬜ |
+| JJ-8 | Fundamentación matemática común | mié 25–dom 29 | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Cubre todo lo usado por los tres módulos | ✅ 1-dic |
+| JJ-9 | Bibliografía APA 7 verificada | continuo–dom 29 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Toda entrada con DOI o URL que resuelve y citada en el texto | ✅ 1-dic |
 | JJ-10 | Demo < 2 min, notebook 05, blog M3 | dom 29 | implementador (Sonnet) + redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Corre en CPU < 2 min | ✅ 30-nov |
 | JJ-11 | Clon limpio en otra máquina | lun 30 | auditor-reproducibilidad (Haiku) | — | Tabla requisito / resultado / evidencia | ⬜ |
 

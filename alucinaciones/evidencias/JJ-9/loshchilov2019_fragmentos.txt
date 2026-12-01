@@ -1,0 +1,18 @@
+# Loshchilov y Hutter (2019), arXiv 1711.05101v3 - fragmentos (pdftotext), consulta 2026-11-30, cazador R2
+PDF: https://arxiv.org/pdf/1711.05101v3 (HTTP 200), SHA-256 9d5af48931e773d6983d167e15c06ef594475b751c1f263827f5ed3c7a00d0d8
+
+arXiv:1711.05101v3 [cs.LG] 4 Jan 2019
+
+Published as a conference paper at ICLR 2019
+
+## Resumen (primera frase)
+ABSTRACT
+
+## Introduccion, primera observacion
+L2 regularization and weight decay are not identical. The two techniques can be made equivalent for SGD by a reparameterization of the weight decay factor based on the learning rate; however, as is often overlooked, this is not the case for Adam. In particular, when combined with adaptive gradients, L2 regularization leads to weights with large historic parameter and/or gradient amplitudes being regularized less than they would be when using weight decay.
+
+## Seccion 2 (linea 124)
+Now, let's turn to adaptive gradient algorithms like the popular optimizer Adam Kingma & Ba (2014), which scale gradients by their historic magnitudes. Intuitively, when Adam is run on a loss function f plus L2 regularization, weights that tend to have large gradients in f do not get regularized as much as they would with decoupled weight decay, since the gradient of the regularizer gets scaled
+
+## Seccion 3 (linea 239)
+Having shown that L2 regularization and weight decay regularization differ for adaptive gradient algorithms raises the question of how they differ and how to interpret their effects. Their equivalence for standard SGD remains very helpful for intuition: both mechanisms push weights closer to zero, at the same rate. However, for adaptive gradient algorithms they differ: with L2 regularization, the sums of the gradient of the loss function and the gradient of the regularizer (i.e., the L2 norm of the weights) are adapted, whereas with decoupled weight decay, only the gradients of the loss function are adapted (with the weight decay step separated from the adaptive gradient mechanism). With L2 regularization both types of gradients are normalized by their typical (summed) magnitudes, and therefore weights x with large typical gradient magnitude s are regularized by a smaller relative amount than other weights. In contrast, decoupled weight decay regularizes all weights with the same rate , effectively regularizing weights x with large s more than standard L2 regularization
