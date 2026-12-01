@@ -128,3 +128,15 @@ Archivos: `src/m1_demanda/valor_pronostico.py` (`main(cfg) -> int`, ejecutable c
   AN-5, que `andres.md`/`PLAN.md`/`MEMORIA.md` pueden chocar con los PR de AN-6 y AN-8 (conflicto de texto) y el aviso para AN-9
   de dónde está el texto. No hagas push ni abras el PR hasta que yo lo diga.
 - Al terminar, borra la copia de trabajo solo si yo lo pido (`git worktree remove`).
+
+---
+
+## Respuestas de Andrés antes de empezar (2026-12-01)
+Ya decididas en el prompt (§0b): G1, G4, G7 y G8. Las demás, por tema:
+
+| Decisión | Respuesta |
+|---|---|
+| G2 y G3: 40 planes de 30 días (total, promedio por plan, por tramo, y aparte 2023-12-01); las fechas se repiten entre planes y se dice en el pie | Sí a las dos |
+| G5 y G6: sobrantes y faltantes por corredor y día; costo = r × sin atender (B) + sobrantes; r* exacto | Sí, con las precisiones: `flota_por_corredor` (pública) en vez de `_filas_de_ida`; con r → 0 gana la opción con menos **sobrantes** (el prompt decía «menos vehículos»); los faltantes no entran al costo; si una opción domina, no hay cruce |
+| G9: ¿justifica la red su complejidad? | Sí, separando el costo de elegir la red (búsqueda) del de mantenerla (un entrenamiento), con las 30 semillas |
+| G10–G12: archivos propios, nada de Camila, texto en `docs/aportes/` | Sí, con `por_ruta.csv` (B y A por ruta) |
