@@ -232,7 +232,8 @@ def _pronosticos_de_juguete(carpeta: Path) -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``run.py export`` llama ``main(None)``: valores por defecto, sin leer ``sys.argv``."""
+    """``run.py export`` llama ``main(None)``: valores por defecto, sin leer ``sys.argv``. Si falla la operación después de escribir
+    ``pronosticos.json``, se corrige y se vuelve a correr (los dos archivos se reescriben)."""
     p = argparse.ArgumentParser(description="Exporta la operación de M1 a la app (CA-8).")
     p.add_argument("--config", type=Path, default=CONFIG)
     p.add_argument("--app", type=Path, default=None, help="carpeta de salida (por defecto app/public/model/m1)")

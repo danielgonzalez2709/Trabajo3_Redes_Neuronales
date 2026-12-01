@@ -146,3 +146,5 @@ Daniel (DA-6, DA-11) dependen de esta tarea y la entrega es hoy, así que avísa
 | F4 (X7): la semilla 0 (MASE 1,116) no le gana a la regresión y en Bogotá→Sogamoso su P90 cubre 0,72 | Decir ambas cosas |
 
 Plan aprobado el mismo día (pasos, hallazgos y verificación).
+
+Durante la tarea: `max_epocas` de la demo GRU = 19; ejemplo del notebook `{"modelo.unidades": 64}`; y, tras el revisor-spec: «Sí, agrega regularizacion a los bloques impresos» (X12 pedía cuatro bloques; ahora son cinco).

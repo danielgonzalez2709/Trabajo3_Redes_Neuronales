@@ -61,11 +61,6 @@ def _leer(ruta: Path) -> dict:
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 
-def nombre_de_red(cfg: dict) -> str:
-    """`red_<tipo>` de la config (el nombre con el que la demo guarda sus archivos)."""
-    return f"red_{cfg['modelo']['tipo']}"
-
-
 # ------------------------------------------------------------------------------------------------ la demo en vivo
 
 def _sin_rutas_temporales(texto: str, temporales: list[Path]) -> str:
@@ -182,6 +177,7 @@ def pronostico_ruta(ruta_id: str, fuente: str | Path | dict | None = None) -> pd
     """Los 30 días pronosticados de `ruta_id` por el modelo de `mejor_red.json`, desde el último origen de la partición oficial.
 
     De `pred_test_<modelo>.parquet`: fecha, h, punto, P90 y lo real `y` (los datos terminan el 31-dic-2023, así que ya ocurrió).
+    La partición es siempre la oficial (`CONFIG_OFICIAL`), aunque `fuente` sea otra carpeta.
     ValueError si la ruta no está o si el archivo no trae exactamente los 30 días.
     """
     carpeta = _carpeta_de(fuente)
@@ -209,5 +205,5 @@ def rutas_del_pronostico(fuente: str | Path | dict | None = None) -> list[str]:
 
 __all__ = [
     "carpeta_oficial", "correr_demo_redes", "frente_a_la_oficial", "imprimir_bloques", "modelo_exportado", "mostrar_tabla",
-    "nombre_de_red", "pronostico_ruta", "resultado_demo", "rutas_del_pronostico", "semilla_oficial", "tabla_oficial",
+    "pronostico_ruta", "resultado_demo", "rutas_del_pronostico", "semilla_oficial", "tabla_oficial",
 ]

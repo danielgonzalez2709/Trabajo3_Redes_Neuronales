@@ -62,11 +62,11 @@ def test_primera_celda_define_config_set_y_el_ejemplo_comentado():
     assert '{"modelo.unidades": 64}' in primera and '"configs/m1/demo_gru.yaml"' in primera
 
 
-def test_segunda_celda_resuelve_e_imprime_solo_los_cuatro_bloques():
+def test_segunda_celda_resuelve_e_imprime_solo_los_cinco_bloques():
     segunda = _codigo()[1]
     assert "config_notebook(" in segunda and "imprimir=False" in segunda and "imprimir_bloques(" in segunda
     assert all(f'"{b}"' in segunda for b in ("modelo", "entrenamiento", "perdida", "experimento"))
-    assert '"regularizacion"' not in segunda
+    assert '"regularizacion"' in segunda  # un cambio de dropout debe verse (Andrés, 30-nov)
 
 
 def test_hay_celda_prediccion_antes_de_ejecutar_con_cambio_espero_y_comparo():
@@ -368,17 +368,10 @@ def test_correr_demo_redes_una_oficial_no_se_deja_pasar_como_demo(mesa, tmp_path
 def test_la_gru_de_la_demo_tambien_corre_y_su_semilla_se_compara(mesa, tmp_path):
     cfg = cfg_diminuta(mesa, tmp_path, DEMO_GRU)
     carpeta = m1r.correr_demo_redes(cfg)
-    assert m1r.nombre_de_red(cfg) == "red_gru" and (carpeta / "semillas" / "red_gru_seed0.json").is_file()
+    assert (carpeta / "semillas" / "red_gru_seed0.json").is_file()
     if (OFICIAL / "semillas" / "red_gru_seed0.json").exists():
         t = m1r.frente_a_la_oficial(carpeta)
         assert list(t["modelo"]) == ["red_gru"] and t.loc[0, "MASE oficial"] == m1r.semilla_oficial("red_gru", 0)
     import shutil
 
     shutil.rmtree(carpeta, ignore_errors=True)
-
-
-def test_config_del_repositorio_no_cambia_con_la_demo():
-    """La demo trabaja sobre una copia: `load_config` de nuevo da lo mismo que antes (sin estado compartido)."""
-    a = load_config(DEMO_MLP)
-    m1r.nombre_de_red(a)
-    assert load_config(DEMO_MLP) == a

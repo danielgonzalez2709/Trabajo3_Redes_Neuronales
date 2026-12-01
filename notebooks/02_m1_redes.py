@@ -23,7 +23,7 @@ from src.comun.notebooks import config_notebook
 from src.m1_demanda import notebooks_redes as m1r
 
 cfg = config_notebook(CONFIG, SET, imprimir=False)
-m1r.imprimir_bloques(cfg, ["modelo", "entrenamiento", "perdida", "experimento"])
+m1r.imprimir_bloques(cfg, ["modelo", "regularizacion", "entrenamiento", "perdida", "experimento"])
 
 # %% [markdown]
 # ### Predicción antes de ejecutar
@@ -37,6 +37,10 @@ m1r.imprimir_bloques(cfg, ["modelo", "entrenamiento", "perdida", "experimento"])
 # - Contra qué comparo: la regresión con calendario y el ingenuo estacional (tabla de la demo), la MASE de la MISMA semilla
 #   oficial y la desviación entre las semillas oficiales. Una sola semilla no basta para decir que un cambio mejora o empeora:
 #   solo si la diferencia es mucho mayor que esa desviación (que se lee de `summary.json`) vale la pena sospechar un efecto real.
+
+# %% [markdown]
+# La demo escribe en carpetas temporales, no en las de `experimento` que se imprimieron arriba. Más semillas (`semillas.n`), la GRU o una
+# tasa de aprendizaje menor la alargan: los tiempos medidos están en `alucinaciones/evidencias/AN-8/tiempos_demo.txt`.
 
 # %%
 carpeta = m1r.correr_demo_redes(cfg)

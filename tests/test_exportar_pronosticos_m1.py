@@ -275,8 +275,6 @@ def test_x1_no_se_usa_otro_origen(pronosticos, pred_oficial):
 def test_x1_paridad_con_el_pt_de_la_semilla_0(pronosticos, cfg, exp, modelo_oficial):
     """La red guardada (`models/m1/<modelo>_seed0.pt`), con la serie truncada en `fecha_origen`, da lo mismo que el JSON.
     rtol = 1e-5; si no coincide, NO se sube la tolerancia: se reporta la diferencia."""
-    torch = pytest.importorskip("torch")
-    assert torch is not None
     from src.m1_demanda import experimento
 
     serie = pd.read_parquet(ROOT / cfg["datos"]["diaria"])
@@ -459,7 +457,7 @@ def test_x6_falta_un_h_da_error(mesa, cfg):
 def test_x6_h_repetido_da_error(mesa, cfg):
     """Mismas 30 filas, pero un h repetido (y otro ausente)."""
     _alterar(mesa, lambda p: p.__setitem__("h", p["h"].where(p.index != _filas_origen(p)[11], 11)))
-    with pytest.raises(ValueError, match="h"):
+    with pytest.raises(ValueError, match="repetido"):
         ep.construir(cfg)
 
 
