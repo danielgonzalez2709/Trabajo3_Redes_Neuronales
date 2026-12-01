@@ -17,7 +17,7 @@ CONFIG = "configs/notebooks/00_sustentacion.yaml"
 
 # Un SET por módulo; mismas claves que `--set` en la terminal (clave inexistente = error).
 SET_M1 = {}  # p. ej. {"modelo.unidades": 64} (claves en configs/m1/demo.yaml; más semillas alargan la demo)
-SET_M2 = {}  # ajustar cuando exista la config de demo de José. Ejemplo: {"entrenamiento.lr": 5e-4}
+SET_M2 = {}  # p. ej. {"entrenamiento.epocas_max": 2} o {"modelos.ajuste_fino.hiperparametros.lr": 1e-4} (claves en configs/m2/demo.yaml)
 SET_M3 = {}  # p. ej. {"evaluacion.k": 3} o {"modelo.dim_embedding": 8} (claves en configs/m3/demo.yaml)
 
 # %%
@@ -44,7 +44,10 @@ print("Estado M1:", res_m1["estado"])
 
 # %% [markdown]
 # ## M2 · Conducción distractiva (imágenes)
-# Demuestra la clasificación de imágenes con referencias y redes en modo demo (dueño de la demo: José).
+# Demuestra la clasificación de imágenes en modo demo (dueño de la demo: José, JO-10): entrena la CNN propia y el ajuste fino de
+# ResNet-18 con los hiperparámetros ya elegidos en la búsqueda (sin búsqueda nueva), sobre 10 imágenes por clase, 3 épocas y
+# 2 semillas, en CPU y sin internet (55–70 s). La regresión logística no se recalcula: se lee de los resultados reales. La demo
+# no se compara en igualdad con las 30 semillas: es para ver que el flujo corre y cómo responde a un cambio.
 # Equivalente en terminal: `python run.py m2 --config configs/m2/demo.yaml`
 
 # %% [markdown]

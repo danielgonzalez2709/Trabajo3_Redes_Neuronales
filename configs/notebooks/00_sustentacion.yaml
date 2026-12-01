@@ -18,6 +18,9 @@ demos:
   m2:
     subcomando: m2
     config: configs/m2/demo.yaml
+    # JO-10: las dos redes, 10 imágenes por clase, 3 épocas, 2 semillas (55–70 s en CPU). Escribe solo bajo salida.carpeta.
+    timeout_s: 180
+    salida_temporal: salida.carpeta
   m3:
     subcomando: m3
     config: configs/m3/demo.yaml     # JJ-4/JJ-5: 4 modelos, 3 semillas, < 1 min en CPU
