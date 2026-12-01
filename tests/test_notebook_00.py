@@ -28,7 +28,30 @@ def test_primera_celda_de_codigo_define_config_y_un_set_por_modulo():
     exec(_celdas_codigo()[0], espacio)  # noqa: S102 - celda de parámetros del propio repo
     assert espacio["CONFIG"] == "configs/notebooks/00_sustentacion.yaml"
     for m in MODULOS:
-        assert espacio[f"SET_{m.upper()}"] == {}
+        assert isinstance(espacio[f"SET_{m.upper()}"], dict) and espacio[f"SET_{m.upper()}"]
+
+
+def _valor(cfg: dict, clave: str):
+    for parte in clave.split("."):
+        cfg = cfg[parte]
+    return cfg
+
+
+@pytest.mark.parametrize("modulo", MODULOS)
+def test_cada_set_trae_los_valores_actuales_del_proyecto(modulo):
+    """Sin editar nada, la demo corre igual que con su config: cada valor de SET_Mx es el que la config usa de verdad. En M2 un
+    hiperparámetro `null` de la demo significa «el elegido en la búsqueda»: se compara con la config de semillas de la red."""
+    from src.comun.config import load_config
+
+    espacio: dict = {}
+    exec(_celdas_codigo()[0], espacio)  # noqa: S102 - celda de parámetros del propio repo
+    cfg = load_config(RAIZ / "configs" / modulo / "demo.yaml")
+    for clave, valor in espacio[f"SET_{modulo.upper()}"].items():
+        actual = _valor(cfg, clave)
+        if actual is None and ".hiperparametros." in clave:
+            red = clave.split(".")[1]
+            actual = load_config(RAIZ / cfg["modelos"][red]["config"])["hiperparametros"][clave.rsplit(".", 1)[1]]
+        assert actual == valor, f"{clave}: el notebook dice {valor!r} y la config {actual!r}"
 
 
 def test_segunda_celda_resuelve_la_config_y_una_celda_por_modulo():
