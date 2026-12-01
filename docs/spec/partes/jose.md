@@ -347,6 +347,12 @@ nueva; semilla `base_seed + run_id`).
 - D8. Acción de la alerta: aviso en cabina al conductor y registro para el despachador; nunca sanción automática (la alerta se
   dispara en el 76 % de las imágenes de `safe_driving` con el umbral 0,20).
 - D9. Medidas preventivas no basadas en el modelo: solo con fuente verificada (investigador-fuentes); sin fuente, se omiten.
+- Resultado: blog 06 completado (caso de uso, modelos, 30 semillas, evaluación, Grad-CAM, cierre de H-M2-1…7, 3 preguntas de
+  negocio, fundamentación, limitaciones) y anexo D (`blog/secciones/anexos/D-m2.md`); 10 referencias verificadas y 3 de medidas
+  preventivas en `blog/references.bib` (`docs/investigacion/JO-11_fuentes_preventivas.md`); H-M2-1 y H-M2-3 refutadas, las otras
+  cinco no concluyentes; `results/data/m2/eda/hipotesis.json` sigue con `pendiente` (sincronizarlo es código, pendiente).
+  Revisado por verificador-matematico (CON ERRORES, 4 menores → corregidos). Lecturas de galería y Grad-CAM confirmadas a la vista
+  por la sesión principal (7 de 10 errores son cabinas de bus).
 
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
@@ -361,7 +367,7 @@ nueva; semilla `base_seed + run_id`).
 | JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ✅ 30-nov |
 | JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ✅ 1-dic |
 | JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | ✅ 1-dic |
-| JO-11 | Blog M2 + fundamentación de M2 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Figuras mínimas numeradas y citadas | ⬜ |
+| JO-11 | Blog M2 + fundamentación de M2 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Figuras mínimas numeradas y citadas | ✅ 1-dic |
 
 ## 5. Puntos calientes de alucinación
 - Número de imágenes, clases y aumento previo del conjunto (leer el artículo, no la IA).
