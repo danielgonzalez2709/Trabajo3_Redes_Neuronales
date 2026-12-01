@@ -88,7 +88,7 @@ spec de José, porque el enunciado exige los datos procesados en el repositorio)
 este aplica. La contradicción sigue abierta y no hay una mitigación aplicada: no se adoptó la lectura más restrictiva. El uso es
 solo académico y no comercial, que es lo que ambas declaraciones permiten. Una empresa de transporte usaría el conjunto con fines
 comerciales: antes de usar estos datos para un producto, la lectura prudente es la más restrictiva (permiso escrito del titular).
-<!-- pendiente: Daniel (JO-11 D1): decide la redistribución de las imágenes (retirarlas del repositorio y su historial, o hacerlo privado); es el dueño del repositorio -->
+**Decisión (Daniel, dueño del repositorio, 1-dic; JO-11 D1):** las imágenes se quedan como están, en el repositorio y en la app, con uso solo académico y no comercial y la contradicción declarada aquí; no se retiraron ni se hizo privado el repositorio.
 
 Fuente: `docs/investigacion/JO-1_fuentes_m2.md` (F-8, F-10, F-11 y C-6); `docs/spec/partes/jose.md` §3.1 (D1) y §3.6 (JO-11 D1);
 `results/data/m2/eda/ficha.json` (`cita`, `url`).

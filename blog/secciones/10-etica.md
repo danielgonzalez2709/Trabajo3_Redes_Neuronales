@@ -132,7 +132,7 @@ spec de José, porque el enunciado exige los datos procesados en el repositorio)
 este aplica. La contradicción sigue abierta y no hay una mitigación aplicada: no se adoptó la lectura más restrictiva. El uso es
 solo académico y no comercial, que es lo que ambas declaraciones permiten. Una empresa de transporte usaría el conjunto con fines
 comerciales: antes de usar estos datos para un producto, la lectura prudente es la más restrictiva (permiso escrito del titular).
-<!-- pendiente: Daniel (JO-11 D1): decide la redistribución de las imágenes (retirarlas del repositorio y su historial, o hacerlo privado); es el dueño del repositorio -->
+**Decisión (Daniel, dueño del repositorio, 1-dic; JO-11 D1):** las imágenes se quedan como están, en el repositorio y en la app, con uso solo académico y no comercial y la contradicción declarada aquí; no se retiraron ni se hizo privado el repositorio.
 
 Fuente: `docs/investigacion/JO-1_fuentes_m2.md` (F-8, F-10, F-11 y C-6); `docs/spec/partes/jose.md` §3.1 (D1) y §3.6 (JO-11 D1);
 `results/data/m2/eda/ficha.json` (`cita`, `url`).
@@ -262,14 +262,14 @@ la cuenta de 20 % de prevalencia es cálculo propio: FA = 1.000 · 0,8 · (1 −
 
 ::: tabla etica-resumen
 Título: Riesgos éticos por sistema y mitigación en el proyecto
-Fuente: Elaboración propia a partir de docs/investigacion/ (DA-2, JO-1, JJ-1, CA-2, CA-6) y de las secciones 03, 05 y 07 del blog. El único «pendiente» que queda es una decisión humana (la redistribución de las imágenes de M2), no un resultado por escribir.
+Fuente: Elaboración propia a partir de docs/investigacion/ (DA-2, JO-1, JJ-1, CA-2, CA-6) y de las secciones 03, 05 y 07 del blog.
 
 | Sistema | Riesgo | Mitigación en el proyecto | Estado |
 |---|---|---|---|
 | M1 (demanda) | Subestimar la demanda en picos porque la serie está censurada por la oferta | Reportar cuantiles (q0,9 como variante principal) junto al puntual; discutir la limitación; no presentar el pronóstico como demanda latente ni la flota q0,9 como «90 % de confianza» | Documentado; el q0,9 no cubre el pico observado en Bogotá–Sogamoso (115 frente a 139 vehículos) |
 | M1 (conductores) | Sobrecarga de conductores si se programa con un pronóstico bajo; topes de jornada sin norma primaria hallada | No usar cifras de jornada sin fuente primaria; declarar los `TODO(cita)` de CA-2; mostrar el déficit del puntual frente a lo observado (940 frente a 1 330 conductores) | Documentado, con `TODO(cita)` abiertos |
 | M1 (datos) | Reidentificación | Datos agregados sin personas; licencia CC BY-SA 4.0 atribuida | Bajo riesgo, documentado |
-| M2 (conducción) | Rostros visibles, redistribución prohibida por el Data Use Agreement frente a CC BY 4.0 | Ninguna aplicada aún: el repositorio público versiona las 7 276 imágenes 224×224 (D1); no se publican las originales ni se reidentifica | Riesgo reconocido y no mitigado; decisión pendiente de Daniel (dueño del repositorio) sobre la redistribución de las imágenes |
+| M2 (conducción) | Rostros visibles, redistribución prohibida por el Data Use Agreement frente a CC BY 4.0 | Ninguna aplicada aún: el repositorio público versiona las 7 276 imágenes 224×224 (D1); no se publican las originales ni se reidentifica | Riesgo reconocido y no mitigado; decisión de Daniel (1-dic): las imágenes se quedan, solo uso académico y no comercial |
 | M2 (alertas) | Falsos positivos (sanción injusta) y falsos negativos (falsa seguridad); vigilancia laboral | Reportar errores por clase y con el umbral de la política de alertas; la alerta no debe desencadenar una sanción automática; definir con los trabajadores qué se registra antes de desplegar | Documentado: con el umbral 0,20 hay 205,5 falsas alarmas y 15,6 distracciones no detectadas por 1.000 imágenes de prueba (sección «Riesgos del sistema»); no medido fuera de contexto |
 | M3 (datos) | Datos generados presentados como viajeros reales; licencia contradictoria | Declarar «generados»; citar la fuente; documentar MIT / CC0 / uso no comercial | Documentado |
 | M3 (privacidad) | Exposición de nombre, correo y texto de reseña | `Name`, `Email` y `ReviewText` no pasan a lo procesado; «Usuario <id>» en la app | Aplicado (D6) |
