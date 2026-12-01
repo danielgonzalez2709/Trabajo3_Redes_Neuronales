@@ -110,7 +110,7 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
-- 2026-12-01 · Daniel · Entrega hoy a las 11:59 p. m. (Spec v0.9). JO-11 D1: las imágenes de M2 se quedan (blog 10 y `docs/aportes/etica_m2.md`). DA-11 ✅: notebook 00 con M1, M2 y M3 en vivo (51 s, 73 s y 15 s; la ruta temporal con «/» ya no se imprime). DA-9: blog 09 «Discusión». Términos de los pesos de ResNet-18 en `data/fuentes.md` (falta ImageNet).
+- 2026-12-01 · Daniel · Entrega hoy a las 11:59 p. m. (Spec v0.9). JO-11 D1: las imágenes de M2 se quedan (blog 10 y `docs/aportes/etica_m2.md`). DA-11 ✅: notebook 00 con M1, M2 y M3 en vivo (51 s, 73 s y 15 s; la ruta temporal con «/» ya no se imprime; cada `SET_Mx` trae los parámetros con su valor actual, vigilado por una prueba). DA-9: blog 09 «Discusión». Términos de los pesos de ResNet-18 en `data/fuentes.md` (falta ImageNet).
 - 2026-12-01 · Daniel · PR #34 (AN-7) fusionado; merge de `main` en `dev/jose` (PR #35: MEMORIA conciliada; encabezado de `docs/aportes/etica_m2.md` sin la marca de revisión ya hecha).
 - 2026-12-01 · José · Aportes de M2: `docs/aportes/etica_m2.md` (para Camila, CA-10; 54 cifras verificadas por cazador-alucinaciones; se mantienen los 5 ejemplos con rostros de la app, sujeto a JO-11 D1) y `docs/aportes/hallazgos_m2.md` (para Andrés, AN-10: 18 registrados + 3 de JO-12; M2 sin Bibliografía). Blog 06: excepción m2_01031 en Grad-CAM.
 - 2026-12-01 · Andrés · AN-7 ✅: valor del pronóstico de M1 (`valor_pronostico`, G1–G12; punto vs. P90 y red vs. regresión; curva de costo y r*); `docs/aportes/valor_pronostico_m1.md` para AN-9; 3 candidatos.
