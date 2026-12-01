@@ -218,6 +218,33 @@ Métricas sobre test; galería de 10 aciertos y 10 errores; Grad-CAM (Selvaraju 
 agrupación sin alerta / con alerta justificada; curva de falsas alarmas y no detectadas por 1.000 imágenes vs. umbral; umbral
 elegido según costo relativo (en `configs/m2/alertas.yaml`).
 
+**[DECIDIDO, José, 30-nov] (JO-7; Anexo M2, tareas 6 y 7; figuras mínimas «matriz de confusión del mejor modelo» y «mapas de
+interpretabilidad sobre aciertos y errores»).**
+- D1. Sin reentrenar: se usan los modelos finales (semilla 0) de `models/m2/{ajuste_fino,cnn_propia}.pt`. Mejor modelo =
+  ajuste fino (por la media de F1 macro de prueba de las 30 semillas, no por la semilla 0). Todo en CPU.
+- D2. Grad-CAM (Selvaraju et al., `TODO(cita)` hasta JO-9/JO-11) sobre la salida de `mapas()` (el tensor al que se aplica el
+  GAP), respecto al logit de la clase predicha (antes del softmax), con ReLU final; se calcula con autograd y se contrasta
+  con CAM (Σ w_c·mapa con `cabeza.weight`).
+- D3. Galerías del mejor modelo, selección reproducible (semilla 2026), a lo sumo una imagen por `grupo_duplicado`: 10 aciertos
+  (2 por clase) y 10 errores repartidos entre los pares (verdadera → predicha) más frecuentes de su matriz de confusión. Las
+  mismas 20 imágenes se muestran con el mapa de las dos redes, lado a lado.
+- D4. Prueba automática CAM ≡ Grad-CAM con los dos modelos reales (condición (6) de §3.0): H·W·Grad-CAM = ReLU(CAM), todas
+  las clases, float64.
+- D5. Sin métrica cuantitativa de «mira al conductor» (no hay anotación de su ubicación): análisis cualitativo, declarado.
+  Las explicaciones de los errores las escribe o revisa José (blog).
+- D6. `python run.py m2 --config configs/m2/interpretabilidad.yaml` (`etapa: interpretabilidad`); datos en
+  `results/data/m2/interpretabilidad/`; figuras (matriz de confusión, galerías, mapas) en `src/viz/figs_m2.py` vía
+  `run.py figures`.
+- D7. [DECIDIDO, José, 30-nov, tras los revisores] (a) `verificacion.atol_probabilidad` = 0,01 y `exigir_misma_clase` = false:
+  en CPU float32 la CNN propia cambia de clase en `m2_00193` frente a JO-6 (GPU, AMP fp16; margen 0,0016; |Δp| máx. 4,4e-3);
+  métricas y clase de Grad-CAM salen siempre del CSV oficial de JO-6 y cada cambio queda en
+  `resumen.json["reproduccion_jo6"]`; se declara que el umbral se fijó después de medir. (b) `errores_por_par` = 2 (5 pares
+  × 2: muestra la variedad de errores, no solo el par dominante). (c) Grad-CAM pintado con viridis (el de la app, DA-7).
+- Resultado (30-nov, CPU ≈ 50 s): ajuste fino exactitud 0,720, F1 macro 0,727; CNN propia 0,425 / 0,361 (sensibilidad de
+  `safe_driving` 0,016). Error dominante del mejor modelo: `safe_driving` → `other_activities` (121). CAM vs. Grad-CAM:
+  diferencia relativa ≤ 7,2e-16. Cita verificada: Selvaraju et al. (2019/2020), IJCV, DOI 10.1007/s11263-019-01228-7
+  (arXiv:1610.02391v4).
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
@@ -227,7 +254,7 @@ elegido según costo relativo (en `configs/m2/alertas.yaml`).
 | JO-4 | Características congeladas + logística | jue 26 | implementador (Sonnet) | revisor-spec (Sonnet) | `summary.json` con presupuesto y parámetros | ✅ 29-nov |
 | JO-5 | CNN propia + ajuste fino + búsqueda | jue 26–vie 27 | implementador (Sonnet) | revisor-calidad (Haiku) | Parámetros desde config; `hpo_ensayos.json` | ✅ 29-nov |
 | JO-6 | 30 semillas (GPU) | vie 27–sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | 30 archivos por red; dispositivo y tiempo registrados | ✅ 30-nov |
-| JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ⬜ |
+| JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ✅ 30-nov |
 | JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ⬜ |
 | JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ⬜ |
 | JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | ⬜ |

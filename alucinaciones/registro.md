@@ -747,6 +747,24 @@ evidencia no cuenta.
   salida (a(t) = a(t + 365)), no se deduce de los parámetros. Los pesos robustos de STL cambian ambas cosas.
 - **Estado:** candidato. Prompt identificado (CA-4a/CA-4b), falta confirmar la corrida. Lo numera y decide Andrés.
 
+### H-?? (JO-7) — Docstring de `redes.py:5` dice que los mapas son «la última capa convolucional, tras su ReLU» (en la CNN propia son la salida del último maxpool)
+- **Módulo / categoría / quién lo encontró:** M2 / **Código** (también Conceptos), menor / `verificador-matematico` (Opus), en JO-7.
+  Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-5-implementador.md` (línea 29-30 pide «mapas de la última conv»), que es el
+  candidato más probable; `TODO(dato-faltante)`: no hay respuesta guardada de JO-5 que permita confirmar cuál prompt generó la
+  línea exacta del docstring.
+- **2. Respuesta relevante de la IA:** docstring de `src/m2_conduccion/redes.py:5`, introducido en el commit `0ad3fc1` (JO-5;
+  `git log -S"tras su ReLU"`). Texto exacto en `269472e^`: «mapas = extractor(x) ∈ R^{B×C×h×w}          (activaciones de la
+  ÚLTIMA capa convolucional, tras su ReLU)».
+- **3. Cómo se sospechó:** al verificar la equivalencia CAM ≡ Grad-CAM de JO-7, el tensor que entra al GAP de la CNN propia no es
+  el de una ReLU sino el del maxpool que la sigue.
+- **4. Evidencia:** contradicción interna con las l.14-15 del mismo archivo («Los mapas son la salida del último bloque, ya con su
+  maxpool») y con `CNNPropia.mapas()`.
+- **5. Corrección:** commit `269472e`.
+- **6. Lección aprendida:** en una red con GAP, lo que importa es el tensor que entra al GAP; los docstrings deben decir
+  exactamente cuál es.
+- **Estado:** candidato.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**
