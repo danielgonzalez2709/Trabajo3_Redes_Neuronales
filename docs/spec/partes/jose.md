@@ -327,6 +327,27 @@ nueva; semilla `base_seed + run_id`).
 - Revisado por revisor-spec (2 APROBADO) y revisor-calidad (2 × CAMBIOS → aplicados). En la 2.ª vuelta de figuras las pruebas
   nuevas se escribieron después del código (declarado). 1 candidato de cacería (nombre del conjunto inventado).
 
+### 3.6 Blog y fundamentación de M2 (JO-11)
+
+**[DECIDIDO, José, 1-dic] (JO-11).**
+- D1. Redistribución de las imágenes en el repositorio público (acuerdo de Zenodo frente a CC BY 4.0, C-6): la decide **Daniel**,
+  dueño del repositorio. El blog 06 y la sección de ética lo atribuyen a Daniel; el blog no da la contradicción por resuelta.
+- D2. La diferencia de preprocesado con la app (JPEG 85 en entrenamiento; la app no recomprime, confirmado en JO-9) se mantiene
+  como limitación declarada, sin corregir.
+- D3. H-M2-1 y H-M2-2 se asumen como hipótesis de José y se cierran con los resultados de JO-6/JO-7 con el criterio de
+  «evidencia esperada» de `hipotesis.json`; si los datos las refutan, se reportan refutadas.
+- D4. La subsección «Implicaciones para el modelado» (b) y (c) deja de ser [PROPUESTO] y remite a lo decidido en JO-5
+  (§3.3: aumento elegido por la búsqueda, volteo, 224 estirado).
+- D5. El párrafo del auditor de fugas sobre la partición anterior a D9 queda como está.
+- D6. Generalización (pregunta de negocio 2): sin dato de cámara ni de montaje de la empresa; se declara el supuesto (cámara de
+  cabina con encuadre como el del conjunto) y el cambio de cámara como limitación. Requisito antes de desplegar: datos propios
+  anotados (piloto con consentimiento, libro de códigos de JO-2, separación por conductor, FA y ND por 1.000 con el umbral 0,20).
+- D7. Prevalencia: no se inventa una cifra; se muestran escenarios hipotéticos (5 %, 10 %, 20 %), rotulados como tales, con la
+  sensibilidad y la especificidad medidas en el umbral 0,20.
+- D8. Acción de la alerta: aviso en cabina al conductor y registro para el despachador; nunca sanción automática (la alerta se
+  dispara en el 76 % de las imágenes de `safe_driving` con el umbral 0,20).
+- D9. Medidas preventivas no basadas en el modelo: solo con fuente verificada (investigador-fuentes); sin fuente, se omiten.
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
