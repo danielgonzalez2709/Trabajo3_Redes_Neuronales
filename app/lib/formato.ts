@@ -32,3 +32,12 @@ export function formatearFechaLarga(iso: string): string {
 export function formatearCuantil(q: number): string {
   return `${formatearNumero(q * 100, Number.isInteger(Math.round(q * 1000) / 10) ? 0 : 1)} %`;
 }
+
+/**
+ * Frases de `aviso` que no aparecen ya en `yaDicho` (en su orden). Una frase termina en «.» seguido de espacio o del final;
+ * sirve para no repetir en pantalla lo que el texto del modelo ya dijo. Devuelve "" si todo estaba dicho.
+ */
+export function frasesNuevas(aviso: string, yaDicho: string): string {
+  const frases = aviso.split(/(?<=\.)\s+/).map((f) => f.trim()).filter((f) => f !== "");
+  return frases.filter((f) => !yaDicho.includes(f)).join(" ");
+}

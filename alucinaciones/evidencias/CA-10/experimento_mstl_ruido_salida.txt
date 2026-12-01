@@ -1,0 +1,19 @@
+statsmodels 0.15.0
+robust=True: fuerza anual media 0.154 [min 0.073, max 0.216]; fuerza semanal media 0.094; semillas con anual NO periódico (max|a(t)-a(t+365)|>1e-9): 1/20
+robust=False: fuerza anual media 0.390 [min 0.333, max 0.436]; fuerza semanal media 0.214; semillas con anual NO periódico (max|a(t)-a(t+365)|>1e-9): 0/20
+
+Componente anual guardado (results/data/m1/eda/descomposicion.parquet), max|a(t) - a(t+365)| en log1p:
+  11001-15759: 0.000  (desv. est. del componente 0.203; anómalos en ventana: ver descomposicion_resumen.csv)
+  11001-76001: 2.258  (desv. est. del componente 0.209; anómalos en ventana: ver descomposicion_resumen.csv)
+  15759-11001: 8.176  (desv. est. del componente 0.321; anómalos en ventana: ver descomposicion_resumen.csv)
+  52001-52356: 0.950  (desv. est. del componente 0.130; anómalos en ventana: ver descomposicion_resumen.csv)
+  52356-52001: 0.871  (desv. est. del componente 0.123; anómalos en ventana: ver descomposicion_resumen.csv)
+  76001-11001: 2.116  (desv. est. del componente 0.213; anómalos en ventana: ver descomposicion_resumen.csv)
+
+Días donde el componente anual se aparta de su valor un año antes/después (|dif| > 0,05) y efecto en la fuerza anual:
+  11001-15759: días apartados []; fuerza anual 0.415 -> sin esos días 0.415
+  11001-76001: días apartados ['2021-06-01', '2022-04-07', '2022-06-01', '2023-04-07', '2023-06-01']; fuerza anual 0.487 -> sin esos días 0.427
+  15759-11001: días apartados ['2022-04-07', '2022-04-15', '2022-05-21', '2022-05-22', '2023-04-07', '2023-04-15', '2023-05-21', '2023-05-22']; fuerza anual 0.836 -> sin esos días 0.377
+  52001-52356: días apartados ['2021-07-20', '2022-04-07', '2022-04-08', '2022-04-13', '2022-04-14', '2022-05-29', '2022-07-20', '2023-04-07', '2023-04-08', '2023-04-13', '2023-04-14', '2023-05-29']; fuerza anual 0.529 -> sin esos días 0.440
+  52356-52001: días apartados ['2022-04-07', '2022-04-18', '2022-05-29', '2023-04-07', '2023-04-18', '2023-05-29']; fuerza anual 0.421 -> sin esos días 0.379
+  76001-11001: días apartados ['2021-06-01', '2022-04-07', '2022-06-01', '2023-04-07', '2023-06-01']; fuerza anual 0.528 -> sin esos días 0.475

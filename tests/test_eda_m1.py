@@ -237,6 +237,14 @@ def test_descomposicion_exige_dos_ciclos_del_periodo_mayor():
         eda.descomposicion(corto, inicio="2021-06-01")
 
 
+def test_descomposicion_con_inicio_tardio_da_error_claro_con_el_minimo():
+    # exactamente 2 × 365 = 730 observaciones: statsmodels descarta el periodo anual (KeyError 'seasonal_7' antes)
+    d = _diaria()
+    d = d[d["fecha"] <= "2023-12-31"]
+    with pytest.raises(ValueError, match=r"al menos 731"):
+        eda.descomposicion(d, inicio="2022-01-01")
+
+
 def test_fuerza_estacionalidad_formula():
     rng = np.random.default_rng(0)
     s = np.sin(np.linspace(0, 20 * np.pi, 500))

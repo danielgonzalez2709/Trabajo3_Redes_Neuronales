@@ -1,0 +1,473 @@
+{
+  "cnn_propia": {
+    "familia": "cnn_propia",
+    "criterio": "f1_macro",
+    "objetivo": "F1 macro de validación en la época elegida por la parada temprana",
+    "sampler": "TPESampler",
+    "semilla_sampler": 2026,
+    "espacio": {
+      "bloques": {
+        "tipo": "categorico",
+        "valores": [
+          3,
+          4,
+          5
+        ]
+      },
+      "ancho_base": {
+        "tipo": "categorico",
+        "valores": [
+          16,
+          32
+        ]
+      },
+      "aumento": {
+        "tipo": "categorico",
+        "valores": [
+          "ninguno",
+          "suave",
+          "fuerte"
+        ]
+      },
+      "optimizador": {
+        "tipo": "categorico",
+        "valores": [
+          "adamw",
+          "sgd"
+        ]
+      },
+      "lr": {
+        "adamw": {
+          "min": 0.0001,
+          "max": 0.003,
+          "log": true
+        },
+        "sgd": {
+          "min": 0.001,
+          "max": 0.03,
+          "log": true
+        }
+      },
+      "weight_decay": {
+        "tipo": "real",
+        "min": 1e-06,
+        "max": 0.001,
+        "log": true
+      },
+      "dropout": {
+        "tipo": "real",
+        "min": 0.0,
+        "max": 0.5,
+        "log": false
+      },
+      "lote": {
+        "tipo": "categorico",
+        "valores": [
+          32,
+          64
+        ]
+      }
+    },
+    "epocas_max": 30,
+    "paciencia": 5,
+    "amp": true,
+    "n_ensayos": 15,
+    "n_configuraciones_busqueda": 15,
+    "tiempo_total_s": 1341.6678511,
+    "device": "cuda",
+    "memoria_max_cuda_mb": 1320.08544921875,
+    "ensayos": [
+      {
+        "numero": 0,
+        "hiperparametros": {
+          "bloques": 3,
+          "ancho_base": 16,
+          "aumento": "ninguno",
+          "optimizador": "sgd",
+          "lr": 0.002797657848982253,
+          "weight_decay": 1.5556180743194315e-05,
+          "dropout": 0.14798365734521146,
+          "lote": 32
+        },
+        "semilla": 2026,
+        "f1_macro_validacion": 0.2981787862197208,
+        "exactitud_validacion": 0.35747021081576535,
+        "epoca_parada": 10,
+        "epocas_corridas": 15,
+        "tiempo_s": 59.09012040000016,
+        "tiempo_por_epoca_s": 3.8189828066667055,
+        "memoria_max_cuda_mb": 516.29296875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 1,
+        "hiperparametros": {
+          "bloques": 5,
+          "ancho_base": 32,
+          "aumento": "suave",
+          "optimizador": "sgd",
+          "lr": 0.02680266502261564,
+          "weight_decay": 2.802214649892505e-06,
+          "dropout": 0.023448219748747,
+          "lote": 64
+        },
+        "semilla": 2027,
+        "f1_macro_validacion": 0.5198744805200556,
+        "exactitud_validacion": 0.5334555453712191,
+        "epoca_parada": 14,
+        "epocas_corridas": 19,
+        "tiempo_s": 168.94822320000003,
+        "tiempo_por_epoca_s": 8.891370815789502,
+        "memoria_max_cuda_mb": 1320.08544921875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 2,
+        "hiperparametros": {
+          "bloques": 3,
+          "ancho_base": 32,
+          "aumento": "ninguno",
+          "optimizador": "adamw",
+          "lr": 0.002445619553636844,
+          "weight_decay": 8.615116869989555e-06,
+          "dropout": 0.011501284198096817,
+          "lote": 32
+        },
+        "semilla": 2028,
+        "f1_macro_validacion": 0.4339064460177222,
+        "exactitud_validacion": 0.45646196150320806,
+        "epoca_parada": 8,
+        "epocas_corridas": 13,
+        "tiempo_s": 90.58241280000038,
+        "tiempo_por_epoca_s": 6.96766864615382,
+        "memoria_max_cuda_mb": 957.453125,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 3,
+        "hiperparametros": {
+          "bloques": 4,
+          "ancho_base": 32,
+          "aumento": "suave",
+          "optimizador": "sgd",
+          "lr": 0.009179483736070486,
+          "weight_decay": 0.0009747606633400663,
+          "dropout": 0.23159126896649002,
+          "lote": 64
+        },
+        "semilla": 2029,
+        "f1_macro_validacion": 0.28582622139764996,
+        "exactitud_validacion": 0.3538038496791934,
+        "epoca_parada": 5,
+        "epocas_corridas": 10,
+        "tiempo_s": 83.50600229999964,
+        "tiempo_por_epoca_s": 8.35013414999994,
+        "memoria_max_cuda_mb": 1281.7421875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 4,
+        "hiperparametros": {
+          "bloques": 5,
+          "ancho_base": 16,
+          "aumento": "ninguno",
+          "optimizador": "adamw",
+          "lr": 0.0006149518286037626,
+          "weight_decay": 1.2780985773263232e-05,
+          "dropout": 0.2524786192434844,
+          "lote": 32
+        },
+        "semilla": 2030,
+        "f1_macro_validacion": 0.42660017332714084,
+        "exactitud_validacion": 0.4711274060494959,
+        "epoca_parada": 2,
+        "epocas_corridas": 7,
+        "tiempo_s": 32.01447100000041,
+        "tiempo_por_epoca_s": 4.572809157142858,
+        "memoria_max_cuda_mb": 522.6591796875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 5,
+        "hiperparametros": {
+          "bloques": 4,
+          "ancho_base": 32,
+          "aumento": "suave",
+          "optimizador": "adamw",
+          "lr": 0.00017707861071750624,
+          "weight_decay": 4.981362565483639e-06,
+          "dropout": 0.41078858655209477,
+          "lote": 32
+        },
+        "semilla": 2031,
+        "f1_macro_validacion": 0.4036921405101139,
+        "exactitud_validacion": 0.3950504124656279,
+        "epoca_parada": 9,
+        "epocas_corridas": 14,
+        "tiempo_s": 120.88020679999954,
+        "tiempo_por_epoca_s": 8.633976978571484,
+        "memoria_max_cuda_mb": 963.23095703125,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 6,
+        "hiperparametros": {
+          "bloques": 3,
+          "ancho_base": 16,
+          "aumento": "suave",
+          "optimizador": "sgd",
+          "lr": 0.023815830194311553,
+          "weight_decay": 8.150305778473304e-06,
+          "dropout": 0.4661366835539739,
+          "lote": 32
+        },
+        "semilla": 2032,
+        "f1_macro_validacion": 0.18239767929240963,
+        "exactitud_validacion": 0.22731439046746105,
+        "epoca_parada": 1,
+        "epocas_corridas": 6,
+        "tiempo_s": 28.345970299999863,
+        "tiempo_por_epoca_s": 4.723984000000049,
+        "memoria_max_cuda_mb": 516.29296875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 7,
+        "hiperparametros": {
+          "bloques": 3,
+          "ancho_base": 16,
+          "aumento": "fuerte",
+          "optimizador": "adamw",
+          "lr": 0.00012101031911461198,
+          "weight_decay": 1.575401200525559e-05,
+          "dropout": 0.07744026290870748,
+          "lote": 32
+        },
+        "semilla": 2033,
+        "f1_macro_validacion": 0.22035862072865514,
+        "exactitud_validacion": 0.24014665444546288,
+        "epoca_parada": 6,
+        "epocas_corridas": 11,
+        "tiempo_s": 52.42946169999959,
+        "tiempo_por_epoca_s": 4.766116481818162,
+        "memoria_max_cuda_mb": 516.3876953125,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 8,
+        "hiperparametros": {
+          "bloques": 4,
+          "ancho_base": 16,
+          "aumento": "fuerte",
+          "optimizador": "adamw",
+          "lr": 0.00018851416292014496,
+          "weight_decay": 2.8329200328677708e-05,
+          "dropout": 0.38970064512862934,
+          "lote": 32
+        },
+        "semilla": 2034,
+        "f1_macro_validacion": 0.25646232521116846,
+        "exactitud_validacion": 0.34922089825847846,
+        "epoca_parada": 8,
+        "epocas_corridas": 13,
+        "tiempo_s": 67.08848929999931,
+        "tiempo_por_epoca_s": 5.160409323076937,
+        "memoria_max_cuda_mb": 517.52197265625,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 9,
+        "hiperparametros": {
+          "bloques": 3,
+          "ancho_base": 16,
+          "aumento": "fuerte",
+          "optimizador": "sgd",
+          "lr": 0.0018899188118400672,
+          "weight_decay": 6.287319965437104e-05,
+          "dropout": 0.4134637056212278,
+          "lote": 32
+        },
+        "semilla": 2035,
+        "f1_macro_validacion": 0.18069668075842976,
+        "exactitud_validacion": 0.24747937671860679,
+        "epoca_parada": 2,
+        "epocas_corridas": 7,
+        "tiempo_s": 33.18052030000035,
+        "tiempo_por_epoca_s": 4.739772214285689,
+        "memoria_max_cuda_mb": 516.29296875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 10,
+        "hiperparametros": {
+          "bloques": 5,
+          "ancho_base": 32,
+          "aumento": "suave",
+          "optimizador": "sgd",
+          "lr": 0.006905854699530032,
+          "weight_decay": 2.505146684667816e-06,
+          "dropout": 0.3515794436847495,
+          "lote": 64
+        },
+        "semilla": 2036,
+        "f1_macro_validacion": 0.3766717119776211,
+        "exactitud_validacion": 0.4078826764436297,
+        "epoca_parada": 6,
+        "epocas_corridas": 11,
+        "tiempo_s": 100.27866360000007,
+        "tiempo_por_epoca_s": 9.115206090909107,
+        "memoria_max_cuda_mb": 1320.08544921875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 11,
+        "hiperparametros": {
+          "bloques": 5,
+          "ancho_base": 32,
+          "aumento": "suave",
+          "optimizador": "sgd",
+          "lr": 0.025253403655533434,
+          "weight_decay": 1.1881048244096862e-06,
+          "dropout": 0.030534800364708042,
+          "lote": 64
+        },
+        "semilla": 2037,
+        "f1_macro_validacion": 0.35685888545487404,
+        "exactitud_validacion": 0.4399633363886343,
+        "epoca_parada": 8,
+        "epocas_corridas": 13,
+        "tiempo_s": 118.92336130000058,
+        "tiempo_por_epoca_s": 9.147155223076949,
+        "memoria_max_cuda_mb": 1320.08544921875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 12,
+        "hiperparametros": {
+          "bloques": 4,
+          "ancho_base": 32,
+          "aumento": "ninguno",
+          "optimizador": "adamw",
+          "lr": 0.0026919971625994805,
+          "weight_decay": 2.8556142350958724e-05,
+          "dropout": 0.02644349997407617,
+          "lote": 32
+        },
+        "semilla": 2038,
+        "f1_macro_validacion": 0.47686611381754157,
+        "exactitud_validacion": 0.5013748854262144,
+        "epoca_parada": 4,
+        "epocas_corridas": 9,
+        "tiempo_s": 71.54166470000018,
+        "tiempo_por_epoca_s": 7.948572977777783,
+        "memoria_max_cuda_mb": 963.23095703125,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 13,
+        "hiperparametros": {
+          "bloques": 4,
+          "ancho_base": 32,
+          "aumento": "ninguno",
+          "optimizador": "adamw",
+          "lr": 0.0027444228441409757,
+          "weight_decay": 0.0001040186108458087,
+          "dropout": 0.029443001554384073,
+          "lote": 32
+        },
+        "semilla": 2039,
+        "f1_macro_validacion": 0.4010930189244453,
+        "exactitud_validacion": 0.4509624197983501,
+        "epoca_parada": 7,
+        "epocas_corridas": 12,
+        "tiempo_s": 95.11162779999995,
+        "tiempo_por_epoca_s": 7.925540400000045,
+        "memoria_max_cuda_mb": 963.23095703125,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      },
+      {
+        "numero": 14,
+        "hiperparametros": {
+          "bloques": 5,
+          "ancho_base": 32,
+          "aumento": "suave",
+          "optimizador": "sgd",
+          "lr": 0.0010041957213375047,
+          "weight_decay": 6.34284684038616e-05,
+          "dropout": 0.006373809513893082,
+          "lote": 64
+        },
+        "semilla": 2040,
+        "f1_macro_validacion": 0.4922736880034916,
+        "exactitud_validacion": 0.5059578368469294,
+        "epoca_parada": 19,
+        "epocas_corridas": 24,
+        "tiempo_s": 219.62554909999926,
+        "tiempo_por_epoca_s": 9.1505947375,
+        "memoria_max_cuda_mb": 1320.08544921875,
+        "device": "cuda",
+        "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+      }
+    ],
+    "mejor": {
+      "numero": 1,
+      "hiperparametros": {
+        "bloques": 5,
+        "ancho_base": 32,
+        "aumento": "suave",
+        "optimizador": "sgd",
+        "lr": 0.02680266502261564,
+        "weight_decay": 2.802214649892505e-06,
+        "dropout": 0.023448219748747,
+        "lote": 64
+      },
+      "f1_macro_validacion": 0.5198744805200556
+    },
+    "continuos_revisados": [
+      "lr",
+      "weight_decay",
+      "dropout"
+    ],
+    "fraccion_borde": 0.1,
+    "en_borde": {
+      "lr": "superior",
+      "dropout": "inferior"
+    },
+    "evidencia": {
+      "huella_particion": "e0a6b55a0ac2f80964a4dc71a1b0df747c5073d78eb3907454c0f28487747370",
+      "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e",
+      "sha256_imagenes_train_validacion": "ff061f712e5e269944b8f30f4dc62a7b601f99ab033abbba25e94234ffe663f6",
+      "n_imagenes_train_validacion": 6186,
+      "max_por_clase": null,
+      "sha256_imagenes_declarado": "97d8d51e2051aef039f3aceef52ce5ba9ee0d6811a7d918d60e431b98dfbfe2c",
+      "preprocesado": {
+        "tamano": 224,
+        "media": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "desviacion": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      }
+    }
+  },
+  "nota": "Ronda 1 de la busqueda de la CNN propia (15 ensayos). El mejor quedo con lr en el borde superior; la ronda 2 amplia el espacio (jose.md 3.3, D10)."
+}

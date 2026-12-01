@@ -7,8 +7,8 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
-| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
 
@@ -395,6 +395,29 @@ evidencia no cuenta.
   `src/comun/config.py` (l. 186–191).
 - **Corrección:** el ejemplo pasó a `modelo.max_iter=2000` en el commit `eac1dae`. La conclusión práctica del revisor (el ejemplo
   estaba mal y rompería la demo) era correcta; lo falso es el mecanismo.
+- **Estado:** candidato; lo decide el comité de la cacería.
+
+### H-?? (JO-5) — «El rango de lr log [1e-4, 3e-3] sirve para los dos [AdamW y SGD]»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / la propia sesión principal (Opus 5.5) antes de
+  escribir la spec. Dirige: José.
+- **Prompt literal / afirmación:** frase textual a José en `alucinaciones/evidencias/JO-5/afirmaciones_orquestador.md` §1;
+  contexto en `alucinaciones/prompts/JO-5.md` (mensaje 7 y nota posterior).
+- **Qué afirmó:** que al buscar el optimizador ∈ {adamw, sgd} bastaba un solo rango de lr para ambos. José lo aprobó así.
+- **Qué es verdad:** SGD con momento suele necesitar un lr del orden de 10 veces el de Adam(W); con un rango común la búsqueda
+  compara a SGD en desventaja. Evidencia empírica: el mejor ensayo de la ronda 1 de la CNN fue SGD con lr = 0,0268, unas 9
+  veces el techo (3e-3) del rango común propuesto (`results/data/m2/hpo_ensayos_cnn_propia_ronda1.json`).
+- **Corrección:** rangos condicionados al optimizador (`jose.md` §3.3, D6), avisado a José antes de implementar.
+- **Estado:** candidato; lo decide el comité de la cacería.
+
+### H-?? (JO-5) — «La CNN desde cero está limitada por la capacidad»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / la sesión principal (Opus 5.5) al responder una
+  pregunta de José. Dirige: José.
+- **Afirmación:** textual en `alucinaciones/evidencias/JO-5/afirmaciones_orquestador.md` §2 («es un hallazgo honesto para el
+  blog: la CNN desde cero está limitada por la capacidad»).
+- **Qué es verdad:** un solo patrón en 15 ensayos (gana la arquitectura mayor con el lr más alto) no distingue capacidad de
+  datos escasos (5 095 imágenes), entrenamiento corto u optimización. En la ronda 2 (D10) se añadió `ancho_base` = 64 y ninguno
+  de los mejores ensayos lo usa (mejor #9: 4 bloques, ancho 32; `results/data/m2/hpo_ensayos.json`).
+- **Corrección:** la sesión lo reconoció ante la pregunta de José; D10 lo registra como hipótesis y no como hecho.
 - **Estado:** candidato; lo decide el comité de la cacería.
 
 ### H-?? (JJ-4) — La «mejor» factorización de la búsqueda era la solución trivial X = Y = 0
@@ -847,6 +870,51 @@ evidencia no cuenta.
 - **6. Lección aprendida:** una cota escrita como «≤» debe ser un máximo medido con su rejilla, o una demostración.
 - **Estado:** candidatos menores, pendientes de Andrés.
 
+<!-- Copiados de docs/investigacion/CA-10_verificacion.md §5 (cazador-alucinaciones, 29-nov). H-CA10-1 lo confirmó por separado el verificador-matematico (media 0,152 con ruido blanco). -->
+### H-?? (CA-10, H-CA10-1) — «Con ruido blanco la fuerza anual daría ~0,4» y «el componente anual es periódico» (MSTL de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (Andrés decide si va en Código, porque el error está en un
+  comentario de código que el blog repite) / cazador-alucinaciones (Opus), verificación CA-10, 29-nov-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-4a.md` (analista-experimentos, Sonnet, 26-nov-2026: «descomposición STL o MSTL
+  con periodos 7 y 365 … justifica cómo los tratas») y `alucinaciones/prompts/CA-4b.md` (correcciones de la misma tarea). El
+  comentario entró en el commit `3a1c6ee` (26-nov-2026), que reúne las dos corridas. Ningún prompt guardado dicta «0,4»,
+  «periódico» ni `seasonal_deg` (búsqueda en `alucinaciones/prompts/`). **Falta confirmar con Camila cuál de las dos corridas lo
+  escribió y si la orquestadora lo editó**: no hay respuesta guardada de CA-4. El redactor de CA-10a (`CA-10a.md`) lo copió al blog
+  atribuyéndolo («según el comentario de `eda.descomposicion`»).
+- **2. Respuesta relevante de la IA:** docstring de `eda.descomposicion` (`src/m1_demanda/eda.py:349-353`): «El componente anual es
+  PERIÓDICO (`VENTANAS_MSTL`, grado 0) … la "fuerza anual" sale sesgada hacia arriba (con ruido blanco y sin ciclo anual, ~0,4)».
+  En el blog: `03-m1-datos-descriptivo.md:361-362` («El componente anual se estima como periódico»), `:374-376` («con ruido blanco
+  y sin ciclo anual daría cerca de 0,4») y los pies de figura `:396` y `:402` («El componente anual es periódico»).
+- **3. Cómo se sospechó:** el «~0,4» es justo la cuenta teórica para un componente periódico **sin** pesos robustos
+  (1 − (1 − 1/2,6) ≈ 0,38), pero la llamada usa `robust=True`. Una media periódica de 2–3 puntos tampoco debería dar una fuerza
+  anual de 0,84 en una sola ruta.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10/experimento_mstl_ruido.py` → `experimento_mstl_ruido_salida.txt`
+  (statsmodels 0.15.0). Reproduce la llamada exacta (periodos 7 y 365, `windows=(11, 100001)`, `iterate=2`, `seasonal_deg=0`)
+  sobre ruido blanco de 944 días, con 20 semillas:
+  - con `robust=True` (la del código), la fuerza anual media es **0,154** (entre 0,073 y 0,216);
+  - con `robust=False`, es 0,390 (entre 0,333 y 0,436): el «~0,4» vale solo sin pesos robustos;
+  - en los datos reales, el componente anual guardado (`descomposicion.parquet`) **no es periódico en 5 de 6 rutas**:
+    max|a(t) − a(t + 365)| llega a 8,176 en log(1 + y) en Sogamoso→Bogotá;
+  - el 2023-05-21 de esa ruta (0 pasajeros con 214 despachos, marcado como anómalo) quedó **dentro del componente anual**
+    (anual = −8,195, residuo ≈ −0,01), mientras el mismo día de 2022 vale −0,019;
+  - si se quitan los días en que el componente anual se aparta de su valor del año anterior o siguiente, la fuerza anual de
+    Sogamoso→Bogotá baja de **0,836 a 0,377**. En las demás rutas el efecto es menor (por ejemplo, Bogotá→Cali pasa de 0,487 a
+    0,427). Solo 11001-15759, la única ruta sin anómalos en la ventana, queda exactamente periódica;
+  - un STL simple sobre la misma entrada, con `seasonal_deg=0` y `robust=False`, da un componente periódico; con `robust=True`, no.
+    La periodicidad se rompe por los pesos robustos.
+- **5. Corrección:**
+  - en `eda.py` y en el blog, cambiar «~0,4» por «con ruido blanco y esta configuración (robusta), ~0,15; sin pesos robustos,
+    ~0,4»;
+  - quitar «periódico», o reportar que con pesos robustos el componente anual absorbe días atípicos;
+  - leer la fuerza anual de 0,84 de Sogamoso→Bogotá como efecto de un día atípico (2023-05-21), no como estacionalidad;
+  - opciones para el código: tratar los días marcados como faltantes antes de MSTL, como ya se hace con `sin_registro`, o usar
+    `robust=False` con el periodo anual;
+  - regenerar `descomposicion_resumen.csv` y la tabla m1-descomposicion. La conclusión cualitativa del blog («no leer la fuerza
+    anual como estacionalidad confirmada») sigue en pie, pero por otra razón.
+- **6. Lección aprendida:** una cifra de referencia («con ruido blanco daría X») es una afirmación empírica, y sale de correr la
+  misma llamada, con los mismos parámetros, sobre ruido. Lo mismo vale para una propiedad («periódico»): se comprueba sobre la
+  salida (a(t) = a(t + 365)), no se deduce de los parámetros. Los pesos robustos de STL cambian ambas cosas.
+- **Estado:** candidato. Prompt identificado (CA-4a/CA-4b), falta confirmar la corrida. Lo numera y decide Andrés.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**
@@ -1024,3 +1092,36 @@ encontrados están arriba como «H-?? (JJ-10)»; lo demás salió correcto:
   `results/data/m3/recomendaciones_prueba.parquet` y `data/processed/m3/interacciones.parquet` (imprecisión de trazabilidad en un
   comentario invisible; no se registra como candidato); (c) no bloqueantes: «superan a muchos destinos con entrenamiento» (l. 1181
   y 1581) solo está medido con la semilla 0, y l. 1570 («unas 4 milésimas») sigue sin decir que es el error de una evaluación.
+
+### H-?? (AN-3) — «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU»
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / `auditor-fugas` (Opus) en AN-3. Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-3.md`, R10 («mismo `cfg` + misma serie ⇒ pronóstico idéntico bit a bit») y
+  `alucinaciones/prompts/AN-3a.md` (`implementador-experto`, Opus, 29-nov-2026). **Origen:** la premisa ya venía en el prompt de Andrés;
+  según Andrés (29-nov) la añadió una IA mientras refinaba ese prompt (`TODO(dato-faltante)`: qué IA y esa conversación). El agente la convirtió en una garantía («en CPU») sin probarla con otro número de hilos.
+- **2. Respuesta relevante de la IA:** commit `366645d`, docstring de `RedM1`: «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU (R10)».
+- **3. Cómo se sospechó:** el auditor repitió el entrenamiento con 1, 4 y 8 hilos de torch.
+- **4. Evidencia:** `sh alucinaciones/evidencias/AN-3/verificar.sh` (código congelado de `74571fc`, ~1 min) termina en «-> DEFECTO»: con 1 y 8 hilos, la pérdida
+  de validación de la MLP difiere en la época 3. Corrida completa (`auditor_salida_5.txt`): la mejor época de la GRU pasa de 23 a 33 con 8
+  hilos. La sesión orquestadora reprodujo `verificar.sh`.
+- **5. Corrección:** `hilos: 1` en la config y `hilos_fijos`; el docstring ya no promete nada entre máquinas. Con el código actual,
+  `verificar_hilos.py` da «-> no depende de los hilos».
+- **6. Lección aprendida:** fijar la semilla no basta: sumar decimales en otro orden cambia la última cifra y el entrenamiento la amplifica.
+- **Estado:** candidato, pendiente de Andrés.
+
+### H-?? (AN-3, menores) — Tres afirmaciones de agentes
+- **Módulo / categoría / quién lo encontró:** M1 / (a) **Matemáticas**, `verificador-matematico` (Opus); (b) **Código**, `auditor-fugas` (Opus);
+  (c) **Código**, la sesión orquestadora. Dirige: Andrés.
+- **1. Prompt literal:** (a) y (b) `alucinaciones/prompts/AN-3a.md` (`implementador-experto`, Opus; pedía documentar «media estable e independencia entre t
+  y t−7»); (c) `alucinaciones/prompts/AN-3c-revisiones.md` (`revisor-calidad`, Haiku; decía «no corras pruebas»).
+- **2. Respuesta relevante de la IA:** (a) commit `1b4b1a4`, `dispersion_inicial`: basta que y_t e y_{t−7} tengan «la MISMA media μ»; (b) mismo commit,
+  `ventanas.py`: las vacaciones aún no fijadas las descarta la «prueba contra la referencia»; (c) «la primera aserción […] falla» (bloqueante
+  B1 sobre `test_serie_constante_desviacion_uno_y_log_escala_cero`).
+- **3. Cómo se sospechó:** (a) derivación propia; (b) mutación que aplica `conocible_desde` con el último origen del conjunto; (c) la prueba había pasado.
+- **4. Evidencia:** (a) `alucinaciones/evidencias/AN-3/mat_02_k0.txt`, bloque (b): media idéntica en t y t−7, k = 30 y k₀ = 18,5 (CV 0,8);
+  (b) `auditor_salida_3.txt`, mutante 21: SOBREVIVE a las tres suites; (c) en `a3026a9`, `pytest tests/test_redes_m1.py -k serie_constante` da
+  «1 passed»: el revisor midió con 2 000 ventanas de otra forma de calcular y no ejecutó la prueba (sí era frágil: dependía del redondeo).
+- **5. Corrección:** (a) docstring con el supuesto completo y k/(1 + CV²); (b) prueba nueva en `test_fuga_m1.py`, sección 6; (c) prueba sin
+  dependencia del redondeo.
+- **6. Lección aprendida:** un supuesto se prueba con un contraejemplo que lo cumpla; decir «la prueba X lo descarta» exige plantar el error y verla fallar;
+  y nadie debe declarar que una prueba falla sin ejecutarla.
+- **Estado:** candidatos menores, pendientes de Andrés.

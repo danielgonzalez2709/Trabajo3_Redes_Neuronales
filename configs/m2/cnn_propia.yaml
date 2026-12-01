@@ -1,0 +1,95 @@
+# M2 — CNN propia: búsqueda Optuna (JO-5; docs/spec/partes/jose.md §3.3, D1–D9; Anexo M2, tarea 5).
+# Uso: .venv/Scripts/python run.py m2 --config configs/m2/cnn_propia.yaml [--set busqueda.n_ensayos=2 --set entrenamiento.epocas_max=2]
+#      Solo busca (validación); NO toca prueba. Las 30 semillas y la evaluación en prueba son JO-6.
+#      DEMO EN CPU (≈ 20–30 s medidos con device=cpu; < 2 min): submuestreo + 2 ensayos + 2 épocas, y TODAS las salidas
+#      (incluida salida.config_destino, que si no pisaría esta config) redirigidas a una copia en results/data/m2_demo/:
+#        mkdir -p results/data/m2_demo && cp configs/m2/cnn_propia.yaml results/data/m2_demo/
+#        .venv/Scripts/python run.py m2 --config configs/m2/cnn_propia.yaml --set device=cpu --set entrada.max_por_clase=20 \
+#          --set busqueda.n_ensayos=2 --set entrenamiento.epocas_max=2 --set salida.carpeta=results/data/m2_demo \
+#          --set salida.config_destino=results/data/m2_demo/cnn_propia.yaml
+#      entrada.max_por_clase (null en lo versionado) NUNCA se usa en la búsqueda real.
+# D10 (jose.md §3.3), RONDA 2 de la CNN propia: tras la ronda 1 (15 ensayos; guardada en
+#      results/data/m2/hpo_ensayos_cnn_propia_ronda1.json) este espacio y epocas_max quedaron ampliados (lr de SGD hasta 1e-1,
+#      ancho_base ∈ {16, 32, 64}, 40 épocas). Presupuesto declarado de la CNN = 30 configuraciones (15 + 15).
+#      AVISO: con ancho_base 64 un ensayo tardó ~33 min en la GPU de 4 GB (la VRAM se desborda a memoria del sistema).
+# Todo parámetro vive aquí; src/m2_conduccion/{redes,aumentos,entrenamiento,busqueda}.py no fijan ninguno.
+
+etapa: busqueda                  # experimento.main despacha por esta clave (D9)
+familia: cnn_propia              # clave en hpo_ensayos.json y nombre de arquitectura/<modelo>.json y curvas/<modelo>.json
+device: auto                     # D8: cuda si hay GPU, si no cpu (src/comun/torch_utils.py)
+
+entrada:                         # D1: las 224×224 versionadas, RGB, escala 0–1, media/desviación de ImageNet (preprocesado de MetaM2)
+  carpeta: data/processed/m2
+  indice: indice.csv             # columnas del núcleo §5.5; `split` lo llenó JO-3
+  procesado: results/data/m2/eda/procesado.json               # sha256_imagenes y sha256_indice (evidencia del preprocesamiento, D7)
+  resumen_particion: results/data/m2/particion/resumen.json   # huella_particion (evidencia de la partición, D7); null = no se contrasta
+  clases: [other_activities, safe_driving, talking_phone, texting_phone, turning]
+  splits: {train: train, validacion: validacion, prueba: prueba}
+  max_por_clase: null            # null = todas (búsqueda REAL). Solo para la demo en CPU: máximo de imágenes por clase en train y en
+                                 # validación, elegidas al azar con semillas.base_seed ANTES de cargar; nunca se use en la búsqueda real
+  tamano: 224                    # lado de las imágenes versionadas (se valida al cargar)
+  media: [0.485, 0.456, 0.406]
+  desviacion: [0.229, 0.224, 0.225]
+
+aumentos:                        # D4: solo en train; el volteo horizontal está en `suave` y `fuerte` (crea cabinas con volante a la derecha)
+  relleno: reflection            # relleno de las esquinas que deja la rotación (grid_sample)
+  suave:                         # recorte redimensionado (fracción de área escala_min…1) + rotación ±grados + brillo/contraste ±
+    prob_volteo: 0.5             # probabilidad del volteo horizontal
+    escala_min: 0.8
+    rotacion_grados: 10
+    brillo: 0.2
+    contraste: 0.2
+  fuerte:
+    prob_volteo: 0.5
+    escala_min: 0.6
+    rotacion_grados: 20
+    brillo: 0.4
+    contraste: 0.4
+
+espacio:                         # D2 y D5/D6; `categorico` = valores, `real` = min/max (log opcional); lr depende del optimizador
+  bloques: {tipo: categorico, valores: [3, 4, 5]}        # D2
+  ancho_base: {tipo: categorico, valores: [16, 32, 64]}  # D2 + D10 (ronda 2 añade 64): se duplica por bloque
+  aumento: {tipo: categorico, valores: [ninguno, suave, fuerte]}   # D4
+  optimizador: {tipo: categorico, valores: [adamw, sgd]}           # D5 (SGD con momento entrenamiento.momento_sgd)
+  lr:                            # D6: rangos condicionados al optimizador (SGD necesita un lr mayor)
+    adamw: {min: 1.0e-4, max: 3.0e-3, log: true}
+    sgd: {min: 1.0e-3, max: 1.0e-1, log: true}   # D10 (ronda 2): techo 3e-2 → 1e-1 (el óptimo de la ronda 1 quedó en el borde)
+  weight_decay: {tipo: real, min: 1.0e-6, max: 1.0e-3, log: true}  # D6
+  dropout: {tipo: real, min: 0.0, max: 0.5, log: false}            # D6
+  lote: {tipo: categorico, valores: [32, 64]}                      # D6
+
+entrenamiento:                   # D5, D6, D8
+  epocas_max: 40                 # D6 + D10 (ronda 2: 30 → 40): fijas, con parada temprana
+  paciencia: 5                   # D6: épocas sin mejorar el F1 macro de validación
+  momento_sgd: 0.9               # D5
+  lote_evaluacion: 128           # solo tamaño del lote al evaluar en validación (no afecta el resultado)
+  amp: true                      # D8: fp16 en CUDA (en CPU se ignora)
+
+busqueda:                        # D6
+  criterio: f1_macro             # en validación; empate → el primer ensayo
+  n_ensayos: 15                  # = n_configuraciones_busqueda
+  semilla_sampler: 2026          # Optuna TPE
+  fraccion_borde: 0.10           # un continuo está «en borde» si su mejor valor cae en el 10 % extremo (en log si el rango es log)
+
+semillas:
+  base_seed: 2026                # semilla efectiva del ensayo k = base_seed + k (src/comun/seeds.py, D8)
+
+salida:                          # D9
+  carpeta: results/data/m2       # hpo_ensayos.json (clave `cnn_propia`; no borra `ajuste_fino`), arquitectura/ y curvas/
+  config_destino: configs/m2/cnn_propia.yaml   # archivo cuyo bloque `hiperparametros` llena la búsqueda con el mejor ensayo
+
+# D9: la mejor configuración se copia aquí (patrón de M3) para que JO-6 la consuma con `hiperparametros_desde: config`.
+# TODO(dato-faltante): se llena al correr la búsqueda completa (aún no corrida; JO-5 solo entrega el código y una prueba de humo).
+hiperparametros_desde: config
+# >>> hiperparametros elegidos por la búsqueda (no editar a mano; los reescribe busqueda.py)
+# ensayo 9 de 15: F1 macro de validación 0.5545
+hiperparametros:
+  bloques: 4
+  ancho_base: 32
+  aumento: ninguno
+  optimizador: adamw
+  lr: 0.0013229011988546843
+  weight_decay: 0.00017970251456573888
+  dropout: 0.263948245779351
+  lote: 32
+# <<< fin de los hiperparametros elegidos

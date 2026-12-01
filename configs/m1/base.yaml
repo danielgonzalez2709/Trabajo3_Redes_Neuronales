@@ -1,0 +1,47 @@
+# M1 — redes neuronales (AN-3; spec de Andrés §3.3: R1–R12 y B1–B7).
+# Uso (MLP):  python -m src.m1_demanda.redes --config configs/m1/base.yaml
+# Uso (GRU):  … --set modelo.tipo=gru --set modelo.capas=1 --set modelo.unidades=32
+# Entrena hasta fin_busqueda y evalúa SOLO los orígenes de validación; nunca la prueba (AN-5). Sin red.
+# La partición, el horizonte y los cuantiles se heredan: hay una sola `Particion` y AN-3 no admite --set de fechas.
+
+hereda: evaluacion.yaml
+
+datos:
+  calendario: data/processed/m1/calendario.parquet
+
+modelo:
+  tipo: mlp                    # mlp | gru | lstm (solo cambia el codificador, R6)
+  ventana: 28                  # L: días de entrada, incluido el del origen (R3)
+  capas: 2                     # capas del codificador
+  unidades: 64                 # unidades por capa del codificador (= tamaño del contexto c)
+  dim_embedding: 3             # embedding de ruta (R1)
+  unidades_decodificador: 32   # capa oculta del decodificador compartido por horizonte
+  k_inicial_maximo: 1000       # B1: tope del k inicial de la binomial negativa
+
+perdida:
+  familia: binomial_negativa   # binomial_negativa | poisson (R7)
+  peso_cuantiles: 1.0          # fijo, no se busca (R7)
+
+regularizacion:
+  dropout: 0.1
+  weight_decay: 1e-4           # L2 del optimizador, sobre todos los parámetros menos θ_ruta (B8: k no es un peso)
+
+entrenamiento:
+  optimizador: adam            # adam | sgd (momento 0,9) (R8)
+  lr: 1e-3
+  tam_lote: 64
+  epocas: null                 # null: la mejor_epoca de la curva de aprendizaje; un entero la reemplaza
+  max_epocas: 200              # tope de la curva (R9)
+  paciencia: 15                # épocas seguidas sin mejorar la pérdida de validación antes de parar (B4); 0 equivale a 1
+  recorte_gradiente: 1.0       # norma máxima del gradiente
+
+semillas:
+  base_seed: 2026              # semilla efectiva = base_seed + run_id
+  n: 30                        # AN-5
+
+device: cpu
+
+hilos: 1                       # hilos de torch al entrenar y al pronosticar (R10): el resultado depende de este número
+
+salida:
+  carpeta: results/data/m1/redes

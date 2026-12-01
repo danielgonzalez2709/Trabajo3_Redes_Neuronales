@@ -1,0 +1,36 @@
+== Ceros y sin_registro ==
+dias-ruta: 6570  ceros: 84 (1.28 %)
+sin_registro: 82  meses: ['2021-05']  max fecha: 2021-05-31
+ceros con despachos:     ruta_id      fecha  despachos
+11001-76001 2021-05-03          1
+15759-11001 2023-05-21        214
+anomalos: 29  anomalos con pasajeros==0: 2  anomalos con caida_robusta: 29
+
+== Tendencia MSTL Bogota->Cali (log1p) ==
+min 8.104  max 8.309  n 944
+obs por ruta: {'11001-15759': 944, '11001-76001': 944, '15759-11001': 944, '52001-52356': 944, '52356-52001': 944, '76001-11001': 944}
+
+== Perfil mensual (anios completos) ==
+dic > 1: 11 de 12
+ene rango: 0.77 1.197
+dic promedio anios: {'11001-15759': 1.521, '11001-76001': 1.181, '15759-11001': 1.161, '52001-52356': 1.114, '52356-52001': 1.118, '76001-11001': 1.138}
+ene promedio anios: {'11001-15759': 0.911, '11001-76001': 1.16, '15759-11001': 1.001, '52001-52356': 0.964, '52356-52001': 0.876, '76001-11001': 1.132}
+
+== Semanal pico/valle ==
+11001-15759 viernes 1.295 domingo 0.851 pico/valle 1.521
+11001-76001 viernes 1.093 martes 0.939 pico/valle 1.163
+15759-11001 lunes 1.139 miércoles 0.887 pico/valle 1.284
+52001-52356 sábado 1.219 domingo 0.881 pico/valle 1.384
+52356-52001 viernes 1.115 domingo 0.844 pico/valle 1.321
+76001-11001 lunes 1.073 miércoles 0.918 pico/valle 1.168
+
+== Calendario: promedio ponderado de razon_mediana ==
+festivo rango 0.81 1.13 pond. 0.945 n [np.int64(47)]
+puente rango 0.95 1.11 pond. 1.021 n [np.int64(101)]
+semana_santa rango 1.09 1.42 pond. 1.265 n [np.int64(14)]
+vacaciones_escolares rango 1.04 1.27 pond. 1.154 n [np.int64(224), np.int64(225), np.int64(231)]
+
+== Objetivo ==
+total 16218405  ceros 84  sin_reg 82  con_desp 2  anomalos 29
+razon media max/min: 2.526
+jun-dic 2023 max/min: 2.524  Bog->Cali - Cali->Bog: 625.6

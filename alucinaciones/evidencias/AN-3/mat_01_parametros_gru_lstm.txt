@@ -1,0 +1,24 @@
+torch 2.15.0+cpu
+1. rejilla: 2916 configuraciones, 0 discrepancias
+   MLP 2x64: 14237  GRU 1x32: 5469  LSTM 1x32: 6685
+   desglose MLP [7232, 4160, 2656, 165, 18, 6] desglose GRU [3648, 1632, 165, 18, 6]
+   GRU con UN solo sesgo (error típico): 5373
+2. gru capas=1: max|a mano - torch| = 1.1e-16; c = h_n[-1]: True; variantes erróneas: {'cho': '2.00e-01', 'z_al_reves': '2.65e-01'}
+2. gru capas=2: max|a mano - torch| = 1.1e-16; c = h_n[-1]: True; variantes erróneas: {'cho': '2.50e-01', 'z_al_reves': '1.50e-01'}
+2. gru capas=3: max|a mano - torch| = 8.3e-17; c = h_n[-1]: True; variantes erróneas: {'cho': '2.30e-01', 'z_al_reves': '5.66e-02'}
+2. lstm capas=1: max|a mano - torch| = 5.6e-17; c = h_n[-1]: True; variantes erróneas: {'i_f_cambiadas': '1.34e-01'}
+2. lstm capas=2: max|a mano - torch| = 1.1e-16; c = h_n[-1]: True; variantes erróneas: {'i_f_cambiadas': '2.22e-02'}
+2. lstm capas=3: max|a mano - torch| = 5.6e-17; c = h_n[-1]: True; variantes erróneas: {'i_f_cambiadas': '1.51e-02'}
+   gru capas=1 en train(): ¿dos pasadas iguales? True; ceros exactos en c: 0
+   gru capas=2 en train(): ¿dos pasadas iguales? False; ceros exactos en c: 0
+   lstm capas=1 en train(): ¿dos pasadas iguales? True; ceros exactos en c: 0
+   lstm capas=2 en train(): ¿dos pasadas iguales? False; ceros exactos en c: 0
+4. error abs máx de theta (float64): 3.1e-15 | k recuperada exacta(theta64): 1.81e-15 en k=1.7e-05 | theta -> float32: 4.76e-07 en k=1.62e-06
+   k en [1e-06,1e-05]: tasa_positiva float32 err rel 1.00e+00; softplus float32 sin EPS 5.37e-07
+   k en [1e-05,0.001]: tasa_positiva float32 err rel 9.95e-02; softplus float32 sin EPS 5.14e-07
+   k en [0.001,1]: tasa_positiva float32 err rel 1.00e-03; softplus float32 sin EPS 2.82e-07
+   k en [1,1000]: tasa_positiva float32 err rel 9.58e-07; softplus float32 sin EPS 8.14e-08
+   k en [1000,1e+06]: tasa_positiva float32 err rel 5.77e-08; softplus float32 sin EPS 5.77e-08
+   forma ingenua log(exp(k)-1): [-13.815510058002216, -6.907255237315428, 29.999999999999908, inf, inf] 
+   forma estable:             [-13.815510057964234, -6.9072552373154705, 29.999999999999908, 800.0, 1000000.0]
+   en float32 la estable (entrada float32): 9.315358268074268e-07

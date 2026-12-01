@@ -1,0 +1,257 @@
+{
+  "tipo": "CNNPropia",
+  "entrada": [
+    3,
+    224,
+    224
+  ],
+  "salida": [
+    5
+  ],
+  "forma_mapas": [
+    256,
+    14,
+    14
+  ],
+  "capas": [
+    {
+      "nombre": "extractor.conv1",
+      "tipo": "Conv2d",
+      "forma_salida": [
+        32,
+        224,
+        224
+      ],
+      "activacion": "ninguna",
+      "parametros": 864,
+      "entrenables": 864
+    },
+    {
+      "nombre": "extractor.bn1",
+      "tipo": "BatchNorm2d",
+      "forma_salida": [
+        32,
+        224,
+        224
+      ],
+      "activacion": "ninguna",
+      "parametros": 64,
+      "entrenables": 64
+    },
+    {
+      "nombre": "extractor.relu1",
+      "tipo": "ReLU",
+      "forma_salida": [
+        32,
+        224,
+        224
+      ],
+      "activacion": "relu",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "extractor.pool1",
+      "tipo": "MaxPool2d",
+      "forma_salida": [
+        32,
+        112,
+        112
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "extractor.conv2",
+      "tipo": "Conv2d",
+      "forma_salida": [
+        64,
+        112,
+        112
+      ],
+      "activacion": "ninguna",
+      "parametros": 18432,
+      "entrenables": 18432
+    },
+    {
+      "nombre": "extractor.bn2",
+      "tipo": "BatchNorm2d",
+      "forma_salida": [
+        64,
+        112,
+        112
+      ],
+      "activacion": "ninguna",
+      "parametros": 128,
+      "entrenables": 128
+    },
+    {
+      "nombre": "extractor.relu2",
+      "tipo": "ReLU",
+      "forma_salida": [
+        64,
+        112,
+        112
+      ],
+      "activacion": "relu",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "extractor.pool2",
+      "tipo": "MaxPool2d",
+      "forma_salida": [
+        64,
+        56,
+        56
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "extractor.conv3",
+      "tipo": "Conv2d",
+      "forma_salida": [
+        128,
+        56,
+        56
+      ],
+      "activacion": "ninguna",
+      "parametros": 73728,
+      "entrenables": 73728
+    },
+    {
+      "nombre": "extractor.bn3",
+      "tipo": "BatchNorm2d",
+      "forma_salida": [
+        128,
+        56,
+        56
+      ],
+      "activacion": "ninguna",
+      "parametros": 256,
+      "entrenables": 256
+    },
+    {
+      "nombre": "extractor.relu3",
+      "tipo": "ReLU",
+      "forma_salida": [
+        128,
+        56,
+        56
+      ],
+      "activacion": "relu",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "extractor.pool3",
+      "tipo": "MaxPool2d",
+      "forma_salida": [
+        128,
+        28,
+        28
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "extractor.conv4",
+      "tipo": "Conv2d",
+      "forma_salida": [
+        256,
+        28,
+        28
+      ],
+      "activacion": "ninguna",
+      "parametros": 294912,
+      "entrenables": 294912
+    },
+    {
+      "nombre": "extractor.bn4",
+      "tipo": "BatchNorm2d",
+      "forma_salida": [
+        256,
+        28,
+        28
+      ],
+      "activacion": "ninguna",
+      "parametros": 512,
+      "entrenables": 512
+    },
+    {
+      "nombre": "extractor.relu4",
+      "tipo": "ReLU",
+      "forma_salida": [
+        256,
+        28,
+        28
+      ],
+      "activacion": "relu",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "extractor.pool4",
+      "tipo": "MaxPool2d",
+      "forma_salida": [
+        256,
+        14,
+        14
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "gap",
+      "tipo": "AdaptiveAvgPool2d(1)",
+      "forma_salida": [
+        256
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "dropout",
+      "tipo": "Dropout",
+      "forma_salida": [
+        256
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "lineal",
+      "tipo": "Linear",
+      "forma_salida": [
+        5
+      ],
+      "activacion": "ninguna",
+      "parametros": 1285,
+      "entrenables": 1285
+    }
+  ],
+  "n_parametros": {
+    "entrenables": 390181,
+    "totales": 390181
+  },
+  "familia": "cnn_propia",
+  "run_id": 0,
+  "semilla": 2026,
+  "hiperparametros": {
+    "bloques": 4,
+    "ancho_base": 32,
+    "aumento": "ninguno",
+    "optimizador": "adamw",
+    "lr": 0.0013229011988546843,
+    "weight_decay": 0.00017970251456573888,
+    "dropout": 0.263948245779351,
+    "lote": 32
+  }
+}

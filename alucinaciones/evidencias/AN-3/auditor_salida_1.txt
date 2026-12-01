@@ -1,0 +1,22 @@
+mlp    proceso nuevo, 1 hilo(s): pesos y pronóstico cbb510c625aaa34a 08fdb525e2a1f5fa 
+mlp    proceso nuevo, 1 hilo(s): pesos y pronóstico cbb510c625aaa34a 08fdb525e2a1f5fa 
+mlp    proceso nuevo, 4 hilo(s): pesos y pronóstico cbb510c625aaa34a 08fdb525e2a1f5fa 
+mlp    proceso nuevo, 8 hilo(s): pesos y pronóstico dbb33b7055ea94a0 bfee580f34d3a564 
+mlp    repetido=True otro_orden_de_origenes=True tras_alterar_RNG=True dejada_en_train=True filas_desordenadas(serie y calendario)=True
+mlp    pronosticar no consume RNG: True
+mlp    1 vs 4 hilos: dif. relativa máxima del punto = 0.00e+00
+gru    proceso nuevo, 1 hilo(s): pesos y pronóstico c87e4f9a4672047a 283bfb0dfba0ebde 
+gru    proceso nuevo, 1 hilo(s): pesos y pronóstico c87e4f9a4672047a 283bfb0dfba0ebde 
+gru    proceso nuevo, 4 hilo(s): pesos y pronóstico c87e4f9a4672047a 283bfb0dfba0ebde 
+gru    proceso nuevo, 8 hilo(s): pesos y pronóstico 993ba3daa34a69b8 2485f207baca7f68 
+gru    repetido=True otro_orden_de_origenes=True tras_alterar_RNG=True dejada_en_train=True filas_desordenadas(serie y calendario)=True
+gru    pronosticar no consume RNG: True
+gru    1 vs 4 hilos: dif. relativa máxima del punto = 0.00e+00
+lstm2  proceso nuevo, 1 hilo(s): pesos y pronóstico d785a187d89b00c0 8612b6fd56a9c002 
+lstm2  proceso nuevo, 1 hilo(s): pesos y pronóstico d785a187d89b00c0 8612b6fd56a9c002 
+lstm2  proceso nuevo, 4 hilo(s): pesos y pronóstico 2d2213d9c8f1ed38 20f363f279ee5b04 
+lstm2  proceso nuevo, 8 hilo(s): pesos y pronóstico a8a93f9232816ee4 43614b9bafa694fd 
+lstm2  repetido=True otro_orden_de_origenes=True tras_alterar_RNG=True dejada_en_train=True filas_desordenadas(serie y calendario)=True
+lstm2  pronosticar no consume RNG: True
+lstm2  1 vs 4 hilos: dif. relativa máxima del punto = 1.77e-07
+.venv/bin/python alucinaciones/evidencias/AN-3/auditor_1_bit_a_bit.py  1019,60s user 31,34s system 270% cpu 6:28,38 total

@@ -1,0 +1,206 @@
+{
+  "modelo": "red_mlp",
+  "fase": "validación",
+  "n_parametros": 14237,
+  "epocas": 11,
+  "mejor_epoca": 11,
+  "epoca_parada": 26,
+  "semilla": 2026,
+  "device": "cpu",
+  "metricas": {
+    "TODAS": {
+      "mae": 412.3150806568287,
+      "rmse": 592.6507052152789,
+      "mase": 1.1019330240821157,
+      "mase_12m": 0.9827469109573799,
+      "pinball_q0.5": 224.30556872332536,
+      "pinball_q0.75": 192.22901829849056,
+      "pinball_q0.9": 131.8751150173611,
+      "pinball_q0.95": 92.40715528700092,
+      "cobertura_q0.5": 0.4111111111111111,
+      "cobertura_q0.75": 0.7808641975308642,
+      "cobertura_q0.9": 0.8950617283950617,
+      "cobertura_q0.95": 0.9277777777777778
+    },
+    "por_ruta": {
+      "11001-15759": {
+        "mae": 895.325685402199,
+        "rmse": 1090.0185176557789,
+        "mase": 2.11372550742464,
+        "mase_12m": 1.8224267557467762,
+        "pinball_q0.5": 427.71271271882233,
+        "pinball_q0.75": 436.7872384530527,
+        "pinball_q0.9": 361.80935121889473,
+        "pinball_q0.95": 275.9757060185185,
+        "cobertura_q0.5": 0.3148148148148148,
+        "cobertura_q0.75": 0.44074074074074077,
+        "cobertura_q0.9": 0.5111111111111111,
+        "cobertura_q0.95": 0.5888888888888889
+      },
+      "11001-76001": {
+        "mae": 479.1186107494213,
+        "rmse": 595.2487010770636,
+        "mase": 0.6689109420366083,
+        "mase_12m": 0.6321408372858042,
+        "pinball_q0.5": 261.15215928819447,
+        "pinball_q0.75": 210.5625877097801,
+        "pinball_q0.9": 120.96044162326386,
+        "pinball_q0.95": 79.43710883246536,
+        "cobertura_q0.5": 0.5703703703703704,
+        "cobertura_q0.75": 0.8962962962962963,
+        "cobertura_q0.9": 0.9962962962962963,
+        "cobertura_q0.95": 1.0
+      },
+      "15759-11001": {
+        "mae": 353.50095033998844,
+        "rmse": 465.13643758564905,
+        "mase": 0.821920017841131,
+        "mase_12m": 0.7757108107616897,
+        "pinball_q0.5": 195.82614429615163,
+        "pinball_q0.75": 172.4234316225405,
+        "pinball_q0.9": 111.68216037326386,
+        "pinball_q0.95": 72.2000792100695,
+        "cobertura_q0.5": 0.4925925925925926,
+        "cobertura_q0.75": 0.9148148148148149,
+        "cobertura_q0.9": 0.9740740740740741,
+        "cobertura_q0.95": 0.9814814814814815
+      },
+      "52001-52356": {
+        "mae": 146.67186188874422,
+        "rmse": 193.22004794148188,
+        "mase": 0.9683574777739189,
+        "mase_12m": 0.8440935353926476,
+        "pinball_q0.5": 109.49486773455584,
+        "pinball_q0.75": 67.7700505009404,
+        "pinball_q0.9": 48.20808788158274,
+        "pinball_q0.95": 33.98099821867769,
+        "cobertura_q0.5": 0.22962962962962963,
+        "cobertura_q0.75": 0.8518518518518519,
+        "cobertura_q0.9": 0.9814814814814815,
+        "cobertura_q0.95": 1.0
+      },
+      "52356-52001": {
+        "mae": 211.26385678891782,
+        "rmse": 259.2115778655002,
+        "mase": 1.1947342215730878,
+        "mase_12m": 1.0661919834562017,
+        "pinball_q0.5": 112.19790355541087,
+        "pinball_q0.75": 102.1476944534867,
+        "pinball_q0.9": 61.9083764196325,
+        "pinball_q0.95": 41.08023039641207,
+        "cobertura_q0.5": 0.5148148148148148,
+        "cobertura_q0.75": 0.8629629629629629,
+        "cobertura_q0.9": 0.9814814814814815,
+        "cobertura_q0.95": 1.0
+      },
+      "76001-11001": {
+        "mae": 388.0095187717014,
+        "rmse": 494.03565740811894,
+        "mase": 0.8439499778433069,
+        "mase_12m": 0.7559175431011597,
+        "pinball_q0.5": 239.44962474681714,
+        "pinball_q0.75": 163.68310705114294,
+        "pinball_q0.9": 86.68227258752891,
+        "pinball_q0.95": 51.76880904586231,
+        "cobertura_q0.5": 0.34444444444444444,
+        "cobertura_q0.75": 0.7185185185185186,
+        "cobertura_q0.9": 0.9259259259259259,
+        "cobertura_q0.95": 0.9962962962962963
+      }
+    }
+  },
+  "tiempos": {
+    "curva_s": 11.50188932500896,
+    "ajuste_y_evaluacion_s": 6.549124647004646
+  },
+  "nota": "la época se eligió con estos mismos días de validación: las métricas son optimistas",
+  "evidencia": {
+    "particion_sha256": "7b248080d706460f4acdd17a19132568d0425d8a00a25d111e63d6a35b7aca29",
+    "demanda_diaria_sha256": "caa2d340e7163f57b641783dfa1a34a474dd8a64ff25f62077aa7291930faf9f",
+    "calendario_sha256": "c29dc412857e31bbbab647ae9d0f96a9b31deff8ad43fd7cde15790960ae2fb9",
+    "hilos": 1,
+    "version_torch": "2.15.0+cpu"
+  },
+  "config": {
+    "datos": {
+      "diaria": "data/processed/m1/demanda_diaria.parquet",
+      "inicio_entrenamiento": "2021-06-01",
+      "fin_busqueda": "2022-09-30",
+      "fin_entrenamiento": "2022-12-31",
+      "calendario": "data/processed/m1/calendario.parquet"
+    },
+    "particion": {
+      "horizonte": 30,
+      "validacion": {
+        "ultimo_origen": "2022-12-01",
+        "paso_dias": 7
+      },
+      "prueba": {
+        "ultimo_origen": "2023-12-01",
+        "n_origenes": 40,
+        "paso_dias": 7
+      }
+    },
+    "horizontes": {
+      "tramos": [
+        [
+          1,
+          7
+        ],
+        [
+          8,
+          14
+        ],
+        [
+          15,
+          30
+        ]
+      ]
+    },
+    "cuantiles": [
+      0.5,
+      0.75,
+      0.9,
+      0.95
+    ],
+    "predicciones": [
+      "results/data/m1/pred_test_ingenuo_estacional.parquet",
+      "results/data/m1/pred_test_regresion_calendario.parquet"
+    ],
+    "salida": {
+      "carpeta": "results/data/m1/redes"
+    },
+    "modelo": {
+      "tipo": "mlp",
+      "ventana": 28,
+      "capas": 2,
+      "unidades": 64,
+      "dim_embedding": 3,
+      "unidades_decodificador": 32,
+      "k_inicial_maximo": 1000
+    },
+    "perdida": {
+      "familia": "binomial_negativa",
+      "peso_cuantiles": 1.0
+    },
+    "regularizacion": {
+      "dropout": 0.1,
+      "weight_decay": 0.0001
+    },
+    "entrenamiento": {
+      "optimizador": "adam",
+      "lr": 0.001,
+      "tam_lote": 64,
+      "epocas": null,
+      "max_epocas": 200,
+      "paciencia": 15,
+      "recorte_gradiente": 1.0
+    },
+    "semillas": {
+      "base_seed": 2026,
+      "n": 30
+    },
+    "device": "cpu",
+    "hilos": 1
+  }
+}

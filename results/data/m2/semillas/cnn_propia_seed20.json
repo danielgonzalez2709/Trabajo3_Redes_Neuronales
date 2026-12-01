@@ -1,0 +1,141 @@
+{
+  "modelo": "cnn_propia",
+  "familia": "cnn_propia",
+  "run_id": 20,
+  "semilla": 2046,
+  "huella": "28be31287f34797ac6b8659af40477c5bc0fe7db9f233da93b2f34bbcce6b71e",
+  "hiperparametros": {
+    "bloques": 4,
+    "ancho_base": 32,
+    "aumento": "ninguno",
+    "optimizador": "adamw",
+    "lr": 0.0013229011988546843,
+    "weight_decay": 0.00017970251456573888,
+    "dropout": 0.263948245779351,
+    "lote": 32
+  },
+  "metricas_prueba": {
+    "n_prueba": 1090,
+    "exactitud": 0.4926605504587156,
+    "f1_macro": 0.4268191080859555,
+    "precision_macro": 0.396447419935792,
+    "sensibilidad_macro": 0.49132920422498944,
+    "por_clase": {
+      "other_activities": {
+        "precision": 0.26406926406926406,
+        "sensibilidad": 0.3446327683615819,
+        "f1": 0.29901960784313725,
+        "n": 177
+      },
+      "safe_driving": {
+        "precision": 0.5813953488372093,
+        "sensibilidad": 0.6944444444444444,
+        "f1": 0.6329113924050633,
+        "n": 252
+      },
+      "talking_phone": {
+        "precision": 0.0,
+        "sensibilidad": 0.0,
+        "f1": 0.0,
+        "n": 227
+      },
+      "texting_phone": {
+        "precision": 0.65,
+        "sensibilidad": 0.5021459227467812,
+        "f1": 0.5665859564164649,
+        "n": 233
+      },
+      "turning": {
+        "precision": 0.48677248677248675,
+        "sensibilidad": 0.9154228855721394,
+        "f1": 0.6355785837651122,
+        "n": 201
+      }
+    },
+    "orden_clases": [
+      "other_activities",
+      "safe_driving",
+      "talking_phone",
+      "texting_phone",
+      "turning"
+    ],
+    "matriz_confusion_ejes": "filas = verdad, columnas = predicción",
+    "matriz_confusion": [
+      [
+        61,
+        36,
+        0,
+        10,
+        70
+      ],
+      [
+        35,
+        175,
+        0,
+        20,
+        22
+      ],
+      [
+        92,
+        37,
+        0,
+        30,
+        68
+      ],
+      [
+        32,
+        50,
+        0,
+        117,
+        34
+      ],
+      [
+        11,
+        3,
+        0,
+        3,
+        184
+      ]
+    ]
+  },
+  "metricas_validacion": {
+    "f1_macro": 0.43847167967300804,
+    "exactitud": 0.5114573785517873,
+    "perdida": 1.7746602730069216
+  },
+  "epoca_parada": 7,
+  "epocas_corridas": 12,
+  "device": "cuda",
+  "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "tiempo_entrenamiento_s": 94.25333730000057,
+  "tiempo_por_epoca_s": 7.854444775000047,
+  "memoria_max_cuda_mb": 961.97314453125,
+  "n_parametros": {
+    "entrenables": 390181,
+    "totales": 390181
+  },
+  "evidencia": {
+    "huella_particion": "e0a6b55a0ac2f80964a4dc71a1b0df747c5073d78eb3907454c0f28487747370",
+    "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e",
+    "sha256_imagenes_train_validacion": "ff061f712e5e269944b8f30f4dc62a7b601f99ab033abbba25e94234ffe663f6",
+    "n_imagenes_train_validacion": 6186,
+    "max_por_clase": null,
+    "sha256_imagenes_declarado": "97d8d51e2051aef039f3aceef52ce5ba9ee0d6811a7d918d60e431b98dfbfe2c",
+    "preprocesado": {
+      "tamano": 224,
+      "media": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "desviacion": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "huella_hiperparametros": "379c233502b36f67a8cac755c2f0213aa00e42fb499c7e0e171dd3bf3e6cf997",
+    "huella": "28be31287f34797ac6b8659af40477c5bc0fe7db9f233da93b2f34bbcce6b71e"
+  },
+  "tiempo_s": 94.73568779999914
+}

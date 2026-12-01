@@ -78,6 +78,18 @@ def test_correr_demo_ok_pasa_cambios_y_salida_temporal(carpeta_demo: Path, capsy
     assert "$ python run.py m1 --config demo.yaml" in capsys.readouterr().out
 
 
+def test_correr_demo_no_muestra_la_ruta_de_la_carpeta_temporal(carpeta_demo: Path, capsys):
+    """Lo impreso queda en el .ipynb versionado: la carpeta temporal (lleva el usuario del equipo) se muestra con un rótulo.
+    `salida` conserva el texto tal cual para quien lo necesite."""
+    (carpeta_demo / "run.py").write_text("import sys\nprint('carpeta:', sys.argv[-1].split('=', 1)[1])\n", encoding="utf-8")
+    res = notebooks.correr_demo(_demo(salida_temporal="salida.carpeta"), "m1")
+    impreso = capsys.readouterr().out
+    temporal = res["salida"].split("carpeta: ", 1)[1].strip()
+    assert "demo_m1_" in temporal
+    assert temporal not in impreso
+    assert "salida.carpeta=<carpeta temporal>" in impreso and "carpeta: <carpeta temporal>" in impreso
+
+
 def test_correr_demo_error_devuelve_codigo_y_muestra_stderr(carpeta_demo: Path, capsys):
     (carpeta_demo / "run.py").write_text("import sys\nprint('algo salio mal', file=sys.stderr)\nsys.exit(3)\n",
                                          encoding="utf-8")

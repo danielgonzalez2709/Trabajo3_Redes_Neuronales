@@ -174,7 +174,7 @@ modificaciones posteriores solo se documentan aquí). Excepciones que este mismo
    nulos si se usara 2024 (la serie de M1 llega a 2023-12-31, y el calendario va hasta 2024-12-31).
 5. 1-ene-2024 en Pasto e Ipiales (festivo): ningún acto lo cubre (el calendario 2023 termina el 31-dic y el de 2024 empieza el 2-ene). Por la regla de vacíos sin fuente
    (punto 4) vale **nulo** (clave `vacios` del yaml). Antes valía falso, un falso «hay clases» en un festivo (corrección de la verificación CA-1). Por eso Pasto e Ipiales tienen 4 nulos, no 3.
-5b. **Cali 2023**: el afiche se contradice (30-ene-2023 es a la vez el último día del receso, p. 4, y el primer día de clases, p. 3; las semanas lectivas suman 9+11+11+8 = 39; la semana del 26-jun al 2-jul no tiene rótulo). Se mantiene el valor literal del cuadro de receso (2023-01-30 = receso). **Decisión pendiente de Camila.**
+5b. **Cali 2023**: el afiche se contradice (30-ene-2023 es a la vez el último día del receso, p. 4, y el primer día de clases, p. 3; las semanas lectivas suman 9+11+11+8 = 39; la semana del 26-jun al 2-jul no tiene rótulo). Se mantiene el valor literal del cuadro de receso (2023-01-30 = receso). **[DECIDIDO, Camila, 29-nov]: se mantiene 2023-01-30 = receso** (literal del cuadro de receso).
 6. Los rangos que cruzan el fin del periodo (p. ej. 2024-12-02..2025-01-12) se recortan a 2024-12-31.
 
 ### Modificaciones posteriores (solo documentadas; no entran en la columna) y casos dudosos de conocibilidad (informe §5)

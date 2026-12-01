@@ -121,7 +121,9 @@ meta:
         solo pide «garantizar los descansos necesarios». Supuesto: 7 h de conducción dentro de la jornada máxima
         diaria de 8 h; la hora restante cubre pausas y tareas en terminal (el alistamiento no se cuenta como
         conducción). Con s = 1: 7 · 6 = 42 h ≤ jornada_max_semanal_h. LIMITACIÓN: eso cumple la jornada semanal solo
-        si la hora de pausa NO es tiempo a disposición del empleador; si lo fuera, serían 8 · 6 = 48 h > 42 h.
+        si la hora de pausa NO es tiempo a disposición del empleador; si lo fuera, serían 8 · 6 = 48 h > 42 h. [DECIDIDO, Camila, 29-nov] Se mantiene el
+        supuesto (sin fuente que lo resuelva); si la pausa contara, la jornada efectiva debería bajar (p. ej. 6 h de conducción +
+        1 h de pausa = 7 h × 6 = 42 h): se trata como sensibilidad en CA-6.
         SUPUESTO de la ec. (5a) [DECIDIDO, Camila, 26-nov, CA-3c]: con k conductores a bordo cada uno maneja t / k
         horas por pierna y el relevo que descansa a bordo no consume jornada. [DECIDIDO, Camila, 26-nov, CA-3d]
         k = max(k_norma, ⌈t / J_ef⌉), así que t / k ≤ J_ef siempre (con t = 7,5 h y k = 1 un conductor manejaría
