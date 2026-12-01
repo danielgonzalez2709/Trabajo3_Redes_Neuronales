@@ -31,7 +31,29 @@ La licencia del conjunto es CC BY-SA 4.0, que exige atribución y compartir igua
 - *Días sin registro.* Mayo de 2021 está casi vacío: 82 de los 186 días-ruta (6 series × 31 días) sin registro, con el 0 como imputación y no como observación (`data/processed/m1/resumen_datos.json`: `regla_sin_registro` y `por_ruta.*.dias_sin_registro`; columna `sin_registro` de `demanda_diaria.parquet`). Tratar ese 0 como demanda enseñaría al modelo una caída que no ocurrió, y el protocolo exige enmascararlo.
 - *Cobertura.* Son seis series de tres corredores y el periodo 2021–2023. No representan a todo el país ni a otras empresas.
 
-**Qué hace el proyecto para mitigar.** Los intervalos de predicción (cuantiles) se reportan junto al valor puntual para que quien decida vea la incertidumbre, y la política de flota se prueba contra las preguntas de negocio y no contra una sola cifra. <!-- revisar: Camila — confirmar con la sección 05 (operación) que los resultados reportan cuantiles y política de flota, y enlazarla aquí. -->
+**Qué pasa si se programa con el pronóstico puntual.** En la evaluación ex post del horizonte de prueba (30 días desde el origen 2023-12-01), el pronóstico puntual de la GRU deja la flota por debajo de lo que la demanda observada habría exigido en los tres corredores. Los valores son el pico diario de vehículos y de conductores de nómina diaria (`results/data/m1/negocio/resumen.json`, `contraste_observado`):
+
+::: tabla m1-etica-contraste
+Título: Pico diario de vehículos y de conductores por corredor en los 30 días de prueba: pronóstico puntual, demanda q0,9 y demanda observada
+Fuente: `results/data/m1/negocio/resumen.json`, `contraste_observado.corredores` (campos `punto`, `q0.9` y `observado`; `vehiculos_max` y `conductores_max`). Los porcentajes y el TOTAL de lo observado son cálculo propio (déficit = 1 − punto / observado; TOTAL = suma de los corredores). Es una evaluación ex post: la demanda observada del horizonte no se conoce el día del origen.
+
+| Corredor | Vehículos: punto / q0,9 / observado | Conductores: punto / q0,9 / observado | Déficit del puntual (vehículos) |
+|---|---:|---:|---:|
+| Bogotá–Sogamoso | 80 / 115 / 139 | 408 / 590 / 711 | 42,4 % |
+| Bogotá–Cali | 99 / 123 / 118 | 416 / 513 / 493 | 16,1 % |
+| Pasto–Ipiales | 35 / 46 / 38 | 116 / 152 / 126 | 7,9 % |
+| TOTAL | 214 / 284 / 295 | 940 / 1 255 / 1 330 | 27,5 % |
+:::
+
+[[tab:m1-etica-contraste]] muestra que el puntual se queda corto en las tres rutas: 214 vehículos frente a 295 observados (el total del puntual es de `totales.punto`; el observado, suma propia) y 940 conductores frente a 1 330. Las consecuencias recaen en dos grupos. Los pasajeros se quedan sin silla en los días de pico, y esa demanda no atendida no deja rastro en la serie, porque la serie solo cuenta a quienes abordaron. A los conductores les tocaría cubrir el pico con la nómina del puntual, es decir, con más horas por persona que las de la jornada efectiva supuesta (7 h; `configs/m1/operacion.yaml`). Esa jornada es un supuesto del equipo sin norma primaria (véase arriba), de modo que el exceso no puede medirse contra un tope legal. <!-- revisar: Camila — la consecuencia para los conductores («más horas por persona») es una inferencia del modelo operativo, no una medición de jornadas reales. -->
+
+**Ni el cuantil 0,9 alcanza siempre.** En Bogotá–Sogamoso la flota con q0,9 es de 115 vehículos frente a 139 observados, y los conductores son 590 frente a 711 (misma tabla). La cobertura del q0,9 de la GRU en la ruta 11001-15759 en prueba es 0,887 (`results/data/m1/summary.json`, `modelos.red_gru.por_ruta.11001-15759.cobertura_q0.9.media` = 0,8868, media de 30 semillas), por debajo del 0,90 nominal; en la ruta inversa 15759-11001 es 0,988. En Bogotá–Cali y Pasto–Ipiales el q0,9 sí cubre el pico observado (123 frente a 118 y 46 frente a 38 vehículos). Por eso el blog muestra los cuantiles en lugar de un solo número y presenta la elección del cuantil como una decisión de negocio, que pondera el costo de un pasajero sin atender frente al de un vehículo sobrante; esos costos no tienen fuente oficial (sección «M1 — Operación y dimensionamiento», parámetros operativos). <!-- revisar: Camila — confirmar que «0,887» es la cobertura en prueba de la GRU y no la de validación; el valor sale de `summary.json`, `modelos.red_gru`. -->
+
+**Qué significa «flota con q0,9».** Es la flota que atiende la demanda del cuantil 0,9 de cada día, y no una flota con «90 % de confianza» de que alcance durante los 30 días: el cuantil se aplica día a día, y aun día a día la cobertura medida en prueba queda por debajo del 0,90 nominal en Bogotá→Sogamoso (0,887). Presentarla como «90 % de seguridad» induciría una falsa tranquilidad.
+
+**La recomendación de arriendo depende de supuestos.** La recomendación de arrendar flota en temporada alta (10 a 31 de diciembre de 2023; 47 vehículos adicionales con q0,9, `resumen.json`, `adicionales`) es cualitativa. Descansa en tiempos de recorrido y de ciclo, en una ocupación objetivo de 0,61, en una jornada efectiva de 7 h y en un ausentismo de 0,09, todos supuestos del equipo sin fuente oficial, y en una comparación cualitativa, porque no hay costos en pesos con fuente oficial (`docs/investigacion/CA-6_costos_flota.md`; sección «M1 — Operación y dimensionamiento», parámetros y respuesta a la pregunta 4). La sensibilidad del blog indica que un error de ±10 % en la demanda o en la ocupación mueve la flota total entre 9 y 11 %. No es una optimización de costos ni debe usarse para contratar sin revisar esos supuestos con datos de la empresa.
+
+**Qué hace el proyecto para mitigar.** Los cuantiles se reportan junto al valor puntual para que quien decida vea la incertidumbre (variante principal q0,9, con el puntual como contexto), la evaluación contra lo observado se declara ex post y no como criterio de decisión, y la política de flota se discute contra las preguntas de negocio y la sensibilidad, no contra una sola cifra. Se enlaza con la sección «M1 — Operación y dimensionamiento». <!-- revisar: Camila — confirmar la redacción de la mitigación. -->
 
 ### M2: conducción distractiva (imágenes)
 
@@ -80,8 +102,8 @@ Fuente: Elaboración propia a partir de docs/investigacion/ (DA-2, JO-1, JJ-1, C
 
 | Sistema | Riesgo | Mitigación en el proyecto | Estado |
 |---|---|---|---|
-| M1 (demanda) | Subestimar la demanda en picos porque la serie está censurada por la oferta | Reportar cuantiles; discutir la limitación; no presentar el pronóstico como demanda latente | Documentado |
-| M1 (conductores) | Sobrecarga de conductores si se programa con un pronóstico bajo; topes de jornada sin norma primaria hallada | No usar cifras de jornada sin fuente primaria; declarar los `TODO(cita)` de CA-2 | Documentado, con `TODO(cita)` abiertos |
+| M1 (demanda) | Subestimar la demanda en picos porque la serie está censurada por la oferta | Reportar cuantiles (q0,9 como variante principal) junto al puntual; discutir la limitación; no presentar el pronóstico como demanda latente ni la flota q0,9 como «90 % de confianza» | Documentado; el q0,9 no cubre el pico observado en Bogotá–Sogamoso (115 frente a 139 vehículos) |
+| M1 (conductores) | Sobrecarga de conductores si se programa con un pronóstico bajo; topes de jornada sin norma primaria hallada | No usar cifras de jornada sin fuente primaria; declarar los `TODO(cita)` de CA-2; mostrar el déficit del puntual frente a lo observado (940 frente a 1 330 conductores) | Documentado, con `TODO(cita)` abiertos |
 | M1 (datos) | Reidentificación | Datos agregados sin personas; licencia CC BY-SA 4.0 atribuida | Bajo riesgo, documentado |
 | M2 (conducción) | Rostros visibles, redistribución prohibida por el Data Use Agreement frente a CC BY 4.0 | Ninguna aplicada aún: el repositorio público versiona las 7 276 imágenes 224×224 (D1); no se publican las originales ni se reidentifica | Decisión humana pendiente (JO-11, José y Daniel; JO-1, C-6) |
 | M2 (alertas) | Falsos positivos (sanción injusta) y falsos negativos (falsa seguridad); vigilancia laboral | Reportar errores por clase; definir qué se registra antes de desplegar | Pendiente: José (JO-2) |
