@@ -1,0 +1,66 @@
+# M2 — demo en vivo en CPU (JO-10, parte 1): las dos redes con los hiperparámetros YA elegidos en la búsqueda (sin búsqueda nueva),
+# sobre un submuestreo de imágenes, pocas épocas y pocas semillas; corre en < 2 min en CPU y sin internet.
+# Uso: .venv/bin/python run.py m2 --config configs/m2/demo.yaml [--set entrada.max_por_clase=8] [--set entrenamiento.epocas_max=3]
+#      [--set semillas.n_corridas=2] [--set modelos.cnn_propia.hiperparametros.lr=0.001] [--set modelos.ajuste_fino.ejecutar=false]
+# Claves útiles para la sustentación:
+#   entrada.max_por_clase      imágenes por clase en train, validación y prueba (más = más lento y menos ruidoso)
+#   entrenamiento.epocas_max   épocas máximas; entrenamiento.paciencia = épocas sin mejorar antes de parar
+#   semillas.n_corridas        semillas por red (corrida k usa base_seed + k, núcleo §7.1); semillas.base_seed
+#   modelos.<red>.ejecutar     false = no correr esa red
+#   modelos.<red>.hiperparametros.<h>   cambia un hiperparámetro (null = el elegido en la búsqueda; cnn_propia: bloques, ancho_base,
+#                              aumento, optimizador, lr, weight_decay, dropout, lote; ajuste_fino: descongelar, aumento, optimizador,
+#                              lr, factor_lr_cabeza, weight_decay, dropout, lote)
+#   entrenamiento.paciencia    con el tope de 3 épocas casi nunca se activa; solo importa si se suben las épocas
+#   modelos.<red>.config       config de semillas de la red (JO-6): hereda de la búsqueda (JO-5) los hiperparámetros ELEGIDOS; la demo
+#                              solo la achica (imágenes, épocas, semillas) y no hace búsqueda nueva
+# Costo medido (CPU, 10 por clase, 3 épocas): ~11 s por semilla de la CNN propia y ~14 s del ajuste fino; total ~55 s con 2 semillas.
+# Escribe SOLO bajo salida.carpeta (results/data/m2_demo, en .gitignore; los pesos en <carpeta>/modelos/): una sola clave para
+# redirigir todo. Se niega a escribir sobre results/data/m2 (o cualquier carpeta que lo contenga): si falla con «versionado»,
+# redirigir con --set salida.carpeta=results/data/m2_demo. No reanuda: cada corrida reentrena. La regresión logística no se
+# recalcula: se lee de salida.referencia (los resultados reales). La demo no reemplaza ni se compara en igualdad con ellos.
+
+etapa: demo                      # experimento.main despacha por esta clave
+device: cpu
+
+semillas:
+  base_seed: 2026
+  n_corridas: 2
+
+entrada:
+  max_por_clase: 10              # submuestreo por clase, con su propio flujo aleatorio (entrenamiento.submuestrear)
+
+entrenamiento:
+  epocas_max: 3
+  paciencia: 3
+  lote_evaluacion: 128
+
+# hiperparametros: null = el valor elegido en la búsqueda; un valor lo sobrescribe (solo en la demo).
+modelos:
+  cnn_propia:
+    config: configs/m2/semillas_cnn_propia.yaml
+    ejecutar: true
+    hiperparametros:
+      bloques: null           # bloques conv–BN–ReLU–pool
+      ancho_base: null        # canales del primer bloque
+      aumento: null           # ninguno | suave | fuerte (solo en train)
+      optimizador: null       # AdamW | SGD
+      lr: null                # tasa de aprendizaje
+      weight_decay: null      # regularización L2
+      dropout: null           # dropout de la cabeza
+      lote: null              # tamaño de lote
+  ajuste_fino:
+    config: configs/m2/semillas_ajuste_fino.yaml
+    ejecutar: true
+    hiperparametros:
+      descongelar: null       # layer4 | layer3+layer4 | todo
+      aumento: null           # ninguno | suave | fuerte (solo en train)
+      optimizador: null       # AdamW | SGD
+      lr: null                # tasa de aprendizaje
+      factor_lr_cabeza: null  # factor del lr de la cabeza
+      weight_decay: null      # regularización L2
+      dropout: null           # dropout de la cabeza
+      lote: null              # tamaño de lote
+
+salida:
+  carpeta: results/data/m2_demo
+  referencia: results/data/m2/summary.json     # solo lectura

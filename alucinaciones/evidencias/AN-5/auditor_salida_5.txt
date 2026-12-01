@@ -1,0 +1,12 @@
+T3 real pasa en esta máquina: ['red_mlp', 'red_gru'] | oficial True | semillas 30 | mejor_red red_gru
+evidencia: {'particion_sha256': '7b248080', 'busqueda_sha256': '8af0e4f4', 'demanda_diaria_sha256': 'caa2d340', 'calendario_sha256': 'c29dc412', 'hpo_ensayos_sha256': '9bc85f8c', 'red_sha256': '03756b88', 'codigo_sha256': '5e28d66b', 'version_torch': '2.15.0+cpu', 'version_numpy': '2.5.5', 'version_pandas': '3.1.1', 'version_python': '3.12.16', 'hilos': 1, 'device': 'cpu', 'cpu': '/x86_64/AVX2', 'oficial': True}
+git status de hpo y red_*.yaml: ''
+¿mejor_red.json / semillas / summary reales ya existen? []
+mlp: params ganadora == ensayo 24: True; media = media de sus semillas: True; es el argmin del top-3: True; top-3 = 3 mejores ensayos: True; desviación de las semillas (ddof=1): 0.0129
+secuencial: params ganadora == ensayo 24: True; media = media de sus semillas: True; es el argmin del top-3: True; top-3 = 3 mejores ensayos: True; desviación de las semillas (ddof=1): 0.0215
+red_mlp run_id 0: ahora 87/102, AN-4 {'mejor_epoca': 87, 'epoca_parada': 102}, igual=True, 143 s, val mínima 7.5577, última 7.5886
+red_mlp run_id 1: ahora 23/38, AN-4 {'mejor_epoca': 23, 'epoca_parada': 38}, igual=True, 42 s, val mínima 7.5943, última 7.5989
+red_mlp run_id 2: ahora 32/47, AN-4 {'mejor_epoca': 32, 'epoca_parada': 47}, igual=True, 56 s, val mínima 7.5928, última 7.6409
+red_mlp run_id 3: ahora 60/75, AN-4 {'mejor_epoca': 60, 'epoca_parada': 75}, igual=True, 86 s, val mínima 7.5894, última 7.5898
+red_mlp run_id 4: ahora 27/42, AN-4 {'mejor_epoca': 27, 'epoca_parada': 42}, igual=True, 53 s, val mínima 7.6108, última 7.6132
+red_gru run_id 1: ahora 35/50, AN-4 {'mejor_epoca': 35, 'epoca_parada': 50}, igual=True, 337 s, val mínima 50.1559, última 57.3996

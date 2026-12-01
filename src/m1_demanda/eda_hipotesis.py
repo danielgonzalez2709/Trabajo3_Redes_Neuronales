@@ -356,7 +356,8 @@ def construir_implicaciones(res: dict) -> dict:
     """Implicaciones para el modelado (sección 6) con la cifra que respalda cada una. Todas [PROPUESTO] (Camila decide)."""
     p, s, c = res["params"], res["hallazgos"]["salto_transito"], _calc_implicaciones(res)
     inicio, ultimo_origen = p["inicio_analisis"], p["ultimo_origen_test"]
-    salto = (f"{s['ruta_id']} razón de tránsito {_n(s['razon_transito'])} entre {s['meses_antes'][1]} y {s['meses_despues'][0]}"
+    salto = (f"{s['ruta_id']} razón de tránsito {_n(s['razon_transito'])} entre {s['meses_antes'][0]}…{s['meses_antes'][1]} "
+             f"y {s['meses_despues'][0]}…{s['meses_despues'][1]}"
              if s.get("disponible") else s["motivo"])
     antes_inicio = (f"todos antes de {inicio}" if c["ultimo_sin_registro"] and c["ultimo_sin_registro"] < inicio
                     else f"el último el {c['ultimo_sin_registro']}")

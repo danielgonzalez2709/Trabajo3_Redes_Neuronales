@@ -1,0 +1,41 @@
+H0 sin cambios: PASA | mejor_red=red_gru
+H1 ganadora.params editados + red_mlp.yaml igual (no es ningún ensayo): PASA | mejor_red=red_gru
+H2 otro candidato del top-3 tiene MASE media menor que la ganadora: PASA | mejor_red=red_gru
+H3 mase_media de la ganadora y del candidato editadas a 0,9 (≠ media de sus semillas, 1,10): cambia mejor_red: PASA | mejor_red=red_mlp
+H4 mejor_epoca de la reevaluación editada (control): PASA | mejor_red=red_gru  (con correr_semilla simulado no se compara; ver H4b)
+H4b ídem con la corrida real: ValueError: run_id 0 no reproduce la curva de AN-4 (R10): mejor_epoca: ahora 2, en AN-4 99. Detén la corrida y revisa máquina, `hilos`, datos y versión de torch; no se evaluó la prue
+H5 la reevaluación se recorta a 1 semilla (control solo de run_id 0): PASA | mejor_red=red_gru
+H6 hpo con nombre correcto en OTRA carpeta (--set experimento.hpo): PASA | mejor_red=red_gru
+
+base con 30 (simulada): PASA; oficial=True; media MASE red_mlp=1.8708
+J1 MASE editada a mano en los JSON (el parquet dice otra cosa): PASA; media=0.1000, oficial=True
+J2 las 3 peores semillas pasadas a «fallida» (sus pred y .pt siguen ahí): PASA; media=1.8463, n_validas=27, oficial=True
+J3 una semilla escrita con OTRO experimento.py: PASA; ¿lo dice el summary? False
+J4 cpu distinta en la evidencia: ValueError: Hay semillas de otra corrida o incompletas: <tmp>/res/semillas/red_mlp_seed1.json: evidencia.cpu: archivo 'otra', ahora '/x86_64/AVX2'. No se mezclan: borr
+J5 cadena `cpu` de esta máquina (¿identifica el modelo?): '/x86_64/AVX2'
+J6 pred_test reemplazado por la semilla 7: ValueError: Hay semillas de otra corrida o incompletas: <tmp>/res/semillas/red_mlp_seed0.json: cambió <tmp>/res/pred_test_red_mlp.parquet. No se mezclan
+J7 mejor_epoca/epocas editadas en el JSON (la curva dice otra cosa): PASA
+
+N1 ampliar de 30 a 40 tras ver el summary: PASA; n=40, oficial=True
+N2 reducir a 10 con summary de 30: ValueError: <tmp>/res/summary.json resume 30 semillas y esta corrida pide 10: no se reemplaza. Usa las mismas semillas, bórralo o usa otra carpeta (--set experimento.c
+N3 ídem borrando antes summary.json: PASA; oficial=False
+
+R1 el parquet del ingenuo presentado como regresion_calendario (--set experimento.referencias): PASA; oficial=True; MASE regresión=1.573 (verdadera 2.392)
+R2 ¿hay SHA-256 de los parquet de referencia en el summary?: False
+
+V1 en vivo con carpeta oficial: ValueError: En vivo (experimento.redes: null), experimento.carpeta debe terminar en _demo o estar dentro de una carpeta así, para no pisar los resultados oficiales; es '<tmp>
+V2 en vivo con x_demo/../res: ValueError: En vivo (experimento.redes: null), experimento.carpeta debe terminar en _demo o estar dentro de una carpeta así, para no pisar los resultados oficiales; es '<tmp>
+V3 en vivo con res_demo → enlace a la oficial: ValueError: En vivo (experimento.redes: null), experimento.carpeta debe terminar en _demo o estar dentro de una carpeta así, para no pisar los resultados oficiales; es '<tmp> | oficial intacta=True
+V4 carpeta _demo legítima cuya subcarpeta semillas es un enlace a la oficial: PASA | oficial intacta=False
+V5 corrida OFICIAL en una carpeta *_demo y después una demo ahí: oficial: PASA (248 archivos); demo: PASA → quedan 13 archivos
+V6 en vivo con 30 semillas: PASA; oficial=False, evidencias oficial={False}, mejor_red=None
+V7 JSON de semillas en vivo copiados a la carpeta oficial: ValueError: Hay semillas de otra corrida o incompletas: <tmp>/res/semillas/red_mlp_seed0.json: evidencia.hpo_ensayos_sha256: archivo None, ahora '7ac029f1686cbd2a908c6
+V8 ídem con la evidencia reescrita a mano (falsificación completa): PASA
+F1 sin error
+M1 salida de una corrida parcial:
+   Corrida oficial: 2 semillas; run_ids [0] de ['red_mlp', 'red_gru']
+   [red_mlp] run_id 0 semilla 2026: completada, época 2/2, 5 s
+   [red_gru] run_id 0 semilla 2026: completada, época 2/2, 6 s
+   summary.json no se escribe: faltan 2 semillas: red_mlp_seed1, red_gru_seed1
+   
+M2 archivos con métricas o y de prueba que ya existen tras la primera semilla: ['res/pred_test_red_gru.parquet', 'res/pred_test_red_mlp.parquet', 'res/semillas/pred/red_gru_seed0.parquet', 'res/semillas/pred/red_mlp_seed0.parquet', 'res/semillas/red_gru_seed0.json', 'res/semillas/red_mlp_seed0.json']

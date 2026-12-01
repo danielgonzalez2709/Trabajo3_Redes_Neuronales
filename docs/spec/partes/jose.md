@@ -218,6 +218,142 @@ Métricas sobre test; galería de 10 aciertos y 10 errores; Grad-CAM (Selvaraju 
 agrupación sin alerta / con alerta justificada; curva de falsas alarmas y no detectadas por 1.000 imágenes vs. umbral; umbral
 elegido según costo relativo (en `configs/m2/alertas.yaml`).
 
+**[DECIDIDO, José, 30-nov] (JO-7; Anexo M2, tareas 6 y 7; figuras mínimas «matriz de confusión del mejor modelo» y «mapas de
+interpretabilidad sobre aciertos y errores»).**
+- D1. Sin reentrenar: se usan los modelos finales (semilla 0) de `models/m2/{ajuste_fino,cnn_propia}.pt`. Mejor modelo =
+  ajuste fino (por la media de F1 macro de VALIDACIÓN de las 30 semillas; la logística, su F1 de validación con el C
+  elegido; no por la semilla 0). [Corregido, José, 30-nov, JO-8 D12(c): antes se elegía con la media de PRUEBA; el modelo
+  elegido no cambia.] Todo en CPU.
+- D2. Grad-CAM (Selvaraju et al., `TODO(cita)` hasta JO-9/JO-11) sobre la salida de `mapas()` (el tensor al que se aplica el
+  GAP), respecto al logit de la clase predicha (antes del softmax), con ReLU final; se calcula con autograd y se contrasta
+  con CAM (Σ w_c·mapa con `cabeza.weight`).
+- D3. Galerías del mejor modelo, selección reproducible (semilla 2026), a lo sumo una imagen por `grupo_duplicado`: 10 aciertos
+  (2 por clase) y 10 errores repartidos entre los pares (verdadera → predicha) más frecuentes de su matriz de confusión. Las
+  mismas 20 imágenes se muestran con el mapa de las dos redes, lado a lado.
+- D4. Prueba automática CAM ≡ Grad-CAM con los dos modelos reales (condición (6) de §3.0): H·W·Grad-CAM = ReLU(CAM), todas
+  las clases, float64.
+- D5. Sin métrica cuantitativa de «mira al conductor» (no hay anotación de su ubicación): análisis cualitativo, declarado.
+  Las explicaciones de los errores las escribe o revisa José (blog).
+- D6. `python run.py m2 --config configs/m2/interpretabilidad.yaml` (`etapa: interpretabilidad`); datos en
+  `results/data/m2/interpretabilidad/`; figuras (matriz de confusión, galerías, mapas) en `src/viz/figs_m2.py` vía
+  `run.py figures`.
+- D7. [DECIDIDO, José, 30-nov, tras los revisores] (a) `verificacion.atol_probabilidad` = 0,01 y `exigir_misma_clase` = false:
+  en CPU float32 la CNN propia cambia de clase en `m2_00193` frente a JO-6 (GPU, AMP fp16; margen 0,0016; |Δp| máx. 4,4e-3);
+  métricas y clase de Grad-CAM salen siempre del CSV oficial de JO-6 y cada cambio queda en
+  `resumen.json["reproduccion_jo6"]`; se declara que el umbral se fijó después de medir. (b) `errores_por_par` = 2 (5 pares
+  × 2: muestra la variedad de errores, no solo el par dominante). (c) Grad-CAM pintado con viridis (el de la app, DA-7).
+- Resultado (30-nov, CPU ≈ 50 s): ajuste fino exactitud 0,720, F1 macro 0,727; CNN propia 0,425 / 0,361 (sensibilidad de
+  `safe_driving` 0,016). Error dominante del mejor modelo: `safe_driving` → `other_activities` (121). CAM vs. Grad-CAM:
+  diferencia relativa ≤ 7,2e-16. Cita verificada: Selvaraju et al. (2019/2020), IJCV, DOI 10.1007/s11263-019-01228-7
+  (arXiv:1610.02391v4).
+
+**[DECIDIDO, José, 30-nov] (JO-8; Anexo M2, preguntas de negocio 1–3; figura mínima «falsas alarmas y distracciones no
+detectadas por debajo del umbral de alerta»).**
+- D8. Agrupación: «sin alerta» = `safe_driving`, `turning`; «con alerta» = `texting_phone`, `talking_phone`,
+  `other_activities`. Justificación: la fuente define `turning` como «the driver is turning the car, requiring full attention»
+  (`results/data/m2/eda/procesado.json`), una maniobra legítima; alertarla causaría fatiga de alertas. Costo declarado: una
+  distracción que el modelo toma por giro no alerta. Cambia `grupo_alerta` de `meta.json` en JO-9 (avisar a Daniel).
+- D9. Puntaje P(con alerta) = Σ probabilidades de las clases «con alerta»; hay alerta si P ≥ umbral (contrato
+  `app/lib/contratos.ts`). Unidad = imagen: el conjunto no trae secuencias, así que no hay agrupación temporal (se declara).
+- D10. Modelo: el mejor (ajuste fino, semilla 0; JO-7 D1), sin reentrenar. El umbral se elige con predicciones de
+  VALIDACIÓN (calculadas en CPU para esta tarea); la prueba se evalúa una sola vez y se reporta (CSV oficial de JO-6).
+- D11. Criterio: minimizar FA + c·ND por 1.000 imágenes, con c = 5 (una distracción no detectada cuesta 5 falsas alarmas),
+  fijado antes de ver resultados; sensibilidad con c ∈ {1, 2, 10}. Parámetros en `configs/m2/alertas.yaml`.
+- D12 [DECIDIDO, José, 30-nov] (JO-8, tras revisor-spec y auditor-fugas): (a) rejilla de umbrales 0,01…0,99 paso 0,01;
+  empate de costo → umbral mayor (tolerancia relativa 1e-9); `tabla_blog` = 0,1…0,9. (b) `atol_f1_validacion` y
+  `atol_exactitud_validacion` = 0,01 para la reproducción en CPU de la validación de JO-6 (medido: coincide, 0,81830).
+  (c) JO-7 D1 eligió el mejor modelo por F1 macro de PRUEBA y JO-8 lo hereda; por validación gana el mismo (ajuste fino
+  0,8155 frente a CNN propia 0,4410 y logística 0,5295; `test_fuga_el_mejor_modelo_tambien_gana_por_validacion`): el
+  criterio de JO-7 D1 pasa a VALIDACIÓN (ver D1). (d) El diagnóstico «mínimo en prueba 0,11» de `JO-8_negocio.md` no se usa
+  para cambiar el umbral.
+- Resultado (30-nov, CPU ≈ 26 s): c = 5 → umbral 0,20; prueba: 205,5 falsas alarmas y 15,6 no detectadas por 1.000
+  imágenes; alerta en el 77,4 % de las imágenes (58,4 % son distracciones) y en el 76 % de `safe_driving` (error dominante
+  `safe_driving` → `other_activities`). c = 1 → 0,84 (72,5 / 77,1); c = 2 → 0,65 (118,3 / 46,8); c = 10 → 0,05 (248,6 / 0,0).
+  Revisado por revisor-spec (APROBADO, 3 menores) y auditor-fugas (SIN FUGA; 4 pruebas nuevas, 29 en verde).
+
+**[DECIDIDO, José, 1-dic] (JO-9).**
+- D13. Se exporta el ajuste fino ResNet-18 semilla 0 (sin reentrenar, SHA-256 verificado) en float32 sin cuantizar
+  (`modelo.onnx` 44,7 MB, opset 17, un solo archivo; entrada [1,3,224,224], salidas `logits` [1,5] y `mapas` [1,512,7,7] =
+  salida de `layer4` tras su ReLU). Etapa `run.py m2 --config configs/m2/exportar.yaml` (CPU, ≈ 5 s); también la corre
+  `run.py export`. Salidas: `app/public/model/m2/` y `results/data/m2/exportar/resumen.json`.
+- D14. Ids de clase = los del conjunto (orden del entrenamiento); etiquetas: Otras actividades, Conducción segura, Hablar por
+  teléfono, Escribir en el teléfono, Giro. `grupo_alerta` desde `configs/m2/alertas.yaml` (D8) y `umbral_por_defecto` 0,20
+  desde `results/data/m2/alertas/resumen.json`; `grupo_alerta_provisional: false` (el contrato exige el campo).
+- D15. 5 ejemplos (uno por clase) y 3 casos de paridad (clases distintas) de PRUEBA, semilla 2026, a lo sumo uno por
+  `grupo_duplicado`, solo de originales de 640×480 (filtro antes del sorteo); el PNG servido es el ORIGINAL del zip crudo
+  (SHA-256 contra `origen.csv`, EXIF, RGB, sin redimensionar) para que la app ejercite su redimensionado. La etapa necesita el
+  zip crudo y falla antes de escribir si falta. Ejemplos: m2_00612, m2_01850, m2_03607, m2_04869, m2_06908 (≈ 2 MB).
+- Resultados (1-dic): paridad ONNX Runtime vs. PyTorch (CPU) prob ≤ 3,0e-7, mapas ≤ 1,9e-5, W·mean(mapas)+b ≤ 7,6e-7
+  (atol 1e-4); en la app (onnxruntime-web) 199/199 pruebas; redimensionado app vs. PIL ≤ 1 nivel; prob desde archivo ≤ 1,7e-3
+  (tol 0,01). Revisado por revisor-spec (2 pasadas, APROBADO CON MENORES), verificador-matematico (CORRECTO, 5/5) y
+  revisor-calidad (2 pasadas, APROBADO). Pendientes no bloqueantes: N1 `_sha256_texto` triplicada
+  (exportar/alertas/interpretabilidad); N2 `datos._a_rgb` e `interpretabilidad._cargar_modelo` privadas usadas desde
+  `exportar.py`; doble comprobación de `casos.n` (validar y `elegir_imagenes`); `_armar_resumen` con 14 parámetros.
+
+### 3.5 Demo, notebook y figuras (JO-10)
+
+**[DECIDIDO, José, 1-dic] (JO-10, parte 1: demo).** `run.py m2 --config configs/m2/demo.yaml` (etapa `demo`,
+`src/m2_conduccion/demo.py`, encadena la etapa `semillas` de JO-6 con los hiperparámetros elegidos en la búsqueda, sin búsqueda
+nueva; semilla `base_seed + run_id`).
+- D1. Toda la salida (incluidos los pesos, en `<salida.carpeta>/modelos/`) cuelga de una sola clave, `salida.carpeta`
+  (por defecto `results/data/m2_demo/`, ignorada por git), para que `salida_temporal` del notebook 00 la redirija entera; no
+  se usa `models/m2_demo/`. `validar` se niega a escribir sobre lo versionado (`results/data/m2`, sus subcarpetas, `results`, `.`).
+- D2. La logística no se recalcula (necesita la caché de características, no versionada): se lee de
+  `results/data/m2/summary.json` y la salida lo declara.
+- D3. La demo no reanuda: borra los JSON por semilla de su propia carpeta antes de correr, para que el tiempo sea siempre el de
+  una corrida completa.
+- D4. Un único `entrada.max_por_clase` para train, validación y prueba; la prueba de la demo es un submuestreo declarado y la
+  tabla final aclara que no se compara en igualdad con los resultados reales.
+- D5. Por defecto 10 imágenes por clase, hasta 3 épocas, 2 semillas (con 20 / 4 / 2 tardaba 136 s, sobre el corte de 115 s
+  de `correr_demo`); ≈ 11 s por semilla de la CNN propia y ≈ 14 s del ajuste fino en CPU.
+- Resultados (1-dic, CPU de 12 núcleos): 55–65 s de pared; sin red (`unshare -rn`) igual; dos corridas con métricas idénticas;
+  desde `correr_demo` con 1 semilla 32 s. F1 macro de la demo: CNN propia 0,081, ajuste fino 0,349 (reales 0,382 y 0,735).
+  Requiere los pesos de ImageNet locales (`scripts/descargar_pesos_m2.py`). Revisado por revisor-spec (APROBADO, 3 menores),
+  revisor-calidad (CAMBIOS → aplicados) y auditor-reproducibilidad (APROBADO). Para Daniel: añadir
+  `salida_temporal: salida.carpeta` a la entrada `m2` de `configs/notebooks/00_sustentacion.yaml`.
+
+**[DECIDIDO, José, 1-dic] (JO-10, partes 2 y 3: notebook 04 y figuras comunes).**
+- D6. `notebooks/04_m2.py` (+ `.ipynb`, 435 KB, ≈ 56 s) solo lee `results/` vía `src/m2_conduccion/notebook.py` (sin torch) y
+  corre la demo con `correr_demo` en carpeta temporal; figuras embebidas como JPEG de 600 px, calidad 80.
+- D7. El notebook recorre las secciones 1, 3, 4 y 7 de la plantilla común; las 2, 5 y 6 remiten al blog 06.
+- D8. La demo imprime `RESUMEN_DEMO=<ruta>` (constante en `src/m2_conduccion/marca_demo.py`, sin torch) y el notebook la busca
+  por esa marca.
+- D9. Figuras comunes (`src/viz/figs_m2.py`, `python -m src.viz.figs_m2`; también `run.py figures`) en `blog/docs/figures/m2/`:
+  `arquitectura_{cnn_propia,ajuste_fino}`, `curvas_{cnn_propia,ajuste_fino}` (semilla 0), `busqueda_hpo`,
+  `cajas_f1_semillas`. Mejor época = `epoca_parada` contada desde 1 (CNN 8, ajuste fino 10; fin = mejor + paciencia 5);
+  ResNet-18 por bloques (tallo, layer1–4, cabeza) sin tamaños de kernel ni número de bloques (no están en el JSON); búsqueda de
+  la CNN con las dos rondas en secuencia (1–15, 16–30) y color distinto; logística como rombo sin caja; desviación con
+  ddof = 1; nombre del conjunto leído de `eda/ficha.json`.
+- Revisado por revisor-spec (2 APROBADO) y revisor-calidad (2 × CAMBIOS → aplicados). En la 2.ª vuelta de figuras las pruebas
+  nuevas se escribieron después del código (declarado). 1 candidato de cacería (nombre del conjunto inventado).
+
+### 3.6 Blog y fundamentación de M2 (JO-11)
+
+**[DECIDIDO, José, 1-dic] (JO-11).**
+- D1. Redistribución de las imágenes en el repositorio público (acuerdo de Zenodo frente a CC BY 4.0, C-6): la decide **Daniel**,
+  dueño del repositorio. El blog 06 y la sección de ética lo atribuyen a Daniel; el blog no da la contradicción por resuelta.
+- D2. La diferencia de preprocesado con la app (JPEG 85 en entrenamiento; la app no recomprime, confirmado en JO-9) se mantiene
+  como limitación declarada, sin corregir.
+- D3. H-M2-1 y H-M2-2 se asumen como hipótesis de José y se cierran con los resultados de JO-6/JO-7 con el criterio de
+  «evidencia esperada» de `hipotesis.json`; si los datos las refutan, se reportan refutadas.
+- D4. La subsección «Implicaciones para el modelado» (b) y (c) deja de ser [PROPUESTO] y remite a lo decidido en JO-5
+  (§3.3: aumento elegido por la búsqueda, volteo, 224 estirado).
+- D5. El párrafo del auditor de fugas sobre la partición anterior a D9 queda como está.
+- D6. Generalización (pregunta de negocio 2): sin dato de cámara ni de montaje de la empresa; se declara el supuesto (cámara de
+  cabina con encuadre como el del conjunto) y el cambio de cámara como limitación. Requisito antes de desplegar: datos propios
+  anotados (piloto con consentimiento, libro de códigos de JO-2, separación por conductor, FA y ND por 1.000 con el umbral 0,20).
+- D7. Prevalencia: no se inventa una cifra; se muestran escenarios hipotéticos (5 %, 10 %, 20 %), rotulados como tales, con la
+  sensibilidad y la especificidad medidas en el umbral 0,20.
+- D8. Acción de la alerta: aviso en cabina al conductor y registro para el despachador; nunca sanción automática (la alerta se
+  dispara en el 76 % de las imágenes de `safe_driving` con el umbral 0,20).
+- D9. Medidas preventivas no basadas en el modelo: solo con fuente verificada (investigador-fuentes); sin fuente, se omiten.
+- Resultado: blog 06 completado (caso de uso, modelos, 30 semillas, evaluación, Grad-CAM, cierre de H-M2-1…7, 3 preguntas de
+  negocio, fundamentación, limitaciones) y anexo D (`blog/secciones/anexos/D-m2.md`); 10 referencias verificadas y 3 de medidas
+  preventivas en `blog/references.bib` (`docs/investigacion/JO-11_fuentes_preventivas.md`); H-M2-1 y H-M2-3 refutadas, las otras
+  cinco no concluyentes; `results/data/m2/eda/hipotesis.json` sigue con `pendiente` (sincronizarlo es código, pendiente).
+  Revisado por verificador-matematico (CON ERRORES, 4 menores → corregidos). Lecturas de galería y Grad-CAM confirmadas a la vista
+  por la sesión principal (7 de 10 errores son cabinas de bus).
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
@@ -227,11 +363,11 @@ elegido según costo relativo (en `configs/m2/alertas.yaml`).
 | JO-4 | Características congeladas + logística | jue 26 | implementador (Sonnet) | revisor-spec (Sonnet) | `summary.json` con presupuesto y parámetros | ✅ 29-nov |
 | JO-5 | CNN propia + ajuste fino + búsqueda | jue 26–vie 27 | implementador (Sonnet) | revisor-calidad (Haiku) | Parámetros desde config; `hpo_ensayos.json` | ✅ 29-nov |
 | JO-6 | 30 semillas (GPU) | vie 27–sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | 30 archivos por red; dispositivo y tiempo registrados | ✅ 30-nov |
-| JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ⬜ |
-| JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ⬜ |
-| JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ⬜ |
-| JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | ⬜ |
-| JO-11 | Blog M2 + fundamentación de M2 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Figuras mínimas numeradas y citadas | ⬜ |
+| JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ✅ 30-nov |
+| JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ✅ 30-nov |
+| JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ✅ 1-dic |
+| JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | ✅ 1-dic |
+| JO-11 | Blog M2 + fundamentación de M2 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Figuras mínimas numeradas y citadas | ✅ 1-dic |
 
 ## 5. Puntos calientes de alucinación
 - Número de imágenes, clases y aumento previo del conjunto (leer el artículo, no la IA).

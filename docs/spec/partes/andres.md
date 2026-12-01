@@ -4,7 +4,7 @@
 |---|---|
 | Responsable | **Andrés** |
 | Rama | `dev/andres` |
-| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,ventanas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,evaluacion}.yaml`, `src/m1_demanda/README_{evaluacion,redes}.md`, `tests/test_{evaluacion,perdidas,fuga,ventanas,redes}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
+| Archivos propios | `src/m1_demanda/{evaluacion,perdidas,ventanas,redes,hpo,experimento}.py`, `configs/m1/{base,demo,hpo,hpo_demo,evaluacion,experimento,red_mlp,red_secuencial}.yaml`, `src/m1_demanda/README_{evaluacion,redes}.md`, `tests/test_{evaluacion,perdidas,fuga,ventanas,redes,hpo,experimento}_m1.py`, `results/data/m1/`, `models/m1/`, `src/viz/figs_m1_redes.py`, `notebooks/02_m1_redes.py`, exportación de pronósticos a `app/public/model/m1/`, blog: redes de M1 y fundamentación de M1, cacería (consolidación) |
 | Lee del núcleo | §0, §1.2, §3, §4.1, §5.1–§5.4, §5.9, §5.10, §6, §9. **Anexo:** M1 tareas 1, 6, 7, 8; negocio 3; fundamentación y figuras de M1; Regla de comparación justa; Discusión; Cacería |
 | Arranque | Desde el martes con la serie sintética (§5.11); al llegar las reales (mié 25, 2 p. m.) solo cambia `datos.ruta` |
 
@@ -165,13 +165,133 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-3.md`. R1–R12 salen del
 - [PROPUESTO, pendiente de Andrés] presupuesto de AN-4: 25 + 25 ensayos caben (extrapolado: ~8 min MLP y ~23 min GRU por defecto; redes más
   grandes tardan más).
 
-### 3.4 Búsqueda y semillas (AN-4, AN-5)
-Optuna TPE, semilla fija; presupuesto declarado (núcleo §6): MLP 25 y secuencial 25 ensayos [PROPUESTO]. Configuración final con
-30 semillas; `summary.json`, `semillas/`, `curvas/`, `arquitectura/` según §5.9. Demo en `configs/m1/demo.yaml` < 2 min en CPU.
+### 3.4 Búsqueda (AN-4) [DECIDIDO, Andrés, 29-nov]
+Prompt literal y respuestas: `alucinaciones/prompts/AN-4.md`. S1–S12 salen del prompt; C1–C3 las precisan y mandan donde difieren.
+- **S1 Método.** Optuna `TPESampler(seed=busqueda.semilla_sampler)` (2026), en memoria, `n_jobs=1`, sin podado (la NLL de Poisson y la de la
+  binomial negativa no están en la misma escala). Los ensayos de arranque se leen del código instalado y van en `hpo_ensayos.json`.
+  Bergstra et al. (2011) y Akiba et al. (2019): `TODO(cita)` [VERIFICAR].
+- **S2 Dos estudios**, `mlp` y `secuencial` (GRU o LSTM es un hiperparámetro), 25 ensayos cada uno; una sola con `busqueda.familias`.
+- **S3 Objetivo:** MASE «TODAS» de `metricas(..., fin_escala=fin_busqueda)` en los 9 orígenes de validación. No se elige con la pérdida.
+- **S4** Todos los ensayos usan `semillas.base_seed` (2026).
+- **S5 Reevaluación contra el ruido:** los 3 mejores de cada familia con 5 semillas (`run_id` 0..4), cada una con su curva y su
+  `mejor_epoca`. Ganadora = menor MASE **media**. `run_id = 0` debe reproducir exactamente el ensayo. 25 + 15 entrenamientos por familia.
+- **S6 Espacio** (`configs/m1/hpo.yaml`; rangos nuestros, no de la literatura). Común: ventana {14, 28, 56}, `dim_embedding` {2, 3, 4},
+  `unidades_decodificador` {16, 32, 64}, dropout [0; 0,3], weight decay [1e-6; 1e-2] log, optimizador {adam, sgd} con lr
+  condicional (adam [1e-4; 3e-3], sgd [1e-3; 1e-1], log), pérdida {binomial_negativa, poisson}. MLP: capas {1, 2, 3}, unidades
+  {16, 32, 64, 128}. Secuencial: tipo {gru, lstm}, capas {1, 2}, unidades {16, 32, 64}. Lo demás, fijo en `base.yaml`.
+- **S7 Ensayo fallido** (pérdida no finita u otra divergencia): se registra, cuenta en el presupuesto y nunca gana; cualquier otro error detiene.
+- **S8 Sin fuga:** `particion_oficial` y una sola `Particion`; el resultado es idéntico si se altera o se borra todo lo posterior a
+  `fin_entrenamiento` (prueba); la escala de MASE corta en `fin_busqueda`; configuración ganadora congelada antes de mirar la prueba. La búsqueda recibe la serie
+  recortada en `fin_entrenamiento`. Qué cubre cada prueba: docstring de `hpo.py`; con datos reales y las dos familias lo auditó `auditor-fugas`
+  (`alucinaciones/evidencias/AN-4/`).
+- **S9 Huella propia** `busqueda_sha256`, además de las de partición, datos, calendario y espacio, versiones, hilos, device y código (`codigo_sha256`).
+- **S10 Salida** `results/data/m1/hpo_ensayos.json` (núcleo §5.9); conserva la familia que no se corrió; parciales por ensayo.
+- **S11** `configs/m1/red_{mlp,secuencial}.yaml` a mano desde las ganadoras, vigilados por una prueba; ganadoras en `FABRICAS`.
+- **S12 Archivos:** ver la cabecera.
+- *C1* (precisa S8 y S10): en AN-5 cada una de las 30 semillas corre su propia curva y usa su `mejor_epoca`; se congela la regla
+  (`ganadora.regla_epocas`), no un número. *C2* (precisa S10): misma `busqueda_sha256` pero otros datos, espacio, hilos o versiones →
+  error antes de entrenar. *C3*: las ayudas de `redes.py` que usa `hpo.py` pasan a ser públicas, sin cambiar cálculos.
+- **Aviso:** la MASE de validación es optimista (la época y la configuración se eligen con esos días): ordena configuraciones, no se compara
+  con las referencias.
 
-### 3.5 Valor del pronóstico (AN-7)
+- **Resultados (validación, 30-nov; `results/data/m1/hpo_ensayos.json`).** 25 + 25 ensayos y 15 + 15 reevaluaciones, 0 fallidos, ninguno agotó 200 épocas; 32 min (MLP) y
+  97 min (secuencial). Reentrenar desde los YAML con la semilla 2026 reproduce exactamente los dos valores.
+
+| Red (5 semillas) | Configuración | Parámetros | MASE media ± desv. | Sin `run_id` 0 | Mejor / peor | Cob. P90 | Cob. P50 |
+|---|---|---|---|---|---|---|---|
+| **MLP, ensayo 24** | 2×32, ventana 56, emb. 4, dec. 16, SGD 7,2e-3, dropout 0,184, NB | 9 203 | 1,104 ± 0,013 | 1,109 | 1,084 / 1,117 | 0,901 | 0,392 |
+| MLP, ensayo 1 | 2×32, ventana 56, SGD 1,4e-2, NB | 10 115 | 1,107 ± 0,019 | 1,111 | 1,089 / 1,129 | 0,899 | — |
+| MLP, ensayo 20 | 1×64, ventana 14, Adam 2,3e-4, NB | 5 085 | 1,118 ± 0,023 | 1,125 | 1,091 / 1,154 | 0,878 | — |
+| **Secuencial, ensayo 24** | GRU 2×32, ventana 56, emb. 4, dec. 16, Adam 3,0e-3, dropout 0,288, Poisson | 10 931 | 1,065 ± 0,021 | 1,066 | 1,046 / 1,096 | 0,932 | 0,319 |
+| Secuencial, ensayo 11 | GRU 2×64, ventana 28, Adam 2,8e-3, Poisson | 41 283 | 1,068 ± 0,039 | 1,070 | 1,008 / 1,107 | 0,870 | — |
+| Secuencial, ensayo 23 | GRU 2×32, ventana 56, Adam 2,8e-3, Poisson | 11 843 | 1,124 ± 0,029 | 1,136 | 1,079 / 1,156 | 0,984 | — |
+| Config de AN-3, MLP / GRU (a pedido de Andrés, fuera de la búsqueda) | 2×64 / 1×32 | 14 237 / 5 469 | 1,102 ± 0,019 / 1,096 ± 0,022 | 1,102 / 1,103 | 1,070–1,120 / 1,067–1,123 | 0,870 / 0,866 | — |
+
+  - Las ganadoras superan a su segunda por 0,003, menos que el ruido entre semillas (3 de 5 semillas en las dos familias): son «las elegidas», no «las mejores». La MLP no mejoró a la
+    de AN-3; la secuencial sí bajó (≈ 0,03).
+  - **Bordes:** las dos en ventana 56, embedding 4 y decodificador 16; la secuencial además en 2 capas, lr 2,97e-3 (tope 3e-3) y dropout 0,288 (tope 0,3): el óptimo puede estar fuera.
+    [DECIDIDO, Andrés, 30-nov, antes de mirar la prueba] no se amplía el espacio: se declara en el blog.
+  - **Calibración:** en 11001-15759 el P90 cubre 0,52 (MLP) y 0,61 (GRU), y 0,95–1,00 en las otras cinco; el P50 agregado cubre 0,39 y 0,32 (debería ser 0,5). Poisson, Adam y GRU
+    van confundidos en los ensayos: no se concluye cuál es mejor.
+  - Configuraciones ya miradas en validación antes de la búsqueda: 4 del prototipo y 2 de AN-3.
+
+### 3.4b Semillas y prueba (AN-5) 🧠 [DECIDIDO, Andrés, 30-nov]
+Prompt literal y respuestas: `alucinaciones/prompts/AN-5.md`. T1–T10 salen del prompt; E1–E3 las precisan y mandan donde difieren.
+- **T1** Una corrida = una semilla (`run_id` 0..29): curva hasta `fin_busqueda` → red **nueva** hasta `fin_entrenamiento` con su `mejor_epoca` → 40 orígenes de
+  prueba → métricas con la escala hasta `fin_entrenamiento`. La época viene de una curva con 3 meses menos de datos: se declara en el blog.
+- **T2** Redes = las dos ganadoras de AN-4 (`configs/m1/red_{mlp,secuencial}.yaml`); se puede correr una sola (`experimento.redes`).
+- **T3** Guardas antes de entrenar: `hpo_ensayos.json` final y de la misma búsqueda (más datos, código, versiones, hilos y device), `red_*.yaml` = ganadora,
+  partición oficial, `hilos: 1`. `run_id` 0..4 deben repetir la `mejor_epoca` de AN-4. **T3b** Una semilla que diverge queda `fallida` y no se reemplaza; si falla
+  `run_id` 0 o más de 3 de 30, se detiene.
+- **T4** `pred_test_<modelo>.parquet` = `run_id` 0 (la misma que se exporta a la app); las 30 en `semillas/pred/`.
+- **T5** Mejor red para CA-6 y la app = menor MASE media de validación en AN-4, **sin mirar la prueba**. *E2:* se escribe en `mejor_red.json`, con commit antes de
+  lanzar; `summary.json` lo copia.
+- **T6** Salidas del núcleo §5.9 más `curvas/<modelo>_seed<k>.json` y `models/m1/<modelo>_seed<k>.pt` (pronosticar sin reentrenar).
+- **T7** `summary.json` con las dos redes y las dos referencias: media, desviación (ddof = 1), mejor, peor y mediana; cuántas semillas ganan a la regresión.
+  *E3:* el presupuesto de las referencias sale de `referencia/presupuesto.json` (0 configuraciones).
+- **T8** Config `configs/m1/experimento.yaml` (no `base.yaml`, atada a AN-4) → cambio del núcleo §4.1 en PR propio. *E1:* modo en vivo (`experimento.redes: null`) para la
+  demo y los cambios en vivo: entrena la red de la propia config, sin guardas de AN-4, solo en carpetas `*_demo` y con `oficial: false`. **T8b** Paralelismo por procesos
+  (`experimento.run_ids`, `solo_resumen`), nunca subiendo hilos.
+- **T9** Reanudación por semilla con la misma evidencia; con otra, error antes de empezar. **T10** Archivos: `experimento.py`, `test_experimento_m1.py` y configs de T8.
+
+- **Resultados de prueba (30 semillas, 0 fallidas, 40 orígenes; `results/data/m1/summary.json`; media ± desviación muestral entre semillas):**
+
+| Modelo | Parámetros | MASE [mejor; peor] | mase_12m | MAE | Cob. P50 / P90 / P95 | Pinball P90 / P95 | Semillas con MASE < regresión |
+|---|---|---|---|---|---|---|---|
+| red_gru (mejor red por validación) | 10 931 | 1,057 ± 0,045 [0,976; 1,146] | 0,985 | 407,5 | 0,340 / 0,968 / 0,998 | 123,6 / 112,2 | 24 de 30 |
+| red_mlp | 9 203 | 1,056 ± 0,048 [0,976; 1,157] | 0,984 | 419,5 | 0,348 / 0,958 / 0,997 | 129,2 / 118,1 | 24 de 30 |
+| Regresión con calendario | 102 | 1,099 | 1,030 | 440,8 | 0,475 / 0,877 / 0,939 | 109,6 / 69,1 | — |
+| Ingenuo estacional | 0 | 1,357 | 1,276 | 547,7 | 0,533 / 0,871 / 0,934 | 137,3 / 85,8 | — |
+
+  MASE por ruta (GRU / MLP / regresión): 11001-15759 1,482 / 1,737 / 1,630; 11001-76001 0,732 / 0,747 / 0,819; 15759-11001 1,124 / 1,135 / 1,395; 52001-52356 1,183 / 0,960 / 0,993;
+  52356-52001 0,904 / 0,906 / 0,868; 76001-11001 0,914 / 0,852 / 0,891. Por tramo (GRU / MLP / regresión): 1–7 1,007 / 1,010 / 1,055; 8–14 1,030 / 1,038 / 1,082; 15–30 1,090 / 1,084 / 1,126.
+  Sin las semillas 2026–2030: GRU 1,050 ± 0,042 y MLP 1,055 ± 0,049. Tiempo (suma de procesos): búsqueda 97 y 32 min; 30 semillas 119 y 21 min.
+- **Lectura:** las redes superan a la regresión en MASE, MAE y RMSE en promedio (24 de 30 semillas o más); GRU y MLP empatan en MASE (la ventaja de validación, 1,065 frente a 1,104, no se repite).
+  **En los cuantiles altos pierden frente a la regresión** (pinball P90: 6 de 30 semillas de la MLP y 0 de la GRU la superan; P95: 1 y 0): P90 y P95 quedan muy altos y anchos (q0,95 − q0,5: 2 570 MLP,
+  2 472 GRU, 917 regresión) y el P50 queda bajo. Afecta a CA-6 y AN-7. La causa no se ha establecido. [DECIDIDO, Andrés, 30-nov] no se recalibra después de ver la prueba: los resultados quedan como están y el problema se declara.
+  11001-15759: la GRU subestima 470 pasajeros por día de 4 092 (regresión: 552) y su P90 cubre 0,887; las redes y la regresión la subestiman en los 10 meses de prueba, el ingenuo en 7.
+  `red_mlp` semilla 0 (la que sirve de `pred_test`) tiene el mejor pinball P95 de las 30 (63,7; media 118,1): no es representativa.
+- **Verificado:** métricas recalculadas desde los 60 pronósticos y 60 `.pt` recargados con la serie truncada en cada origen (`alucinaciones/evidencias/AN-5/auditor_6_verificar_corrida.py`: SIN PROBLEMAS);
+  cifras del analista recalculadas (`verificar_analista.py`).
+
+### 3.5 Valor del pronóstico (AN-7) [DECIDIDO, Andrés, 1-dic]
 Para cada opción (punto, P90) y cada modelo (mejor red, mejor referencia): pasajeros sin atender = Σ max(0, y − capacidad
 ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva de costo total vs. razón costo_corto/costo_sobra.
+Prompt literal y respuestas: `alucinaciones/prompts/AN-7.md`. Código `src/m1_demanda/valor_pronostico.py`
+(`python -m src.m1_demanda.valor_pronostico --config configs/m1/valor_pronostico.yaml`, ≈ 7 min); salidas en `results/data/m1/valor_pronostico/`; texto del blog en `docs/aportes/valor_pronostico_m1.md`.
+- **G1** mejor red = `mejor_red.json`; mejor referencia = regresión (sin búsqueda ni selección en validación); además P50, P75, P95, MLP e ingenuo. **G2–G3** 40 planes de 30 días (total, por plan, por tramo y el de
+  2023-12-01); las fechas se repiten hasta en cinco planes.
+- **G4 (aclaración de unidades)** B = Σ max(0, f·y − despachos · cap_ef · ρ_r), en pasajeros que suben en origen: es la fórmula «Σ max(0, y − capacidad)» de esta spec con las unidades puestas. A = sin ρ_r («sin silla»), dato aparte.
+- **G5** sobrantes y faltantes por corredor y día con `flota_por_corredor` (una vez por corredor). **G6** costo = r·B + sobrantes; los faltantes no entran; r* exacto; si una opción domina no hay cruce; con r → 0 gana la de menos sobrantes.
+- **G7** frontera con las 5 opciones de cada modelo. **G8** 30 semillas (ddof = 1). **G9** separar el costo de elegir la red del de mantenerla. **G10–G12** archivos propios; nada de Camila se modifica; `por_ruta.csv`.
+
+| Promedio por plan | Sin atender (B) | Sin silla (A) | Sobrantes | Faltantes |
+|---|---|---|---|---|
+| GRU puntual (media de 30 semillas) | 15 820 | 63 | 242 | 411 |
+| GRU P90 (media de 30 semillas) | 863 | 0 | 1 666 | 36 |
+| Regresión puntual | 20 845 | 86 | 245 | 474 |
+| Regresión P90 | 3 789 | 1 | 1 041 | 76 |
+
+- r* punto→P90: regresión 0,047; GRU 0,095 (0,098 ± 0,021 por semilla). Opción más barata de la GRU: P75 para 0,037 < r < 0,212 y P90 para 0,212 < r < 2,19. Cada una con su mejor opción, la GRU cuesta menos en 30 de 30 semillas para r = 0,047, 0,1 y 1,
+  pero en 22 de 30 en r ≈ 0,16: alrededor del P90 de la regresión la ventaja casi desaparece.
+- Verificado: recálculos independientes del orquestador y del verificador-matematico (`alucinaciones/evidencias/AN-7/`). Si Camila cambia `operacion.yaml`, volver a correr (su SHA-256 está en `resumen.json`).
+
+### 3.6 Exportación, demo y notebook (AN-8) [DECIDIDO, Andrés, 1-dic]
+Prompt literal y respuestas: `alucinaciones/prompts/AN-8.md`. X1–X12 salen del prompt; F1–F4 los precisan y mandan donde difieren.
+- **X1–X6 `pronosticos.json`:** de `pred_test_<modelo>.parquet` (semilla 0), filas con `origen == fecha_origen`; sin reentrenar ni torch; el modelo sale de `mejor_red.json`; `fecha_origen` =
+  último origen de prueba (2023-12-01, horizonte 30); `historia` = 90 días sin `sin_registro`; lugares y regreso de `rutas.yaml`; floats sin redondear; datos inválidos → `ValueError`. Una prueba
+  recarga el `.pt` y da lo mismo (rtol 1e-5). Guarda añadida: la huella del parquet es la de `semillas/<modelo>_seed0.json`.
+- **X7 `aviso`** armado con cifras leídas. *F4:* dice que la semilla 0 de la GRU (MASE 1,116) se equivoca más que la regresión (1,099; media de 30 semillas 1,057) y que en Bogotá→Sogamoso su P90 cubre 0,723
+  (puede faltar flota), aunque en conjunto P90 (0,933) y P95 (0,994) tienden a sobrar.
+- **X8 Código:** `src/m1_demanda/exportar_pronosticos.py`; en `exportar.py` (Camila), lo mínimo: `main` escribe `pronosticos.json` y luego `operacion.json`, con su guarda de juguete intacta. *F1:* tres pruebas de
+  `test_export_m1.py`. *F3:* constantes de módulo, sin tocar `operacion.yaml`. **X9** `exportes_a_temporal` redirige M1. **X10** pruebas (validadores de la app reproducidos en Python).
+- **X11 Demos:** `demo.yaml` hereda `red_mlp.yaml` sin redefinir nada, con `semillas.n: 1`; `demo_gru.yaml` hereda `red_secuencial.yaml` con `max_epocas: 19` (elegido solo por tiempo). `tests/test_demo_m1.py`: las
+  18 claves de X11d llegan de verdad al entrenamiento y una clave o valor inválido da error antes de entrenar. *F2:* sin `salida_temporal` en `00_sustentacion.yaml` (la carpeta de `correr_demo` no termina en `_demo`).
+  Tiempos (CPU, 30-nov, `alucinaciones/evidencias/AN-8/tiempos_demo.txt`): MLP 72–77 s y MASE 1,0799 (= semilla 0 oficial); GRU 80–85 s; `modelo.unidades=64` 30–38 s; `modelo.tipo=gru` sobre `demo.yaml` 297 s sin tope (usar
+  `demo_gru.yaml`). `operacion.cuantil` todavía no actúa en `run.py m1-operacion` (falta CA-6).
+- **X12 Notebook 02** (`notebooks/02_m1_redes.py`, ≈ 75 s, 27 KB; ayudas en `notebooks_redes.py`); imprime también `regularizacion` (Andrés).
+- **Avisado a Camila y Daniel:** archivos que cambiaron y que la semilla exportada no es la media. DA-6 (fórmula real en `app/lib/dimensionar.ts`) ya está en `main`, así que los parámetros reales no rompen
+  `/demanda`. Daniel hizo que `correr_demo` acepte subcarpetas `_demo` (`salida_temporal` como dict): F2 ya no aplica. Queda en sus archivos: el texto del notebook 00 (aún dice «diminuta, 3 épocas, 2 semillas, 15 s»).
 
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
@@ -179,11 +299,11 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 | AN-1 | Partición, origen rodante y métricas (§3.1) | mar 24–mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | Métricas contra cálculo a mano; `test_fuga_m1.py` en verde | ✅ (29-nov) |
 | AN-2 | Pérdidas Poisson y pinball (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Gradientes vs. diferencias finitas; cuantiles sin cruce | ✅ (29-nov) |
 | AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | ✅ (29-nov) |
-| AN-4 | Búsqueda Optuna | jue 26 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hpo_ensayos.json` con presupuesto y tiempo | ⬜ |
-| AN-5 | 30 semillas + pronósticos de test | vie 27 (noche)–sáb 28, 12 m. | analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ⬜ |
+| AN-4 | Búsqueda Optuna (§3.4) | dom 29 | implementador (Sonnet) + analista-experimentos (Sonnet) | revisor-spec (Sonnet) + auditor-fugas (Opus) | `hpo_ensayos.json` con presupuesto y tiempo | ✅ (30-nov) |
+| AN-5 | 30 semillas + pronósticos de test (§3.4b) 🧠 | lun 30 | implementador-experto (Opus) + analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ✅ |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
-| AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |
-| AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ⬜ |
+| AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ✅ |
+| AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ✅ |
 | AN-9 | Blog: redes de M1 y fundamentación de M1 (incluye las aclaraciones de A7) | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ⬜ |
 | AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ⬜ |
 

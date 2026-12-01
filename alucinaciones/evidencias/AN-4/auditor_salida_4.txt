@@ -1,0 +1,4 @@
+tau/sigma = 0.0: mejor ensayo individual -1.96; media de 5 (S5, incluye run_id 0) -0.66; media de run_id 1..4 de esa misma ganadora -0.41 | P(gana la mejor de las 25) -
+tau/sigma = 0.5: mejor ensayo individual -1.76; media de 5 (S5, incluye run_id 0) -0.50; media de run_id 1..4 de esa misma ganadora -0.30 | P(gana la mejor de las 25) 0.27
+tau/sigma = 1.0: mejor ensayo individual -1.39; media de 5 (S5, incluye run_id 0) -0.34; media de run_id 1..4 de esa misma ganadora -0.22 | P(gana la mejor de las 25) 0.5
+tau/sigma = 2.0: mejor ensayo individual -0.87; media de 5 (S5, incluye run_id 0) -0.19; media de run_id 1..4 de esa misma ganadora -0.14 | P(gana la mejor de las 25) 0.73

@@ -1,0 +1,46 @@
+# M1 — búsqueda de hiperparámetros de las redes (AN-4; spec de Andrés §3.4: S1–S12 y C1–C3).
+# Uso:  python run.py m1-hpo --config configs/m1/hpo.yaml
+# Una sola familia (para correr las dos en paralelo en dos terminales, cada una con hilos: 1):
+#       python run.py m1-hpo --config configs/m1/hpo.yaml --set "busqueda.familias=[mlp]"
+# Optuna TPE en memoria, sin podado, n_jobs=1. Objetivo: MASE «TODAS» en los 9 orígenes de VALIDACIÓN (S3).
+# Los rangos son elegidos por nosotros, no vienen de la literatura. Las claves del espacio son las de base.yaml con punto,
+# así que cada ensayo es un `apply_overrides`. Ojo: por tener puntos, `--set busqueda.espacio...` no las alcanza; editar este
+# archivo (o heredarlo, como hpo_demo.yaml).
+# Tipos de una entrada del espacio: categorico (valores) | real (min, max, log) | fijo (valor) | condicional
+# (segun: otra clave del espacio, casos: {valor_de_esa_clave: <entrada categorico o real>}).
+
+hereda: base.yaml
+
+busqueda:
+  familias: [mlp, secuencial]  # cada una es un estudio independiente (S2)
+  n_ensayos: 25                # por familia (núcleo §6; S2)
+  semilla_sampler: 2026        # semilla del TPESampler (S1)
+  top_reevaluar: 3             # los mejores ensayos de cada familia que se reentrenan con varias semillas (S5)
+  semillas_reevaluar: 5        # semillas de la reevaluación: base_seed + run_id, run_id = 0..4 (S5)
+  objetivo: mase               # MASE «TODAS» de validación, a minimizar (S3); no se elige con la pérdida
+  espacio:
+    comun:
+      modelo.ventana: {tipo: categorico, valores: [14, 28, 56]}
+      modelo.dim_embedding: {tipo: categorico, valores: [2, 3, 4]}
+      modelo.unidades_decodificador: {tipo: categorico, valores: [16, 32, 64]}
+      regularizacion.dropout: {tipo: real, min: 0.0, max: 0.3, log: false}
+      regularizacion.weight_decay: {tipo: real, min: 1e-6, max: 1e-2, log: true}
+      entrenamiento.optimizador: {tipo: categorico, valores: [adam, sgd]}
+      entrenamiento.lr:            # condicional al optimizador: rangos distintos para Adam y SGD (con momento 0,9), elección de diseño nuestra (S6), sin fuente
+        tipo: condicional
+        segun: entrenamiento.optimizador
+        casos:
+          adam: {tipo: real, min: 1e-4, max: 3e-3, log: true}
+          sgd: {tipo: real, min: 1e-3, max: 1e-1, log: true}
+      perdida.familia: {tipo: categorico, valores: [binomial_negativa, poisson]}
+    mlp:
+      modelo.tipo: {tipo: fijo, valor: mlp}
+      modelo.capas: {tipo: categorico, valores: [1, 2, 3]}
+      modelo.unidades: {tipo: categorico, valores: [16, 32, 64, 128]}
+    secuencial:
+      modelo.tipo: {tipo: categorico, valores: [gru, lstm]}
+      modelo.capas: {tipo: categorico, valores: [1, 2]}
+      modelo.unidades: {tipo: categorico, valores: [16, 32, 64]}
+
+salida:
+  carpeta: results/data/m1     # aquí van hpo_ensayos.json y, mientras corre, hpo_ensayos.parcial_<familia>.json

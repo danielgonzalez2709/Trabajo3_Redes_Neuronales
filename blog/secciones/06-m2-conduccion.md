@@ -2,8 +2,6 @@
 
 <!-- JO-2 (redactor-tecnico, Sonnet) para José. Toda cifra sale de results/data/m2/eda/ (incluida anotacion/) o de results/data/m2/particion/resumen.json; la ruta va entre paréntesis o en la fuente de cada tabla o figura. Las subsecciones «Implicaciones» y «Veredicto» son parciales hasta JO-5/JO-6/JO-10. -->
 
-<!-- pendiente: José (caso de uso, modelos y fundamentación de M2: otras tareas) -->
-
 ### Análisis descriptivo
 
 Las imágenes de M2 son fotografías de conductores tomadas con teléfonos en Bangladesh, según la fuente. Esta sección describe el
@@ -65,9 +63,8 @@ corrige para que coincidan.
 indicar los cambios (`docs/investigacion/JO-1_fuentes_m2.md`, F-8 y F-11); aquí se cita la fuente y se declaran los cambios (224×224,
 JPEG de calidad 85). El depósito del mismo conjunto en Zenodo incluye un acuerdo de uso con condiciones distintas (uso no comercial, no
 redistribuir, imágenes con rostros visibles) frente a CC BY 4.0 (`JO-1_fuentes_m2.md`, C-6). Esa contradicción y la presencia de
-rostros no se resuelven aquí: quedan para la sección de ética (JO-11).
+rostros no se resuelven aquí: la decisión de redistribuir o no las imágenes en el repositorio público es de Daniel, dueño del repositorio, y la sección de ética la tiene registrada como pendiente.
 
-<!-- revisar: José — la licencia CC BY 4.0 y el acuerdo de Zenodo salen de docs/investigacion/JO-1_fuentes_m2.md (texto de las fuentes, no medido sobre las imágenes); la decisión de uso y de redistribución de imágenes en el repositorio es tuya (JO-11). -->
 
 #### Diccionario y calidad
 
@@ -136,9 +133,8 @@ entrenamiento usa la imagen recomprimida a calidad 85. En una muestra de 292 im�
 43 954 176 valores de canal), la diferencia absoluta media es de **2,741 niveles** (de 0 a 255), con mediana 2, percentil 95 de 9,
 percentil 99 de 14 y máximo 90; el 55,7 % de los valores difiere en más de 1 nivel (`ficha.json`, `conteos.diferencias_con_app`;
 evidencia en `alucinaciones/evidencias/JO-1/experimento_jpeg85_salida.txt`). La decisión de mantener la calidad 85 y declarar la
-diferencia es de José (27-nov).
+diferencia es de José (27-nov) y se confirmó al exportar el modelo: la app no recomprime en JPEG, de modo que la diferencia sigue siendo una limitación declarada y no corregida.
 
-<!-- revisar: José — la diferencia de preprocesado con la app es una limitación que declaramos y no corregimos; confirma que el blog debe dejarla así hasta JO-9/JO-10 (si en la app se recomprime, la diferencia desaparece). -->
 
 #### Variable objetivo
 
@@ -337,7 +333,7 @@ está en `results/data/m2/eda/resolucion_por_clase.csv` (por ejemplo, el 82,1 % 
 #### Hipótesis explícitas
 
 Se formulan siete hipótesis sobre qué clases serán difíciles de separar y qué atajos o sesgos puede explotar un modelo. Las siete se
-cierran al modelar (JO-6 y JO-7); el descriptivo solo aporta el contexto que cada una necesita. Los enunciados, justificaciones y
+cierran al modelar (JO-6 y JO-7, véase «Cierre de las hipótesis»); el descriptivo solo aporta el contexto que cada una necesita. Los enunciados, justificaciones y
 evidencias esperadas están en `results/data/m2/eda/hipotesis.json` ([[tab:m2-hipotesis]]).
 
 ::: tabla m2-hipotesis
@@ -360,7 +356,7 @@ cruces); el contraste de `safe_driving` con bus dentro de H-M2-4 se vio **despu�
 (`hipotesis.json` y `cruces.json`, campo `origen` de cada contraste). Los umbrales de la columna «evidencia esperada» son criterios para
 cuando existan las métricas de los modelos, no resultados.
 
-<!-- revisar: José — H-M2-1 y H-M2-2 son «candidatas de la sesión principal» según hipotesis.json: confirma que las asumes como tuyas y que su enunciado es el que quieres defender; lo mismo para los criterios de «evidencia esperada». -->
+
 
 #### Implicaciones para el modelado
 
@@ -370,18 +366,13 @@ duplicados**, y el resto del blog (y todos los modelos) usan la misma partición
 partición **no** elimina, la fuga por conductor, se declara con cifras allí y entra al modelado como H-M2-6: la exactitud en prueba
 debe leerse como una cota optimista.
 
-**(b) Aumentos de datos [PROPUESTO para JO-5, no decidido].** Lo que los hallazgos sugieren probar, sin fijarlo aquí:
+**(b) Aumentos de datos.** El aumento es un hiperparámetro de la búsqueda (decisión D4 de JO-5, `docs/spec/partes/jose.md` §3.3):
+`ninguno`, `suave` (volteo horizontal, recorte redimensionado de escala 0,8–1, rotación de ±10° y brillo/contraste de ±0,2) o `fuerte`
+(volteo, escala 0,6–1, rotación de ±20° y brillo/contraste de ±0,4), siempre **solo sobre el entrenamiento**. El volteo se incluye porque
+el artículo declara volteos en el propio conjunto y `turning` no distingue lado; el costo es que crea cabinas con volante a la derecha. Qué
+aumento quedó en cada red lo decidió la búsqueda (véase «Modelos»).
 
-- *Brillo y contraste moderados*, porque el brillo varía por clase y por dispositivo (la diferencia entre clases no se sostiene
-  con una imagen por grupo, pero hay dos cámaras y condiciones de luz declaradas) y para que el modelo no use el brillo como atajo
-  (H-M2-5).
-- *Rotaciones pequeñas* y *recortes suaves*, dentro del rango que el propio artículo declara (rotación de hasta 15°), con el riesgo
-  de recortar manos o teléfono, que son la señal de las clases de teléfono.
-- *Volteo horizontal*: su efecto es incierto, porque puede cambiar la lateralidad de la toma respecto del conductor; si se usa, debe
-  justificarse con una comparación entre semillas.
-- Los aumentos se aplican **solo sobre el entrenamiento**, nunca sobre validación ni prueba.
-
-**(c) Resolución.** El preprocesado fijo es 224 × 224 estirado (D2). Como el 91,1 % de las imágenes es 640 × 480, estirarlas a 1:1
+**(c) Resolución.** El preprocesado fijo es 224 × 224 estirado (D2 de JO-1; D1 de JO-5: normalización de ImageNet). Como el 91,1 % de las imágenes es 640 × 480, estirarlas a 1:1
 deforma las proporciones y las imágenes verticales se deforman en sentido opuesto; que la red tolere esa deformación y que la app aplique exactamente la misma
 transformación es una condición del contrato con la app (núcleo §5), no algo que el modelo aprenda por sí mismo. La diferencia de
 recompresión JPEG con la app (2,741 niveles de media) debe vigilarse al exportar el modelo.
@@ -396,7 +387,6 @@ que casi siempre acompaña al tipo de vehículo, lo razonable es esperar que alg
 fallas del modelo, y que parte del desempeño dependa de claves de contexto (encuadre, vehículo, cámara) y no del gesto. Grad-CAM y la
 evaluación por subgrupos son las herramientas para distinguirlo.
 
-<!-- revisar: José — (b) y (c) son propuestas del redactor a partir de los hallazgos, no decisiones del Spec; las decisiones de aumento, resolución y volteo son de JO-5. -->
 
 #### Veredicto de las hipótesis
 
@@ -419,8 +409,7 @@ Fuente: `results/data/m2/eda/hipotesis.json` (campos `enunciado`, `resultado`, `
 | H-M2-7 | El ángulo es menos fiable que el vehículo | pendiente | κ = 0,72 en ángulo frente a 1,00 en vehículo (con anclaje y sin segundo anotador) | Segunda anotación independiente |
 :::
 
-Ninguna hipótesis tiene todavía veredicto: ni «confirmada», ni «refutada», ni «no concluyente». Las cifras de la columna «Lo que ya
-muestra el descriptivo» son contexto, no evidencia a favor o en contra.
+Esa tabla es el estado **antes de modelar**: las cifras de la columna «Lo que ya muestra el descriptivo» son contexto, no evidencia a favor o en contra. El veredicto tras modelar está en «Cierre de las hipótesis», más abajo ([[tab:m2-cierre]]).
 
 ### Partición
 
@@ -543,4 +532,481 @@ criterio**: la protección contra rotaciones y recortes es empírica.
 elimina esta fuga porque no hay con qué identificarla. Todas las cifras de prueba de M2 deben presentarse con esta advertencia y, de
 ser posible, desglosadas por el coseno al vecino de entrenamiento.
 
-<!-- revisar: José — «el auditor probó» y la cifra de 1 variante y 23 a d_H ≤ 2 salen de fugas_descartadas (resumen.json); esa búsqueda se hizo sobre la partición ANTERIOR a D9, no sobre la final; confirma que así debe quedar escrito. -->
+### Caso de uso
+
+La empresa de transporte quiere detectar con una cámara en cabina cuándo un conductor maneja distraído. El diseño que se evalúa aquí es
+el siguiente (decisión D8 de JO-11 en `docs/spec/partes/jose.md` §3.6):
+
+- **Quién recibe la alerta.** El conductor, como aviso en cabina, y el despachador de la empresa, como **registro** de la alerta. La
+  alerta **nunca** desencadena una sanción automática: con el umbral elegido (véase «Preguntas de negocio»), el modelo alerta en el
+  76,2 % de las imágenes de `safe_driving` de prueba (cálculo nuestro con `results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv`
+  y el umbral 0,20 de `results/data/m2/alertas/resumen.json`), así que una alerta aislada no es prueba de una distracción.
+- **En qué momento.** Cuando la probabilidad de «con alerta» de una imagen alcanza el umbral. La unidad de decisión es **la imagen**: el
+  conjunto no trae secuencias de fotogramas, de modo que no se evaluó ninguna regla temporal (por ejemplo, exigir varios fotogramas
+  seguidos) (`alertas/resumen.json`, `unidad`).
+- **Restricciones del vehículo.** Solo se declara lo medido en el repositorio. El modelo exportado a la app pesa **44,7 MB** en
+  float32 (44 706 723 bytes, ONNX opset 17) y tiene 11 179 077 parámetros (`results/data/m2/exportar/resumen.json`, `onnx_bytes`, `opset`;
+  `results/data/m2/summary.json`, `ajuste_fino.n_parametros`). La entrada es una imagen de 224 × 224 en RGB. Las imágenes del
+  conjunto vienen de dos teléfonos (según EXIF, un motorola edge 50 fusion y un iPhone 11; véase «Ficha del conjunto»).
+  **No se midió** la latencia por imagen en el hardware de un vehículo, ni el consumo, ni el comportamiento con la cámara de la flota
+  (`TODO(dato-faltante)`: no hay cámara ni cómputo de a bordo definidos en el repositorio).
+
+### Modelos
+
+Se comparan tres modelos sobre la **misma partición** y el **mismo preprocesamiento** (224 × 224 estirado, RGB, escala 0–1 y
+normalización con la media y la desviación de ImageNet [@deng2009]; `summary.json`, `evidencia.preprocesado`), como pide la regla de
+comparación justa (núcleo §6). El detalle de espacios de búsqueda, hiperparámetros y capas está en el [Anexo D](#anexo-d-m2-busqueda-arquitecturas-y-fundamentacion-matematica).
+
+**Referencia: regresión logística sobre ResNet-18 congelada.** Se extrae el vector de 512 dimensiones (promedio global) de una ResNet-18
+[@he2016] preentrenada en ImageNet y congelada, se estandariza con media y desviación **solo de entrenamiento** y se ajusta una regresión
+logística multinomial con penalización L2 (lbfgs). El parámetro de regularización $C$ se busca en una rejilla de 10 valores
+logarítmicos entre $10^{-7}$ y $10^{2}$ con el F1 macro de validación; el mejor es $C = 10^{-4}$, un valor interior de la rejilla (no
+está en un borde), con F1 macro de validación 0,529 (`results/data/m2/referencia/busqueda.json`, `c_elegido`, `c_en_borde`). La rejilla
+inicial llegaba solo a $10^{-4}$, caía en el borde y se amplió (D3 de JO-4). Entrena 2 565 parámetros ($5 \times 512 + 5$), más
+11 176 512 de la ResNet-18 congelada y 1 024 estadísticas del escalador (`summary.json`, `logistica`). Es determinista: se corre una vez.
+
+**CNN propia (desde cero).** Bloques conv 3×3–normalización por lotes–ReLU–*max pooling* 2×2, con una cabeza de promedio global (GAP) +
+*dropout* + capa lineal de 5 salidas. El número de bloques (3, 4 o 5) y el ancho base (16, 32 o 64 canales, que se duplica en cada
+bloque) son parte de la búsqueda. La red elegida tiene 4 bloques (32, 64, 128 y 256 canales), 390 181 parámetros entrenables y mapas de
+256 × 14 × 14 antes del GAP ([[fig:m2-arq-cnn]]; `results/data/m2/arquitectura/cnn_propia.json`).
+
+::: figura m2-arq-cnn
+Título: Arquitectura de la CNN propia elegida (capas, formas de salida, activaciones y parámetros entrenables)
+Fuente: Elaboración propia a partir de results/data/m2/arquitectura/cnn_propia.json (semilla 0); preprocesado de ImageNet [@deng2009].
+![Diagrama de bloques de la CNN propia: cuatro bloques convolución, normalización por lotes, ReLU y max pooling, seguidos de GAP, dropout y una capa lineal de 5 salidas, con las formas de cada capa y 390 181 parámetros](figures/m2/arquitectura_cnn_propia.png)
+:::
+
+**Ajuste fino de ResNet-18.** Se parte de la ResNet-18 preentrenada [@he2016] con los pesos locales verificados por SHA-256, se reemplaza
+la capa final por *dropout* + lineal de 5 salidas (el GAP es el propio de la red) y se entrena con la cabeza nueva a una tasa de
+aprendizaje mayor que la base. Qué capas se descongelan (`layer4`, `layer3`+`layer4` o todo) es un hiperparámetro. La red elegida
+descongela **todo**, con 11 179 077 parámetros entrenables y mapas de 512 × 7 × 7 (salida de `layer4` tras su ReLU)
+([[fig:m2-arq-af]]; `arquitectura/ajuste_fino.json`). La cabeza (GAP + una sola capa lineal) es la que permite que CAM sea equivalente a
+Grad-CAM, como se demuestra en el Anexo D.
+
+::: figura m2-arq-af
+Título: Arquitectura del ajuste fino de ResNet-18 (bloques, formas de salida, activaciones y parámetros entrenables)
+Fuente: Elaboración propia a partir de results/data/m2/arquitectura/ajuste_fino.json (semilla 0); arquitectura de [@he2016] con pesos de ImageNet [@deng2009].
+![Diagrama por bloques de la ResNet-18 con ajuste fino: tallo, cuatro grupos de capas residuales, GAP, dropout y una capa lineal de 5 salidas, con formas y 11 179 077 parámetros entrenables](figures/m2/arquitectura_ajuste_fino.png)
+:::
+
+**Búsqueda de hiperparámetros.** Se usa Optuna [@akiba2019] con el muestreador TPE [@bergstra2011], semilla 2026, y como criterio el
+**F1 macro de validación** en la época elegida por la parada temprana. Se buscan arquitectura, aumento de datos, optimizador (AdamW
+[@loshchilov2019] o SGD con momento 0,9), tasa de aprendizaje (con rango condicionado al optimizador), decaimiento de pesos, *dropout* y
+tamaño de lote (`results/data/m2/hpo_ensayos.json`, `espacio`). Los espacios completos están en el Anexo D. El presupuesto es de **10
+ensayos para el ajuste fino** y de **30 para la CNN propia, en dos rondas de 15**: en la primera, el mejor ensayo (F1 macro de validación
+0,520) tenía la tasa de aprendizaje de SGD en el borde superior del rango (0,027 de 0,03) y el *dropout* en el piso natural (0), así que
+se amplió el espacio (tasa de SGD hasta 0,1, ancho base 64 y 40 épocas máximo) y se hicieron 15 ensayos más (D10 de JO-5;
+`results/data/m2/hpo_ensayos_cnn_propia_ronda1.json`). Con la segunda ronda, ninguno de los hiperparámetros continuos de las dos redes
+quedó en el borde (`en_borde` vacío en ambos bloques de `hpo_ensayos.json`). La [[fig:m2-busqueda]] muestra el F1 macro de validación de
+todos los ensayos, y la [[tab:m2-config]] resume lo que quedó elegido.
+
+::: figura m2-busqueda
+Título: F1 macro de validación de los ensayos de la búsqueda de hiperparámetros (CNN propia en dos rondas y ajuste fino)
+Fuente: Elaboración propia a partir de results/data/m2/hpo_ensayos.json y results/data/m2/hpo_ensayos_cnn_propia_ronda1.json; la regresión logística aparece como referencia.
+![Puntos con el F1 macro de validación de cada ensayo: 15 de la ronda 1 y 15 de la ronda 2 de la CNN propia y 10 del ajuste fino, y la logística como rombo](figures/m2/busqueda_hpo.png)
+:::
+
+::: tabla m2-config
+Título: Configuración elegida por la búsqueda para cada red (el mejor ensayo por F1 macro de validación)
+Fuente: `results/data/m2/hpo_ensayos.json` (`mejor.hiperparametros` y `mejor.f1_macro_validacion`, `n_configuraciones_busqueda`); `results/data/m2/summary.json` (`hiperparametros`). Valores redondeados.
+
+| Concepto | CNN propia | Ajuste fino de ResNet-18 |
+|---|---|---|
+| Ensayos de la búsqueda | 30 (15 + 15) | 10 |
+| F1 macro de validación del mejor ensayo | 0,554 | 0,826 |
+| Arquitectura / capas entrenadas | 4 bloques, ancho base 32 | todo descongelado |
+| Aumento de datos | ninguno | fuerte |
+| Optimizador | AdamW | AdamW |
+| Tasa de aprendizaje | 1,32e-3 | 1,89e-4 (cabeza: 4,60 × la base) |
+| Decaimiento de pesos | 1,80e-4 | 6,17e-5 |
+| *Dropout* | 0,264 | 0,234 |
+| Tamaño de lote | 32 | 32 |
+:::
+
+**Aumento de datos, regularización y optimizador.** La búsqueda eligió **ningún aumento** para la CNN propia y el aumento **fuerte**
+para el ajuste fino (volteo horizontal, recorte redimensionado de escala 0,6–1, rotación de ±20° y brillo y contraste de ±0,4; solo sobre
+entrenamiento). Ambas redes usan AdamW, que aplica el decaimiento de pesos de forma desacoplada [@loshchilov2019], *dropout* antes de la
+capa lineal, normalización por lotes (en ambas) y parada temprana con paciencia de 5 épocas sobre el F1 macro de validación. Se entrena con
+precisión mixta (fp16) en GPU. Que el ajuste fino prefiera el aumento fuerte y la CNN, ninguno, es lo que se observó en una sola búsqueda
+pequeña; no se probó por qué (la CNN, con 390 181 parámetros desde cero, podría estar limitada por capacidad, pero también caben pocos
+datos, entrenamiento corto u optimización: es una hipótesis, no un resultado).
+
+**Parada temprana.** Las curvas de aprendizaje de la semilla 0 ([[fig:m2-curvas-cnn]] y [[fig:m2-curvas-af]]) muestran la pérdida de
+entrenamiento y de validación por época y la época elegida por la parada temprana (la mejor en F1 macro de validación): la CNN propia corrió 13 épocas y se quedó con la 8; el ajuste fino
+corrió 15 y se quedó con la 10 (`results/data/m2/curvas/*.json`, `epoca_parada`, contada desde 1). La parada actúa 5 épocas después de la mejor (paciencia de 5).
+En ambas la pérdida de validación es muy irregular entre épocas (en la CNN llega a 7,43 en una época), lo que ya anticipa la
+inestabilidad de la CNN entre semillas.
+
+::: figura m2-curvas-cnn
+Título: Curvas de aprendizaje de la CNN propia (semilla 0): pérdida de entrenamiento y de validación por época y época de la parada temprana
+Fuente: Elaboración propia a partir de results/data/m2/curvas/cnn_propia.json.
+![Pérdida de entrenamiento (decreciente) y de validación (irregular) por época de la CNN propia, con una marca en la época 8, la elegida por la parada temprana](figures/m2/curvas_cnn_propia.png)
+:::
+
+::: figura m2-curvas-af
+Título: Curvas de aprendizaje del ajuste fino de ResNet-18 (semilla 0): pérdida de entrenamiento y de validación por época y época de la parada temprana
+Fuente: Elaboración propia a partir de results/data/m2/curvas/ajuste_fino.json.
+![Pérdida de entrenamiento y de validación por época del ajuste fino, con una marca en la época 10, la elegida por la parada temprana](figures/m2/curvas_ajuste_fino.png)
+:::
+
+### Resultados con 30 semillas
+
+Cada red final se entrenó con la configuración de la búsqueda y las semillas $2026 + k$ para $k = 0, \dots, 29$ (`base_seed + run_id`;
+`summary.json`, `semillas`). Cada corrida usa solo entrenamiento para ajustar pesos, validación para la parada temprana y se evalúa
+**una vez** en prueba. La semilla 0 (2026) coincide con la del ensayo 0 de la búsqueda; no hay fuga, porque la búsqueda solo usó
+validación. La logística es determinista y se corre una vez, con desviación 0. La [[tab:m2-resultados]] resume el desempeño en prueba
+y el costo, y la [[fig:m2-cajas]] muestra el F1 macro de las 30 semillas.
+
+::: tabla m2-resultados
+Título: Desempeño en prueba (n = 1 090), complejidad y costo de cómputo de los tres modelos de M2
+Fuente: `results/data/m2/summary.json` (`metricas.exactitud` y `metricas.f1_macro`: media, desviación muestral con ddof = 1, mejor y peor; `n_parametros`, `n_configuraciones_busqueda`, `tiempo_total_s`, `tiempo`, `device`, `dispositivo`). Logística: una corrida. Redes: 30 semillas. Tiempos de las redes en una RTX 3050 Ti Laptop (4 GB); logística en CPU, e incluye 176,3 s de extracción de características.
+
+| Modelo | F1 macro (media ± desv.) | Mejor / peor F1 | Exactitud (media ± desv.) | Parámetros entrenables | Ensayos de búsqueda | Tiempo total (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Logística sobre ResNet-18 congelada | 0,521 ± 0 | 0,521 / 0,521 | 0,543 ± 0 | 2 565 | 10 | 245 |
+| CNN propia | 0,382 ± 0,070 | 0,563 / 0,260 | 0,426 ± 0,059 | 390 181 | 30 | 7 534 (búsqueda 4 761 + semillas 2 773) |
+| Ajuste fino de ResNet-18 | 0,735 ± 0,027 | 0,788 / 0,683 | 0,728 ± 0,030 | 11 179 077 | 10 | 4 879 (búsqueda 1 002 + semillas 3 877) |
+:::
+
+::: figura m2-cajas
+Título: F1 macro de prueba de las 30 semillas de cada red, con la logística determinista como referencia
+Fuente: Elaboración propia a partir de results/data/m2/semillas/*.json y results/data/m2/summary.json (la logística, una sola corrida, se marca como rombo).
+![Diagramas de caja del F1 macro de prueba de la CNN propia y del ajuste fino sobre 30 semillas, con los puntos de cada semilla y un rombo para la logística](figures/m2/cajas_f1_semillas.png)
+:::
+
+Lo que muestran la [[tab:m2-resultados]] y la [[fig:m2-cajas]]:
+
+- **El ajuste fino supera a la logística en las 30 semillas** (F1 macro mínimo de 0,683 frente a 0,521; conteo nuestro sobre
+  `semillas/ajuste_fino_seed*.json`), con una variabilidad pequeña (desviación 0,027).
+- **La CNN propia queda por debajo de la logística y es inestable.** Su F1 macro medio es 0,382 frente a 0,521; solo **1 de las 30
+  semillas** (0,563) supera a la logística, y el rango entre semillas va de 0,260 a 0,563 (desviación 0,070, 2,6 veces la del ajuste
+  fino). La mejor época (la que elige la parada temprana) fue la 1 a 3 en **6 de las 30 corridas** de la CNN (y en 4 de 30 del ajuste fino); conteo
+  nuestro sobre el campo `epoca_parada` de `semillas/cnn_propia_seed*.json` y `ajuste_fino_seed*.json`.
+- **La validación de la búsqueda queda por encima de la prueba.** El mejor ensayo de la búsqueda tuvo F1 macro de validación 0,554
+  (CNN propia) y 0,826 (ajuste fino), frente a 0,382 y 0,735 en prueba. Parte de la brecha es seleccionar el máximo de varios ensayos
+  sobre validación (con una sola semilla); la media de validación de las 30 semillas es 0,441 y 0,8155 (`interpretabilidad/resumen.json`,
+  `medias_validacion_f1_macro`), menor que la del mejor ensayo, pero **por encima de la prueba en las dos redes** (0,382 y 0,735). Una causa es que la validación eligió la época de la parada temprana, de modo que sus métricas son optimistas (`alertas/resumen.json`, `limitaciones`).
+- **Desempeño por clase.** La CNN propia tiene sensibilidad media de 0,396 en `safe_driving` con una desviación de 0,313 entre semillas
+  (de 0 a 0,897); el ajuste fino es mucho más estable por clase (`summary.json`, `metricas_por_clase`).
+
+### Evaluación del mejor modelo
+
+El mejor modelo es el **ajuste fino**, elegido por la media de F1 macro de **validación** de las 30 semillas (0,8155 frente a 0,5295 de la
+logística y 0,4410 de la CNN propia) y no por la prueba (`results/data/m2/interpretabilidad/metricas_prueba.json`, `criterio_mejor`). Se evalúa el modelo final, la
+**semilla 0** (fijada antes de ver resultados; `summary.json`, `modelo_final`), cuyo desempeño en prueba es exactitud 0,720 y F1 macro
+0,727 (la media de las 30 semillas es 0,728 y 0,735). La [[tab:m2-clase]] da la precisión y la sensibilidad por clase y la
+[[fig:m2-matriz]], la matriz de confusión.
+
+::: tabla m2-clase
+Título: Precisión, sensibilidad y F1 por clase del ajuste fino (semilla 0) en el conjunto de prueba
+Fuente: `results/data/m2/interpretabilidad/metricas_prueba.json` (`modelos.ajuste_fino.por_clase`). Redondeado a tres decimales. Exactitud 0,720, F1 macro 0,727, precisión macro 0,777, sensibilidad macro 0,734.
+
+| Clase | Imágenes de prueba | Precisión | Sensibilidad | F1 |
+|---|---:|---:|---:|---:|
+| `other_activities` | 177 | 0,396 | 0,802 | 0,530 |
+| `safe_driving` | 252 | 0,808 | 0,417 | 0,550 |
+| `talking_phone` | 227 | 0,981 | 0,894 | 0,935 |
+| `texting_phone` | 233 | 0,854 | 0,678 | 0,756 |
+| `turning` | 201 | 0,847 | 0,881 | 0,863 |
+:::
+
+::: figura m2-matriz
+Título: Matriz de confusión del ajuste fino de ResNet-18 (semilla 0) en el conjunto de prueba
+Fuente: Elaboración propia a partir de results/data/m2/interpretabilidad/metricas_prueba.json (`matriz_confusion`; filas = clase verdadera, columnas = clase predicha).
+![Matriz de confusión 5 × 5 con los conteos y los porcentajes por fila; la columna de other_activities concentra muchos errores de safe_driving y texting_phone](figures/m2/matriz_confusion_ajuste_fino.png)
+:::
+
+Lectura: `talking_phone` y `turning` son las mejor separadas (F1 0,935 y 0,863); `safe_driving` tiene precisión alta (0,808) pero
+sensibilidad baja (0,417): **121 de sus 252 imágenes se predicen como `other_activities`** (48,0 %), el error más grande de toda la
+matriz, y otras 14 como `turning`. `other_activities` es el «cajón»: tiene sensibilidad alta (0,802) pero precisión baja (0,396),
+porque recibe las imágenes de otras clases (121 de `safe_driving`, 67 de `texting_phone`, 17 de `talking_phone` y 12 de `turning`: 217 en total)
+(`metricas_prueba.json`, `matriz_confusion`).
+
+**Advertencia de la fuga residual por conductor.** Todas las cifras de prueba de M2 pueden ser **optimistas**: la partición no puede
+separar al mismo conductor en otra pose (la fuente no trae id de conductor), y 1 026 de las 1 090 imágenes de prueba tienen en
+entrenamiento un vecino a coseno entre 0,90 y 0,95 ([[tab:m2-fuga]]). No se midió cuánto sube la exactitud con la cercanía al vecino
+(H-M2-6, más abajo).
+
+**Diez aciertos y diez errores.** La [[fig:m2-galeria-aciertos]] y la [[fig:m2-galeria-errores]] muestran 10 aciertos (2 por clase) y 10
+errores del ajuste fino, elegidos de forma reproducible (semilla 2026, a lo sumo una imagen por grupo de casi duplicados; los errores
+reparten 2 por cada uno de los 5 pares verdadera → predicha más frecuentes) (`interpretabilidad/resumen.json`, `regla_seleccion`,
+`pares_elegidos`). No son una muestra aleatoria simple de los errores: sirven para ver la variedad, no para estimar proporciones.
+
+::: figura m2-galeria-aciertos
+Título: Diez imágenes de prueba bien clasificadas por el ajuste fino (2 por clase)
+Fuente: Elaboración propia a partir de results/data/m2/interpretabilidad/galeria.csv e imágenes de data/processed/m2/imagenes/; datos de [@afridi2024]. Contiene rostros visibles de conductores.
+![Cuadrícula de 10 imágenes de prueba con la clase verdadera y la probabilidad de la clase predicha por el ajuste fino, dos por clase](figures/m2/galeria_aciertos.png)
+:::
+
+::: figura m2-galeria-errores
+Título: Diez imágenes de prueba mal clasificadas por el ajuste fino (2 por cada uno de los 5 pares de error más frecuentes)
+Fuente: Elaboración propia a partir de results/data/m2/interpretabilidad/galeria.csv e imágenes de data/processed/m2/imagenes/; datos de [@afridi2024]. Contiene rostros visibles de conductores.
+![Cuadrícula de 10 imágenes de prueba con la clase verdadera, la clase predicha por el ajuste fino y su probabilidad](figures/m2/galeria_errores.png)
+:::
+
+La [[tab:m2-errores]] lista los diez errores con la explicación. La lectura visual de las imágenes es de José
+(`docs/investigacion/JO-7_errores_observados.md`); lo que la tabla marca como hipótesis no se verificó.
+
+::: tabla m2-errores
+Título: Los diez errores de la galería del ajuste fino (semilla 0) en prueba, con la observación visual
+Fuente: `results/data/m2/interpretabilidad/galeria.csv` (tipo `error`: `clase`, `prediccion`, `probabilidad`, `p_clase_verdadera`); observación visual de José en `docs/investigacion/JO-7_errores_observados.md`. Probabilidades redondeadas a dos decimales.
+
+| Imagen | Verdadera → predicha | P(predicha) | P(verdadera) | Observación |
+|---|---|---:|---:|---|
+| m2_02438 | `safe_driving` → `other_activities` | 0,96 | 0,01 | Imagen clara |
+| m2_01288 | `safe_driving` → `other_activities` | 0,75 | 0,20 | Imagen clara |
+| m2_04431 | `texting_phone` → `other_activities` | 0,71 | 0,10 | Imagen clara; el teléfono se ve |
+| m2_04429 | `texting_phone` → `other_activities` | 0,45 | 0,10 | El teléfono es menos claro que en otras imágenes de la clase: único caso con ambigüedad visual |
+| m2_02942 | `talking_phone` → `other_activities` | 0,71 | 0,07 | Imagen clara |
+| m2_02925 | `talking_phone` → `other_activities` | 0,45 | 0,40 | Imagen clara; margen estrecho |
+| m2_00185 | `other_activities` → `safe_driving` | 0,59 | 0,02 | Imagen clara |
+| m2_00182 | `other_activities` → `safe_driving` | 0,60 | 0,17 | Imagen clara |
+| m2_01238 | `safe_driving` → `turning` | 0,40 | 0,09 | El conductor no parece estar girando |
+| m2_01226 | `safe_driving` → `turning` | 0,80 | 0,03 | El conductor no parece estar girando |
+:::
+
+Lo que se puede decir de los errores: **9 de 10 no se explican por una ambigüedad visual** de la imagen (solo m2_04429 tiene un teléfono poco
+claro); 6 de 10 terminan en `other_activities`, la clase heterogénea que absorbe casos, y dos de `safe_driving` se predicen como
+`turning` aunque el conductor no parece girar. **Hipótesis, no verificadas:** que la resolución del mapa de 7 × 7 no permita distinguir
+la mano del teléfono, y que el ruido de etiqueta de las ráfagas (misma escena, otra acción; 17 952 pares de casi duplicados entre clases,
+«Partición») haga que algunas imágenes de `safe_driving` y de `other_activities` sean casi indistinguibles. Una lectura nuestra de
+las miniaturas, no medida: 7 de los 10 errores parecen ser cabinas de bus, mientras que el bus es el 30 % de la muestra anotada; con 10
+imágenes no es una evidencia sobre el tipo de vehículo (H-M2-4).
+
+### Interpretabilidad
+
+Se usa **Grad-CAM** [@selvaraju2020] sobre el tensor al que se aplica el promedio global (la salida de `mapas()`), con respecto al logit (antes del
+*softmax*) de la clase predicha y con ReLU final. Con la cabeza GAP + una sola capa lineal, Grad-CAM coincide con CAM [@zhou2016]:
+$H \cdot W \cdot \text{Grad-CAM}_c = \operatorname{ReLU}(\text{CAM}_c)$ (derivación en el Anexo D). Se comprobó con los dos modelos
+reales, 100 comparaciones cada uno en float64: la diferencia relativa máxima es **7,2e-16** en el ajuste fino (rejilla de 7 × 7) y
+**6,4e-16** en la CNN propia (14 × 14), y el gradiente coincide exactamente con $w/(HW)$ (`results/data/m2/interpretabilidad/resumen.json`, `cam_vs_grad_cam`).
+Esto es lo que justifica que la app calcule CAM en el navegador.
+
+**Qué mira el modelo.** No hay anotación de dónde está el conductor, el teléfono o el fondo, de modo que **no se calculó ninguna métrica
+de «mira al conductor»** (D7 de JO-7): el análisis es cualitativo. La [[fig:m2-gradcam-aciertos]] y la [[fig:m2-gradcam-errores]]
+muestran las mismas 20 imágenes de las galerías con el mapa de las dos redes. En el ajuste fino los mapas de la mayoría de los aciertos se
+concentran en la zona del conductor (tronco, brazos y manos, y cabeza; excepción: en m2_01031 el mapa cae sobre el parabrisas), y en las imágenes de teléfono sobre la mano que lo sostiene cerca del
+oído o del regazo; en los errores el mapa sigue sobre el conductor y no sobre las ventanas o el fondo. Los mapas de la CNN propia son menos
+consistentes: en varias imágenes se concentran en el vidrio, la ventana o zonas del fondo y no en el conductor. Con una rejilla de 7 × 7 no se
+puede afirmar si el modelo se apoya en el teléfono o en la mano, ni se debe leer el mapa como una explicación causal. Respuesta a la
+pregunta del enunciado: **el ajuste fino mira al conductor y no principalmente al fondo, pero eso no basta para distinguir bien la acción**;
+la CNN propia no siempre mira al conductor, coherente con su F1 macro de 0,361 (semilla 0).
+
+::: figura m2-gradcam-aciertos
+Título: Grad-CAM sobre los 10 aciertos del mejor modelo, con las dos redes lado a lado
+Fuente: Elaboración propia a partir de results/data/m2/interpretabilidad/mapas.npz y galeria.csv; método de [@selvaraju2020]; datos de [@afridi2024]. Contiene rostros visibles de conductores.
+![Imágenes de los 10 aciertos con el mapa Grad-CAM del ajuste fino y de la CNN propia (viridis); el título marca en rojo cuando una red se equivoca](figures/m2/gradcam_aciertos.png)
+:::
+
+::: figura m2-gradcam-errores
+Título: Grad-CAM sobre los 10 errores del mejor modelo, con las dos redes lado a lado
+Fuente: Elaboración propia a partir de results/data/m2/interpretabilidad/mapas.npz y galeria.csv; método de [@selvaraju2020]; datos de [@afridi2024]. Contiene rostros visibles de conductores.
+![Imágenes de los 10 errores con el mapa Grad-CAM del ajuste fino y de la CNN propia (viridis), con la clase predicha por cada red](figures/m2/gradcam_errores.png)
+:::
+
+### Cierre de las hipótesis
+
+Se cierran con el criterio de «evidencia esperada» de `hipotesis.json` y lo medido en el ajuste fino (semilla 0) en prueba. Las que
+necesitan un cálculo o una anotación que no existe quedan **no concluyentes**, y se dice por qué ([[tab:m2-cierre]]).
+El archivo `hipotesis.json` conserva `veredicto` = `pendiente`: esta tabla es el veredicto del blog.
+
+::: tabla m2-cierre
+Título: Veredicto final de las hipótesis de M2 tras modelar
+Fuente: `results/data/m2/eda/hipotesis.json` (criterios de `evidencia_esperada`); `results/data/m2/interpretabilidad/metricas_prueba.json` (matriz de confusión y métricas por clase del ajuste fino, semilla 0); `results/data/m2/eda/duplicados_resumen.json`. Las sumas de errores mutuos son cálculo nuestro sobre la matriz.
+
+| Id | Veredicto | Evidencia |
+|---|---|---|
+| H-M2-1 | **Refutada** | El par `talking_phone`–`texting_phone` suma 6 errores mutuos (5 + 1), de los menores de la matriz; el par con más es `safe_driving`–`other_activities` (121 + 14 = 135). `talking_phone` tiene el F1 más alto (0,935) y `texting_phone` 0,756. El segundo par vigilado, `safe_driving`–`texting_phone`, suma 16 (12 + 4). Los pares con más casi duplicados entre clases no son los más confundidos |
+| H-M2-2 | No concluyente | Exige el recall de `turning` por ángulo con un intervalo bootstrap y solo hay 100 imágenes anotadas, 31 de prueba. Sí se observa que `turning` tiene sensibilidad alta (0,881) |
+| H-M2-3 | **Refutada** | La afirmación central (mayor error relativo a su tamaño, recall más bajo) es falsa: el error de `other_activities` es 19,8 % (35 de 177) frente a 58,3 % (147 de 252) de `safe_driving`, y su recall (0,802) es el tercero de cinco; el más bajo es `safe_driving` (0,417). La parte de dispersión sí se cumple: su mayor destino de error concentra el 40 % (14 de 35), frente al 82 % (121 de 147) de `safe_driving`. Su debilidad es la precisión (0,396): absorbe errores de otras clases |
+| H-M2-4 | No concluyente | Pide anotar vehículo y ángulo en las imágenes de prueba (hoy solo 31 anotadas) para medir el desempeño por subgrupo |
+| H-M2-5 | No concluyente | No se entrenó el clasificador solo con brillo; no se mide su exactitud frente a 23,1 % |
+| H-M2-6 | No concluyente | No se midió la exactitud de prueba según el coseno al vecino de entrenamiento; solo se declara que 1 026 de 1 090 imágenes tienen un vecino a 0,90–0,95 |
+| H-M2-7 | No concluyente | Requiere una segunda anotación humana independiente del ángulo, que no existe (κ = 0,72 es contra la pre-anotación de la IA) |
+:::
+
+Las hipótesis H-M2-2, H-M2-4, H-M2-5, H-M2-6 y H-M2-7 quedan abiertas: **no se cierran con lo medido**, y no se declaran confirmadas ni
+refutadas.
+
+### Preguntas de negocio
+
+**Política de alertas.**
+
+**Agrupación.** «Sin alerta» = `safe_driving` y `turning`; «con alerta» = `texting_phone`, `talking_phone` y `other_activities`
+(D8 de JO-8). La fuente define `turning` como «the driver is turning the car, requiring full attention» (`results/data/m2/eda/procesado.json`):
+es una maniobra legítima, y alertarla produciría fatiga de alertas. El costo declarado es que una distracción que el modelo toma por
+giro no dispara la alerta. Con el umbral 0,20 hay 17 distracciones no detectadas: 14 son de `other_activities` y 3 de `texting_phone`; el modelo
+predice `turning` en 7 de ellas y `safe_driving` en 10, y si `turning` también alertara (con la misma regla de umbral sobre la suma de probabilidades) se
+detectarían 12 de las 17 (cálculo nuestro con `semillas/ajuste_fino_predicciones_prueba.csv`).
+
+**Regla y costo.** Con el ajuste fino de la semilla 0, la probabilidad de «con alerta» es la suma de las probabilidades de las tres clases
+agrupadas, y hay alerta si $P \ge u$ (el umbral $u$). Con $FA$ las falsas alarmas y $ND$ las distracciones no detectadas, por cada 1.000
+imágenes,
+
+$$
+\text{costo}_c(u) = FA(u) + c \cdot ND(u),
+$$
+
+con $c = 5$ (una distracción no detectada cuesta cinco falsas alarmas), fijado antes de ver resultados. El umbral se elige con las
+predicciones de **validación** (rejilla de 0,01 a 0,99, empate → umbral mayor) y la prueba se evalúa una sola vez
+(`results/data/m2/alertas/resumen.json`, `regla`, `costo`). Salió **0,20**. La [[tab:m2-alertas]] muestra las falsas alarmas y las no
+detectadas en prueba con varios umbrales y la [[fig:m2-alertas]], la curva completa.
+
+::: tabla m2-alertas
+Título: Falsas alarmas y distracciones no detectadas por 1.000 imágenes de prueba, según el umbral (ajuste fino, semilla 0)
+Fuente: `results/data/m2/alertas/resumen.json`, `tabla_blog` (`fa_por_1000`, `nd_por_1000`, `sensibilidad`, `especificidad`) y `umbral_por_costo` (umbral elegido para c = 1, 2, 5 y 10). Prueba: n = 1 090, de las cuales 637 (58,4 %) son «con alerta». Redondeado a un decimal.
+
+| Umbral | Falsas alarmas por 1.000 | No detectadas por 1.000 | Sensibilidad | Especificidad |
+|---:|---:|---:|---:|---:|
+| 0,10 | 228,4 | 3,7 | 0,994 | 0,450 |
+| **0,20 (elegido, c = 5)** | **205,5** | **15,6** | **0,973** | **0,506** |
+| 0,30 | 183,5 | 22,0 | 0,962 | 0,558 |
+| 0,40 | 161,5 | 23,9 | 0,959 | 0,611 |
+| 0,50 | 142,2 | 31,2 | 0,947 | 0,658 |
+| 0,60 | 123,9 | 42,2 | 0,928 | 0,702 |
+| 0,70 | 108,3 | 49,5 | 0,915 | 0,740 |
+| 0,80 | 84,4 | 66,1 | 0,887 | 0,797 |
+| 0,90 | 53,2 | 90,8 | 0,845 | 0,872 |
+:::
+
+::: figura m2-alertas
+Título: Falsas alarmas y distracciones no detectadas por 1.000 imágenes según el umbral de alerta, con el umbral elegido
+Fuente: Elaboración propia a partir de results/data/m2/alertas/curva_validacion.csv, curva_prueba.csv y resumen.json.
+![Curvas de falsas alarmas y de distracciones no detectadas por 1.000 imágenes en validación y en prueba frente al umbral, con una marca en 0,20](figures/m2/alertas_umbral.png)
+:::
+
+El umbral depende del costo relativo $c$: con $c = 1$ el umbral elegido es 0,84 (72,5 falsas alarmas y 77,1 no detectadas por 1.000
+imágenes de prueba), con $c = 2$ es 0,65 (118,3 y 46,8), con $c = 5$ es 0,20 (205,5 y 15,6) y con $c = 10$ es 0,05 (248,6 y 0,0)
+(`resumen.json`, `umbral_por_costo`). **Lectura honesta:** con $c = 5$ el sistema alerta en el 77,4 % de las imágenes de prueba, aunque
+el 58,4 % son distracciones; 224 de las 844 alertas (26,5 %) son falsas y la especificidad es 0,506. La curva de costo es poco profunda entre
+0,05 y 0,25, de modo que 0,20 funciona más como una zona que como un valor exacto; y con el mismo costo, la curva de prueba tendría su
+mínimo en 0,11 (244,0 frente a 283,5): se anota como diagnóstico posterior y **no se usó** para cambiar el umbral (D12 de JO-8). Elegir $c$ es una
+decisión de la empresa, y no hay en el repositorio un estudio de costos que respalde el 5 (`TODO(cita)`).
+
+**Generalización a una flota colombiana.**
+
+Según los autores del conjunto, los datos vienen de Dhaka (Bangladesh), de carros particulares y buses públicos, con teléfonos como cámara (no lo verificamos sobre las imágenes), y la fuente no etiqueta
+iluminación, ángulo ni tipo de vehículo. **Supuesto declarado:** cámara de cabina con un encuadre como el del conjunto. No se cuenta
+con la cámara ni el montaje de la empresa (D6 de JO-11). Hipótesis falsables, no resultados:
+
+- **H-G1 (prevalencia).** Las cifras «por 1.000 imágenes» dependen de la proporción de distracciones, que aquí es 58,4 % en prueba. En una
+  flota real es probablemente menor, y entonces **la proporción de alertas falsas sube** aunque la sensibilidad se mantenga. No hay una
+  fuente de prevalencia en el repositorio (`TODO(dato-faltante)`); por eso solo se muestran escenarios **hipotéticos** (D7).
+- **H-G2 (conductores nuevos).** La especificidad en conductores nuevos es menor que 0,506, porque la fuga residual por conductor hace
+  optimista la medida.
+- **H-G3 (cámara y luz).** La sensibilidad cae de noche o con una cámara distinta de un teléfono; la fuente no tiene datos de iluminación
+  para anticiparlo.
+
+La [[tab:m2-escenarios]] calcula, para prevalencias **hipotéticas** $\pi$ de 5 %, 10 % y 20 %, cuántas alertas por 1.000 imágenes serían
+falsas y no detectadas, suponiendo que la sensibilidad $S = 0{,}973$ y la especificidad $E = 0{,}506$ medidas en prueba con el umbral 0,20 no
+cambian con $\pi$ (supuesto que falta validar):
+
+$$
+FA = 1000\,(1-\pi)(1-E), \qquad ND = 1000\,\pi\,(1-S), \qquad VPP = \frac{\pi S}{\pi S + (1-\pi)(1-E)},
+$$
+
+donde $VPP$ es el valor predictivo positivo (la fracción de alertas que corresponde a una distracción real).
+
+::: tabla m2-escenarios
+Título: Escenarios HIPOTÉTICOS de prevalencia de distracción: alertas por 1.000 imágenes y valor predictivo con el umbral 0,20
+Fuente: cálculo nuestro con las fórmulas del texto, a partir de la sensibilidad (620/637 = 0,973) y la especificidad (229/453 = 0,506) de prueba de `results/data/m2/alertas/resumen.json` (`costo_principal.prueba`: VP 620, FP 224, VN 229, FN 17). Las prevalencias de 5 %, 10 % y 20 % NO son datos ni estimaciones: son escenarios. Supone que S y E no cambian con la prevalencia.
+
+| Prevalencia hipotética π | Falsas alarmas por 1.000 | No detectadas por 1.000 | Alertas por 1.000 | VPP (alertas que son distracción) |
+|---:|---:|---:|---:|---:|
+| 5 % | 469,8 | 1,3 | 518,4 | 9,4 % |
+| 10 % | 445,0 | 2,7 | 542,4 | 17,9 % |
+| 20 % | 395,6 | 5,3 | 590,2 | 33,0 % |
+:::
+
+Con una prevalencia del 5 %, 9 de cada 10 alertas serían falsas. Antes de desplegar, el requisito (D6) es **validar con datos propios
+anotados**: un piloto con consentimiento en vehículos de la flota, anotado con el libro de códigos de JO-2, con separación **por
+conductor** para no repetir la fuga residual, midiendo falsas alarmas y no detectadas por 1.000 imágenes con el umbral 0,20 antes de
+cambiarlo.
+
+**Medidas preventivas.**
+
+Con base en las clases y los errores medidos (ajuste fino, semilla 0, prueba):
+
+- **El teléfono es lo más frecuente y lo mejor detectado.** Escribir y hablar suman 460 de las 1 090 imágenes de prueba (42,2 %) y son
+  las dos distracciones de mejor desempeño (`talking_phone`: sensibilidad 0,894 y precisión 0,981; `texting_phone`: 0,678 y 0,854).
+  Una política específica para el uso del teléfono tiene la mayor cobertura medida.
+- **`other_activities` es la clase más difícil de convertir en una alerta confiable** (precisión 0,396): como clase «cajón», absorbe errores.
+  De las 224 falsas alarmas del umbral 0,20, 133 (59,4 %) tienen `other_activities` como clase más probable.
+- **Revisión humana antes de actuar con consecuencias para el conductor.** Con $c = 5$ la tasa de alertas es alta (77,4 % de las
+  imágenes); una muestra de alertas debe revisarse antes de cualquier acción, y de las 224 falsas alarmas, 74 (33,0 %) tienen una clase «sin alerta» como la más probable; en 67 de ellas P(con alerta) es menor que 0,5 y alertan solo porque el
+  umbral es bajo, y en 7 es de 0,5 o más (cálculos nuestros con `ajuste_fino_predicciones_prueba.csv`).
+- **Medir la tasa de alertas por conductor y por turno**, no depender de una alerta aislada (el conjunto no tiene secuencias; la
+  propuesta no se probó).
+
+**Medidas que no se basan en el modelo.** Lo siguiente sale de fuentes verificadas (`docs/investigacion/JO-11_fuentes_preventivas.md`) y se presenta como
+recomendaciones, **no como medidas de eficacia demostrada**: la Organización Mundial de la Salud advierte que la eficacia de estas medidas sobre el uso del teléfono al conducir y,
+sobre todo, sobre los siniestros «has yet to be adequately documented» [@oms2011]. (1) Una **política de la empresa** que prohíba el teléfono en los vehículos de la flota: la OMS dice que
+las políticas del empleador «may also be a viable approach» para conductores profesionales [@oms2011]. (2) **Capacitación** de los conductores [@oms2011]; en Colombia, las empresas con flota de más de diez
+vehículos deben diseñar un Plan Estratégico de Seguridad Vial (PESV) que incluya capacitaciones en seguridad vial (Ley 1503 de 2011, art. 12, transcrito en [@mintransporte2022]). (3) Un
+**programa de prevención de la distracción dentro del PESV**, con mecanismo de control, responsables, procedimiento ante la distracción y campañas (Anexo de [@mintransporte2022], Paso 8); la norma
+no menciona visión por computador. (4) La **norma del celular al conducir**: el Código Nacional de Tránsito sanciona usar el teléfono al conducir salvo con manos libres (art. 131, C.38 [@congreso2002]). La OMS señala que
+prohibir solo el teléfono en la mano podría aumentar el uso de manos libres, con un riesgo similar; es una hipótesis **a evaluar**, no un resultado [@oms2011]. Aparte, el mismo PESV pide un programa de prevención de la fatiga
+(control de jornada y descanso) [@mintransporte2022]; es una medida distinta, no una medida contra la distracción.
+
+### Fundamentación matemática de M2
+
+El Anexo D desarrolla las definiciones y las derivaciones; aquí se resume lo que usa cada pieza de M2 (la definición de neurona, las
+funciones de activación comunes, la retropropagación y la regularización van en «Fundamentos comunes»):
+
+- **Convolución** sobre un mapa de $C_{\text{in}}$ canales: $y_{o,i,j} = b_o + \sum_{c}\sum_{u,v} w_{o,c,u,v}\, x_{c,\,s i+u-p,\,s j+v-p}$ (paso $s$, relleno $p$) (en PyTorch es
+  correlación cruzada). Con $3\times3$ y relleno 1 conserva el tamaño; el *max pooling* de $2\times2$ lo reduce a la mitad.
+- **Normalización por lotes** [@ioffe2015]: $\hat{x} = (x-\mu_B)/\sqrt{\sigma_B^2+\epsilon}$ y $y = \gamma\hat{x}+\beta$.
+- **Softmax y entropía cruzada.** $p_k = e^{z_k}/\sum_j e^{z_j}$; maximizar la verosimilitud multinomial equivale a minimizar
+  $\mathcal{L} = -\frac{1}{N}\sum_n \log p_{n,y_n}$. `CrossEntropyLoss` de PyTorch ya incluye el log-*softmax*: se le entregan los logits.
+- **Ajuste fino y aumento.** Se inicializa con los pesos preentrenados y se entrena todo con AdamW [@loshchilov2019], con tasa de la cabeza
+  igual al factor 4,60 por la de la base; el aumento aplica volteo, recorte con escala, rotación y brillo y contraste solo en entrenamiento.
+- **Métricas.** Exactitud, precisión, sensibilidad y F1 por clase, con F1 macro como promedio simple entre las cinco clases.
+- **CAM y Grad-CAM** [@zhou2016; @selvaraju2020]: para la cabeza GAP + lineal, $H\cdot W\cdot\text{Grad-CAM}_c=\operatorname{ReLU}(\text{CAM}_c)$.
+
+### Limitaciones y discusión de M2
+
+**Limitaciones.**
+
+- **Fuga por conductor.** La partición separa grupos de casi duplicados, no conductores (no hay id): las cifras de prueba pueden ser
+  optimistas (H-M2-6, no cerrada).
+- **Preprocesado distinto del de la app.** El entrenamiento usa imágenes recomprimidas en JPEG de calidad 85 y la app no recomprime
+  (diferencia media de 2,741 niveles; D2 de JO-11): limitación declarada y no corregida. Los casos de paridad se midieron contra el modelo
+  exportado (probabilidades hasta 3,0e-7 de diferencia entre ONNX Runtime y PyTorch; `exportar/resumen.json`, `paridad`), no contra la
+  diferencia de recompresión.
+- **Cámara y país.** Según los autores, los datos son de Dhaka, con teléfonos; el desempeño con la cámara de la flota colombiana no se midió.
+- **Ruido de etiqueta.** Hay ráfagas de la misma escena con acciones distintas (17 952 pares de casi duplicados entre clases) y una clase
+  `other_activities` heterogénea; parte del error de prueba puede ser ruido de etiqueta.
+- **Sin métrica de foco del Grad-CAM.** El análisis de qué mira el modelo es cualitativo.
+- **Ética.** Privacidad de los conductores, rostros visibles y la contradicción entre el acuerdo de Zenodo y CC BY 4.0: sección «Ética».
+  La decisión de redistribuir las imágenes en el repositorio público es de Daniel (D1 de JO-11); no se da por resuelta.
+
+**¿Qué aportó la red neuronal frente al modelo de referencia?** Respuesta con las cinco dimensiones del enunciado.
+
+- **Métricas.** El ajuste fino de ResNet-18 mejora de forma clara a la logística: F1 macro de prueba 0,735 frente a 0,521, y mejora en las 30 semillas.
+  La CNN propia diseñada desde cero **no aporta**: 0,382, por debajo de la logística, y solo 1 de 30 semillas la supera.
+- **Variabilidad entre semillas.** El ajuste fino es estable (desviación 0,027, rango 0,683–0,788); la CNN propia es inestable (desviación 0,070, rango
+  0,260–0,563; 6 de 30 con la mejor época entre la 1 y la 3).
+- **Costo de cómputo.** La logística tardó 245 s en total en CPU (176,3 s de extracción de características) y tiene 2 565 parámetros entrenables. El ajuste fino
+  tardó 4 879 s en GPU (búsqueda de 10 ensayos y 30 corridas; 129 s por corrida) con 11 179 077 parámetros entrenables, unas 20 veces más tiempo (cociente nuestro,
+  4 879 / 245), y exige GPU. La CNN propia fue la más cara (7 534 s) y la peor.
+- **Interpretabilidad.** El ajuste fino y la CNN permiten Grad-CAM; el del ajuste fino cae sobre el conductor y el de la CNN, a veces, sobre el fondo. La
+  logística sobre características congeladas no ofrece un mapa por imagen.
+- **Consecuencias para el negocio.** La mejora es real pero no alcanza para una alerta sin supervisión: con el umbral 0,20 hay 205,5 falsas alarmas y 15,6
+  distracciones no detectadas por 1.000 imágenes de prueba, y 224 de 844 alertas son falsas. El valor práctico depende de una prevalencia y de un costo relativo
+  que la empresa debe fijar y validar con datos propios.
+
+**Aprendizajes de M2.**
+
+1. **Una partición por imagen habría sido engañosa:** 97,6 % de las imágenes tienen un casi duplicado, y la fuga residual por conductor sigue siendo
+   una cota optimista que hay que declarar, no ocultar.
+2. **El preentrenamiento pesa más que el diseño propio con estos datos:** de la logística sobre características congeladas (0,521) al ajuste fino (0,735),
+   mientras la CNN desde cero (0,382) no alcanza ni a la logística.
+3. **Reportar 30 semillas cambia la conclusión:** la mejor semilla de la CNN (0,563) supera a la logística, pero el promedio no.
+4. **Seleccionar el máximo de la validación sobrestima:** los mejores ensayos (0,554 y 0,826) quedaron por encima de lo medido en prueba (0,382 y 0,735).
+5. **La búsqueda debe encerrar el óptimo:** hubo que ampliar el rango de la logística y el de la CNN porque el mejor valor caía en el borde.
+6. **La agrupación de clases decide el costo de los errores:** `turning` sin alerta evita fatiga, pero convierte la confusión
+   `safe_driving` → `other_activities` en falsas alarmas.
+7. **El umbral es una decisión de negocio:** de 0,05 a 0,84 según el costo relativo $c$; la curva es poco profunda y el valor exacto es frágil.
+8. **Grad-CAM exige comprobar la equivalencia con CAM** (diferencia relativa máxima 7,2e-16) y se queda corto como evidencia: sin anotación del foco no hay métrica.
+9. **La paridad entre el entrenamiento y el despliegue se mide:** probabilidades ONNX vs. PyTorch hasta 3,0e-7; la recompresión JPEG sigue sin corregirse.
+

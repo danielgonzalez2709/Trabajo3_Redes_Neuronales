@@ -1,0 +1,5 @@
+regresion_calendario determinista r* 0.0467 resumen 0.0467 | B,sobr punto [833790.   9800.] P90 [151562.  41626.]
+ingenuo_estacional determinista r* 0.0481 resumen 0.0481 | B,sobr punto [976158.  16831.] P90 [188167.  54728.]
+red_gru media_30 r* 0.0952 resumen 0.0952 | B,sobr punto [632790.   9665.] P90 [34537. 66644.]
+red_mlp media_30 r* 0.0827 resumen 0.0827 | B,sobr punto [759165.   8283.] P90 [47275. 67157.]
+peor diferencia relativa: 4.195267847576217e-16

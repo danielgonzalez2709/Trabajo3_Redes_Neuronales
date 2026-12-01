@@ -6,7 +6,9 @@ una carpeta temporal (nunca en `results/` versionado) y se comparan contra las s
 
 from __future__ import annotations
 
+import contextlib
 import copy
+import io
 import json
 import tempfile
 from pathlib import Path
@@ -15,7 +17,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from src.m1_demanda import eda, operacion
+from src.comun.notebooks import _valor_set  # mismo formato que `config_notebook` (no duplicarlo)
+from src.m1_demanda import eda, negocio, operacion
 from src.viz import figs_m1_datos, figs_m1_operacion
 
 # Qué tablas y figuras muestra cada sección de la plantilla común (núcleo §5.12); nombres de los archivos que escribe
@@ -110,7 +113,9 @@ def tabla_implicaciones(carpeta: str | Path) -> pd.DataFrame:
 
 
 def comparar_hipotesis(nuevo: str | Path, referencia: str | Path) -> pd.DataFrame:
-    """Por hipótesis: ¿mismo id, mismo resultado y mismo veredicto en la corrida nueva y en la versionada?"""
+    """Por hipótesis: ¿mismo id y mismo resultado en la corrida nueva y en la versionada? Muestra el veredicto versionado:
+    `run.py m1-eda` deja `pendiente` y los veredictos los cierra `python -m src.m1_demanda.veredictos` (CA-10e), así que
+    no se compara."""
     a = tabla_hipotesis(nuevo).set_index("id")
     b = tabla_hipotesis(referencia).set_index("id")
     ids = sorted(set(a.index) | set(b.index))
@@ -119,7 +124,7 @@ def comparar_hipotesis(nuevo: str | Path, referencia: str | Path) -> pd.DataFram
         en_ambas = i in a.index and i in b.index
         filas.append({"id": i, "en_ambas": en_ambas,
                       "mismo_resultado": en_ambas and a.loc[i, "resultado"] == b.loc[i, "resultado"],
-                      "mismo_veredicto": en_ambas and a.loc[i, "veredicto"] == b.loc[i, "veredicto"]})
+                      "veredicto_versionado": b.loc[i, "veredicto"] if i in b.index else None})
     return pd.DataFrame(filas)
 
 
@@ -175,6 +180,82 @@ def figura_operacion(carpeta_operacion: str | Path) -> Path:
     return carpeta / "figuras" / FIGURA_OPERACION
 
 
+# ------------------------------------------------------------------------------------------------------- negocio
+
+def referencia_negocio(cfg: dict) -> Path:
+    """Carpeta versionada del negocio (`salida.carpeta` de `configs/m1/negocio.yaml`)."""
+    return eda.ruta_en_raiz(cfg["salida"]["carpeta"])
+
+
+def correr_negocio(config: str | Path, cambios: dict | None = None, carpeta: str | Path | None = None) -> Path:
+    """Corre `negocio.main` con `config` y `cambios` ({"a.b": valor}, como `--set`) escribiendo en `carpeta` (temporal
+    si no se da; el `--set salida.carpeta` va al final y gana); devuelve la carpeta."""
+    salida = _temporal(carpeta, "m1_negocio_")
+    argv = ["--config", str(config)]
+    for clave, valor in (cambios or {}).items():
+        argv += ["--set", f"{clave}={_valor_set(valor)}"]
+    argv += ["--set", f"salida.carpeta={salida.resolve()}"]
+    with contextlib.redirect_stdout(io.StringIO()):  # su mensaje trae la ruta temporal, que no se imprime
+        negocio.main(argv)
+    return salida
+
+
+def _resumen(carpeta: str | Path) -> dict:
+    return json.loads((Path(carpeta) / "resumen.json").read_text(encoding="utf-8"))
+
+
+def tabla_flota_negocio(carpeta: str | Path) -> pd.DataFrame:
+    """Flota y conductores de los 30 días: máximo por corredor (y TOTAL) y N* de semanas completas, por variante
+    (`punto` = pronóstico puntual, `q0.9` = cuantil). Columnas: variante, corredor, vehiculos, conductores, nomina_semanal."""
+    filas = []
+    for variante, t in _resumen(carpeta)["totales"].items():
+        for corredor, v in t["por_corredor"].items():
+            filas.append({"variante": variante, "corredor": corredor, "vehiculos": v["vehiculos_max"],
+                          "conductores": v["conductores_max"], "nomina_semanal": v["nomina_semanal_max_semanas_completas"]})
+        filas.append({"variante": variante, "corredor": "TOTAL", "vehiculos": t["vehiculos_total"],
+                      "conductores": t["conductores_total"], "nomina_semanal": t["nomina_semanal_total"]})
+    return pd.DataFrame(filas, columns=["variante", "corredor", "vehiculos", "conductores", "nomina_semanal"])
+
+
+def tabla_temporada_negocio(carpeta: str | Path) -> pd.DataFrame:
+    """Adicionales de la temporada alta frente a una semana normal, por variante y corredor (y TOTAL)."""
+    filas = []
+    for variante, por_corredor in _resumen(carpeta)["adicionales"].items():
+        for corredor, v in por_corredor.items():
+            filas.append({"variante": variante, "corredor": corredor, "vehiculos_adicionales": v["vehiculos"],
+                          "conductores_adicionales": v["conductores_nomina_diaria"],
+                          "nomina_semanal_adicional": v["nomina_semanal"]})
+    return pd.DataFrame(filas, columns=["variante", "corredor", "vehiculos_adicionales", "conductores_adicionales",
+                                        "nomina_semanal_adicional"])
+
+
+def tabla_sensibilidad_negocio(carpeta: str | Path) -> pd.DataFrame:
+    """`sensibilidad.csv` sin la fila base y con el cambio porcentual de vehículos y conductores frente a la base."""
+    s = pd.read_csv(Path(carpeta) / "sensibilidad.csv")
+    base = s[s["parametro"] == "base"].iloc[0]
+    s = s[s["parametro"] != "base"].copy()
+    s["vehiculos_cambio_pct"] = [_porcentaje(v, base["vehiculos_total"]) for v in s["vehiculos_total"]]
+    s["conductores_cambio_pct"] = [_porcentaje(v, base["conductores_total"]) for v in s["conductores_total"]]
+    return s.reset_index(drop=True)[["parametro", "variacion", "vehiculos_total", "conductores_total",
+                                     "vehiculos_cambio_pct", "conductores_cambio_pct"]]
+
+
+def cambio_negocio(nuevo: str | Path, referencia: str | Path) -> pd.DataFrame:
+    """Totales de vehículos, conductores y N* (suma de corredores) por variante en dos corridas. Columnas: variante,
+    magnitud, referencia, nuevo, cambio_pct."""
+    a, b = _resumen(nuevo)["totales"], _resumen(referencia)["totales"]
+    campos = {"vehiculos": "vehiculos_total", "conductores": "conductores_total", "nomina_semanal": "nomina_semanal_total"}
+    filas = [{"variante": v, "magnitud": m, "referencia": b[v][c], "nuevo": a[v][c],
+              "cambio_pct": _porcentaje(a[v][c], b[v][c])} for v in a for m, c in campos.items()]
+    return pd.DataFrame(filas, columns=["variante", "magnitud", "referencia", "nuevo", "cambio_pct"])
+
+
+def figuras_negocio(carpeta_negocio: str | Path, carpeta: str | Path | None = None) -> list[Path]:
+    """Figuras de flota (30 días) y de sensibilidad desde `carpeta_negocio`, escritas en `carpeta` (temporal si no se da)."""
+    salida = _temporal(carpeta, "m1_figuras_negocio_")
+    return figs_m1_operacion.generar(Path(carpeta_negocio), Path(carpeta_negocio), salida)
+
+
 # ---------------------------------------------------------------------------------------------------- mostrar
 
 def mostrar_seccion(seccion: int, carpeta_eda: str | Path, carpeta_figuras: str | Path) -> None:
@@ -196,8 +277,6 @@ def mostrar_seccion(seccion: int, carpeta_eda: str | Path, carpeta_figuras: str 
 
 def _reducida(ruta: Path) -> bytes:
     """PNG de `ruta` redimensionado a `ANCHO_IMAGEN` de ancho (en memoria)."""
-    import io
-
     from PIL import Image as PIL
 
     with PIL.open(ruta) as im:
@@ -218,11 +297,17 @@ def mostrar_tabla(tabla: pd.DataFrame) -> None:
 def mostrar_imagen(ruta: str | Path, ancho: int = ANCHO_IMAGEN) -> None:
     from IPython.display import Image, display
 
-    display(Image(filename=str(ruta), width=ancho))
+    display(Image(data=_reducida(Path(ruta)), format="png", width=ancho))
+
+
+def mostrar_imagenes(rutas: list[str | Path], ancho: int = ANCHO_IMAGEN) -> None:
+    for ruta in rutas:
+        mostrar_imagen(ruta, ancho)
 
 
 __all__ = [
-    "cambio_resumen_operacion", "comparar_carpetas", "comparar_hipotesis", "correr_eda", "correr_operacion",
-    "figura_operacion", "figuras_eda", "imprimir_bloques", "mostrar_imagen", "mostrar_seccion", "mostrar_tabla", "referencia_eda",
+    "cambio_negocio", "cambio_resumen_operacion", "comparar_carpetas", "correr_negocio", "figuras_negocio",
+    "referencia_negocio", "tabla_flota_negocio", "tabla_sensibilidad_negocio", "tabla_temporada_negocio", "comparar_hipotesis", "correr_eda", "correr_operacion",
+    "figura_operacion", "figuras_eda", "imprimir_bloques", "mostrar_imagen", "mostrar_imagenes", "mostrar_seccion", "mostrar_tabla", "referencia_eda",
     "referencia_operacion", "tabla_hipotesis", "tabla_implicaciones",
 ]

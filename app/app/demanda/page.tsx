@@ -1,7 +1,8 @@
 "use client";
 // Demanda y operación (M1): pronóstico a 30 días con banda del cuantil elegido y flota/conductores por día.
-// Los parámetros salen de operacion.json (cada uno con su fuente o marcado como supuesto) y la función de dimensionamiento
-// de esta etapa es PROVISIONAL (juguete): la real es la de Camila (núcleo §5.4), en DA-6.
+// Los parámetros salen de operacion.json (cada uno con su fuente o marcado como supuesto). La función de dimensionamiento es
+// la que declara `funcion`: la real de Camila (`dimensionar`, núcleo §5.4, DA-6) o la de juguete; la real usa también el
+// pronóstico del sentido de regreso, porque vehículos y conductores son del corredor.
 import { useMemo, useState } from "react";
 import { ControlNumerico } from "../../components/ControlNumerico";
 import { GraficoSerie } from "../../components/GraficoSerie";
@@ -10,11 +11,11 @@ import { Segmentado } from "../../components/Segmentado";
 import { FilaTarjetas, TarjetaResultado } from "../../components/TarjetaResultado";
 import { useCarga } from "../../hooks/useCarga";
 import {
-  resolverParametro, validarCoherenciaM1, validarOperacion, validarPronosticos, type OperacionJson, type Parametro, type Pronosticos,
+  resolverParametro, validarCoherenciaM1, validarOperacion, validarPronosticos, type OperacionJson, type Pronosticos,
 } from "../../lib/contratos";
 import { cargarJson } from "../../lib/datos";
-import { parametrosBase, tablaOperacion } from "../../lib/dimensionar";
-import { formatearCuantil, formatearFecha, formatearFechaLarga, formatearNumero } from "../../lib/formato";
+import { PREFIJO_REGRESO, parametrosBase, rutaRegreso, tablaOperacion } from "../../lib/dimensionar";
+import { formatearCuantil, formatearFecha, formatearFechaLarga, formatearNumero, textoAyudaParametro } from "../../lib/formato";
 import estilos from "../modulo.module.css";
 
 interface DatosM1 {
@@ -50,11 +51,6 @@ export default function Demanda() {
 /** Los parámetros por ruta y la composición por clase cambian con la ruta: su cambio se guarda aparte para cada ruta. */
 const claveCambio = (ref: string, rutaId: string): string => (ref.startsWith("por_ruta.") || ref.startsWith("composicion_clases.") ? `${ref}@${rutaId}` : ref);
 
-/** Texto de ayuda de un parámetro: qué es, de dónde sale (la cita de la fuente) o que es un supuesto. */
-function textoAyuda(ayuda: string, par: Parametro): string {
-  const origen = par.fuente !== undefined ? `Fuente: ${par.fuente}` : "Es un supuesto, sin fuente.";
-  return [ayuda, origen, par.nota].filter(Boolean).join(" ");
-}
 
 const nombrePaso = (clave: string): string => clave.replaceAll("_", " ");
 
@@ -62,7 +58,12 @@ function Contenido({ pronosticos, operacion }: DatosM1) {
   const [rutaId, setRutaId] = useState(pronosticos.rutas[0].ruta_id);
   const [cambios, setCambios] = useState<Record<string, number>>({});
   const ruta = pronosticos.rutas.find((r) => r.ruta_id === rutaId) ?? pronosticos.rutas[0];
-  const base = useMemo(() => parametrosBase(operacion.parametros, ruta.ruta_id), [operacion, ruta]);
+  const real = operacion.funcion === "dimensionar";
+  const base = useMemo(() => parametrosBase(operacion.parametros, ruta.ruta_id, real), [operacion, ruta, real]);
+  const regreso = useMemo(
+    () => (real ? pronosticos.rutas.find((r) => r.ruta_id === rutaRegreso(ruta.ruta_id))?.pronostico ?? [] : []),
+    [real, pronosticos, ruta],
+  );
   const efectivos = useMemo(() => {
     const e = { ...base };
     for (const c of operacion.controles) {
@@ -71,7 +72,10 @@ function Contenido({ pronosticos, operacion }: DatosM1) {
     }
     return e;
   }, [base, cambios, operacion, ruta]);
-  const filas = useMemo(() => tablaOperacion(ruta.pronostico, pronosticos.cuantiles, efectivos), [ruta, pronosticos.cuantiles, efectivos]);
+  const filas = useMemo(
+    () => tablaOperacion(ruta.pronostico, pronosticos.cuantiles, efectivos, operacion.funcion, regreso),
+    [ruta, pronosticos.cuantiles, efectivos, operacion.funcion, regreso],
+  );
   const cuantilTexto = formatearCuantil(efectivos["globales.cuantil"]);
   const total = filas.reduce((s, f) => s + f.demanda, 0);
   const puntual = ruta.pronostico.reduce((s, d) => s + d.punto, 0);
@@ -110,7 +114,7 @@ function Contenido({ pronosticos, operacion }: DatosM1) {
               <ControlNumerico
                 key={c.ref}
                 etiqueta={c.etiqueta}
-                ayuda={textoAyuda(c.ayuda, par)}
+                ayuda={textoAyudaParametro(c.ayuda, par)}
                 unidad={par.unidad || undefined}
                 minimo={c.minimo}
                 maximo={c.maximo}
@@ -127,7 +131,7 @@ function Contenido({ pronosticos, operacion }: DatosM1) {
                   valor={String(valor)}
                   onCambio={(v) => cambiar(c.ref, Number(v))}
                 />
-                <p className={estilos.nota}>{textoAyuda(c.ayuda, par)}</p>
+                <p className={estilos.nota}>{textoAyudaParametro(c.ayuda, par)}</p>
               </div>
             );
           })}
@@ -161,6 +165,11 @@ function Contenido({ pronosticos, operacion }: DatosM1) {
             Modelo: {pronosticos.modelo}. Último día con información: {formatearFechaLarga(pronosticos.fecha_origen)}. La demanda
             de cada día es el cuantil {cuantilTexto} del pronóstico; un cuantil más alto es más prudente y pide más flota.
           </p>
+          {!pronosticos.juguete && pronosticos.aviso && (
+            <p className={estilos.nota} role="note">
+              <strong>Sobre el pronóstico.</strong> {pronosticos.aviso}
+            </p>
+          )}
           <div className={estilos.tablaMarco}>
             <table className={estilos.tabla}>
               <caption>Operación día a día · {nombreRuta(ruta)}</caption>
@@ -215,7 +224,7 @@ function Contenido({ pronosticos, operacion }: DatosM1) {
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(efectivos).map(([ref, valor]) => {
+                  {Object.entries(efectivos).filter(([ref]) => !ref.startsWith(PREFIJO_REGRESO)).map(([ref, valor]) => {
                     const par = resolverParametro(operacion.parametros, ref, ruta.ruta_id);
                     return (
                       <tr key={ref}>

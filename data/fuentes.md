@@ -226,6 +226,15 @@ https://www.corteconstitucional.gov.co/relatoria/1994/C-107-94.htm). Detalle: `d
 3. Sin red: `.venv/bin/python run.py m2-datos --config configs/m2/datos.yaml` (lee el .zip sin extraerlo; escribe
    `data/processed/m2/` y `results/data/m2/eda/`).
 
+### M2 — Pesos ImageNet de ResNet-18 (versionados)
+
+| Campo | Valor |
+|---|---|
+| Archivo | `data/raw/m2/pesos/resnet18-f37072fd.pth` (46 830 571 B), **versionado** para que la demo de M2 y el ajuste fino corran sin internet en un clon |
+| Origen | https://download.pytorch.org/models/resnet18-f37072fd.pth (`torchvision`, `ResNet18_Weights.IMAGENET1K_V1.url`), descargado con `scripts/descargar_pesos_m2.py` el 2026-12-01 |
+| SHA-256 | `f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec` (igual al de `caracteristicas.sha256_pesos` y `modelo.sha256_pesos` de las configs de M2) |
+| Términos | El código de torchvision es BSD 3-Clause (https://github.com/pytorch/vision/blob/main/LICENSE). Para los pesos, la documentación de torchvision (https://docs.pytorch.org/vision/stable/models.html, consultada el 2026-12-01) dice que los modelos preentrenados «may have their own licenses or terms and conditions derived from the dataset used for training» y que determinar el permiso es responsabilidad de quien los usa; no da una licencia para estos pesos. `TODO(cita)`: términos de acceso de ImageNet (https://www.image-net.org/download.php no respondió el 2026-12-01). Uso aquí: académico y no comercial |
+
 ## M3 — Recomendación de destinos
 
 ### Conjunto principal

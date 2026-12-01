@@ -43,6 +43,18 @@ y Juan José González Morales
 
 --8<-- "secciones/13-reproducibilidad.md"
 
+## Anexos
+
+Los anexos traen el detalle técnico que respalda el cuerpo del reporte: cada sección dice qué anexo amplía.
+
+--8<-- "secciones/anexos/A-app.md"
+
+--8<-- "secciones/anexos/B-uso-ia.md"
+
+--8<-- "secciones/anexos/C-reproducibilidad.md"
+
+--8<-- "secciones/anexos/D-m2.md"
+
 ## Referencias
 
 \bibliografia

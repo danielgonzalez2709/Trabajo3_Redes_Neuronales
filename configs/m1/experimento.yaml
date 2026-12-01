@@ -1,0 +1,25 @@
+# M1 completo (AN-5; spec de Andrés §3.4b: T1–T10 y E1–E3): 30 semillas de cada red final en la prueba, más las referencias.
+# Antes de la corrida oficial, en un commit aparte:
+#       python run.py m1 --config configs/m1/experimento.yaml --set experimento.solo_mejor_red=true
+# Completo:           python run.py m1 --config configs/m1/experimento.yaml
+# Una red:            … --set "experimento.redes=[red_mlp]"
+# Un grupo:           … --set "experimento.redes=[red_mlp]" --set "experimento.run_ids=[0, 1, 2]"  (varios procesos, no más hilos)
+# Solo el resumen:    … --set experimento.solo_resumen=true
+# Aquí no valen los --set de bloques de red (modelo.*, perdida.*, …): las redes son las congeladas en red_*.yaml. Para cambiar
+# la red en vivo se usa configs/m1/demo.yaml (experimento.redes: null).
+
+hereda: base.yaml
+
+experimento:
+  redes: [configs/m1/red_mlp.yaml, configs/m1/red_secuencial.yaml]  # rutas o nombres (red_mlp); null = modo en vivo (E1)
+  referencias:                                                      # pred_test de Camila: solo se leen
+    - results/data/m1/pred_test_ingenuo_estacional.parquet
+    - results/data/m1/pred_test_regresion_calendario.parquet
+  presupuesto_referencias: results/data/m1/referencia/presupuesto.json
+  hpo: results/data/m1/hpo_ensayos.json  # ganadoras y reevaluación de AN-4 (T3, T5)
+  n_semillas: null                       # null = semillas.n
+  run_ids: null                          # null = 0 … n_semillas − 1; una lista corre solo esas (T8b)
+  solo_resumen: false                    # true: no entrena; arma summary.json desde los archivos de las semillas
+  solo_mejor_red: false                  # true: escribe mejor_red.json (T5, E2) y termina sin abrir la demanda
+  carpeta: results/data/m1
+  modelos: models/m1

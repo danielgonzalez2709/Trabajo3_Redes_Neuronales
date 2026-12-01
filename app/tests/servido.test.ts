@@ -8,7 +8,7 @@ import {
   validarPronosticos, validarUsuarios,
 } from "../lib/contratos";
 import { calcularCam, indiceMaximo, softmax } from "../lib/clasificar";
-import { dimensionarJuguete, parametrosBase } from "../lib/dimensionar";
+import { PREFIJO_REGRESO, dimensionarSegun, parametrosBase } from "../lib/dimensionar";
 import { recomendarPerfil } from "../lib/recomendar";
 import { existe, existeModelo, leerModelo } from "./ayuda";
 
@@ -36,32 +36,29 @@ describe("M1 servido: contrato y coherencia", () => {
     for (const id of Object.keys(operacion.parametros.composicion_clases)) expect(ids.has(id), id).toBe(true);
   });
 
-  // La paridad con la función real de Camila llega en DA-6; hoy solo se comprueba si lo servido declara la del juguete.
-  const esJuguete = operacion.funcion === "dimensionar_juguete";
-  it.skipIf(!esJuguete)("paridad de dimensionar con el M1 servido (declara `dimensionar_juguete`)", () => {
+  // Paridad con la función que declare lo servido: la real de Camila (`dimensionar`, DA-6) o la del juguete.
+  it(`paridad de «${operacion.funcion}» con el M1 servido`, () => {
+    const real = operacion.funcion === "dimensionar";
     for (const c of operacion.casos_paridad) {
-      const r = dimensionarJuguete(c.entrada.demanda, c.entrada.parametros);
+      const r = dimensionarSegun(operacion.funcion, c.entrada.demanda, c.entrada.parametros);
       expect({ despachos: r.despachos, vehiculos: r.vehiculos, conductores: r.conductores }, JSON.stringify(c.entrada)).toEqual({
         despachos: c.salida.despachos, vehiculos: c.salida.vehiculos, conductores: c.salida.conductores,
       });
       for (const [clave, v] of Object.entries(c.salida.pasos ?? {})) expect(r.pasos[clave], clave).toBeCloseTo(v, 9);
-      expect(Object.keys(c.entrada.parametros).sort()).toEqual(Object.keys(parametrosBase(operacion.parametros, c.entrada.ruta_id)).sort());
+      const base = Object.keys(parametrosBase(operacion.parametros, c.entrada.ruta_id, real));
+      const esperadas = Object.keys(c.entrada.parametros).filter((k) => k !== `${PREFIJO_REGRESO}demanda`);
+      expect(esperadas.sort()).toEqual(base.sort());
     }
-  });
-  it.skipIf(esJuguete)(`paridad de dimensionar con el M1 servido: se salta, la función declarada («${operacion.funcion}») no es la de app/lib/dimensionar.ts; la paridad real llega en DA-6`, () => {
-    expect(operacion.funcion).not.toBe("dimensionar_juguete");
   });
 });
 
 describe("M2 servido: contrato, archivos y casos de paridad", () => {
   const meta = validarMetaM2(leerModelo("m2/meta.json"));
 
-  it("meta.json cumple su contrato y trae las 5 clases del enunciado con su grupo de alerta", () => {
-    expect(meta.clases.map((c) => c.nombre)).toEqual([
-      "Conducción segura", "Giro", "Escribir en el teléfono", "Hablar por teléfono", "Otros comportamientos riesgosos",
-    ]);
-    expect(meta.grupo_alerta.conduccion_segura).toBe("sin_alerta");
-    expect(Object.values(meta.grupo_alerta).filter((g) => g === "con_alerta")).toHaveLength(4);
+  it("meta.json cumple su contrato y trae 5 clases (las del enunciado) y la cabeza con esas dimensiones", () => {
+    // validarMetaM2 ya exige ids únicos y un grupo de alerta válido por clase, con ambos grupos presentes. Aquí no se fijan
+    // ids ni nombres: el juguete y el modelo real (ids del conjunto) usan otros.
+    expect(meta.clases).toHaveLength(5);
     expect(meta.pesos_cabeza).toHaveLength(meta.clases.length);
     expect(meta.sesgo_cabeza).toHaveLength(meta.clases.length);
     expect(meta.salidas_onnx).toEqual({ logits: "logits", mapas: "mapas" });

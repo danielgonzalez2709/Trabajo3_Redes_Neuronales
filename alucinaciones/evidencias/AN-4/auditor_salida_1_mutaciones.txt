@@ -1,0 +1,46 @@
+ 0 | control: sin mutación | en verde | 91 passed, 2 skipped in 253.89s (0:04:13)
+ 1 | orígenes de prueba en evaluar_en_validacion | detectada | test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible
+ 2 | escala: fin_escala=fin_entrenamiento (ruidosa) | detectada | test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible
+ 3 | escala a fin_entrenamiento SILENCIOSA en hpo (recalcula valor) | detectada | test_evaluar_ensayo_coincide_con_recalcular_a_mano_con_escala_de_busqueda_y_origenes_de_validacion
+ 4 | escala a fin_entrenamiento SILENCIOSA dentro de ev.metricas | SOBREVIVE a test_hpo_m1 | resto: test_metricas_la_razon_mae_sobre_mase_no_depende_de_los_datos_evaluados[fin_busqueda-origenes0]
+ 5 | ensayo entrena con fin_entrenamiento (declarado) | detectada | test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible
+ 6 | ensayo entrena con fin_entrenamiento, declara fin_busqueda (mentiroso, en RedM1) | SOBREVIVE a test_hpo_m1 | resto: test_un_hueco_de_fecha_posterior_a_fin_falla_solo_si_el_pronostico_lo_necesita
+ 7 | ensayo mentiroso desde hpo (cambia _fin durante ajustar) | detectada | test_evaluar_ensayo_coincide_con_recalcular_a_mano_con_escala_de_busqueda_y_origenes_de_validacion
+ 8 | curva entrena hasta fin_entrenamiento | SOBREVIVE a test_hpo_m1 | resto: test_reentrenar_con_la_mejor_epoca_reproduce_la_curva_exactamente[mlp]
+ 9 | curva: un paso de gradiente con validación por época | SOBREVIVE a test_hpo_m1 | resto: test_reentrenar_con_la_mejor_epoca_reproduce_la_curva_exactamente[mlp]
+10 | curva mira la prueba: validación hasta fin+60 | detectada | test_la_busqueda_no_cambia_si_se_altera_o_se_borra_lo_posterior_a_fin_entrenamiento
+11 | época elegida con los 30 días de prueba (reentrena 1..epoca_parada en hpo) | detectada | test_la_busqueda_no_cambia_si_se_altera_o_se_borra_lo_posterior_a_fin_entrenamiento
+12 | valor = pérdida de validación mínima | detectada | test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible
+13 | valor = mase_12m | detectada | test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible
+14 | valor = MAE | detectada | test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible
+15 | top-3 ordenado por la pinball y no por la MASE | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+16 | ganadora por mejor semilla (no la media) | detectada | test_la_ganadora_es_la_de_menor_media_no_la_del_mejor_ensayo_individual
+17 | ganadora = mejor ensayo individual (run_id 0) | detectada | test_la_ganadora_es_la_de_menor_media_no_la_del_mejor_ensayo_individual
+18 | ganadora por mediana | detectada | test_la_ganadora_es_la_de_menor_media_no_la_del_mejor_ensayo_individual
+19 | ganadora entre candidatos por MAE de PRUEBA | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+20 | caché de evaluar_ensayo por config SIN semilla | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+21 | caché entre ensayos: la curva del primer ensayo (por tipo) se reutiliza | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+22 | caché: mejor_epoca de la primera semilla para todas (contra C1) | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+23 | caché del modelo completo por (cfg, semilla) sin los datos | detectada | test_evaluar_ensayo_con_valor_no_finito_es_una_divergencia
+24 | estado: no se fijan semillas al empezar (RNG global sigue) | detectada | test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible
+25 | estado: semilla = base + número de ensayo | detectada | test_las_semillas_de_los_ensayos_son_todas_la_base
+26 | estado: cfg_del_ensayo muta la config base | detectada | test_cfg_del_ensayo_cambia_solo_las_claves_del_ensayo_y_valida
+27 | estado: warm-start (pesos del ensayo anterior si coinciden las formas) | detectada | test_evaluar_ensayo_valor_es_la_mase_de_todas_y_es_reproducible
+28 | red nueva con epoca_parada en vez de mejor_epoca | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+29 | red nueva siempre con base_seed | detectada | test_evaluar_ensayo_otra_semilla_cambia_el_resultado
+30 | run_id 0 no se compara con el ensayo | detectada | test_si_run_id_0_no_reproduce_el_valor_del_ensayo_es_un_error
+31 | main no exige la partición oficial | detectada | test_main_rechaza_otra_particion_antes_de_entrenar
+32 | validar_busqueda admite entrenamiento.epocas | detectada | test_validar_busqueda_rechaza_lo_invalido_con_un_mensaje_claro[cambio9-epocas]
+33 | S9: la huella omite fin_busqueda | detectada | test_huella_busqueda_cambia_con_la_busqueda_y_no_con_la_prueba
+34 | S9: la huella omite los orígenes de validación | detectada | test_huella_busqueda_cambia_con_la_busqueda_y_no_con_la_prueba
+35 | S9: calendario_sha256 es el de la demanda | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+36 | S9: demanda_diaria_sha256 constante | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+37 | S9: hilos constante 1 | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+38 | S9: _huella_config ignora el espacio | detectada | test_hpo_yaml_sha256_no_depende_de_las_familias_ni_de_la_salida_pero_si_del_espacio
+39 | S9: _huella_config ignora semillas | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+40 | S9: _huella_config ignora modelo, perdida y regularizacion fijos | SOBREVIVE a test_hpo_m1 | resto: SOBREVIVE TAMBIÉN
+41 | C2: no se compara calendario_sha256 | detectada | test_misma_busqueda_pero_otra_evidencia_es_un_error_que_dice_que_difiere_y_como_arreglarlo[calendario_sha256-qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq]
+42 | C2: main no comprueba antes de entrenar | detectada | test_main_rechaza_evidencia_distinta_antes_de_entrenar
+43 | C2: escribir_familia no comprueba (mezcla familias) | detectada | test_misma_busqueda_pero_otra_evidencia_es_un_error_que_dice_que_difiere_y_como_arreglarlo[particion_sha256-qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq]
+44 | C2: con otra búsqueda conserva la familia vieja | detectada | test_otra_busqueda_sha256_reemplaza_el_archivo_entero
+45 | S1: sampler sin semilla | detectada | test_mismo_semilla_del_sampler_mismos_params_en_el_mismo_orden

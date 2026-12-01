@@ -1,0 +1,5 @@
+mlp (a) P90 máximo en 11001-15759 (valor, ensayo): (0.9, 4)
+mlp (b) mejor época <= 5 (ensayo, optimizador, lr): [(10, 'sgd', 0.08145188425198593), (14, 'adam', 0.0029874362969101835), (19, 'sgd', 0.08512461659327898)]
+secuencial (a) P90 máximo en 11001-15759 (valor, ensayo): (0.9037, 23)
+secuencial (b) mejor época <= 5 (ensayo, optimizador, lr): [(4, 'adam', 0.0008879124156679389)]
+(c) cinco mejores secuenciales con Adam (ensayo, lr): [(11, 0.00277), (24, 0.00297), (23, 0.00277), (21, 0.00276), (0, 0.00209)]

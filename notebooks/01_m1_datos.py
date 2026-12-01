@@ -35,7 +35,8 @@ m1.imprimir_bloques(cfg, ["eda"])
 # - Cambio que hago (`SET`): reduzco `eda.ventana_calendario_dias` de 42 a 21 (con `SET = {}` la corrida reproduce la versionada).
 # - Qué espero: con una ventana más corta cada día marcado tiene menos vecinos de comparación, así que cambian
 #   `efectos_calendario.csv` y `hipotesis.json` (resultados de H-M1-2, H-M1-3 y H-M1-4, que dependen del calendario); las demás tablas no cambian. Siguen las
-#   diez hipótesis (H-M1-1 a H-M1-10) y el veredicto `pendiente` (se cierra tras modelar).
+#   diez hipótesis (H-M1-1 a H-M1-10). La corrida deja el veredicto en `pendiente`: los veredictos versionados los cierra
+#   `python -m src.m1_demanda.veredictos` tras modelar (CA-10e), así que `hipotesis.json` difiere en `veredicto` y `evidencia`.
 # - Qué contrastaré: cada archivo de la corrida temporal contra `results/data/m1/eda/` (columna `igual`).
 
 # %%
@@ -83,7 +84,8 @@ m1.mostrar_tabla(m1.tabla_implicaciones(carpeta_eda))
 
 # %% [markdown]
 # ## 7. Veredicto de las hipótesis
-# `pendiente` hasta modelar (núcleo §5.12); se cierra con los resultados de M1.
+# Cerrados tras modelar (núcleo §5.12) con `python -m src.m1_demanda.veredictos --config configs/m1/veredictos.yaml`: 6 confirmadas,
+# 1 refutada y 3 no concluyentes (`results/data/m1/eda/veredictos.json`, tabla de la sección 7 del blog).
 
 # %%
 m1.mostrar_tabla(m1.tabla_hipotesis(carpeta_eda)[["id", "veredicto"]])

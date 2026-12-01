@@ -2,7 +2,8 @@
 
 Las dos tienen la misma cabeza, **GAP + dropout + lineal(K)**:
 
-    mapas = extractor(x) ∈ R^{B×C×h×w}          (activaciones de la ÚLTIMA capa convolucional, tras su ReLU)
+    mapas = extractor(x) ∈ R^{B×C×h×w}          (el tensor que entra al GAP: ResNet-18, salida de layer4 tras su ReLU;
+                                                 CNN propia, salida del último bloque tras su maxpool)
     z = media espacial de los mapas ∈ R^{B×C}   (GAP)
     logits = W · dropout(z) + b,  W ∈ R^{K×C}
 

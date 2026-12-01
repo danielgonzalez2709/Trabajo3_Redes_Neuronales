@@ -1,0 +1,167 @@
+== parámetros
+  11001-15759 cap=34.814 f=0.3167 rho=0.2812 v=2.0000
+  11001-76001 cap=40.000 f=0.4092 rho=0.6456 v=0.8182
+  15759-11001 cap=35.654 f=0.4249 rho=0.3903 v=2.0000
+  52001-52356 cap=14.547 f=1.0000 rho=0.8212 v=5.1429
+  52356-52001 cap=14.878 f=0.9891 rho=0.8073 v=5.1429
+  76001-11001 cap=39.997 f=0.4822 rho=0.6333 v=0.8182
+OK    40 orígenes, 180 filas por plan, todos viernes 
+  veces que aparece una fecha: {1: 84, 2: 84, 3: 84, 4: 1134, 5: 432} fechas 303
+OK    y idéntica en los 62 archivos 
+OK    semilla 0 == pred_test 
+== 1. bucle puro vs vectorizado vs resumen/por_origen.csv (3 orígenes × regresión y GRU semillas 0, 7, 19)
+   regresion_calendario punto 2023-03-03 B 22018.1 A 0.0 sobr 149 falt 589 veh 4500
+   regresion_calendario punto 2023-08-11 B 20087.3 A 62.8 sobr 216 falt 540 veh 4868
+   regresion_calendario punto 2023-12-01 B 29418.5 A 346.3 sobr 368 falt 548 veh 6010
+   regresion_calendario q0.9 2023-03-03 B 5207.1 A 0.0 sobr 718 falt 165 veh 5493
+   regresion_calendario q0.9 2023-08-11 B 2801.0 A 0.0 sobr 892 falt 108 veh 5976
+   regresion_calendario q0.9 2023-12-01 B 5948.4 A 0.0 sobr 1433 falt 71 veh 7552
+   gru0 punto 2023-03-03 B 18234.9 A 0.0 sobr 156 falt 506 veh 4590
+   gru0 punto 2023-08-11 B 24217.6 A 0.0 sobr 107 falt 627 veh 4672
+   gru0 punto 2023-12-01 B 30486.1 A 200.5 sobr 236 falt 749 veh 5677
+   gru0 q0.9 2023-03-03 B 2468.6 A 0.0 sobr 1263 falt 90 veh 6113
+   gru0 q0.9 2023-08-11 B 2259.8 A 0.0 sobr 1139 falt 69 veh 6262
+   gru0 q0.9 2023-12-01 B 2703.3 A 0.0 sobr 1462 falt 97 veh 7555
+OK    bucle = vectorizado = por_origen.csv máx dif 1.5e-11
+== 2. totales de todo (30 semillas × 2 redes × 5 opciones + referencias)
+OK    totales = resumen 1.2e-15
+OK    semillas.csv y sd ddof=1 6.1e-16
+OK    plan = y ⇒ B=0 (≤1e-5), sobr=falt=0 
+== 3. r*, envolvente por fuerza bruta de rectas, monotonía
+OK    r* regresion_calendario 0.046650
+OK    r* ingenuo_estacional 0.048093
+OK    r* red_gru 0.095243
+OK    r* red_mlp 0.082700
+OK    r* por semilla red_gru media 0.0979 sd 0.0213 min 0.0659 max 0.1491; r* de la media 0.0952
+OK    r* por semilla red_mlp media 0.0840 sd 0.0330 min 0.0408 max 0.1864; r* de la media 0.0827
+OK    envolvente regresion_calendario determinista punto@0.0000 q0.5@0.0226 q0.75@0.0285 q0.9@0.0829 q0.95@0.2549
+OK    envolvente ingenuo_estacional determinista punto@0.0000 q0.5@0.0179 q0.75@0.0349 q0.9@0.0876 q0.95@0.2025
+OK    envolvente red_gru media_30 q0.5@0.0000 punto@0.0114 q0.75@0.0371 q0.9@0.2121 q0.95@2.1927
+OK    envolvente red_gru semilla_0 q0.5@0.0000 punto@0.0103 q0.75@0.0272 q0.9@0.1259 q0.95@0.9028
+OK    envolvente red_mlp media_30 q0.5@0.0000 punto@0.0088 q0.75@0.0309 q0.9@0.1859 q0.95@1.7692
+OK    envolvente red_mlp semilla_0 q0.5@0.0000 punto@0.0135 q0.75@0.0230 q0.9@0.0652 q0.95@0.3035
+OK    curva = r·B + sobr 5.6e-09
+OK    monótona en r (cada opción y la envolvente) 
+OK    r=1e-3 gana menos sobrantes 
+OK    rejilla 
+== 4. frontera: interpolación (np.interp) y recuentos
+OK    frontera red_gru punto 15 dentro, 15 debajo
+OK    frontera red_gru q0.5 0 dentro, 0 debajo
+OK    frontera red_gru q0.75 30 dentro, 30 debajo
+OK    frontera red_gru q0.9 7 dentro, 7 debajo
+OK    frontera red_gru q0.95 0 dentro, 0 debajo
+OK    frontera red_mlp punto 5 dentro, 5 debajo
+OK    frontera red_mlp q0.5 0 dentro, 0 debajo
+OK    frontera red_mlp q0.75 30 dentro, 29 debajo
+OK    frontera red_mlp q0.9 16 dentro, 16 debajo
+OK    frontera red_mlp q0.95 0 dentro, 0 debajo
+== 5. recuentos de semillas con menor costo
+OK    recuento red_gru r_estrella_regresion {'punto': 30, 'q0.5': 3, 'q0.75': 30, 'q0.9': 0, 'q0.95': 0} mejor=30
+OK    recuento red_gru r_0.1 {'punto': 30, 'q0.5': 2, 'q0.75': 30, 'q0.9': 0, 'q0.95': 0} mejor=30
+OK    recuento red_gru r_1 {'punto': 30, 'q0.5': 0, 'q0.75': 30, 'q0.9': 30, 'q0.95': 14} mejor=30
+OK    recuento red_mlp r_estrella_regresion {'punto': 25, 'q0.5': 6, 'q0.75': 27, 'q0.9': 3, 'q0.95': 0} mejor=28
+OK    recuento red_mlp r_0.1 {'punto': 24, 'q0.5': 3, 'q0.75': 30, 'q0.9': 7, 'q0.95': 0} mejor=29
+OK    recuento red_mlp r_1 {'punto': 23, 'q0.5': 2, 'q0.75': 28, 'q0.9': 30, 'q0.95': 14} mejor=30
+
+================ ANÁLISIS DE INTERPRETACIÓN (no son 'resultados' de AN-7) ================
+-- I1. Sensibilidad a la elección por semilla: opción de la red FIJA = la del óptimo de la media (no la mejor por semilla)
+   red_gru r_estrella_regresion q0.75 30 de 30
+   red_gru r_0.1 q0.75 30 de 30
+   red_gru r_1 q0.9 30 de 30
+   red_mlp r_estrella_regresion q0.75 27 de 30
+   red_mlp r_0.1 q0.75 27 de 30
+   red_mlp r_1 q0.9 27 de 30
+-- I1b. toda la rejilla de r: mínimo de semillas con GRU/MLP (mejor por semilla; opción fija) < regresión (mejor)
+   red_gru mejor por semilla: min 22 en r=0.163 | fija: min 14 en r=0.215 r con <30: [0.037 0.311] | razón costo medio red/reg: min 0.178 max 0.999
+   red_mlp mejor por semilla: min 19 en r=0.27 | fija: min 8 en r=0.17 r con <30: [0.008 2.073] | razón costo medio red/reg: min 0.198 max 1.087
+-- I2. Elección de la opción SIN mirar la prueba que se evalúa: elegir en los orígenes 1..20 y medir en 25..40 (sin fechas comunes: hueco ≥30 d)
+   r_estrella_regresion elige reg q0.75 gru q0.75 | prueba 2.ª mitad: GRU media 14497 reg 15794 | semillas 28 de 30
+   r_0.1 elige reg q0.75 gru q0.75 | prueba 2.ª mitad: GRU media 19065 reg 24561 | semillas 30 de 30
+   r_1 elige reg q0.95 gru q0.9 | prueba 2.ª mitad: GRU media 35585 reg 46702 | semillas 29 de 30
+-- I3. Planes: en cuántos orígenes el costo medio GRU < regresión con opciones óptimas totales; y 8 planes no traslapados (cada 5.º origen)
+   r_estrella_regresion q0.75 q0.75 orígenes con GRU<reg 29 de 40; por desfase (cada 5.º): [6, 6, 6, 5, 6] de 8
+   r_0.1 q0.75 q0.9 orígenes con GRU<reg 30 de 40; por desfase (cada 5.º): [6, 5, 6, 6, 7] de 8
+   r_1 q0.9 q0.95 orígenes con GRU<reg 22 de 40; por desfase (cada 5.º): [5, 3, 5, 5, 4] de 8
+-- I4. Sesgo de la cuerda: referencia con cuantil intermedio (mezcla lineal de pronósticos contiguos, w=0.05..0.95) frente a la cuerda
+   orden por sobrantes: ['punto', 'q0.5', 'q0.75', 'q0.9', 'q0.95']
+   punto dentro 15 debajo de la curva fina 15 | en la media: B GRU 632790, cuerda 833790, curva fina 833790
+   q0.75 dentro 30 debajo de la curva fina 30 | en la media: B GRU 233260, cuerda 358267, curva fina 342178
+   q0.9 dentro 7 debajo de la curva fina 7 | en la media: B GRU 34537, cuerda 78579, curva fina 78579
+-- I5. Media de las 30 (promedio de resultados) NO es el resultado del pronóstico promedio (ensamble)
+   punto media de resultados B 632790 sobr 9665 | ensamble B 597581 sobr 8590
+   q0.9 media de resultados B 34537 sobr 66644 | ensamble B 29165 sobr 65660
+-- I6. r* si el 'sin atender' fuera A (bus lleno) en vez de B; y cuánto de B es A
+   regresion_calendario A/B punto 0.0041 r*_A = 9.30
+   red_gru A/B punto 0.0040 r*_A = 22.49
+-- I7. B por ruta (participación)
+   regresion_calendario punto {'11001-15759': (np.float64(29.3), 0), '11001-76001': (np.float64(6.9), 0), '15759-11001': (np.float64(26.7), 0), '52001-52356': (np.float64(10.5), 2173), '52356-52001': (np.float64(10.7), 696), '76001-11001': (np.float64(15.9), 578)} (% de B, A)
+   red_gru punto {'11001-15759': (np.float64(34.1), 0), '11001-76001': (np.float64(15.0), 537), '15759-11001': (np.float64(19.3), 0), '52001-52356': (np.float64(7.4), 1513), '52356-52001': (np.float64(9.9), 472), '76001-11001': (np.float64(14.3), 11)} (% de B, A)
+   red_gru q0.9 {'11001-15759': (np.float64(71.6), 0), '11001-76001': (np.float64(18.6), 0), '15759-11001': (np.float64(2.1), 0), '52001-52356': (np.float64(0.0), 0), '52356-52001': (np.float64(0.0), 0), '76001-11001': (np.float64(7.8), 0)} (% de B, A)
+-- I8. ¿es f·y lo que subió de verdad en origen? (detalle, fechas de la prueba)
+   columnas detalle: ['ruta_id', 'origen_divipola', 'destino_divipola', 'fecha', 'tipo_despacho', 'clase_vehiculo', 'pasajeros', 'despachos']
+   {'tipo_despacho': ['ORIGEN', 'TRANSITO']}
+-- I9. cobertura parecida: r de equilibrio GRU P90 vs reg P95
+   r = 0.14561353686664522 [('r_estrella_regresion', 68255, 63897), ('r_0.1', 70098, 68089), ('r_1', 101181, 138810)]
+-- I10. envolventes por semilla (GRU): desde_r del P75 y del P90, media±sd y rango
+   punto 30 semillas 0.012 ± 0.003 [0.007, 0.020]
+   q0.5 30 semillas 0.000 ± 0.000 [0.000, 0.000]
+   q0.75 30 semillas 0.038 ± 0.008 [0.025, 0.058]
+   q0.9 30 semillas 0.223 ± 0.064 [0.126, 0.398]
+   q0.95 30 semillas 2.652 ± 1.262 [0.903, 5.252]
+-- I11. ocupación: P90 gana al P75 con r=1? mejores por r=1: q0.9
+-- I12. la comparación al revés: los 5 puntos de la REGRESIÓN frente a la frontera de la GRU (cuerda)
+   red_gru reg punto sobr 9800 B 833790 | frontera media de la red 629148 | semillas con la red por debajo 30 de 30
+   red_gru reg q0.5 sobr 10447 B 805184 | frontera media de la red 611719 | semillas con la red por debajo 30 de 30
+   red_gru reg q0.75 sobr 22472 B 382691 | frontera media de la red 287785 | semillas con la red por debajo 30 de 30
+   red_gru reg q0.9 sobr 41626 B 151562 | frontera media de la red 152494 | semillas con la red por debajo 19 de 30
+   red_gru reg q0.95 sobr 60231 B 78579 | frontera media de la red 64774 | semillas con la red por debajo 29 de 30
+   red_mlp reg punto sobr 9800 B 833790 | frontera media de la red 710113 | semillas con la red por debajo 30 de 30
+   red_mlp reg q0.5 sobr 10447 B 805184 | frontera media de la red 689186 | semillas con la red por debajo 30 de 30
+   red_mlp reg q0.75 sobr 22472 B 382691 | frontera media de la red 300238 | semillas con la red por debajo 25 de 30
+   red_mlp reg q0.9 sobr 41626 B 151562 | frontera media de la red 184646 | semillas con la red por debajo 12 de 30
+   red_mlp reg q0.95 sobr 60231 B 78579 | frontera media de la red 84539 | semillas con la red por debajo 15 de 30
+-- I13. ídem, red con cuantiles intermedios (mezcla w=0, .1, …) en el P90 de la regresión
+   GRU B media 97239 ± 14819 frente a regresión 151562; por debajo 30 de 30
+-- I14. r por r: recuentos y razón costo (GRU media, su mejor opción) / costo (reg, su mejor opción)
+   r=0.005 reg punto gru q0.5 razón 0.712 | semillas: su mejor opción 30, opción fija 30
+   r=0.02 reg punto gru punto razón 0.843 | semillas: su mejor opción 30, opción fija 30
+   r=0.04 reg q0.75 gru q0.75 razón 0.895 | semillas: su mejor opción 30, opción fija 30
+   r=0.0467 reg q0.75 gru q0.75 razón 0.877 | semillas: su mejor opción 30, opción fija 30
+   r=0.07 reg q0.75 gru q0.75 razón 0.829 | semillas: su mejor opción 30, opción fija 30
+   r=0.1 reg q0.9 gru q0.75 razón 0.842 | semillas: su mejor opción 30, opción fija 30
+   r=0.13 reg q0.9 gru q0.75 razón 0.894 | semillas: su mejor opción 28, opción fija 28
+   r=0.15 reg q0.9 gru q0.75 razón 0.924 | semillas: su mejor opción 24, opción fija 24
+   r=0.17 reg q0.9 gru q0.75 razón 0.952 | semillas: su mejor opción 22, opción fija 20
+   r=0.2 reg q0.9 gru q0.75 razón 0.989 | semillas: su mejor opción 27, opción fija 17
+   r=0.215 reg q0.9 gru q0.9 razón 0.998 | semillas: su mejor opción 28, opción fija 15
+   r=0.25 reg q0.9 gru q0.9 razón 0.947 | semillas: su mejor opción 30, opción fija 27
+   r=0.3 reg q0.95 gru q0.9 razón 0.919 | semillas: su mejor opción 30, opción fija 29
+   r=0.4 reg q0.95 gru q0.9 razón 0.878 | semillas: su mejor opción 30, opción fija 30
+   r=0.6 reg q0.95 gru q0.9 razón 0.814 | semillas: su mejor opción 30, opción fija 30
+   r=1 reg q0.95 gru q0.9 razón 0.729 | semillas: su mejor opción 30, opción fija 30
+   r=2 reg q0.95 gru q0.9 razón 0.624 | semillas: su mejor opción 30, opción fija 30
+   r=5 reg q0.95 gru q0.95 razón 0.321 | semillas: su mejor opción 30, opción fija 30
+   r=10 reg q0.95 gru q0.95 razón 0.178 | semillas: su mejor opción 30, opción fija 30
+-- I15. con r=1, opción más barata: {'regresion_calendario': ('q0.95', 138810), 'ingenuo_estacional': ('q0.95', 174254), 'red_gru': ('q0.9', 101181), 'red_mlp': ('q0.9', 114432)} | GRU por semilla: {'q0.95': 1, 'q0.9': 29} semilla 0: q0.95
+-- I8b. f·y contra los pasajeros ORIGEN reales en las fechas únicas de la prueba
+                   y          fy    real  fy/real  f_prueba  f_train
+ruta_id                                                             
+11001-15759  1244282  394052.115  340691    1.157     0.274    0.317
+11001-76001  1050028  429629.939  406818    1.056     0.387    0.409
+15759-11001  1172887  498377.682  469926    1.061     0.401    0.425
+52001-52356   512175  512175.000  512175    1.000     1.000    1.000
+52356-52001   557187  551125.286  551892    0.999     0.990    0.989
+76001-11001   883681  426068.072  361532    1.179     0.409    0.482
+   total f·y / real: 1.064
+-- cifras del texto (promedio por plan y plan 2023-12-01)
+   regresion_calendario punto por plan B 20844.7 A 86.2 sobr 245.0 falt 474.5 veh_nec 5187.9 fy 277775.2 | total B 833790±0 sobr 9800±0 | 2023-12-01 B 29418.5 sobr 368.0
+   regresion_calendario q0.9 por plan B 3789.0 A 0.6 sobr 1040.7 falt 75.5 veh_nec 5187.9 fy 277775.2 | total B 151562±0 sobr 41626±0 | 2023-12-01 B 5948.4 sobr 1433.0
+   red_gru punto por plan B 15819.8 A 63.3 sobr 241.6 falt 411.3 veh_nec 5187.9 fy 277775.2 | total B 632790±100828 sobr 9665±1920 | 2023-12-01 B 27224.0 sobr 285.3
+   red_gru q0.9 por plan B 863.4 A 0.0 sobr 1666.1 falt 36.0 veh_nec 5187.9 fy 277775.2 | total B 34537±15162 sobr 66644±6561 | 2023-12-01 B 1680.6 sobr 1629.6
+-- I16. B si los buses de reposición (max de los dos sentidos, eq. 5a) también llevaran pasajeros; B por sentido ya planeado
+   regresion_calendario punto B 833790  con reposición 565220
+   regresion_calendario q0.9 B 151562  con reposición 67677
+   red_gru punto B 632790  con reposición 464124
+   red_gru q0.9 B 34537  con reposición 27734
+
+FALLOS NUMÉRICOS: ninguno

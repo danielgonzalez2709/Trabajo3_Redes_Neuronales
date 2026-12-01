@@ -7,8 +7,8 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | 2 candidatos menores sin número (JJ-9: título inexistente de `mineducacion2021`, redactor-tecnico de CA-10c; año 2024 de `dane2024`, investigador-fuentes de DA-2a) | 1 candidato sin número (CA-6a, investigador-fuentes) |
-| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | 0 (JJ-9 R2: `afridi2024`, `afridi2025` y `tomczak2014` correctos) | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) · 1 menor sin número (AN-7: «run.py figures no llama a las figuras») | | 2 candidatos menores sin número (JJ-9: título inexistente de `mineducacion2021`, redactor-tecnico de CA-10c; año 2024 de `dane2024`, investigador-fuentes de DA-2a) | 1 candidato sin número (CA-6a, investigador-fuentes) · 2 sin número (AN-7, orquestador: «la red mejora la frontera»; B como gente que se queda fuera) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | 0 (JJ-9 R2: `afridi2024`, `afridi2025` y `tomczak2014` correctos; parte C: las 7 de JO-11 correctas) | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») · 1 candidato menor sin número (JO-8, orquestador en JO-7: mejor modelo elegido con prueba) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | 0 (JJ-9 R2: Bergsma, Hu y Rendle dados por IA en JJ-2/JJ-4/JJ-5 resultaron correctos; el candidato del 0,147 de JJ-9 es de Matemáticas) | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | 0 (JJ-9 R2: 41 entradas contrastadas; `evidencias/JJ-9/r2_cazador.md`) | |
 
@@ -988,6 +988,211 @@ evidencia no cuenta.
   cubren los datos; y un mismo criterio para todas las entradas de un tipo.
 - **Estado:** candidato menor (discutible). Lo numera y decide Andrés.
 
+### H-?? (CA-6b) — «ocupación, horas de operación y capacidad entran como un solo cociente en (2)–(4)» (sensibilidad de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menor) / verificador-matematico (Opus), verificación de
+  CA-6b, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-6b.md` (analista-experimentos, Sonnet, D6: «indica el parámetro más
+  influyente»). El prompt no dice nada sobre por qué empatan los parámetros.
+- **2. Respuesta relevante de la IA:** reporte final del analista (no quedó en archivos del repo): «Parámetro más influyente:
+  `ocupacion_objetivo` … empata con `horas_operacion_h` y `capacidad_pasajeros` … Los tres entran como un solo cociente en las
+  ecuaciones (2)–(4)». La orquestadora lo repitió a Camila en el chat («porque los tres entran en la misma división») sin verificarlo.
+- **3. Cómo se sospechó:** las horas H entran en (3) (vueltas = H/T) y no en (2); entre (2) y (4) hay un redondeo hacia arriba, así
+  que H no puede combinarse con cap_ef·ρ_r en un mismo cociente.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-6b/v4.py` (+ `v2.py`; corre desde el scratchpad del verificador, que guardaba
+  los parámetros resueltos en un pickle) → `v4_salida.txt`. Vehículos con horas ±10 %: ⌈⌈x⌉·T/(H(1+v))⌉; con ocupación:
+  ⌈⌈x/(1+v)⌉·T/H⌉. Difieren en ±1 vehículo en 20 de 90 días-corredor (−10 %) y 18 de 90 (+10 %) (p. ej., Bogotá–Sogamoso
+  2023-12-03 a −10 %: 103 frente a 104); los máximos por corredor coinciden (128/136/51 y 105/112/42) por casualidad.
+  Ocupación y capacidad sí empatan por identidad (despachos dependen de cap_ef·ρ_r; el tope min(1,·) no actúa).
+- **5. Corrección:** nota en `resumen.json` (`parametro_mas_influyente.nota`) y en el blog 05: ocupación = capacidad por identidad;
+  las horas solo coinciden en los máximos de vehículos y dan 0 % en conductores.
+- **6. Lección aprendida:** un empate numérico no prueba una equivalencia algebraica; comprobarlo día a día (o con otra
+  variación) antes de explicarlo. La orquestadora no debe repetir la explicación de un agente sin verificarla.
+- **Estado:** candidato.
+
+### H-?? (CA-10d) — «El +10 % del tiempo de ciclo deja el ciclo de Bogotá–Cali en exactamente 2t» (blog 05)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (media-baja) / cazador-alucinaciones (Opus), verificación de
+  CA-10d, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10d.md` (redactor-tecnico, Sonnet), precisión 3: «El +10 % del **recorrido**
+  deja el ciclo de Bogotá–Cali en exactamente 2t». El prompt estaba bien.
+- **2. Respuesta relevante de la IA:** `blog/secciones/05-m1-operacion.md` (versión del redactor, líneas ~403–404): «El +10 % del
+  tiempo de ciclo deja el ciclo de Bogotá–Cali en exactamente 2t (sin alistamiento)».
+- **3. Cómo se sospechó:** subir el ciclo lo aleja de 2t, no lo iguala.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10d/ver.py` → `ver_salida.txt`: con +10 % en el ciclo, T = 24,2 h > 2t = 20 h;
+  con +10 % en el recorrido, t = 11 h y 2t = 22 h = T (configs/m1/operacion.yaml: ciclo 22 h, recorrido 10 h).
+- **5. Corrección:** el blog dice ahora «el +10 % del tiempo de recorrido deja el ciclo de Bogotá–Cali (22 h) en exactamente
+  2t = 22 h, sin alistamiento».
+- **6. Lección aprendida:** al reescribir una precisión del prompt, conservar la variable exacta; el verificador debe contrastar
+  frase por frase con el prompt y con la config.
+- **Estado:** candidato.
+
+### H-?? (CA-10d) — «TOTAL sobreestima la flota simultánea si los picos no coinciden (23-dic, 30-dic, 9-dic)» (blog 05)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menor) / cazador-alucinaciones (Opus), verificación de
+  CA-10d, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10d.md` (redactor-tecnico, Sonnet): «TOTAL = suma de los máximos por corredor:
+  sobreestima la flota simultánea si los picos no coinciden». No daba fechas.
+- **2. Respuesta relevante de la IA:** pie de la tabla `m1-flota-30d` del blog 05: «sobreestima la flota simultánea si los picos no
+  coinciden (el de Bogotá–Sogamoso es el 23-dic, el de Bogotá–Cali el 30-dic y el de Pasto–Ipiales el 9-dic en q0,9)», lo que
+  sugiere picos en días distintos.
+- **3. Cómo se sospechó:** con máximos repetidos, la fecha «del pico» no es única.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10d/ver_salida.txt` (líneas 48–49) y `results/data/m1/negocio/flota_30d.csv`: los
+  115 vehículos de Bogotá–Sogamoso se repiten el 23 y el 30-dic; los 46 de Pasto–Ipiales el 9, 15, 22 y 29-dic. El pico
+  simultáneo es 283 vehículos y 1 249 conductores el 30-dic (q0,9) frente a 284 y 1 255 de la suma; 213 el 9-dic con el puntual.
+- **5. Corrección:** pie reescrito con el pico simultáneo (283 / 1 249) y la sobreestimación de 1 vehículo.
+- **6. Lección aprendida:** con argmax, revisar empates antes de citar «la» fecha; cuantificar la advertencia (pico simultáneo) en
+  vez de dejarla genérica.
+- **Estado:** candidato.
+
+### H-?? (CA-10e) — «Nada de prueba decide el veredicto» mientras el MASE de prueba decidía H-M1-8 (veredictos de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** (Conceptos; moderada) / cazador-alucinaciones (Opus), verificación de
+  CA-10e, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10e.md` (analista-experimentos, Sonnet). **El origen es una contradicción del
+  prompt de la orquestadora:** la línea 23 pone el «MASE de prueba por ruta» como evidencia (b) de H-M1-8, y las líneas 27–28
+  dicen «Nada de prueba entra en (b) salvo como contraste rotulado».
+- **2. Respuesta relevante de la IA:** `src/m1_demanda/veredictos.py` (versión del analista, docstring, línea 28: la prueba «no
+  cambia el veredicto») y el blog 03, sección 7 (línea ~594: «Nada de prueba decide»). Pero `combinar()` sí usaba el estado de (b)
+  de H-M1-8, calculado con el MASE de prueba de `results/data/m1/summary.json`.
+- **3. Cómo se sospechó:** el verificador leyó qué entradas recibe `combinar()` y no solo el docstring.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10e/ca10e_h8_prueba_decide.py` → `.out`: con datos reales, (b) = apoya → confirmada;
+  al cambiar en memoria SOLO el MASE de prueba de 52001-52356 a 9,9, (b) = mixta → **no concluyente**.
+- **5. Corrección:** decisión de Camila (1-dic): el MASE de prueba y el contraste de CA-6 salen de la regla y quedan como
+  `contexto_prueba` rotulado. El veredicto de H-M1-8 sale de (a), y queda confirmada. `tests/test_veredictos_m1.py` tiene una
+  prueba contrafactual: cambiar el MASE de prueba de 5,0 a 0,1 no mueve el veredicto.
+- **6. Lección aprendida:** un prompt con dos instrucciones incompatibles produce código que cumple una y un texto que proclama la
+  otra. Una regla del tipo «X no decide» se prueba con un contrafactual sobre X, no leyendo el docstring.
+- **Estado:** candidato.
+
+### H-?? (CA-10e) — H-M1-5 juzgada por el signo aislado de `fin_de_anio`, anidada en las vacaciones escolares (veredictos de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Conceptos** (Matemáticas; moderada) / cazador-alucinaciones (Opus),
+  verificación de CA-10e, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10e.md`, línea 20. **La regla la escribió la orquestadora:** «signo del coeficiente
+  de la variable de calendario correspondiente en la `regresion_calendario`», sin pedir que se revisara la colinealidad. El
+  analista (Sonnet) la aplicó tal cual.
+- **2. Respuesta relevante de la IA:** `results/data/m1/eda/veredictos.json` y el blog 03 (primera versión de CA-10e). Para H-M1-5,
+  (b) = mixta porque el coeficiente de `fin_de_anio` es positivo en 4 rutas y negativo en 2 (−0,021 y −0,016), así que H-M1-5
+  quedó «no concluyente». El blog lo atribuía a que las medias recientes «pueden absorber diciembre (no se verificó)».
+- **3. Cómo se sospechó:** diciembre está dentro de las vacaciones escolares, así que un coeficiente parcial de `fin_de_anio`
+  mide el efecto ADICIONAL sobre vacaciones, no el de fin de año.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10e/ca10e_colinealidad.py` → `.out` y `ca10e_recalculo.out`. En train,
+  `fin_de_anio` cae dentro de vacaciones en 59 de 59 días en 4 ciudades y en 57 de 59 en Cali (correlación 0,60). El efecto total
+  vacaciones + fin_de_anio es positivo en las 6 rutas (+0,03 a +0,23). Sin la columna de vacaciones, `fin_de_anio` sale positivo en
+  las 6 (+0,026 a +0,193). La causa dominante es el anidamiento, no las medias recientes.
+- **5. Corrección:** decisión de Camila (1-dic): (b) de H-M1-5 = efecto total vacaciones + fin_de_anio, con lo que queda
+  **confirmada**. El blog explica la colinealidad, y los coeficientes se presentan como efectos parciales sobre log1p, condicionados
+  y sin error estándar válido.
+- **6. Lección aprendida:** antes de leer el signo de un coeficiente como «el efecto» de una variable, revisar si está anidada o
+  correlacionada con otras (tabla de co-ocurrencia en train) y leer la combinación que corresponde al enunciado.
+### H-?? (JO-7) — Docstring de `redes.py:5` dice que los mapas son «la última capa convolucional, tras su ReLU» (en la CNN propia son la salida del último maxpool)
+- **Módulo / categoría / quién lo encontró:** M2 / **Código** (también Conceptos), menor / `verificador-matematico` (Opus), en JO-7.
+  Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-5-implementador.md` (línea 29-30 pide «mapas de la última conv»), que es el
+  candidato más probable; `TODO(dato-faltante)`: no hay respuesta guardada de JO-5 que permita confirmar cuál prompt generó la
+  línea exacta del docstring.
+- **2. Respuesta relevante de la IA:** docstring de `src/m2_conduccion/redes.py:5`, introducido en el commit `0ad3fc1` (JO-5;
+  `git log -S"tras su ReLU"`). Texto exacto en `269472e^`: «mapas = extractor(x) ∈ R^{B×C×h×w}          (activaciones de la
+  ÚLTIMA capa convolucional, tras su ReLU)».
+- **3. Cómo se sospechó:** al verificar la equivalencia CAM ≡ Grad-CAM de JO-7, el tensor que entra al GAP de la CNN propia no es
+  el de una ReLU sino el del maxpool que la sigue.
+- **4. Evidencia:** contradicción interna con las l.14-15 del mismo archivo («Los mapas son la salida del último bloque, ya con su
+  maxpool») y con `CNNPropia.mapas()`.
+- **5. Corrección:** commit `269472e`.
+- **6. Lección aprendida:** en una red con GAP, lo que importa es el tensor que entra al GAP; los docstrings deben decir
+  exactamente cuál es.
+- **Estado:** candidato.
+
+### H-?? (JO-8) — JO-7 D1: «mejor modelo = el de mayor media de F1 macro de PRUEBA» (la selección debe hacerse con validación)
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos** (fuga de información en la selección de modelo), menor /
+  `auditor-fugas` (Opus), en JO-8. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-7.md`, mensaje 4 («dale», aprueba D1–D6 «propuestos por la sesión
+  principal») y paso 3 del prompt a `implementador-experto` («Evaluación del mejor modelo (ajuste fino; D1)»).
+- **2. Respuesta relevante de la IA:** D1 de `docs/spec/partes/jose.md` §3.4 redactado por la sesión principal (Opus): «Mejor
+  modelo = ajuste fino (por la media de F1 macro de prueba de las 30 semillas, no por la semilla 0)», y su implementación en
+  `src/m2_conduccion/interpretabilidad.py::_cargar_modelos` (comparaba con `summary.json`, que solo tiene métricas de prueba).
+- **3. Cómo se sospechó:** al auditar la fuga de JO-8, cuyo umbral se alimenta del «mejor modelo» de JO-7.
+- **4. Evidencia:** `alucinaciones/prompts/JO-8-auditor-fugas.md` y la prueba contrafactual
+  `tests/test_alertas_m2.py::test_fuga_el_mejor_modelo_tambien_gana_por_validacion`: por validación gana el mismo modelo
+  (ajuste fino 0,8155; logística 0,5295; CNN propia 0,4410), así que el efecto fue nulo.
+- **5. Corrección:** JO-8 D12(c) [DECIDIDO, José, 30-nov]: D1 pasa a la media de F1 macro de validación;
+  `interpretabilidad.medias_validacion` y pruebas en `tests/test_interpretabilidad_m2.py` (`alucinaciones/prompts/JO-8-implementador.md`).
+- **6. Lección aprendida:** «mejor modelo» es una decisión de selección y va con validación aunque las 30 semillas de prueba se
+  reporten; el revisor-spec y el verificador de JO-7 no lo detectaron porque D1 venía [DECIDIDO]: auditar la fuga también de
+  las decisiones aprobadas.
+- **Estado:** candidato.
+
+### H-?? (JO-9) — «`models/m2/ajuste_fino.pt` se obtiene con `scripts/descargar_pesos_m2.py`»
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos/Código**, menor / `implementador` (Sonnet), en JO-9. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-9-implementador-4.md`, punto 3.
+- **2. Respuesta relevante de la IA:** el orquestador escribió en el encargo que `models/m2/ajuste_fino.pt` se obtiene con
+  `scripts/descargar_pesos_m2.py`; ese script solo trae los pesos ImageNet de ResNet-18; `ajuste_fino.pt` lo escribe JO-6 y
+  está versionado.
+- **3. Cómo se sospechó:** el implementador comparó el encargo con el script.
+- **4. Evidencia:** `alucinaciones/prompts/JO-9-implementador-4.md` punto 3 y `scripts/descargar_pesos_m2.py` l. 5 y 35-39.
+- **Estado:** candidato.
+
+### H-?? (JO-10) — «el conjunto de M2 se llama “Driver Distraction (Mendeley)”»
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos**, menor / `implementador` (Sonnet) lo escribió en JO-10 (parte 3);
+  lo detectaron la sesión principal y `revisor-spec`. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-10-implementador-5.md` (no menciona el nombre del conjunto).
+- **2. Respuesta relevante de la IA:** `src/viz/figs_m2.py` (commit 86366a1 previo a la corrección) definía
+  `PIE_FUENTE = "Datos: Driver Distraction (Mendeley), …"` en el pie de las figuras de curvas, búsqueda y cajas; el reporte
+  dijo que el nombre venía de MEMORIA.
+- **3. Cómo se sospechó:** la sesión principal buscó el rótulo en el código y lo contrastó con la ficha; `revisor-spec` lo
+  marcó como bloqueante por su cuenta.
+- **4. Evidencia:** `results/data/m2/eda/ficha.json`, campo `fuente`: «Multi-Class Driver Behavior Image Dataset (Mendeley
+  Data), versión 1»; «Driver Distraction» no aparece en MEMORIA ni en la ficha.
+- **5. Corrección:** `pie_fuente()` lee el nombre de la ficha; prueba en `tests/test_figuras_modelos_m2.py` que lo fija y
+  prohíbe «Driver Distraction».
+- **6. Lección aprendida:** todo rótulo de fuente en una figura se lee de la ficha, no se escribe a mano.
+- **Estado:** candidato.
+
+### H-?? (JO-11) — «14 de las 17 no detectadas que el modelo toma por giro son de other_activities y 3 de texting_phone»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas/Conceptos**, menor / `redactor-tecnico` (Sonnet) lo escribió en JO-11;
+  lo detectó `verificador-matematico` (Opus). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-11-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** el desglose «14 de `other_activities` y 3 de `texting_phone`» se atribuyó a las 17 no
+  detectadas que el modelo toma por giro; es el desglose de TODAS las no detectadas.
+- **3. Cómo se sospechó:** el verificador recontó desde las predicciones de prueba.
+- **4. Evidencia:** informe del verificador-matematico (JO-11) y `results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv`:
+  de las 17 no detectadas, el modelo predice `turning` en 7 y `safe_driving` en 10.
+- **5. Corrección:** corregido en `dev/jose` (blog 06).
+- **6. Lección aprendida:** un desglose se recuenta sobre el subconjunto exacto que la frase nombra.
+- **Estado:** candidato.
+
+### H-?? (JO-11) — «74 falsas alarmas alertan solo porque el umbral es bajo»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas**, menor / `redactor-tecnico` (Sonnet); lo detectó
+  `verificador-matematico` (Opus). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-11-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** las 74 falsas alarmas se describen como alertas que ocurren solo porque el umbral es bajo.
+- **3. Cómo se sospechó:** el verificador recalculó P(con alerta) por imagen.
+- **4. Evidencia:** informe del verificador-matematico y `results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv`: 7 tienen
+  P(con alerta) ≥ 0,5; solo 67 dependen del umbral.
+- **5. Corrección:** corregido en `dev/jose` (blog 06).
+- **6. Lección aprendida:** «solo por el umbral» exige comprobar que la probabilidad queda por debajo del punto de corte natural.
+- **Estado:** candidato.
+
+### H-?? (JO-11) — «la validación queda más cerca de prueba pero todavía por encima solo en el ajuste fino»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas**, menor / `redactor-tecnico` (Sonnet); lo detectó
+  `verificador-matematico` (Opus). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-11-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** afirmó que la validación queda por encima de la prueba solo en el ajuste fino, y omitió la causa.
+- **3. Cómo se sospechó:** el verificador comparó las medias de validación y de prueba de las dos redes.
+- **4. Evidencia:** informe del verificador-matematico y `results/data/m2/interpretabilidad/resumen.json` (`medias_validacion_f1_macro`) frente a `results/data/m2/summary.json`: queda por encima en las dos redes (0,441 frente
+  a 0,382; 0,8155 frente a 0,735); faltaba la causa: la validación eligió la época.
+- **5. Corrección:** corregido en `dev/jose` (blog 06).
+- **6. Lección aprendida:** una comparación entre dos modelos se revisa en ambos, no solo en el que motiva la frase.
+- **Estado:** candidato.
+
+### H-?? (JO-11) — «la parada temprana actuó en las épocas 1 a 3 en 6 de 30»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / `redactor-tecnico` (Sonnet); lo detectó
+  `verificador-matematico` (Opus). Origen probable en el orquestador. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-11-redactor-tecnico.md`; MEMORIA y el prompt ya decían «paradas en épocas 1–3».
+- **2. Respuesta relevante de la IA:** el blog dice que la parada temprana actuó en las épocas 1 a 3 en 6 de 30 corridas.
+- **3. Cómo se sospechó:** el verificador leyó la definición de `epoca_parada`.
+- **4. Evidencia:** informe del verificador-matematico y `results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv` (origen indicado
+  en el encargo): `epoca_parada` es la época elegida (la mejor); la parada actúa 5 épocas después (paciencia 5).
+- **5. Corrección:** corregido en `dev/jose` (blog 06 y MEMORIA: «mejor época en 1–3 en 6 de 30 corridas»).
+- **6. Lección aprendida:** un nombre de campo se lee en su definición antes de usarlo en una frase.
+- **Estado:** candidato.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**
@@ -1001,6 +1206,15 @@ evidencia no cuenta.
 
 ## Verificaciones que salieron correctas
 <!-- El enunciado permite documentarlas si faltan hallazgos. -->
+
+### CA-10g (M1, atribución de la regla de N* a McNaughton, 1959) — cazador-alucinaciones (Opus), 2026-12-01
+- Prompt: `alucinaciones/prompts/CA-10g-mcnaughton.md`. Afirmación del blog 05: N* = ⌈max(max C_d, ΣC_d/(7 − s))⌉ por la regla envolvente
+  de McNaughton (1959), Management Science 6(1):1–12, DOI 10.1287/mnsc.6.1.1.
+- Resultado: **atribución correcta.** Crossref confirma los metadatos; arXiv 2210.05543 y 2309.12031 atribuyen a [McNaughton 1959] el
+  algoritmo envolvente con T = max{p_max, W/m} (consultados el 1-dic-2026). El texto completo no se pudo leer (INFORMS 403).
+- Fórmula: `alucinaciones/evidencias/CA-10g/mcn.py` (200 000 semanas al azar, semilla 0): N* factible y N* − 1 no, 0 fallos.
+- Precisión: la correspondencia correcta es día ↔ trabajo, conductor ↔ instante, 7 − s ↔ máquinas (no conductores ↔ máquinas, como
+  sugería el prompt de la orquestadora, que lo planteaba como hipótesis). El blog la enuncia así desde el 1-dic.
 
 ### JJ-1 (M3, datos de Kaggle) — fase A (A3) y fase B (R3), cazador-alucinaciones (Opus), 2026-11-25
 - **Fase A (A3):** 63 afirmaciones numeradas de A1 (curador-datos) y A2 (investigador-fuentes), con código propio:
@@ -1198,3 +1412,48 @@ encontrados están arriba como «H-?? (JJ-10)»; lo demás salió correcto:
 - **6. Lección aprendida:** un supuesto se prueba con un contraejemplo que lo cumpla; decir «la prueba X lo descarta» exige plantar el error y verla fallar;
   y nadie debe declarar que una prueba falla sin ejecutarla.
 - **Estado:** candidatos menores, pendientes de Andrés.
+
+### H-?? (AN-4, menores) — Afirmaciones de agentes en la búsqueda de M1
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / (a) `revisor-calidad` (Haiku); (b) `auditor-fugas` (Opus); (c) la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** (a) y (b) `alucinaciones/prompts/AN-4a.md` (`implementador`, Sonnet; S1 venía en el prompt de Andrés: «el podado compara pérdidas por época»);
+  (c) `alucinaciones/prompts/AN-4g-analista.md` (`analista-experimentos`, Sonnet).
+- **2. Respuesta relevante de la IA:** (a) commit `c236fdc`, docstring de `hpo.py`: «el defecto de Optuna, `MedianPruner`, compararía pérdidas por época»; (b) mismo commit: «nada posterior a
+  `fin_entrenamiento` influye (prueba de perturbación en `test_hpo_m1.py`)»; (c) «Ningún ensayo llegó a 0,9 de P90 en esa ruta: el máximo es 0,900 en MLP y 0,904 en secuencial»;
+  «[las 4 paradas en <= 5 épocas] todos son de lr alto o inestable»; «los 5 mejores secuenciales [con Adam] … n.º 11, 21, 23, 24 y 12».
+- **3. Cómo se sospechó:** (a) el código nunca llama a `trial.report`; (b) mutaciones plantadas; (c) la frase se contradice sola y las cifras se recalcularon desde el JSON.
+- **4. Evidencia:** (a) sin valores intermedios `MedianPruner` no poda (`optuna/pruners/_percentile.py`, 5.1.0: `last_step` es None); (b) `alucinaciones/evidencias/AN-4/auditor_salida_1_mutaciones.txt`:
+  «ganadora entre candidatos por MAE de PRUEBA» sobrevivía; (c) `python alucinaciones/evidencias/AN-4/verificar_analista.py`: dos ensayos llegan a 0,9; el ensayo 4 secuencial paró en la época
+  4 con lr 8,9e-4; entre los cinco mejores con Adam está el 0 y no el 12.
+- **5. Corrección:** (a) docstring con el motivo real y `NopPruner` explícito; (b) pruebas nuevas y docstring exacto (AN-4f); (c) cifras recalculadas antes de llevarlas a la spec.
+- **6. Lección aprendida:** un resumen de resultados hecho por una IA se recalcula cifra por cifra desde los datos, aunque la tabla esté bien.
+- **Estado:** candidatos menores, pendientes de Andrés.
+
+### H-?? (AN-5, menores) — Afirmaciones del analista sobre los resultados de prueba de M1
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-5f-analista.md` (`analista-experimentos`).
+- **2. Respuesta relevante de la IA:** (a) «solo la MLP en semilla `run_id` 14 baja a 63,667»; (b) las redes son mejores «en MASE, MAE, RMSE y pinball q0,75 de 24 de 30 semillas o más»;
+  (c) «En 11001-15759 todos los modelos subestiman en los 10 meses de prueba».
+- **3. Cómo se sospechó:** (b) y (c) contradicen las tablas del propio informe; (a) se recalculó desde los pronósticos.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-5/verificar_analista_salida.txt`: (a) la semilla es `run_id` 0; (b) la MLP gana en 23 de 30 en pinball q0,75; (c) el ingenuo sobreestima en mayo, julio y septiembre.
+- **5. Corrección:** cifras recalculadas antes de llevarlas a la spec.
+- **6. Lección aprendida:** las frases de síntesis de una IA contradicen a veces su propia tabla; se comprueban contra ella.
+- **Estado:** candidatos menores, pendientes de Andrés.
+
+### H-?? (AN-7, dos candidatos) — «La red mejora la frontera operativa» y B leída como gente que se queda fuera
+- **Módulo / categoría / quién lo encontró:** M1 / **Conceptos** / `verificador-matematico` (Opus). Los redactó la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-7.md` (§2.4, texto del blog); verificación con `alucinaciones/prompts/AN-7b-revisiones.md`.
+- **2. Respuesta relevante de la IA:** primera versión de `docs/aportes/valor_pronostico_m1.md` (copia en `alucinaciones/evidencias/AN-7/valor_pronostico_m1_v1_c7738a9.md`): (a) «En estos datos la red mejora la frontera operativa»; (b) «Con el puntual quedan más pasajeros fuera» y «si perder un pasajero
+  vale más que 1/10 de vehículo-día».
+- **3. Cómo se sospechó:** (a) al comparar también al revés (regresión sobre la frontera de la GRU) y en toda la rejilla de r, no solo en tres valores; (b) el propio texto decía en Limitaciones que B no son personas que se quedan en la terminal.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-7/verificador_recalculo.py` y su salida: (a) en el P90 de la regresión solo 19 de 30 semillas quedan por debajo y en r ≈ 0,163 son 22 de 30 (razón de costos hasta 1,003 en r ≈ 0,212); (b) A es el 0,4 % de B y el cruce con A sería 22,5 (GRU) y 9,3 (regresión), no 0,095 y 0,047.
+- **5. Corrección:** texto reescrito; cifras recalculadas por la sesión orquestadora.
+- **6. Lección aprendida:** comparar en tres puntos elegidos no describe una frontera completa, y un nombre («sin atender») arrastra un significado que la fórmula no tiene.
+- **Estado:** candidatos, pendientes de Andrés.
+
+### H-?? (AN-7, menor) — «`run.py figures` no llama a las figuras nuevas»
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-7a.md` (`implementador`) y `AN-7b-revisiones.md` (`revisor-calidad`, `revisor-spec`).
+- **2. Respuesta relevante de la IA:** «`run.py figures` no llama a `figs_m1_valor`, porque `run.py` es compartido»; los dos revisores repiten que hay que registrarlas en un PR.
+- **3–4. Sospecha y evidencia:** `src/comun/cli.py:_figures` recorre con `pkgutil` todos los `src/viz/figs_*.py`.
+- **5. Corrección:** aviso al implementador (AN-7c). **6. Lección aprendida:** tres agentes repitieron una afirmación sin leer el código que la decide.
+- **Estado:** candidato menor, pendiente de Andrés.

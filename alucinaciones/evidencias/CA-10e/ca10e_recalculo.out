@@ -1,0 +1,99 @@
+/private/tmp/claude-501/-Users-softwaresolenium-CoursesExercises-Trabajo3-Redes-Neuronales/cadb12a8-4318-4c6f-8352-e5ab050855aa/scratchpad/ca10e_recalculo.py:36: Pandas4Warning: Timestamp.dayofweek is deprecated and will be removed in a future version. Use Timestamp.day_of_week instead.
+  dow = fT.dayofweek
+/private/tmp/claude-501/-Users-softwaresolenium-CoursesExercises-Trabajo3-Redes-Neuronales/cadb12a8-4318-4c6f-8352-e5ab050855aa/scratchpad/ca10e_recalculo.py:36: Pandas4Warning: Timestamp.dayofweek is deprecated and will be removed in a future version. Use Timestamp.day_of_week instead.
+  dow = fT.dayofweek
+/private/tmp/claude-501/-Users-softwaresolenium-CoursesExercises-Trabajo3-Redes-Neuronales/cadb12a8-4318-4c6f-8352-e5ab050855aa/scratchpad/ca10e_recalculo.py:36: Pandas4Warning: Timestamp.dayofweek is deprecated and will be removed in a future version. Use Timestamp.day_of_week instead.
+  dow = fT.dayofweek
+/private/tmp/claude-501/-Users-softwaresolenium-CoursesExercises-Trabajo3-Redes-Neuronales/cadb12a8-4318-4c6f-8352-e5ab050855aa/scratchpad/ca10e_recalculo.py:36: Pandas4Warning: Timestamp.dayofweek is deprecated and will be removed in a future version. Use Timestamp.day_of_week instead.
+  dow = fT.dayofweek
+/private/tmp/claude-501/-Users-softwaresolenium-CoursesExercises-Trabajo3-Redes-Neuronales/cadb12a8-4318-4c6f-8352-e5ab050855aa/scratchpad/ca10e_recalculo.py:36: Pandas4Warning: Timestamp.dayofweek is deprecated and will be removed in a future version. Use Timestamp.day_of_week instead.
+  dow = fT.dayofweek
+/private/tmp/claude-501/-Users-softwaresolenium-CoursesExercises-Trabajo3-Redes-Neuronales/cadb12a8-4318-4c6f-8352-e5ab050855aa/scratchpad/ca10e_recalculo.py:36: Pandas4Warning: Timestamp.dayofweek is deprecated and will be removed in a future version. Use Timestamp.day_of_week instead.
+  dow = fT.dayofweek
+/private/tmp/claude-501/-Users-softwaresolenium-CoursesExercises-Trabajo3-Redes-Neuronales/cadb12a8-4318-4c6f-8352-e5ab050855aa/scratchpad/ca10e_recalculo.py:36: Pandas4Warning: Timestamp.dayofweek is deprecated and will be removed in a future version. Use Timestamp.day_of_week instead.
+  dow = fT.dayofweek
+== coeficientes independientes vs veredictos.json (max |dif|)
+11001-15759 festivo=-0.3424(json -0.3424) puente=+0.1851(json +0.1851) vac=+0.1592(json +0.1592) semana_santa=-0.0556(json -0.0556) fin_de_anio=+0.0655(json +0.0655) jueves_viernes_santo=-0.0761(json -0.0761) | dias=[0.0, np.float64(-0.121), np.float64(-0.153), np.float64(-0.1), np.float64(0.166), np.float64(0.067), np.float64(-0.157)] razon=1.381 (json 1.381) m_dia=0.069
+    SS total jue/vie = ss+jvs = -0.1318 ; resto SS = -0.0556
+11001-76001 festivo=-0.0742(json -0.0742) puente=+0.0932(json +0.0932) vac=+0.2372(json +0.2372) semana_santa=+0.1596(json +0.1596) fin_de_anio=-0.0211(json -0.0211) jueves_viernes_santo=-0.4142(json -0.4142) | dias=[0.0, np.float64(-0.061), np.float64(-0.04), np.float64(-0.046), np.float64(0.063), np.float64(0.012), np.float64(-0.037)] razon=1.131 (json 1.131) m_dia=0.078
+    SS total jue/vie = ss+jvs = -0.2546 ; resto SS = 0.1596
+15759-11001 festivo=-0.0809(json -0.0809) puente=+0.0721(json +0.0721) vac=+0.0552(json +0.0552) semana_santa=+0.0993(json +0.0993) fin_de_anio=+0.0200(json +0.0200) jueves_viernes_santo=-0.6950(json -0.6950) | dias=[0.0, np.float64(-0.138), np.float64(-0.212), np.float64(-0.195), np.float64(-0.054), np.float64(-0.157), np.float64(-0.077)] razon=1.236 (json 1.236) m_dia=0.160
+    SS total jue/vie = ss+jvs = -0.5957 ; resto SS = 0.0993
+52001-52356 festivo=-0.2681(json -0.2681) puente=+0.0488(json +0.0488) vac=+0.0290(json +0.0290) semana_santa=+0.2332(json +0.2332) fin_de_anio=+0.0011(json +0.0011) jueves_viernes_santo=+0.0131(json +0.0131) | dias=[0.0, np.float64(-0.095), np.float64(-0.073), np.float64(-0.072), np.float64(0.144), np.float64(0.136), np.float64(-0.088)] razon=1.269 (json 1.269) m_dia=0.127
+    SS total jue/vie = ss+jvs = 0.2463 ; resto SS = 0.2332
+52356-52001 festivo=-0.2358(json -0.2358) puente=+0.0181(json +0.0181) vac=+0.0554(json +0.0554) semana_santa=+0.3075(json +0.3075) fin_de_anio=-0.0158(json -0.0158) jueves_viernes_santo=-0.0250(json -0.0250) | dias=[0.0, np.float64(-0.164), np.float64(-0.182), np.float64(-0.158), np.float64(-0.036), np.float64(-0.127), np.float64(-0.249)] razon=1.283 (json 1.283) m_dia=0.190
+    SS total jue/vie = ss+jvs = 0.2825 ; resto SS = 0.3075
+76001-11001 festivo=-0.0107(json -0.0107) puente=+0.1382(json +0.1382) vac=+0.1511(json +0.1511) semana_santa=+0.2139(json +0.2139) fin_de_anio=+0.0109(json +0.0109) jueves_viernes_santo=-0.4215(json -0.4215) | dias=[0.0, np.float64(-0.08), np.float64(-0.144), np.float64(-0.076), np.float64(-0.042), np.float64(-0.094), np.float64(-0.007)] razon=1.155 (json 1.155) m_dia=0.032
+    SS total jue/vie = ss+jvs = -0.2077 ; resto SS = 0.2139
+max |dif| redondeada: 0
+
+== signos por variable
+festivo [np.float64(-1.0), np.float64(-1.0), np.float64(-1.0), np.float64(-1.0), np.float64(-1.0), np.float64(-1.0)]
+puente [np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0)]
+vac [np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0)]
+semana_santa [np.float64(-1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0)]
+fin_de_anio [np.float64(1.0), np.float64(-1.0), np.float64(1.0), np.float64(1.0), np.float64(-1.0), np.float64(1.0)]
+
+== correlaciones (fechas de train 2021-06-01..fin, sin repetir)
+11001-15759
+                      festivo  puente  ...  fin_de_anio    vac
+festivo                 1.000   0.416  ...        0.027  0.075
+puente                  0.416   1.000  ...       -0.049  0.084
+semana_santa            0.120   0.128  ...       -0.037  0.197
+jueves_viernes_santo    0.256   0.082  ...       -0.020  0.105
+fin_de_anio             0.027  -0.049  ...        1.000  0.599
+vac                     0.075   0.084  ...        0.599  1.000
+
+[6 rows x 6 columns]
+52001-52356
+                      festivo  puente  ...  fin_de_anio    vac
+festivo                 1.000   0.416  ...        0.027  0.038
+puente                  0.416   1.000  ...       -0.049 -0.069
+semana_santa            0.120   0.128  ...       -0.037 -0.062
+jueves_viernes_santo    0.256   0.082  ...       -0.020 -0.033
+fin_de_anio             0.027  -0.049  ...        1.000  0.599
+vac                     0.038  -0.069  ...        0.599  1.000
+
+[6 rows x 6 columns]
+11001-76001
+                      festivo  puente  ...  fin_de_anio    vac
+festivo                 1.000   0.416  ...        0.027  0.075
+puente                  0.416   1.000  ...       -0.049  0.084
+semana_santa            0.120   0.128  ...       -0.037  0.197
+jueves_viernes_santo    0.256   0.082  ...       -0.020  0.105
+fin_de_anio             0.027  -0.049  ...        1.000  0.599
+vac                     0.075   0.084  ...        0.599  1.000
+
+[6 rows x 6 columns]
+
+== correlaciones en la matriz de diseño (con m_dia)
+11001-15759
+                      m_dia  festivo  ...  semana_santa  jueves_viernes_santo
+m_dia                 1.000    0.029  ...         0.044                 0.049
+festivo               0.029    1.000  ...         0.127                 0.271
+puente                0.012    0.406  ...         0.142                 0.091
+fin_de_anio           0.314    0.032  ...        -0.040                -0.022
+vac                   0.277    0.101  ...         0.208                 0.111
+semana_santa          0.044    0.127  ...         1.000                 0.532
+jueves_viernes_santo  0.049    0.271  ...         0.532                 1.000
+
+[7 rows x 7 columns]
+11001-76001
+                      m_dia  festivo  ...  semana_santa  jueves_viernes_santo
+m_dia                 1.000   -0.012  ...         0.006                 0.004
+festivo              -0.012    1.000  ...         0.127                 0.271
+puente                0.003    0.406  ...         0.142                 0.091
+fin_de_anio           0.190    0.032  ...        -0.040                -0.022
+vac                   0.122    0.101  ...         0.208                 0.111
+semana_santa          0.006    0.127  ...         1.000                 0.532
+jueves_viernes_santo  0.004    0.271  ...         0.532                 1.000
+
+[7 rows x 7 columns]
+
+puente ⊂ festivo: False | n puente 54 n festivo 29 puente&festivo 18
+jvs ⊂ semana_santa: True jvs&festivo 2 n jvs 2
+fin_de_anio ⊂ vac_11001: 59/59 festivo&fin 4
+fin_de_anio ⊂ vac_76001: 57/59 festivo&fin 4
+fin_de_anio ⊂ vac_15759: 59/59 festivo&fin 4
+fin_de_anio ⊂ vac_52001: 59/59 festivo&fin 4
+fin_de_anio ⊂ vac_52356: 59/59 festivo&fin 4

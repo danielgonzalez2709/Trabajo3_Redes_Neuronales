@@ -401,10 +401,13 @@ def test_configs_del_repositorio_validas_y_con_una_sola_particion(archivo):
     assert ev.construir_particion(cfg) == ev.construir_particion(load_config(ROOT / "configs" / "m1" / "evaluacion.yaml"))
 
 
-def test_demo_es_diminuta_y_no_pisa_resultados():
-    cfg = load_config(ROOT / "configs" / "m1" / "demo.yaml")
-    assert (cfg["modelo"]["unidades"], cfg["entrenamiento"]["epocas"], cfg["entrenamiento"]["max_epocas"]) == (8, 3, 3)
-    assert cfg["salida"]["carpeta"] == "results/data/m1_demo/redes"
+def test_demo_es_la_mlp_final_sin_redefinir_nada_y_no_pisa_resultados():
+    """AN-8: la demo ya no es una red diminuta: hereda `red_mlp.yaml` (la garantía por clave está en `test_demo_m1.py`)."""
+    demo = load_config(ROOT / "configs" / "m1" / "demo.yaml")
+    final = load_config(ROOT / "configs" / "m1" / "red_mlp.yaml")
+    assert all(demo[b] == final[b] for b in ("modelo", "perdida", "regularizacion", "entrenamiento"))
+    assert demo["entrenamiento"]["epocas"] is None
+    assert demo["salida"]["carpeta"] == "results/data/m1_demo/redes" != final["salida"]["carpeta"]
 
 
 # ================================================================================================= RedM1

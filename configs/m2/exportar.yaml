@@ -1,0 +1,77 @@
+# M2 — exportación del modelo final a la app: ONNX (float32), meta.json y casos de paridad (JO-9; docs/spec/partes/jose.md §3.0 y
+# §3.4; núcleo §5.6; contrato ejecutable app/lib/contratos.ts: MetaM2 / validarMetaM2).
+# Uso: .venv/bin/python run.py m2 --config configs/m2/exportar.yaml        (CPU; sin reentrenar; escribe en la app y en results/)
+# Demo sin tocar lo versionado (copiar la línea COMPLETA):
+#   .venv/bin/python run.py m2 --config configs/m2/exportar.yaml --set salida.carpeta_app=results/data/m2_demo/exportar/app --set salida.resumen=results/data/m2_demo/exportar/resumen.json
+# Escribe SOLO en salida.carpeta_app (modelo.onnx, meta.json, casos/, ejemplos/) y en salida.resumen. Dentro de casos/ y de ejemplos/
+# borra lo que ya no corresponde (los archivos del juguete), listándolo antes; no toca nada más de la carpeta.
+# Requisitos (la etapa falla con un mensaje claro si falta alguno, antes de escribir nada):
+#   - models/m2/ajuste_fino.pt (lo escribe la etapa `semillas` de JO-6: run.py m2 --config configs/m2/semillas_ajuste_fino.yaml) y
+#     data/raw/m2/pesos/resnet18-f37072fd.pth (scripts/descargar_pesos_m2.py);
+#   - el zip crudo en data/raw/m2/ (scripts/descargar_m2.py) y data/processed/m2/origen.csv (run.py m2-datos);
+#   - results/data/m2/interpretabilidad/resumen.json (JO-7) y results/data/m2/alertas/resumen.json (JO-8).
+# `run.py export` (sin --config) también ejecuta esta etapa con esta config (exportar.main(None)).
+# Precisión: float32, sin cuantizar [DECIDIDO, José, 1-dic]. Todo parámetro vive aquí; src/m2_conduccion/exportar.py no fija constantes.
+
+etapa: exportar                  # experimento.main despacha por esta clave
+device: cpu                      # todo en CPU (el ONNX se exporta y se compara en CPU)
+semilla: 2026                    # sorteo de ejemplos y casos (seeds.make_rng(semilla, 0)); la misma de la partición, JO-7 y M3
+
+modelo:                          # el mejor modelo (JO-7 D1, corregido en JO-8 D12): ajuste fino, semilla 0 de JO-6, sin reentrenar
+  nombre: ajuste_fino
+  config: configs/m2/semillas_ajuste_fino.yaml      # hiperparámetros, entrada (tamaño, media, desviación, clases) y preprocesado
+  pesos: models/m2/ajuste_fino.pt                   # se verifica su SHA-256 frente al registro de la semilla final de JO-6
+  registro_semilla: results/data/m2/semillas/ajuste_fino_seed0.json
+  predicciones: results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv
+  mejor_modelo_desde: results/data/m2/interpretabilidad/resumen.json   # solo lectura: `mejor_modelo` debe ser `nombre`
+
+onnx:
+  archivo: modelo.onnx           # un solo archivo, sin datos externos (.data)
+  opset: 17                      # el del ONNX de juguete que la app ya ejecuta con onnxruntime-web 1.31.1 (scripts/generar_juguetes_app.py);
+                                 # los operadores usados quedan en resumen.json (`operadores`)
+  dynamo: false                  # exportador clásico (TorchScript), el que usa el generador del juguete
+  lote: 1                        # entrada fija [1, 3, tamano, tamano] (la app clasifica una imagen a la vez)
+  nombres: {entrada: entrada, logits: logits, mapas: mapas}      # meta.json: entrada_onnx y salidas_onnx
+
+casos:                           # §5.6: a lo sumo 3 casos de paridad; imágenes de PRUEBA, una clase real distinta por caso
+  n: 3
+  split: prueba                  # valor del índice (entrada.splits.prueba)
+originales:                      # [DECIDIDO, José, 1-dic] ejemplos y casos con `imagen` salen de la imagen ORIGINAL del zip crudo (no de la de 224×224)
+  zip: data/raw/m2/Multi-Class Driver Behavior Image Dataset.zip   # no se versiona (scripts/descargar_m2.py)
+  origen: data/processed/m2/origen.csv      # id → archivo_original y sha256_original (se verifica)
+  # [DECIDIDO, José, 1-dic] solo imágenes cuyo ORIGINAL (tras EXIF; `ancho`/`alto` de indice.csv) mide esto. Es un FILTRO previo al sorteo
+  # (misma semilla y procedimiento): la elección no depende de ningún resultado. Acota el peso de los PNG de la app.
+  tamano_permitido: {ancho: 640, alto: 480}
+  config_datos: configs/m2/datos.yaml       # orientación EXIF y fondo del alfa: la misma receta de JO-1 (sin el redimensionado)
+ejemplos:                        # imágenes de prueba que ofrece la app: una por clase; los casos usan las de las primeras clases sorteadas
+  por_clase: 1
+
+verificacion:                    # ONNX Runtime (CPU) frente a PyTorch (CPU, eval()) y logits = W·mean(mapas) + b
+  atol_probabilidad: 1.0e-4      # núcleo §3.0: atol 1e-4
+  atol_mapas: 1.0e-4
+  atol_logits_cabeza: 1.0e-4
+  decimales_mapas: 6             # redondeo de lo escrito en meta.json (como el juguete)
+  decimales_cabeza: 8            # redondeo de pesos_cabeza y sesgo_cabeza
+
+meta:
+  version: 2                     # versión del esquema de los archivos de la app (la del juguete)
+  # Ids = los del conjunto (orden del entrenamiento, entrada.clases de la config del modelo); etiquetas en español para la app.
+  # [DECIDIDO, José, 1-dic] traducciones literales de las clases del conjunto.
+  etiquetas:
+    other_activities: Otras actividades
+    safe_driving: Conducción segura
+    talking_phone: Hablar por teléfono
+    texting_phone: Escribir en el teléfono
+    turning: Giro
+  agrupacion_desde: configs/m2/alertas.yaml       # D8: sin_alerta / con_alerta (no se copia a mano)
+  umbral_desde: results/data/m2/alertas/resumen.json    # JO-8 D11: umbral del costo principal (c = 5), elegido con validación
+  modelo: "ResNet-18 con ajuste fino (semilla 0), float32"
+  # Marcas: {f1_macro_prueba}, {exactitud_prueba} (de metricas_prueba del registro de la semilla), {umbral}, {c} (de JO-8).
+  aviso: >-
+    Modelo real: ResNet-18 con ajuste fino sobre el conjunto de M2 (semilla 0; F1 macro de prueba {f1_macro_prueba},
+    exactitud {exactitud_prueba}), en float32 sin cuantizar. La alerta se emite si la probabilidad de las clases «con alerta»
+    llega al umbral {umbral}, elegido con validación para un costo c = {c} (una distracción no detectada cuesta {c} falsas alarmas).
+
+salida:
+  carpeta_app: app/public/model/m2     # modelo.onnx, meta.json, casos/, ejemplos/
+  resumen: results/data/m2/exportar/resumen.json

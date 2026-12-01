@@ -90,12 +90,50 @@ def test_correr_demo_no_muestra_la_ruta_de_la_carpeta_temporal(carpeta_demo: Pat
     assert "salida.carpeta=<carpeta temporal>" in impreso and "carpeta: <carpeta temporal>" in impreso
 
 
+def test_correr_demo_tapa_tambien_la_ruta_temporal_con_barras_normales(carpeta_demo: Path, capsys):
+    """La demo de M2 imprime `RESUMEN_DEMO=<ruta>.as_posix()`: en Windows esa forma también lleva el usuario del equipo."""
+    (carpeta_demo / "run.py").write_text(
+        "import sys\nfrom pathlib import Path\nprint('RESUMEN=' + Path(sys.argv[-1].split('=', 1)[1]).as_posix())\n",
+        encoding="utf-8")
+    res = notebooks.correr_demo(_demo(salida_temporal="salida.carpeta"), "m1")
+    impreso = capsys.readouterr().out
+    temporal = res["salida"].split("RESUMEN=", 1)[1].strip()
+    assert "demo_m1_" in temporal and temporal not in impreso
+    assert "RESUMEN=<carpeta temporal>" in impreso
+
+
+def test_correr_demo_varias_claves_de_salida_cada_una_en_su_subcarpeta(carpeta_demo: Path):
+    """M1 escribe resultados y modelos en dos carpetas que deben terminar en `_demo` (E1 de AN-5): `salida_temporal` puede
+    ser un dict {clave: subcarpeta}, y cada clave va a su subcarpeta dentro de la carpeta temporal."""
+    (carpeta_demo / "run.py").write_text("import sys\nfor a in sys.argv[1:]: print('ARG', a)\n", encoding="utf-8")
+    salida = {"experimento.carpeta": "resultados_demo", "experimento.modelos": "modelos_demo"}
+    res = notebooks.correr_demo(_demo(salida_temporal=salida), "m1")
+    args = dict(l.split(" ", 1)[1].split("=", 1) for l in res["salida"].splitlines() if l.startswith("ARG ") and "=" in l)
+    carpeta, modelos = Path(args["experimento.carpeta"]), Path(args["experimento.modelos"])
+    assert carpeta.name == "resultados_demo" and modelos.name == "modelos_demo"
+    assert carpeta.parent == modelos.parent and "demo_m1_" in carpeta.parent.name
+
+
+def test_correr_demo_un_cambio_del_usuario_gana_a_la_salida_temporal(carpeta_demo: Path):
+    (carpeta_demo / "run.py").write_text("import sys\nprint(sys.argv[1:])\n", encoding="utf-8")
+    res = notebooks.correr_demo(_demo(salida_temporal={"experimento.carpeta": "r_demo"}), "m1",
+                                {"experimento.carpeta": "x_demo"})
+    assert "experimento.carpeta=x_demo" in res["salida"] and "r_demo" not in res["salida"]
+
+
 def test_correr_demo_error_devuelve_codigo_y_muestra_stderr(carpeta_demo: Path, capsys):
     (carpeta_demo / "run.py").write_text("import sys\nprint('algo salio mal', file=sys.stderr)\nsys.exit(3)\n",
                                          encoding="utf-8")
     res = notebooks.correr_demo(_demo(), "m1")
     assert res["estado"] == "error" and res["codigo"] == 3
     assert "algo salio mal" in capsys.readouterr().out
+
+
+def test_correr_demo_usa_el_limite_de_tiempo_de_la_config(carpeta_demo: Path):
+    """Cada demo puede declarar su `timeout_s` (la de M1 entrena la red ganadora y tarda más de 115 s con la máquina cargada)."""
+    (carpeta_demo / "run.py").write_text("import time\ntime.sleep(3)\n", encoding="utf-8")
+    assert notebooks.correr_demo(_demo(timeout_s=1), "m1")["estado"] == "timeout"
+    assert notebooks.correr_demo(_demo(timeout_s=30), "m1", timeout_s=1)["estado"] == "ok"
 
 
 def test_correr_demo_timeout_no_lanza_y_avisa(carpeta_demo: Path, capsys):

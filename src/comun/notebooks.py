@@ -43,8 +43,13 @@ def _faltantes(demo: dict) -> list[str]:
 def _argumentos(demo: dict, cambios: dict, salida_temporal: str | None) -> list[str]:
     args = [demo["subcomando"], "--config", demo["config"]]
     sets = dict(cambios)
-    if demo.get("salida_temporal") and salida_temporal:
-        sets.setdefault(demo["salida_temporal"], salida_temporal)
+    destino = demo.get("salida_temporal")
+    if destino and salida_temporal:
+        # Una clave (texto) va a la carpeta temporal; un dict {clave: subcarpeta} manda cada clave a su subcarpeta (M1
+        # exige que resultados y modelos terminen en `_demo`). Un cambio del usuario sobre la misma clave gana.
+        claves = destino.items() if isinstance(destino, dict) else [(destino, None)]
+        for clave, sub in claves:
+            sets.setdefault(clave, str(Path(salida_temporal) / sub) if sub else salida_temporal)
     for clave, valor in sets.items():
         args += ["--set", f"{clave}={_valor_set(valor)}"]
     return args
@@ -57,13 +62,14 @@ def correr_demo(cfg: dict, nombre: str, cambios: dict | None = None, timeout_s: 
     demo en la sustentación nunca sobrescribe los resultados versionados que usan las demás partes.
 
     Devuelve siempre un dict con `estado`: `ok`/`error` (con `codigo`, `segundos`, `salida`), `pendiente` (falta la config
-    o un requisito) o `timeout` (superó `timeout_s`; con `mensaje`). Nunca lanza por tiempo agotado.
+    o un requisito) o `timeout` (superó `timeout_s`, o el `timeout_s` de la demo en la config; con `mensaje`). Nunca lanza por tiempo agotado.
     """
     import subprocess
     import sys
     import tempfile
 
     demo = cfg["demos"][nombre]
+    timeout_s = int(demo.get("timeout_s", timeout_s))  # la config de la demo puede fijar su propio límite
     if _faltantes(demo):
         print("Pendiente: todavía no existe " + ", ".join(_faltantes(demo)))
         return {"estado": "pendiente"}
@@ -72,7 +78,8 @@ def correr_demo(cfg: dict, nombre: str, cambios: dict | None = None, timeout_s: 
 
     def mostrar(texto: str) -> str:
         # Lo impreso queda en el .ipynb versionado: la ruta temporal (con el usuario del equipo) va con un rótulo.
-        return texto.replace(temporal, "<carpeta temporal>")
+        # En Windows la demo puede imprimir la ruta con «/» (p. ej. `Path.as_posix()` en M2): se tapan las dos formas.
+        return texto.replace(temporal, "<carpeta temporal>").replace(Path(temporal).as_posix(), "<carpeta temporal>")
 
     print(mostrar("$ python run.py " + " ".join(args)))
     inicio = time.perf_counter()

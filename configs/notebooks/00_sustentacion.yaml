@@ -7,11 +7,20 @@ demos:
   m1:
     subcomando: m1
     config: configs/m1/demo.yaml
-    # configs/m1/demo.yaml (AN-3) hoy se corre con `python -m src.m1_demanda.redes`; `run.py m1` llega con AN-5.
     requiere: [src/m1_demanda/experimento.py]
+    # AN-8: entrena la MLP ganadora con una semilla (72–77 s en CPU; 136 s con la máquina cargada). Límite propio de la celda.
+    timeout_s: 180
+    # AN-5 (E1): en vivo, resultados y modelos deben estar en carpetas terminadas en `_demo`; cada una a su subcarpeta.
+    salida_temporal:
+      experimento.carpeta: resultados_demo
+      experimento.modelos: modelos_demo
+      salida.carpeta: redes_demo
   m2:
     subcomando: m2
     config: configs/m2/demo.yaml
+    # JO-10: las dos redes, 10 imágenes por clase, 3 épocas, 2 semillas (55–70 s en CPU). Escribe solo bajo salida.carpeta.
+    timeout_s: 180
+    salida_temporal: salida.carpeta
   m3:
     subcomando: m3
     config: configs/m3/demo.yaml     # JJ-4/JJ-5: 4 modelos, 3 semillas, < 1 min en CPU
