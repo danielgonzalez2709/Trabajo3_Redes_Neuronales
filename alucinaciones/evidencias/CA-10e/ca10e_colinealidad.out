@@ -1,0 +1,13 @@
+== sensibilidad del signo de fin_de_anio y festivo a quitar columnas colineales (mismo Ridge alpha=1)
+11001-15759: fin_de_anio sin vac +0.1927 | fin_de_anio sin m_* +0.2495 | festivo sin puente -0.2518
+    corr(fin_de_anio, m_corta/m_larga/m_dia) = [0.424 0.358 0.314]
+11001-76001: fin_de_anio sin vac +0.1792 | fin_de_anio sin m_* +0.0254 | festivo sin puente -0.0285
+    corr(fin_de_anio, m_corta/m_larga/m_dia) = [0.317 0.216 0.19 ]
+15759-11001: fin_de_anio sin vac +0.0660 | fin_de_anio sin m_* +0.0652 | festivo sin puente -0.0448
+    corr(fin_de_anio, m_corta/m_larga/m_dia) = [0.289 0.268 0.207]
+52001-52356: fin_de_anio sin vac +0.0256 | fin_de_anio sin m_* +0.1136 | festivo sin puente -0.2435
+    corr(fin_de_anio, m_corta/m_larga/m_dia) = [0.169 0.146 0.13 ]
+52356-52001: fin_de_anio sin vac +0.0301 | fin_de_anio sin m_* +0.0672 | festivo sin puente -0.2266
+    corr(fin_de_anio, m_corta/m_larga/m_dia) = [0.083 0.059 0.055]
+76001-11001: fin_de_anio sin vac +0.1335 | fin_de_anio sin m_* +0.1080 | festivo sin puente +0.0586
+    corr(fin_de_anio, m_corta/m_larga/m_dia) = [0.224 0.168 0.144]

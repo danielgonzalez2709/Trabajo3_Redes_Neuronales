@@ -915,6 +915,99 @@ evidencia no cuenta.
   salida (a(t) = a(t + 365)), no se deduce de los parámetros. Los pesos robustos de STL cambian ambas cosas.
 - **Estado:** candidato. Prompt identificado (CA-4a/CA-4b), falta confirmar la corrida. Lo numera y decide Andrés.
 
+### H-?? (CA-6b) — «ocupación, horas de operación y capacidad entran como un solo cociente en (2)–(4)» (sensibilidad de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menor) / verificador-matematico (Opus), verificación de
+  CA-6b, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-6b.md` (analista-experimentos, Sonnet, D6: «indica el parámetro más
+  influyente»). El prompt no dice nada sobre por qué empatan los parámetros.
+- **2. Respuesta relevante de la IA:** reporte final del analista (no quedó en archivos del repo): «Parámetro más influyente:
+  `ocupacion_objetivo` … empata con `horas_operacion_h` y `capacidad_pasajeros` … Los tres entran como un solo cociente en las
+  ecuaciones (2)–(4)». La orquestadora lo repitió a Camila en el chat («porque los tres entran en la misma división») sin verificarlo.
+- **3. Cómo se sospechó:** las horas H entran en (3) (vueltas = H/T) y no en (2); entre (2) y (4) hay un redondeo hacia arriba, así
+  que H no puede combinarse con cap_ef·ρ_r en un mismo cociente.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-6b/v4.py` (+ `v2.py`; corre desde el scratchpad del verificador, que guardaba
+  los parámetros resueltos en un pickle) → `v4_salida.txt`. Vehículos con horas ±10 %: ⌈⌈x⌉·T/(H(1+v))⌉; con ocupación:
+  ⌈⌈x/(1+v)⌉·T/H⌉. Difieren en ±1 vehículo en 20 de 90 días-corredor (−10 %) y 18 de 90 (+10 %) (p. ej., Bogotá–Sogamoso
+  2023-12-03 a −10 %: 103 frente a 104); los máximos por corredor coinciden (128/136/51 y 105/112/42) por casualidad.
+  Ocupación y capacidad sí empatan por identidad (despachos dependen de cap_ef·ρ_r; el tope min(1,·) no actúa).
+- **5. Corrección:** nota en `resumen.json` (`parametro_mas_influyente.nota`) y en el blog 05: ocupación = capacidad por identidad;
+  las horas solo coinciden en los máximos de vehículos y dan 0 % en conductores.
+- **6. Lección aprendida:** un empate numérico no prueba una equivalencia algebraica; comprobarlo día a día (o con otra
+  variación) antes de explicarlo. La orquestadora no debe repetir la explicación de un agente sin verificarla.
+- **Estado:** candidato.
+
+### H-?? (CA-10d) — «El +10 % del tiempo de ciclo deja el ciclo de Bogotá–Cali en exactamente 2t» (blog 05)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (media-baja) / cazador-alucinaciones (Opus), verificación de
+  CA-10d, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10d.md` (redactor-tecnico, Sonnet), precisión 3: «El +10 % del **recorrido**
+  deja el ciclo de Bogotá–Cali en exactamente 2t». El prompt estaba bien.
+- **2. Respuesta relevante de la IA:** `blog/secciones/05-m1-operacion.md` (versión del redactor, líneas ~403–404): «El +10 % del
+  tiempo de ciclo deja el ciclo de Bogotá–Cali en exactamente 2t (sin alistamiento)».
+- **3. Cómo se sospechó:** subir el ciclo lo aleja de 2t, no lo iguala.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10d/ver.py` → `ver_salida.txt`: con +10 % en el ciclo, T = 24,2 h > 2t = 20 h;
+  con +10 % en el recorrido, t = 11 h y 2t = 22 h = T (configs/m1/operacion.yaml: ciclo 22 h, recorrido 10 h).
+- **5. Corrección:** el blog dice ahora «el +10 % del tiempo de recorrido deja el ciclo de Bogotá–Cali (22 h) en exactamente
+  2t = 22 h, sin alistamiento».
+- **6. Lección aprendida:** al reescribir una precisión del prompt, conservar la variable exacta; el verificador debe contrastar
+  frase por frase con el prompt y con la config.
+- **Estado:** candidato.
+
+### H-?? (CA-10d) — «TOTAL sobreestima la flota simultánea si los picos no coinciden (23-dic, 30-dic, 9-dic)» (blog 05)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menor) / cazador-alucinaciones (Opus), verificación de
+  CA-10d, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10d.md` (redactor-tecnico, Sonnet): «TOTAL = suma de los máximos por corredor:
+  sobreestima la flota simultánea si los picos no coinciden». No daba fechas.
+- **2. Respuesta relevante de la IA:** pie de la tabla `m1-flota-30d` del blog 05: «sobreestima la flota simultánea si los picos no
+  coinciden (el de Bogotá–Sogamoso es el 23-dic, el de Bogotá–Cali el 30-dic y el de Pasto–Ipiales el 9-dic en q0,9)», lo que
+  sugiere picos en días distintos.
+- **3. Cómo se sospechó:** con máximos repetidos, la fecha «del pico» no es única.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10d/ver_salida.txt` (líneas 48–49) y `results/data/m1/negocio/flota_30d.csv`: los
+  115 vehículos de Bogotá–Sogamoso se repiten el 23 y el 30-dic; los 46 de Pasto–Ipiales el 9, 15, 22 y 29-dic. El pico
+  simultáneo es 283 vehículos y 1 249 conductores el 30-dic (q0,9) frente a 284 y 1 255 de la suma; 213 el 9-dic con el puntual.
+- **5. Corrección:** pie reescrito con el pico simultáneo (283 / 1 249) y la sobreestimación de 1 vehículo.
+- **6. Lección aprendida:** con argmax, revisar empates antes de citar «la» fecha; cuantificar la advertencia (pico simultáneo) en
+  vez de dejarla genérica.
+- **Estado:** candidato.
+
+### H-?? (CA-10e) — «Nada de prueba decide el veredicto» mientras el MASE de prueba decidía H-M1-8 (veredictos de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** (Conceptos; moderada) / cazador-alucinaciones (Opus), verificación de
+  CA-10e, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10e.md` (analista-experimentos, Sonnet). **El origen es una contradicción del
+  prompt de la orquestadora:** la línea 23 pone el «MASE de prueba por ruta» como evidencia (b) de H-M1-8, y las líneas 27–28
+  dicen «Nada de prueba entra en (b) salvo como contraste rotulado».
+- **2. Respuesta relevante de la IA:** `src/m1_demanda/veredictos.py` (versión del analista, docstring, línea 28: la prueba «no
+  cambia el veredicto») y el blog 03, sección 7 (línea ~594: «Nada de prueba decide»). Pero `combinar()` sí usaba el estado de (b)
+  de H-M1-8, calculado con el MASE de prueba de `results/data/m1/summary.json`.
+- **3. Cómo se sospechó:** el verificador leyó qué entradas recibe `combinar()` y no solo el docstring.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10e/ca10e_h8_prueba_decide.py` → `.out`: con datos reales, (b) = apoya → confirmada;
+  al cambiar en memoria SOLO el MASE de prueba de 52001-52356 a 9,9, (b) = mixta → **no concluyente**.
+- **5. Corrección:** decisión de Camila (1-dic): el MASE de prueba y el contraste de CA-6 salen de la regla y quedan como
+  `contexto_prueba` rotulado. El veredicto de H-M1-8 sale de (a), y queda confirmada. `tests/test_veredictos_m1.py` tiene una
+  prueba contrafactual: cambiar el MASE de prueba de 5,0 a 0,1 no mueve el veredicto.
+- **6. Lección aprendida:** un prompt con dos instrucciones incompatibles produce código que cumple una y un texto que proclama la
+  otra. Una regla del tipo «X no decide» se prueba con un contrafactual sobre X, no leyendo el docstring.
+- **Estado:** candidato.
+
+### H-?? (CA-10e) — H-M1-5 juzgada por el signo aislado de `fin_de_anio`, anidada en las vacaciones escolares (veredictos de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Conceptos** (Matemáticas; moderada) / cazador-alucinaciones (Opus),
+  verificación de CA-10e, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10e.md`, línea 20. **La regla la escribió la orquestadora:** «signo del coeficiente
+  de la variable de calendario correspondiente en la `regresion_calendario`», sin pedir que se revisara la colinealidad. El
+  analista (Sonnet) la aplicó tal cual.
+- **2. Respuesta relevante de la IA:** `results/data/m1/eda/veredictos.json` y el blog 03 (primera versión de CA-10e). Para H-M1-5,
+  (b) = mixta porque el coeficiente de `fin_de_anio` es positivo en 4 rutas y negativo en 2 (−0,021 y −0,016), así que H-M1-5
+  quedó «no concluyente». El blog lo atribuía a que las medias recientes «pueden absorber diciembre (no se verificó)».
+- **3. Cómo se sospechó:** diciembre está dentro de las vacaciones escolares, así que un coeficiente parcial de `fin_de_anio`
+  mide el efecto ADICIONAL sobre vacaciones, no el de fin de año.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10e/ca10e_colinealidad.py` → `.out` y `ca10e_recalculo.out`. En train,
+  `fin_de_anio` cae dentro de vacaciones en 59 de 59 días en 4 ciudades y en 57 de 59 en Cali (correlación 0,60). El efecto total
+  vacaciones + fin_de_anio es positivo en las 6 rutas (+0,03 a +0,23). Sin la columna de vacaciones, `fin_de_anio` sale positivo en
+  las 6 (+0,026 a +0,193). La causa dominante es el anidamiento, no las medias recientes.
+- **5. Corrección:** decisión de Camila (1-dic): (b) de H-M1-5 = efecto total vacaciones + fin_de_anio, con lo que queda
+  **confirmada**. El blog explica la colinealidad, y los coeficientes se presentan como efectos parciales sobre log1p, condicionados
+  y sin error estándar válido.
+- **6. Lección aprendida:** antes de leer el signo de un coeficiente como «el efecto» de una variable, revisar si está anidada o
+  correlacionada con otras (tabla de co-ocurrencia en train) y leer la combinación que corresponde al enunciado.
 ### H-?? (JO-7) — Docstring de `redes.py:5` dice que los mapas son «la última capa convolucional, tras su ReLU» (en la CNN propia son la salida del último maxpool)
 - **Módulo / categoría / quién lo encontró:** M2 / **Código** (también Conceptos), menor / `verificador-matematico` (Opus), en JO-7.
   Dirige: José.
@@ -1040,6 +1133,15 @@ evidencia no cuenta.
 
 ## Verificaciones que salieron correctas
 <!-- El enunciado permite documentarlas si faltan hallazgos. -->
+
+### CA-10g (M1, atribución de la regla de N* a McNaughton, 1959) — cazador-alucinaciones (Opus), 2026-12-01
+- Prompt: `alucinaciones/prompts/CA-10g-mcnaughton.md`. Afirmación del blog 05: N* = ⌈max(max C_d, ΣC_d/(7 − s))⌉ por la regla envolvente
+  de McNaughton (1959), Management Science 6(1):1–12, DOI 10.1287/mnsc.6.1.1.
+- Resultado: **atribución correcta.** Crossref confirma los metadatos; arXiv 2210.05543 y 2309.12031 atribuyen a [McNaughton 1959] el
+  algoritmo envolvente con T = max{p_max, W/m} (consultados el 1-dic-2026). El texto completo no se pudo leer (INFORMS 403).
+- Fórmula: `alucinaciones/evidencias/CA-10g/mcn.py` (200 000 semanas al azar, semilla 0): N* factible y N* − 1 no, 0 fallos.
+- Precisión: la correspondencia correcta es día ↔ trabajo, conductor ↔ instante, 7 − s ↔ máquinas (no conductores ↔ máquinas, como
+  sugería el prompt de la orquestadora, que lo planteaba como hipótesis). El blog la enuncia así desde el 1-dic.
 
 ### JJ-1 (M3, datos de Kaggle) — fase A (A3) y fase B (R3), cazador-alucinaciones (Opus), 2026-11-25
 - **Fase A (A3):** 63 afirmaciones numeradas de A1 (curador-datos) y A2 (investigador-fuentes), con código propio:

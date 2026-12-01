@@ -101,6 +101,12 @@ Salidas de CA-6 [DECIDIDO, Camila, 29-nov; esquema en el docstring de `src/viz/f
 conductores, variante` ∈ {`punto`, `q0.9`}), `negocio/nomina_semanal.csv` (columnas de `operacion/nomina_semanal.csv`) y
 `negocio/sensibilidad.csv` (`parametro, variacion, vehiculos_total, conductores_total`; fila `base` con variación 0, `demanda` ±0,1
 y cada parámetro de `operacion.*` ±0,1; totales = máximos del horizonte de 30 días).
+Veredictos H-M1 [DECIDIDO, Camila, 1-dic; `configs/m1/veredictos.yaml`]: (a) evidencia esperada + (b) coeficientes de la
+regresión de calendario en train; la prueba solo como contraste; H-M1-1 «no cumple» solo con perfil plano; H-M1-5 con el efecto
+total vacaciones + fin_de_anio (anidados); H-M1-7 rebasar el 70 % no cuenta en contra; umbrales 1,2 / ±0,10 / MICROBUS < 0,05 %.
+Temporada alta [DECIDIDO, Camila, 1-dic]: el horizonte del 2023-12-01 no tiene semana normal (4–9 dic vacaciones escolares, 8 festivo),
+así que la semana normal es 2023-11-20…26 pronosticada desde el origen 2023-11-17; adicionales = máximo frente a máximo
+(pico diario de vehículos; N\* de semanas completas), TOTAL = suma de corredores. Salidas extra: `temporada_alta.csv`, `resumen.json`.
 
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
@@ -110,11 +116,11 @@ y cada parámetro de `operacion.*` ±0,1; totales = máximos del horizonte de 30
 | CA-3 | `dimensionar()` y conductores (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Pruebas con casos hechos a mano; usa ida y regreso | ✅ (27-nov) |
 | CA-4 | Análisis descriptivo M1 secciones 3–7 (§3.4) | mié 25–jue 26 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hipotesis.json` válido; figuras de series y descomposición | ✅ (26-nov) |
 | CA-5 | Modelos de referencia (§3.5) | jue 26 | implementador (Sonnet) | auditor-fugas (Opus) | Evaluados con el arnés común; `summary.json` con presupuesto y parámetros | ✅ (29-nov; evaluadas con el arnés AN-1; `summary.json` lo consolida Andrés en AN-5) |
-| CA-6 | Negocio 1, 2 y 4 + limitaciones (§3.6) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tablas y figuras de flota, conductores, sensibilidad y temporada alta | ⬜ |
-| CA-7 | Figuras de M1 (datos y operación) | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Todas las figuras mínimas que me tocan, regenerables con `run.py figures` |🟨 (flota EJEMPLO; sensibilidad espera CA-6) |
-| CA-8 | Exportación de parámetros y casos de paridad para la app | sáb 28 | implementador (Sonnet) | revisor-spec (Sonnet) | Casos de paridad de `dimensionar()` en `app/public/model/m1/` |🟨 (exportador listo; se sirve con AN-8) |
-| CA-9 | Notebooks 01 (secc. 3–7) y 03 | dom 29 | implementador (Sonnet) | tutor-sustentacion (Sonnet) | Corren en < 2 min; primera celda de parámetros | ✅ (29-nov; secciones 1–2 del 01 son de Daniel) |
-| CA-10 | Blog: descriptivo M1, operación, ética consolidada | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Figuras numeradas y citadas; ética con privacidad, sesgos y riesgos de los 3 sistemas |🟨 (borradores verificados; resultados de CA-6 pendientes) |
+| CA-6 | Negocio 1, 2 y 4 + limitaciones (§3.6) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tablas y figuras de flota, conductores, sensibilidad y temporada alta | ✅ (1-dic; GRU de AN-5, `python -m src.m1_demanda.negocio --config configs/m1/negocio.yaml`; revisor-spec y verificador-matematico aprobados) |
+| CA-7 | Figuras de M1 (datos y operación) | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Todas las figuras mínimas que me tocan, regenerables con `run.py figures` | ✅ (1-dic; flota 30 días q0.9 y sensibilidad con escenarios fuera de rango marcados) |
+| CA-8 | Exportación de parámetros y casos de paridad para la app | sáb 28 | implementador (Sonnet) | revisor-spec (Sonnet) | Casos de paridad de `dimensionar()` en `app/public/model/m1/` | ✅ (1-dic; AN-8 conectó `exportar_pronosticos` y `run.py export` sirve `pronosticos.json` y `operacion.json` reales; la prueba de igualdad con lo versionado ya corre) |
+| CA-9 | Notebooks 01 (secc. 3–7) y 03 | dom 29 | implementador (Sonnet) | tutor-sustentacion (Sonnet) | Corren en < 2 min; primera celda de parámetros | ✅ (29-nov; secciones 1–2 del 01 son de Daniel; 1-dic: negocio de CA-6 en el 03) |
+| CA-10 | Blog: descriptivo M1, operación, ética consolidada | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Figuras numeradas y citadas; ética con privacidad, sesgos y riesgos de los 3 sistemas |✅ (1-dic: blog 05 y ética de M1 con resultados, hipótesis H-M1 cerradas con `python -m src.m1_demanda.veredictos`, ética de M2 consolidada desde `docs/aportes/etica_m2.md` de José; Daniel decidió (1-dic) que las imágenes de M2 se quedan) |
 
 ## 5. Puntos calientes de alucinación
 - Normativa de jornada de conductores de servicio público (número de horas, descansos, norma vigente vs. derogada).

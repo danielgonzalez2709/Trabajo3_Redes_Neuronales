@@ -1,0 +1,987 @@
+{
+  "regla": "ver docstring de src/m1_demanda/veredictos.py [DECIDIDO, Camila, 1-dic]",
+  "veredictos": [
+    {
+      "id": "H-M1-1",
+      "a_descriptivo": {
+        "criterio": "razón máx/mín del perfil semanal > 1.2 en las seis rutas; plano (<= 1) en alguna = refutación",
+        "por_ruta": {
+          "11001-15759": {
+            "razon_max_min": 1.521,
+            "fuerza_semanal": 0.386,
+            "cumple": true
+          },
+          "11001-76001": {
+            "razon_max_min": 1.163,
+            "fuerza_semanal": 0.129,
+            "cumple": false
+          },
+          "15759-11001": {
+            "razon_max_min": 1.284,
+            "fuerza_semanal": 0.373,
+            "cumple": true
+          },
+          "52001-52356": {
+            "razon_max_min": 1.384,
+            "fuerza_semanal": 0.664,
+            "cumple": true
+          },
+          "52356-52001": {
+            "razon_max_min": 1.321,
+            "fuerza_semanal": 0.412,
+            "cumple": true
+          },
+          "76001-11001": {
+            "razon_max_min": 1.168,
+            "fuerza_semanal": 0.179,
+            "cumple": false
+          }
+        },
+        "estado": "mixta",
+        "nota": "«fuerza de estacionalidad alta» no tiene umbral numérico en la hipótesis: la fuerza se informa, no decide."
+      },
+      "b_modelado": {
+        "variable": "dummies de día de la semana",
+        "por_ruta": {
+          "11001-15759": {
+            "razon_efectos_dia": 1.381,
+            "coef_m_dia": 0.069
+          },
+          "11001-76001": {
+            "razon_efectos_dia": 1.131,
+            "coef_m_dia": 0.078
+          },
+          "15759-11001": {
+            "razon_efectos_dia": 1.236,
+            "coef_m_dia": 0.16
+          },
+          "52001-52356": {
+            "razon_efectos_dia": 1.269,
+            "coef_m_dia": 0.127
+          },
+          "52356-52001": {
+            "razon_efectos_dia": 1.283,
+            "coef_m_dia": 0.19
+          },
+          "76001-11001": {
+            "razon_efectos_dia": 1.155,
+            "coef_m_dia": 0.032
+          }
+        },
+        "estado": "mixta",
+        "criterio": "razón de efectos de día > 1.2 en las seis rutas"
+      },
+      "regla": "perfil plano en alguna ruta -> no_cumple; todas > 1 pero alguna <= 1,2 -> mixta",
+      "veredicto": "no concluyente"
+    },
+    {
+      "id": "H-M1-2",
+      "a_descriptivo": {
+        "criterio": "razón mediana > 1 en días marcados frente al mismo día de la semana ±42 días sin marca",
+        "celdas": {
+          "festivo": {
+            "11001-15759": {
+              "razon_mediana": 0.828,
+              "cumple": false
+            },
+            "11001-76001": {
+              "razon_mediana": 1.043,
+              "cumple": true
+            },
+            "15759-11001": {
+              "razon_mediana": 0.981,
+              "cumple": false
+            },
+            "52001-52356": {
+              "razon_mediana": 0.812,
+              "cumple": false
+            },
+            "52356-52001": {
+              "razon_mediana": 0.875,
+              "cumple": false
+            },
+            "76001-11001": {
+              "razon_mediana": 1.132,
+              "cumple": true
+            }
+          },
+          "puente": {
+            "11001-15759": {
+              "razon_mediana": 0.967,
+              "cumple": false
+            },
+            "11001-76001": {
+              "razon_mediana": 1.077,
+              "cumple": true
+            },
+            "15759-11001": {
+              "razon_mediana": 1.012,
+              "cumple": true
+            },
+            "52001-52356": {
+              "razon_mediana": 1.01,
+              "cumple": true
+            },
+            "52356-52001": {
+              "razon_mediana": 0.949,
+              "cumple": false
+            },
+            "76001-11001": {
+              "razon_mediana": 1.11,
+              "cumple": true
+            }
+          }
+        },
+        "estado": "mixta"
+      },
+      "b_modelado": {
+        "variables": {
+          "festivo": {
+            "variable": "festivo",
+            "signo_esperado": "+",
+            "coeficientes": {
+              "11001-15759": -0.3424,
+              "11001-76001": -0.0742,
+              "15759-11001": -0.0809,
+              "52001-52356": -0.2681,
+              "52356-52001": -0.2358,
+              "76001-11001": -0.0107
+            },
+            "estado": "contradice"
+          },
+          "puente": {
+            "variable": "puente",
+            "signo_esperado": "+",
+            "coeficientes": {
+              "11001-15759": 0.1851,
+              "11001-76001": 0.0932,
+              "15759-11001": 0.0721,
+              "52001-52356": 0.0488,
+              "52356-52001": 0.0181,
+              "76001-11001": 0.1382
+            },
+            "estado": "apoya"
+          }
+        },
+        "estado": "mixta",
+        "efecto_lunes_de_puente": {
+          "11001-15759": -0.1573,
+          "11001-76001": 0.0191,
+          "15759-11001": -0.0089,
+          "52001-52356": -0.2193,
+          "52356-52001": -0.2176,
+          "76001-11001": 0.1275
+        },
+        "contexto_prueba": {
+          "rotulo": "prueba (contexto; no entra en la regla)",
+          "modelo": "red_gru",
+          "sesgo_relativo_medio": {
+            "festivo": {
+              "11001-15759": {
+                "con_marca": -0.111,
+                "n_con": 60,
+                "sin_marca": -0.179,
+                "n_sin": 1140
+              },
+              "11001-76001": {
+                "con_marca": 0.038,
+                "n_con": 60,
+                "sin_marca": 0.026,
+                "n_sin": 1140
+              },
+              "15759-11001": {
+                "con_marca": 1.099,
+                "n_con": 60,
+                "sin_marca": 0.01,
+                "n_sin": 1135
+              },
+              "52001-52356": {
+                "con_marca": 0.204,
+                "n_con": 60,
+                "sin_marca": 0.051,
+                "n_sin": 1140
+              },
+              "52356-52001": {
+                "con_marca": -0.015,
+                "n_con": 60,
+                "sin_marca": 0.05,
+                "n_sin": 1140
+              },
+              "76001-11001": {
+                "con_marca": 0.009,
+                "n_con": 60,
+                "sin_marca": 0.044,
+                "n_sin": 1140
+              }
+            },
+            "puente": {
+              "11001-15759": {
+                "con_marca": -0.075,
+                "n_con": 182,
+                "sin_marca": -0.193,
+                "n_sin": 1018
+              },
+              "11001-76001": {
+                "con_marca": 0.01,
+                "n_con": 182,
+                "sin_marca": 0.029,
+                "n_sin": 1018
+              },
+              "15759-11001": {
+                "con_marca": 0.426,
+                "n_con": 177,
+                "sin_marca": 0.001,
+                "n_sin": 1018
+              },
+              "52001-52356": {
+                "con_marca": 0.06,
+                "n_con": 182,
+                "sin_marca": 0.059,
+                "n_sin": 1018
+              },
+              "52356-52001": {
+                "con_marca": 0.018,
+                "n_con": 182,
+                "sin_marca": 0.052,
+                "n_sin": 1018
+              },
+              "76001-11001": {
+                "con_marca": 0.047,
+                "n_con": 182,
+                "sin_marca": 0.041,
+                "n_sin": 1018
+              }
+            }
+          }
+        }
+      },
+      "regla": "celdas ruta x {festivo, puente}",
+      "veredicto": "no concluyente"
+    },
+    {
+      "id": "H-M1-3",
+      "a_descriptivo": {
+        "criterio": "razón mediana > 1 en días marcados frente al mismo día de la semana ±42 días sin marca",
+        "celdas": {
+          "vacaciones_escolares": {
+            "11001-15759": {
+              "razon_mediana": 1.229,
+              "cumple": true
+            },
+            "11001-76001": {
+              "razon_mediana": 1.274,
+              "cumple": true
+            },
+            "15759-11001": {
+              "razon_mediana": 1.087,
+              "cumple": true
+            },
+            "52001-52356": {
+              "razon_mediana": 1.073,
+              "cumple": true
+            },
+            "52356-52001": {
+              "razon_mediana": 1.045,
+              "cumple": true
+            },
+            "76001-11001": {
+              "razon_mediana": 1.218,
+              "cumple": true
+            }
+          }
+        },
+        "estado": "cumple"
+      },
+      "b_modelado": {
+        "variable": "vacaciones_escolares_",
+        "signo_esperado": "+",
+        "coeficientes": {
+          "11001-15759": 0.1592,
+          "11001-76001": 0.2372,
+          "15759-11001": 0.0552,
+          "52001-52356": 0.029,
+          "52356-52001": 0.0554,
+          "76001-11001": 0.1511
+        },
+        "estado": "apoya",
+        "contexto_prueba": {
+          "rotulo": "prueba (contexto; no entra en la regla)",
+          "modelo": "red_gru",
+          "sesgo_relativo_medio": {
+            "vacaciones_escolares": {
+              "11001-15759": {
+                "con_marca": -0.167,
+                "n_con": 220,
+                "sin_marca": -0.177,
+                "n_sin": 980
+              },
+              "11001-76001": {
+                "con_marca": -0.054,
+                "n_con": 220,
+                "sin_marca": 0.044,
+                "n_sin": 980
+              },
+              "15759-11001": {
+                "con_marca": -0.023,
+                "n_con": 220,
+                "sin_marca": 0.084,
+                "n_sin": 975
+              },
+              "52001-52356": {
+                "con_marca": 0.019,
+                "n_con": 190,
+                "sin_marca": 0.067,
+                "n_sin": 1010
+              },
+              "52356-52001": {
+                "con_marca": 0.067,
+                "n_con": 190,
+                "sin_marca": 0.043,
+                "n_sin": 1010
+              },
+              "76001-11001": {
+                "con_marca": -0.029,
+                "n_con": 192,
+                "sin_marca": 0.055,
+                "n_sin": 1008
+              }
+            }
+          }
+        }
+      },
+      "regla": "celdas ruta",
+      "veredicto": "confirmada"
+    },
+    {
+      "id": "H-M1-4",
+      "a_descriptivo": {
+        "criterio": "razón mediana ≠ 1 y, entre los días de la semana, razones por encima y por debajo de 1 (en cada ruta)",
+        "celdas": {
+          "11001-15759": {
+            "razon_mediana": 1.329,
+            "razon_por_dia": {
+              "lunes": 1.187,
+              "martes": 1.618,
+              "miércoles": 2.378,
+              "jueves": 1.657,
+              "viernes": 0.358,
+              "sábado": 0.532,
+              "domingo": 1.251
+            },
+            "dias_arriba": [
+              "domingo",
+              "jueves",
+              "lunes",
+              "martes",
+              "miércoles"
+            ],
+            "dias_abajo": [
+              "sábado",
+              "viernes"
+            ],
+            "cumple": true
+          },
+          "11001-76001": {
+            "razon_mediana": 1.424,
+            "razon_por_dia": {
+              "lunes": 1.3,
+              "martes": 1.598,
+              "miércoles": 1.967,
+              "jueves": 1.434,
+              "viernes": 0.508,
+              "sábado": 1.146,
+              "domingo": 1.777
+            },
+            "dias_arriba": [
+              "domingo",
+              "jueves",
+              "lunes",
+              "martes",
+              "miércoles",
+              "sábado"
+            ],
+            "dias_abajo": [
+              "viernes"
+            ],
+            "cumple": true
+          },
+          "15759-11001": {
+            "razon_mediana": 1.09,
+            "razon_por_dia": {
+              "lunes": 0.991,
+              "martes": 1.155,
+              "miércoles": 1.639,
+              "jueves": 0.764,
+              "viernes": 0.352,
+              "sábado": 1.134,
+              "domingo": 1.145
+            },
+            "dias_arriba": [
+              "domingo",
+              "martes",
+              "miércoles",
+              "sábado"
+            ],
+            "dias_abajo": [
+              "jueves",
+              "lunes",
+              "viernes"
+            ],
+            "cumple": true
+          },
+          "52001-52356": {
+            "razon_mediana": 1.236,
+            "razon_por_dia": {
+              "lunes": 1.143,
+              "martes": 1.331,
+              "miércoles": 1.58,
+              "jueves": 1.533,
+              "viernes": 0.498,
+              "sábado": 0.732,
+              "domingo": 1.236
+            },
+            "dias_arriba": [
+              "domingo",
+              "jueves",
+              "lunes",
+              "martes",
+              "miércoles"
+            ],
+            "dias_abajo": [
+              "sábado",
+              "viernes"
+            ],
+            "cumple": true
+          },
+          "52356-52001": {
+            "razon_mediana": 1.193,
+            "razon_por_dia": {
+              "lunes": 0.938,
+              "martes": 1.229,
+              "miércoles": 1.321,
+              "jueves": 1.413,
+              "viernes": 0.621,
+              "sábado": 1.091,
+              "domingo": 1.486
+            },
+            "dias_arriba": [
+              "domingo",
+              "jueves",
+              "martes",
+              "miércoles",
+              "sábado"
+            ],
+            "dias_abajo": [
+              "lunes",
+              "viernes"
+            ],
+            "cumple": true
+          },
+          "76001-11001": {
+            "razon_mediana": 1.319,
+            "razon_por_dia": {
+              "lunes": 1.173,
+              "martes": 1.41,
+              "miércoles": 1.756,
+              "jueves": 1.256,
+              "viernes": 0.706,
+              "sábado": 1.483,
+              "domingo": 1.459
+            },
+            "dias_arriba": [
+              "domingo",
+              "jueves",
+              "lunes",
+              "martes",
+              "miércoles",
+              "sábado"
+            ],
+            "dias_abajo": [
+              "viernes"
+            ],
+            "cumple": true
+          }
+        },
+        "estado": "cumple",
+        "nota": "La razón por día usa 2 días de Semana Santa (2022 y 2023) por día de la semana: es una lectura gruesa."
+      },
+      "b_modelado": {
+        "variables": [
+          "semana_santa",
+          "jueves_viernes_santo"
+        ],
+        "efecto_resto_semana": {
+          "11001-15759": -0.0556,
+          "11001-76001": 0.1596,
+          "15759-11001": 0.0993,
+          "52001-52356": 0.2332,
+          "52356-52001": 0.3075,
+          "76001-11001": 0.2139
+        },
+        "efecto_jueves_viernes": {
+          "11001-15759": -0.1318,
+          "11001-76001": -0.2546,
+          "15759-11001": -0.5957,
+          "52001-52356": 0.2463,
+          "52356-52001": 0.2825,
+          "76001-11001": -0.2077
+        },
+        "opuesto_en": [
+          "11001-76001",
+          "15759-11001",
+          "76001-11001"
+        ],
+        "estado": "mixta",
+        "criterio": "signo del efecto de jueves y viernes distinto del resto de la semana en la mayoría de las rutas",
+        "contexto_prueba": {
+          "rotulo": "prueba (contexto; no entra en la regla)",
+          "modelo": "red_gru",
+          "sesgo_relativo_medio": {
+            "semana_santa": {
+              "11001-15759": {
+                "con_marca": 0.012,
+                "n_con": 30,
+                "sin_marca": -0.18,
+                "n_sin": 1170
+              },
+              "11001-76001": {
+                "con_marca": 0.055,
+                "n_con": 30,
+                "sin_marca": 0.026,
+                "n_sin": 1170
+              },
+              "15759-11001": {
+                "con_marca": 0.105,
+                "n_con": 30,
+                "sin_marca": 0.063,
+                "n_sin": 1165
+              },
+              "52001-52356": {
+                "con_marca": 0.249,
+                "n_con": 30,
+                "sin_marca": 0.054,
+                "n_sin": 1170
+              },
+              "52356-52001": {
+                "con_marca": 0.135,
+                "n_con": 30,
+                "sin_marca": 0.044,
+                "n_sin": 1170
+              },
+              "76001-11001": {
+                "con_marca": -0.013,
+                "n_con": 30,
+                "sin_marca": 0.043,
+                "n_sin": 1170
+              }
+            }
+          }
+        }
+      },
+      "regla": "celdas ruta; (b) de dos colas por mayoría",
+      "veredicto": "no concluyente"
+    },
+    {
+      "id": "H-M1-5",
+      "a_descriptivo": {
+        "criterio": "razón mes/año > 1 en diciembre o enero en la mayoría de las rutas",
+        "por_ruta": {
+          "11001-15759": {
+            "diciembre": 1.521,
+            "enero": 0.911,
+            "cumple": true
+          },
+          "11001-76001": {
+            "diciembre": 1.181,
+            "enero": 1.16,
+            "cumple": true
+          },
+          "15759-11001": {
+            "diciembre": 1.161,
+            "enero": 1.001,
+            "cumple": true
+          },
+          "52001-52356": {
+            "diciembre": 1.114,
+            "enero": 0.964,
+            "cumple": true
+          },
+          "52356-52001": {
+            "diciembre": 1.118,
+            "enero": 0.876,
+            "cumple": true
+          },
+          "76001-11001": {
+            "diciembre": 1.138,
+            "enero": 1.132,
+            "cumple": true
+          }
+        },
+        "estado": "cumple",
+        "nota": "«No se explica solo por la tendencia» no se pudo separar con 2 años completos (dato del descriptivo)."
+      },
+      "b_modelado": {
+        "variables": [
+          "vacaciones_escolares_",
+          "fin_de_anio"
+        ],
+        "signo_esperado": "+",
+        "coeficientes": {
+          "11001-15759": 0.2247,
+          "11001-76001": 0.2161,
+          "15759-11001": 0.0753,
+          "52001-52356": 0.03,
+          "52356-52001": 0.0396,
+          "76001-11001": 0.162
+        },
+        "estado": "apoya",
+        "coef_fin_de_anio_solo": {
+          "11001-15759": 0.0655,
+          "11001-76001": -0.0211,
+          "15759-11001": 0.02,
+          "52001-52356": 0.0011,
+          "52356-52001": -0.0158,
+          "76001-11001": 0.0109
+        },
+        "contexto_prueba": {
+          "rotulo": "prueba (contexto; no entra en la regla)",
+          "modelo": "red_gru",
+          "sesgo_relativo_medio": {
+            "fin_de_anio": {
+              "11001-15759": {
+                "con_marca": -0.098,
+                "n_con": 46,
+                "sin_marca": -0.179,
+                "n_sin": 1154
+              },
+              "11001-76001": {
+                "con_marca": 0.062,
+                "n_con": 46,
+                "sin_marca": 0.025,
+                "n_sin": 1154
+              },
+              "15759-11001": {
+                "con_marca": 0.034,
+                "n_con": 46,
+                "sin_marca": 0.066,
+                "n_sin": 1149
+              },
+              "52001-52356": {
+                "con_marca": 0.023,
+                "n_con": 46,
+                "sin_marca": 0.06,
+                "n_sin": 1154
+              },
+              "52356-52001": {
+                "con_marca": 0.177,
+                "n_con": 46,
+                "sin_marca": 0.041,
+                "n_sin": 1154
+              },
+              "76001-11001": {
+                "con_marca": 0.17,
+                "n_con": 46,
+                "sin_marca": 0.037,
+                "n_sin": 1154
+              }
+            }
+          }
+        }
+      },
+      "regla": "mayoría de las rutas; (b) efecto total vacaciones + fin de año",
+      "veredicto": "confirmada"
+    },
+    {
+      "id": "H-M1-6",
+      "a_descriptivo": {
+        "criterio": "variación de la media jun-dic positiva en 2022 vs 2021 y en 2023 vs 2022 en las seis rutas (universal)",
+        "por_ruta": {
+          "11001-15759": {
+            "var_2022_pct": 62.7,
+            "var_2023_pct": 51.5,
+            "cumple": true
+          },
+          "11001-76001": {
+            "var_2022_pct": 9.2,
+            "var_2023_pct": -11.2,
+            "cumple": false
+          },
+          "15759-11001": {
+            "var_2022_pct": 24.3,
+            "var_2023_pct": 12.0,
+            "cumple": true
+          },
+          "52001-52356": {
+            "var_2022_pct": 50.3,
+            "var_2023_pct": -0.5,
+            "cumple": false
+          },
+          "52356-52001": {
+            "var_2022_pct": 71.0,
+            "var_2023_pct": 9.0,
+            "cumple": true
+          },
+          "76001-11001": {
+            "var_2022_pct": 42.3,
+            "var_2023_pct": -4.7,
+            "cumple": false
+          }
+        },
+        "estado": "no_cumple"
+      },
+      "b_modelado": {
+        "estado": "no_aplica",
+        "motivo": "hipótesis de datos: solo (a)"
+      },
+      "regla": "universal: falla una ruta -> no_cumple",
+      "veredicto": "refutada"
+    },
+    {
+      "id": "H-M1-7",
+      "a_descriptivo": {
+        "criterio": "tránsito >= 40 % en los corredores de Bogotá (por ruta y año; tope 70 % informado) y < 6 % en Pasto-Ipiales",
+        "celdas": {
+          "11001-15759 2021": {
+            "pct_transito": 52.9,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "11001-15759 2022": {
+            "pct_transito": 60.8,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "11001-15759 2023": {
+            "pct_transito": 72.7,
+            "grupo": "bogota",
+            "rebasa_tope": true,
+            "cumple": true
+          },
+          "11001-76001 2021": {
+            "pct_transito": 66.8,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "11001-76001 2022": {
+            "pct_transito": 67.8,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "11001-76001 2023": {
+            "pct_transito": 61.3,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "15759-11001 2021": {
+            "pct_transito": 62.7,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "15759-11001 2022": {
+            "pct_transito": 58.1,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "15759-11001 2023": {
+            "pct_transito": 59.4,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "52001-52356 2021": {
+            "pct_transito": 0.0,
+            "grupo": "pasto-ipiales",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "52001-52356 2022": {
+            "pct_transito": 2.4,
+            "grupo": "pasto-ipiales",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "52001-52356 2023": {
+            "pct_transito": 0.0,
+            "grupo": "pasto-ipiales",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "52356-52001 2021": {
+            "pct_transito": 0.8,
+            "grupo": "pasto-ipiales",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "52356-52001 2022": {
+            "pct_transito": 5.5,
+            "grupo": "pasto-ipiales",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "52356-52001 2023": {
+            "pct_transito": 0.9,
+            "grupo": "pasto-ipiales",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "76001-11001 2021": {
+            "pct_transito": 54.8,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "76001-11001 2022": {
+            "pct_transito": 56.3,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          },
+          "76001-11001 2023": {
+            "pct_transito": 58.3,
+            "grupo": "bogota",
+            "rebasa_tope": false,
+            "cumple": true
+          }
+        },
+        "estado": "cumple",
+        "celdas_total": 18,
+        "celdas_dentro_del_rango": 17,
+        "nota": "La evidencia esperada fija 40–70 %; el tope se rebasa en el sentido del enunciado (11001-15759 2023: 72.7 %) y no cuenta en contra [DECIDIDO, Camila, 1-dic]: «pesa tanto como el origen» es el enunciado."
+      },
+      "b_modelado": {
+        "estado": "no_aplica",
+        "motivo": "hipótesis de datos: solo (a)"
+      },
+      "regla": "celdas ruta-año",
+      "veredicto": "confirmada"
+    },
+    {
+      "id": "H-M1-8",
+      "a_descriptivo": {
+        "criterio": "razón tránsito después/antes > 1.2 y razón de origen en 1 ± 0.1",
+        "ruta": "11001-15759",
+        "meses_antes": [
+          "2022-05",
+          "2022-10"
+        ],
+        "meses_despues": [
+          "2022-12",
+          "2023-05"
+        ],
+        "razon_transito": 2.023,
+        "razon_origen": 1.027,
+        "estado": "cumple"
+      },
+      "b_modelado": {
+        "estado": "no_aplica",
+        "motivo": "el MASE de prueba no entra en la regla (nada de prueba decide)",
+        "contexto_prueba": {
+          "rotulo": "prueba (contraste; no es causa; no decide el veredicto)",
+          "lectura": "apoya",
+          "mase_de_prueba": {
+            "red_gru": {
+              "mase_ruta": 1.482,
+              "peor_ruta": "11001-15759",
+              "mase_peor": 1.482,
+              "segunda_peor": 1.183
+            },
+            "regresion_calendario": {
+              "mase_ruta": 1.63,
+              "peor_ruta": "11001-15759",
+              "mase_peor": 1.63,
+              "segunda_peor": 1.395
+            },
+            "ingenuo_estacional": {
+              "mase_ruta": 1.85,
+              "peor_ruta": "11001-15759",
+              "mase_peor": 1.85,
+              "segunda_peor": 1.675
+            }
+          },
+          "contraste_ca6": {
+            "corredor": "11001-15759 | 15759-11001",
+            "observado_vehiculos_max": 139,
+            "punto_vehiculos_max": 80,
+            "q0.9_vehiculos_max": 115
+          },
+          "criterio": "la ruta del cambio de régimen es la de mayor MASE en la GRU y en ambas referencias"
+        }
+      },
+      "regla": "(a) tránsito/origen; la prueba solo como contexto",
+      "veredicto": "confirmada"
+    },
+    {
+      "id": "H-M1-9",
+      "a_descriptivo": {
+        "criterio": "participación de MICROBUS = 0 (< 0.05 %) en 2023 en 11001-76001 y clase secundaria distinta en cada sentido de Pasto-Ipiales",
+        "microbus_pct_por_anio": {
+          "2021": 11.8569,
+          "2022": 8.6706,
+          "2023": 0.0158
+        },
+        "pasto_ipiales": {
+          "52001-52356": {
+            "principal": "MICROBUS",
+            "secundaria": "CAMPERO",
+            "pct_secundaria": 32.6
+          },
+          "52356-52001": {
+            "principal": "MICROBUS",
+            "secundaria": "CAMIONETA",
+            "pct_secundaria": 31.4
+          }
+        },
+        "cumple": {
+          "microbus": true,
+          "asimetria": true
+        },
+        "estado": "cumple"
+      },
+      "b_modelado": {
+        "estado": "no_aplica",
+        "motivo": "hipótesis de datos: solo (a)"
+      },
+      "regla": "dos condiciones",
+      "veredicto": "confirmada"
+    },
+    {
+      "id": "H-M1-10",
+      "a_descriptivo": {
+        "criterio": "razón entre la mayor y la menor media diaria de las seis rutas > 1.2",
+        "media_jun_dic_ultimo_anio": {
+          "11001-15759": 4296.2,
+          "11001-76001": 3616.7,
+          "15759-11001": 4068.7,
+          "52001-52356": 1702.0,
+          "52356-52001": 1845.5,
+          "76001-11001": 2991.1
+        },
+        "razon_max_min": 2.524,
+        "razon_entre_sentidos": {
+          "11001-15759 / 15759-11001": 1.056,
+          "11001-76001 / 76001-11001": 1.209,
+          "52001-52356 / 52356-52001": 1.084
+        },
+        "estado": "cumple",
+        "nota": "La evidencia esperada solo fija la razón entre las seis rutas; la diferencia entre sentidos es modesta en Bogotá–Sogamoso y Pasto–Ipiales (razones en `razon_entre_sentidos`) y no decide."
+      },
+      "b_modelado": {
+        "estado": "apoya",
+        "citas": [
+          "redes.py:324: la entrada usa log(escala de la ventana) normalizado con media y desviación de train",
+          "redes.py:325: embedding por ruta",
+          "referencia.py:292: un Ridge por ruta (regresión con calendario)"
+        ]
+      },
+      "regla": "(a) y cita de código",
+      "veredicto": "confirmada"
+    }
+  ]
+}

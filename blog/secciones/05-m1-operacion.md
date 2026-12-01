@@ -4,16 +4,17 @@
 
 Esta sección traduce el pronóstico de demanda de M1 en flota y conductores. Cubre la tarea 1 del Anexo (caso de uso), las preguntas
 de negocio 1, 2 y 4 y las tres limitaciones del enunciado. La pregunta 3 (valor del pronóstico, punto frente a cuantil alto) la
-responde la sección de redes de M1 con los pronósticos de test. Los resultados de los 30 días de prueba, la sensibilidad y la
-temporada alta **todavía no están**: dependen de los pronósticos de AN-5. Lo que hay hoy es el modelo, su calibración y su
-validación, y un ejemplo con demanda observada.
+responde la sección de redes de M1 con los pronósticos de test. Los resultados de los 30 días de prueba (origen 2023-12-01), la
+sensibilidad y la temporada alta salen de los pronósticos de la mejor red de AN-5 (`results/data/m1/mejor_red.json`: GRU, elegida por
+la MASE de validación; su descripción está en la sección de redes). Antes de ellos, la sección presenta el modelo, su calibración
+y su validación, y un ejemplo con demanda observada.
 
 ### Caso de uso (tarea 1)
 
 **Quién y para qué.** El usuario del pronóstico es el área de planeación de la operación de una empresa de transporte intermunicipal
 de pasajeros por carretera, que debe decidir con anticipación cuántos despachos programar por ruta y por día, cuántos vehículos
 tener disponibles y cuántos conductores en nómina. Un pronóstico bajo deja pasajeros en la terminal; uno alto deja vehículos y
-conductores ociosos (Anexo, Módulo 1) <!-- revisar: Camila — el perfil del usuario (planeación de operaciones) es una descripción del equipo; el Anexo solo dice «una empresa de transporte intermunicipal». -->.
+conductores ociosos (Anexo, Módulo 1). El perfil del usuario (el área de planeación de operaciones) es un supuesto del equipo: el Anexo solo habla de «una empresa de transporte intermunicipal».
 
 **Con cuánta anticipación y con qué información.** El pronóstico se emite en un origen $t_0$ y cubre los 30 días siguientes
 ($h = 1, \dots, 30$). En $t_0$ solo se conoce la serie histórica hasta $t_0$ y el calendario exógeno conocible 30 días antes
@@ -121,14 +122,16 @@ $$
 N^{*}(w) = \left\lceil \frac{\max\!\Bigl(\max_{d \in w} C_{\text{serv}}(d),\ \dfrac{\sum_{d \in w} C_{\text{serv}}(d)}{7 - s}\Bigr)}{1 - a} \right\rceil .
 $$
 
-El argumento es el de la construcción envolvente de McNaughton (1959) [@mcnaughton1959]. Con $n$ conductores efectivos, cada uno con
+El argumento es la regla envolvente (*wrap-around*) de McNaughton (1959) [@mcnaughton1959] para repartir trabajos interrumpibles
+en máquinas idénticas: si cada día es un «trabajo» que necesita $C_{\text{serv}}(d)$ unidades, cada conductor es un instante de un
+horizonte de longitud $n$ y los $7 - s$ turnos de un conductor son las «máquinas», las condiciones de McNaughton ($p_j \le T$ y
+$\sum_j p_j \le mT$) son exactamente las dos que siguen; aquí se usa su versión complementaria, que reparte los huecos libres. Con $n$ conductores efectivos, cada uno con
 $s$ días libres por semana, hacen falta dos condiciones: $n \ge C_{\text{serv}}(d)$ en todo día (nadie trabaja dos veces el mismo día) y
 $n\,(7 - s) \ge \sum_d C_{\text{serv}}(d)$ (el total de conductores-día cabe en los días trabajados). Son también suficientes: se
 reparten los huecos libres $n - C_{\text{serv}}(d)$ de cada día, en orden y de forma envolvente, entre los conductores $0, 1, \dots, n-1,
 0, 1, \dots$, y cada conductor termina con al menos $s$ días libres distintos (si $\sum_d \bigl(n - C_{\text{serv}}(d)\bigr) > s\,n$ algunos tienen más de $s$; la factibilidad no cambia). La prueba de la suite construye esos turnos y comprueba que
 $N^{*}$ es factible y que $N^{*} - 1$ no lo es (`tests/test_operacion_m1.py`). La demostración vale con $a = 0$; con ausentismo, $N^{*}$ es una aproximación (se divide entre $1 - a$ y se redondea hacia arriba, pero los conductores efectivos son un entero). En los datos del ejemplo eso cambia una sola semana, la del 12 al 18 de diciembre de Bogotá–Cali, donde la fórmula da 368 y con conductores efectivos enteros harían falta 369 (cálculo propio a partir de `flota_por_corredor.csv`; verificación matemática de CA-10). En una semana incompleta (borde del horizonte
 o días sin datos) $N^{*}$ es solo una cota inferior y se reporta aparte (`nomina_semanal.csv`, campo `semana_completa`).
-<!-- revisar: Camila — comprueba que la atribución de la regla envolvente a @mcnaughton1959 corresponde al contenido del artículo; solo se verificaron sus datos bibliográficos (Crossref, 29-nov-2026). -->
 
 ### Calibración y validación
 
@@ -248,7 +251,6 @@ $8 \cdot 6 = 48$ h > 42 h (`CA-2_verificacion.md` §9, C-9). Decisión de Camila
 lo resuelva, y si la pausa contara la jornada efectiva debería bajar (6 h de conducción más 1 h de pausa dan 7 h y $7 \cdot 6 = 42$ h);
 se trata como sensibilidad en CA-6.
 
-<!-- revisar: Camila — confirma que el relevo a bordo no consuma jornada (supuesto de la ec. 5a) y que la pausa no cuente; ambos supuestos fijan el cumplimiento de las 42 h semanales. -->
 
 ### Parámetros operativos
 
@@ -326,31 +328,114 @@ Lo que muestra el ejemplo:
 
 ### Respuestas a las preguntas de negocio
 
-<!-- pendiente: Camila (CA-6, con los pronósticos de AN-5) -->
+Los resultados de esta sección salen de `run`/módulo `src/m1_demanda/negocio.py` con `configs/m1/negocio.yaml` y se guardan en
+`results/data/m1/negocio/` (`resumen.json`, `flota_30d.csv`, `nomina_semanal.csv`, `temporada_alta.csv`, `sensibilidad.csv`).
+El horizonte es el origen 2023-12-01 con 30 días (2 a 31 de diciembre de 2023), con los **pronósticos de prueba** de la semilla 0 de la GRU (el modelo final, el mismo que sirve la app; `results/data/m1/pred_test_red_gru.parquet`, cuya huella es la de `semillas/red_gru_seed0.json`) de
+AN-5. La variante principal es la **demanda q0,9** (`operacion.cuantil`); el pronóstico puntual se muestra como contexto. «Flota con
+la demanda q0,9 de cada día» significa que cada día se dimensiona con el cuantil 0,9 de su demanda: **no** es una flota con 90 % de
+confianza, porque los cuantiles de días distintos no se suman y el máximo de muchos días tiene otra probabilidad de excedencia.
+
+Esta sección mira **un solo plan**, el del origen 2023-12-01. La pregunta de negocio 3 (`docs/aportes/valor_pronostico_m1.md`,
+`results/data/m1/valor_pronostico/`) mide el valor del pronóstico sobre los **40 planes semanales** de la prueba y compara el puntual con
+el P90: el P90 de la GRU cuesta menos que el puntual cuando un pasajero sin atender vale más de 0,095 vehículos-día sobrantes
+(r > 0,095, con r = 1 como supuesto sin cifra oficial). Elegir q0,9 aquí es coherente con ese resultado, pero no lo prueba: en un solo
+plan, como el de diciembre, el faltante de Bogotá–Sogamoso (sección de limitaciones) muestra que el P90 puede quedarse corto.
+
 
 **Pregunta 1. Dimensionamiento de flota.** ¿Cuántos despachos y cuántos vehículos se necesitan por ruta y por día en los próximos
 30 días? La fórmula y la justificación de cada término están en las ecuaciones (1) a (4): capacidad efectiva por clase, ocupación
-objetivo por ruta, vueltas fraccionarias y flota del corredor por el sentido más cargado. **Las cifras de los 30 días de
-prueba son un resultado pendiente** y se llenan con los pronósticos de AN-5.
+objetivo por ruta, vueltas fraccionarias y flota del corredor por el sentido más cargado. [[fig:m1-flota-30d]] muestra los
+despachos y vehículos por día y [[tab:m1-flota-30d]] resume los picos por corredor.
 
-<!-- pendiente: Camila (CA-6, con los pronósticos de AN-5) — tabla de despachos y vehículos por ruta y día para los 30 días de test (results/data/m1/negocio/flota_30d.csv) y figura de flota por día. -->
+::: figura m1-flota-30d
+Título: Flota y conductores requeridos por día en los 30 días de prueba (2 a 31 de diciembre de 2023), con la demanda q0,9 de cada día
+Fuente: Elaboración propia a partir de `results/data/m1/negocio/flota_30d.csv` y `nomina_semanal.csv` (variante q0,9; pronósticos de prueba de la GRU de AN-5; modelo de `src/m1_demanda/operacion.py`, parámetros de `configs/m1/operacion.yaml` y `configs/m1/negocio.yaml`); figura de `src/viz/figs_m1_operacion.py` en `blog/docs/figures/m1/m1_flota_conductores_30d.png`.
+![Paneles por corredor con los vehículos por día y los conductores en servicio y en nómina diaria para los 30 días de diciembre de 2023 con la demanda q0,9](figures/m1/m1_flota_conductores_30d.png)
+:::
 
-Lo que se puede decir ya, sin números de pronóstico: la sensibilidad a un error de ±10 % en la demanda y al parámetro más
-influyente sale de `results/data/m1/negocio/sensibilidad.csv`, que todavía no existe. Antes de la corrida se sabe que, sin
+::: tabla m1-flota-30d
+Título: Pico diario de vehículos y de conductores por corredor en los 30 días de prueba, con la demanda q0,9 y con el pronóstico puntual
+Fuente: `results/data/m1/negocio/resumen.json` (`totales.q0.9` y `totales.punto`; `por_corredor`, `vehiculos_total`, `conductores_total`) y `flota_30d.csv` (fecha del pico y mínimo diario, cálculo propio). TOTAL = suma de los máximos por corredor. El pico simultáneo es 283 vehículos y 1 249 conductores el 30-dic con q0,9 (213 y 935 el 9-dic con el puntual; cálculo propio): la suma sobreestima en 1 vehículo porque los picos casi coinciden (el de Bogotá–Sogamoso se repite el 23 y el 30-dic).
+
+| Corredor | Vehículos q0,9 (mín.–máx. diario) | Conductores (nómina diaria) q0,9 | Vehículos, punto (máx.) | Conductores, punto (máx.) |
+|---|---:|---:|---:|---:|
+| Bogotá–Sogamoso | 86–115 | 590 | 80 | 408 |
+| Bogotá–Cali | 96–123 | 513 | 99 | 416 |
+| Pasto–Ipiales | 40–46 | 152 | 35 | 116 |
+| TOTAL (suma de máximos) | — | 1 255 | 214 | 940 |
+:::
+
+El total de vehículos con la demanda q0,9 es 284 (115 + 123 + 46) y con el pronóstico puntual, 214 (`resumen.json`, `totales`); la
+diferencia es el cuantil alto, que dimensiona para un día con más demanda que la esperada.
+
+*Sensibilidad.* Se varió ±10 % (multiplicativo) la demanda y cada parámetro escalar de `operacion.*` que entra en `dimensionar`,
+con la variante q0,9 y el horizonte de 30 días (`sensibilidad.csv`; [[tab:m1-sensibilidad]] y [[fig:m1-sensibilidad-flota]]). Sin
 considerar los techos, los despachos son proporcionales a la demanda y a $f$ e inversamente proporcionales a la capacidad efectiva y a $\rho_r$ (ecuación (2)); los despachos **no** dependen de $T_{\text{ciclo}}$ ni de $H$. Solo los vehículos dependen además, de forma proporcional, de $T_{\text{ciclo}}$ e inversa de $H$ (ecuaciones (3) y (4)). Así, ±10 % en la demanda
-mueve la flota en ±10 % aproximadamente, y +10 % en $\rho$ la baja 9,1 %. **Qué parámetro afecta más es una cuestión empírica que
-el análisis de sensibilidad responderá**: los techos, el tope $\rho_r \le 1$ y las diferencias entre rutas rompen esa igualdad.
+mueve la flota en ±10 % aproximadamente, y +10 % en $\rho$ la baja 9,1 %; los techos y las diferencias entre rutas rompen esa igualdad,
+y la corrida da −9,9 % y +10,2 % en la demanda, y −8,8 % con +10 % en la ocupación.
+
+::: tabla m1-sensibilidad
+Título: Sensibilidad de los totales de 30 días (suma de máximos por corredor, q0,9) a una variación de ±10 % de la demanda y de cada parámetro
+Fuente: `results/data/m1/negocio/sensibilidad.csv` y `resumen.json` (`sensibilidad`, `avisos`). Base: 284 vehículos y 1 255 conductores (nómina diaria). Cambio relativo en % (cálculo propio con `resumen.json`). «fuera» = el escenario viola `validar_parametros` y no tiene total; «0,0» = el ±10 % no cruza un escalón de la fórmula.
+
+| Parámetro | Vehículos −10 % | Vehículos +10 % | Conductores −10 % | Conductores +10 % |
+|---|---:|---:|---:|---:|
+| Demanda | −9,9 | +10,2 | −10,0 | +10,0 |
+| Ocupación objetivo $\rho$ | +10,9 | −8,8 | +11,2 | −9,1 |
+| Capacidad por clase | +10,9 | −8,8 | +11,2 | −9,1 |
+| Horas de operación $H$ | +10,9 | −8,8 | 0,0 | 0,0 |
+| Tiempo de ciclo $T_{\text{ciclo}}$ | fuera | +10,2 | fuera | 0,0 |
+| Tiempo de recorrido $t_r$ | 0,0 | 0,0 | −2,4 | 0,0 |
+| Ausentismo $a$ | 0,0 | 0,0 | −1,0 | +1,0 |
+| Jornada efectiva $J_{ef}$ | 0,0 | fuera | 0,0 | fuera |
+| Umbral del segundo conductor | 0,0 | 0,0 | 0,0 | 0,0 |
+:::
+
+::: figura m1-sensibilidad-flota
+Título: Sensibilidad de la flota y de los conductores totales a ±10 % de la demanda y de los parámetros operativos (demanda q0,9, 30 días)
+Fuente: Elaboración propia a partir de `results/data/m1/negocio/sensibilidad.csv`; figura de `src/viz/figs_m1_operacion.py` en `blog/docs/figures/m1/m1_sensibilidad_flota.png`.
+![Barras con el cambio relativo de los vehículos y conductores totales al variar cada parámetro un 10 % arriba y abajo](figures/m1/m1_sensibilidad_flota.png)
+:::
+
+Cómo leerla:
+
+- **Ocupación y capacidad empatan por identidad.** Los despachos dependen del producto $\mathrm{cap}_{ef}\cdot\rho_r$ y el tope
+  $\min(1,\cdot)$ no actúa (la $\rho_r$ máxima es 0,821 en Pasto–Ipiales, 0,903 con +10 %), así que ±10 % en cualquiera de las dos da el mismo resultado. El parámetro
+  «más influyente» de `resumen.json` es la ocupación (+10,9 % / −8,8 % en vehículos), pero empatado con la capacidad; en vehículos
+  también coincide `horas_operacion_h` en los máximos, aunque no es una equivalencia: los redondeos anidados difieren en ±1 vehículo
+  en 20 (−10 %) y 18 (+10 %) de los 90 días-corredor (cálculo propio de la verificación). En conductores, las horas dan 0,0 %.
+- **Hay ceros por escalones.** Las ecuaciones tienen pisos y techos (k, L y los redondeos hacia arriba), y ±10 % no cruza el escalón:
+  la jornada efectiva −10 %, el umbral del segundo conductor y el tiempo de recorrido +10 % no cambian los totales. El −10 % del
+  recorrido sí lo cruza en Pasto–Ipiales: con $t = 1{,}35$ h, $L$ pasa de 4 a 5 piernas y el corredor baja 30 conductores
+  (1 255 → 1 225, −2,4 %; cálculo propio). El +10 % del tiempo de recorrido deja el ciclo de Bogotá–Cali (22 h) en exactamente
+  $2t = 22$ h, sin alistamiento: un escenario poco coherente.
+- **Dos escenarios quedan fuera de rango y no tienen totales:** la jornada efectiva +10 % ($7{,}7\cdot 6 = 46{,}2$ h > 42 h
+  semanales) y el tiempo de ciclo −10 % (19,8 h < $2\cdot 10$ h en Bogotá–Cali) (`resumen.json`, `avisos`).
+- **La demanda pesa tanto como la ocupación.** Un error de ±10 % en la demanda mueve la flota entre −9,9 % y +10,2 %, del mismo orden que el de la ocupación.
 
 **Pregunta 2. Conductores.** ¿Cuántos conductores requiere esa flota, considerando jornada máxima, descansos y ausentismo? Se
 calculan con las ecuaciones (5a) y (5b), con la jornada del art. 11 de la Ley 2466 de 2025 [@congreso2025], el descanso semanal,
 el segundo conductor de la Resolución 315 de 2013 [@mintransporte2013] y un ausentismo supuesto de 0,09 ([[tab:m1-parametros]]).
 En el ejemplo de diciembre de 2022 con demanda observada, la nómina semanal mínima de las semanas completas llega a 442, 400 y
-116 conductores en Bogotá–Sogamoso, Bogotá–Cali y Pasto–Ipiales ([[tab:m1-semanas-ejemplo]]). **La nómina de los 30 días de
-prueba es un resultado pendiente.** Una advertencia: la tripulación depende del tiempo de recorrido, que es un supuesto del equipo. Con
+116 conductores en Bogotá–Sogamoso, Bogotá–Cali y Pasto–Ipiales ([[tab:m1-semanas-ejemplo]]). Con los
+pronósticos de prueba, la nómina semanal mínima $N^{*}$ de las semanas completas llega a 520, 477 y 144 conductores con la demanda q0,9
+(377, 378 y 105 con el pronóstico puntual) en Bogotá–Sogamoso, Bogotá–Cali y Pasto–Ipiales, y la nómina diaria máxima a 590, 513 y
+152 (`resumen.json`, `totales`; [[tab:m1-nomina-30d]]). Una advertencia: la tripulación depende del tiempo de recorrido, que es un supuesto del equipo. Con
 $t = 10$ h en Bogotá–Cali, $k = 2$ y $L = 1$, así que cada despacho del sentido más cargado exige 4 conductores en servicio
 (284 con 71 despachos el 2022-12-01).
 
-<!-- pendiente: Camila (CA-6, con los pronósticos de AN-5) — nómina de los 30 días de test (negocio/flota_30d.csv, negocio/nomina_semanal.csv) -->
+::: tabla m1-nomina-30d
+Título: Nómina semanal mínima N* por semana completa en los 30 días de prueba, con la demanda q0,9 (conductores)
+Fuente: `results/data/m1/negocio/nomina_semanal.csv` (variante q0.9, `semana_completa = True`; las semanas 27-nov a 3-dic, con 2 días, no se muestran) y `resumen.json` (`nomina_semanal_max_semanas_completas`).
+
+| Corredor | 4–10 dic | 11–17 dic | 18–24 dic | 25–31 dic | Máximo |
+|---|---:|---:|---:|---:|---:|
+| Bogotá–Sogamoso | 493 | 510 | 520 | 517 | 520 |
+| Bogotá–Cali | 451 | 456 | 472 | 477 | 477 |
+| Pasto–Ipiales | 140 | 143 | 144 | 142 | 144 |
+:::
+
+La nómina sube hacia el final del mes en los dos corredores largos (Bogotá–Sogamoso alcanza su pico la semana del 18 al 24), y en Pasto–Ipiales casi no se mueve (140 a 144).
 
 **Pregunta 4. Temporada alta.** Para la próxima temporada alta del horizonte de prueba, ¿cuántos vehículos y conductores
 adicionales se requieren frente a una semana normal, y se recomienda flota propia, arrendada o convenios?
@@ -362,7 +447,30 @@ semana del 5 al 11 y la del 19 al 25 de diciembre, la nómina semanal mínima su
 del arnés (2023-12-01) hace que el test cubra diciembre de 2023 y el fin de año
 (núcleo §5.3).
 
-<!-- pendiente: Camila (CA-6, con los pronósticos de AN-5) — vehículos y conductores adicionales de la temporada alta de prueba frente a una semana normal (flota_30d.csv, variante q0.9), y temporada alta del test elegida. -->
+*Temporada alta elegida y semana normal.* La temporada alta del horizonte son los días `fin_de_anio`: del 10 al 31 de diciembre de 2023
+(Res. 264 de 2020, art. 8 [@mintransporte2020, art. 8]). La semana normal es la del 20 al 26 de noviembre de 2023 (sin festivo, puente ni
+vacaciones escolares en las cinco ciudades), pronosticada desde el origen 2023-11-17, porque el horizonte de diciembre no contiene
+ninguna semana normal: del 4 al 9 hay vacaciones escolares y el 8 es festivo (`resumen.json`, `temporada`; `configs/m1/negocio.yaml`).
+Los adicionales son el **máximo diario en la alta menos el máximo de la semana normal** (pico de vehículos y de conductores) y, para la
+nómina, $N^{*}$ de las semanas completas (11, 18 y 25 de diciembre) menos el de la semana normal. El TOTAL es la suma de los corredores y
+sobreestima la flota simultánea si los picos no coinciden.
+
+::: tabla m1-adicionales
+Título: Vehículos y conductores adicionales de la temporada alta (10 a 31 de dic. de 2023) frente a la semana normal (20 a 26 de nov.), con la demanda q0,9 y con el pronóstico puntual
+Fuente: `results/data/m1/negocio/temporada_alta.csv` y `resumen.json` (`adicionales`). Cada celda: vehículos adicionales / conductores adicionales de nómina diaria / adicionales de nómina semanal N*. Los porcentajes del TOTAL son cálculo propio (adicionales entre el máximo de la semana normal: 237 vehículos con q0,9 y 178 con el puntual).
+
+| Corredor | q0,9 | Punto |
+|---|---:|---:|
+| Bogotá–Sogamoso | 22 / 115 / 77 | 9 / 46 / 49 |
+| Bogotá–Cali | 24 / 97 / 73 | 24 / 103 / 76 |
+| Pasto–Ipiales | 1 / 5 / 7 | 1 / 4 / 4 |
+| TOTAL | 47 / 217 / 157 | 34 / 153 / 129 |
+:::
+
+Con la demanda q0,9, la temporada alta exige 47 vehículos adicionales (284 frente a 237; +19,8 %), 217 conductores de nómina diaria y 157 de
+nómina semanal; con el pronóstico puntual, 34 vehículos (+19,1 %), 153 y 129 ([[tab:m1-adicionales]]). Casi todo el refuerzo está en los
+dos corredores largos; en Pasto–Ipiales el pronóstico apenas distingue la alta de la normal (1 vehículo). Bogotá–Sogamoso es el
+corredor donde las dos variantes más difieren (22 frente a 9 vehículos).
 
 *Marco legal de las tres opciones.* El mapeo de las tres figuras a la normativa es una decisión de Camila del 27-nov
 (`docs/investigacion/CA-6_costos_flota.md`, «Fe de erratas» y decisiones):
@@ -392,12 +500,29 @@ de CA-6 no encontró fuente oficial, y por eso los costos del modelo son relativ
 pesos**. La recomendación entre propia, arrendada y convenio se formula con los vehículos adicionales de la temporada alta, el
 tope de capacidad fijada y la duración de la alta demanda, con supuestos explícitos.
 
-<!-- pendiente: Camila (CA-6, con los pronósticos de AN-5) — recomendación propia / arrendada / convenio con los vehículos adicionales de la temporada alta de prueba y la sensibilidad. Debe respetar: ese marco legal; sin cifras de costo en pesos. -->
+La recomendación es **cualitativa y condicionada a los supuestos** (ocupación, tiempos de ciclo, cuantil y la lectura del marco legal);
+**no es una optimización de costos**.
+
+- **Refuerzo estacional en Bogotá–Sogamoso y Bogotá–Cali: flota arrendada.** Los adicionales (22 y 24 vehículos con q0,9; 9 y 24 con el
+  puntual) son un refuerzo de pico que dura 22 días, del 10 al 31 de dic., dentro de un periodo de alta demanda de la Res. 264 de
+  2020, art. 8, que es el caso del art. 2.2.1.6.3.5 del Decreto 1079 [@presidencia2015; @presidencia2026; @mintransporte2020, art. 8].
+  Una flota propia ampliada tendría que mantenerse todo el año y el límite lo fija la capacidad máxima de la empresa, no la temporada;
+  un convenio exige una figura estable de hasta dos años sobre la ruta completa y no se ajusta a un pico de tres semanas.
+- **Base de la demanda: flota propia o vinculada.** Los vehículos de la semana normal (237 con q0,9) son el nivel que se
+  sostiene todo el año y deberían cubrirse con flota propia o vinculada, siempre que no superen la capacidad máxima fijada a la
+  empresa (dato que no se tiene: `TODO(dato-faltante)`).
+- **Pasto–Ipiales: sin refuerzo.** El adicional es de 1 vehículo (1 con las dos variantes), no justifica un contrato.
+- **Convenio:** solo si la alta demanda se repite como patrón estable en una ruta completa y la empresa decide formalizarla; los datos
+  de este horizonte no lo muestran.
+- **Qué tan firme es la cifra.** La sensibilidad ([[tab:m1-sensibilidad]]) indica que un error de ±10 % en la demanda o en la ocupación
+  mueve la flota total en 9 a 11 %, comparable al 19,8 % de refuerzo: el tamaño del contrato de arriendo es incierto, aunque la dirección
+  (más vehículos en alta, sobre todo en los corredores largos) no cambia.
+
 
 ### Limitaciones
 
-El Anexo pide discutir tres limitaciones. [[tab:m1-limitaciones]] las resume con lo que ya se puede decir con datos; las discusiones con los
-pronósticos están pendientes.
+El Anexo pide discutir tres limitaciones. [[tab:m1-limitaciones]] las resume con lo que ya se puede decir con datos; la última fila de cada limitación se discute abajo con
+los pronósticos de prueba y la sensibilidad.
 
 ::: tabla m1-limitaciones
 Título: Limitaciones del enunciado, qué dicen los datos y cómo las trata el modelo
@@ -427,4 +552,31 @@ Fuente: Anexo del enunciado (Módulo 1, «Limitaciones que deben discutir»); `r
   (0,9) es una forma de mitigar parte de este sesgo, y la sensibilidad a $\rho$ permite ver cuánto cambia la flota si el
   supuesto falla.
 
-<!-- pendiente: Camila (CA-6, con los pronósticos de AN-5) — discusión con datos de las tres limitaciones usando los pronósticos de test y la sensibilidad. -->
+*Con los datos de prueba.* El contraste ex post con la demanda observada del mismo horizonte (`resumen.json`, `contraste_observado`; solo
+sirve para discutir, no para decidir) muestra ([[tab:m1-contraste]]) los vehículos del pico diario que exigía la demanda observada frente a los modelados:
+
+::: tabla m1-contraste
+Título: Pico diario de vehículos y conductores de los 30 días de prueba: demanda observada frente a pronóstico puntual y q0,9
+Fuente: `results/data/m1/negocio/resumen.json` (`contraste_observado`; evaluación ex post, la demanda observada no se conoce el día del origen). Cada celda: vehículos / conductores (nómina diaria).
+
+| Corredor | Observada | Punto | q0,9 |
+|---|---:|---:|---:|
+| Bogotá–Sogamoso | 139 / 711 | 80 / 408 | 115 / 590 |
+| Bogotá–Cali | 118 / 493 | 99 / 416 | 123 / 513 |
+| Pasto–Ipiales | 38 / 126 | 35 / 116 | 46 / 152 |
+:::
+
+- En Bogotá–Cali y Pasto–Ipiales el q0,9 cubre lo observado (123 frente a 118; 46 frente a 38) y el puntual se queda corto (99 y 35).
+- En Bogotá–Sogamoso ni el q0,9 alcanza: da 115 vehículos y lo observado exigía 139 (el puntual, 80). Es la ruta del cambio de régimen descrito
+  arriba: el pronóstico aprende de un historial con otro nivel. (La demanda limitada por la oferta no explica este faltante: haría
+  que lo observado se quedara corto, no el pronóstico.) La cobertura empírica del cuantil 0,9 de la GRU en 11001-15759, en los 40 orígenes de prueba, es 0,723
+  con la semilla 0 que usa este dimensionamiento (cálculo propio sobre `pred_test_red_gru.parquet`) y 0,887 en la media de 30
+  semillas (`results/data/m1/summary.json`, `modelos.red_gru.por_ruta`): por debajo del 0,90 nominal en los dos casos. La semilla 0 es además la de menor cobertura de las 30 (la siguiente, la 1, tiene 0,803; cálculo propio sobre
+  `results/data/m1/semillas/pred/red_gru_seed*.parquet`): el dimensionamiento de diciembre usa el peor caso de la red en esa ruta,
+  de modo que el faltante de 24 vehículos no es el que cabría esperar de una semilla típica. Es consistente con el faltante, pero este
+  texto no la mide día a día. Atribuir el faltante al cambio de régimen es una interpretación nuestra, no una medición.
+- La flota es una **cota inferior** también por los pasajeros que suben en la vía, que ni la serie ni el contraste observan, y el regreso
+  se trata con el sentido más cargado ([[tab:m1-limitaciones]]).
+- La sensibilidad a $\rho$ ([[tab:m1-sensibilidad]]) muestra cuánto cambia la flota si el supuesto de ocupación falla: en Bogotá–Sogamoso,
+  $\rho$ 10 % menor da 128 vehículos (+11,3 %), cerca de la mitad de lo que falta frente a lo observado (139 frente a 115, +20,9 %;
+  cálculo propio).
