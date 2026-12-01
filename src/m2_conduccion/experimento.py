@@ -11,7 +11,7 @@ import importlib
 
 ETAPAS = {"referencia": "src.m2_conduccion.referencia", "busqueda": "src.m2_conduccion.busqueda",
           "semillas": "src.m2_conduccion.semillas", "interpretabilidad": "src.m2_conduccion.interpretabilidad",
-          "alertas": "src.m2_conduccion.alertas"}
+          "alertas": "src.m2_conduccion.alertas", "exportar": "src.m2_conduccion.exportar"}
 
 
 def main(cfg: dict) -> int:
