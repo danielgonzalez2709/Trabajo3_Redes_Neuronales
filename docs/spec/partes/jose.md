@@ -221,7 +221,9 @@ elegido según costo relativo (en `configs/m2/alertas.yaml`).
 **[DECIDIDO, José, 30-nov] (JO-7; Anexo M2, tareas 6 y 7; figuras mínimas «matriz de confusión del mejor modelo» y «mapas de
 interpretabilidad sobre aciertos y errores»).**
 - D1. Sin reentrenar: se usan los modelos finales (semilla 0) de `models/m2/{ajuste_fino,cnn_propia}.pt`. Mejor modelo =
-  ajuste fino (por la media de F1 macro de prueba de las 30 semillas, no por la semilla 0). Todo en CPU.
+  ajuste fino (por la media de F1 macro de VALIDACIÓN de las 30 semillas; la logística, su F1 de validación con el C
+  elegido; no por la semilla 0). [Corregido, José, 30-nov, JO-8 D12(c): antes se elegía con la media de PRUEBA; el modelo
+  elegido no cambia.] Todo en CPU.
 - D2. Grad-CAM (Selvaraju et al., `TODO(cita)` hasta JO-9/JO-11) sobre la salida de `mapas()` (el tensor al que se aplica el
   GAP), respecto al logit de la clase predicha (antes del softmax), con ReLU final; se calcula con autograd y se contrasta
   con CAM (Σ w_c·mapa con `cabeza.weight`).
@@ -245,6 +247,30 @@ interpretabilidad sobre aciertos y errores»).**
   diferencia relativa ≤ 7,2e-16. Cita verificada: Selvaraju et al. (2019/2020), IJCV, DOI 10.1007/s11263-019-01228-7
   (arXiv:1610.02391v4).
 
+**[DECIDIDO, José, 30-nov] (JO-8; Anexo M2, preguntas de negocio 1–3; figura mínima «falsas alarmas y distracciones no
+detectadas por debajo del umbral de alerta»).**
+- D8. Agrupación: «sin alerta» = `safe_driving`, `turning`; «con alerta» = `texting_phone`, `talking_phone`,
+  `other_activities`. Justificación: la fuente define `turning` como «the driver is turning the car, requiring full attention»
+  (`results/data/m2/eda/procesado.json`), una maniobra legítima; alertarla causaría fatiga de alertas. Costo declarado: una
+  distracción que el modelo toma por giro no alerta. Cambia `grupo_alerta` de `meta.json` en JO-9 (avisar a Daniel).
+- D9. Puntaje P(con alerta) = Σ probabilidades de las clases «con alerta»; hay alerta si P ≥ umbral (contrato
+  `app/lib/contratos.ts`). Unidad = imagen: el conjunto no trae secuencias, así que no hay agrupación temporal (se declara).
+- D10. Modelo: el mejor (ajuste fino, semilla 0; JO-7 D1), sin reentrenar. El umbral se elige con predicciones de
+  VALIDACIÓN (calculadas en CPU para esta tarea); la prueba se evalúa una sola vez y se reporta (CSV oficial de JO-6).
+- D11. Criterio: minimizar FA + c·ND por 1.000 imágenes, con c = 5 (una distracción no detectada cuesta 5 falsas alarmas),
+  fijado antes de ver resultados; sensibilidad con c ∈ {1, 2, 10}. Parámetros en `configs/m2/alertas.yaml`.
+- D12 [DECIDIDO, José, 30-nov] (JO-8, tras revisor-spec y auditor-fugas): (a) rejilla de umbrales 0,01…0,99 paso 0,01;
+  empate de costo → umbral mayor (tolerancia relativa 1e-9); `tabla_blog` = 0,1…0,9. (b) `atol_f1_validacion` y
+  `atol_exactitud_validacion` = 0,01 para la reproducción en CPU de la validación de JO-6 (medido: coincide, 0,81830).
+  (c) JO-7 D1 eligió el mejor modelo por F1 macro de PRUEBA y JO-8 lo hereda; por validación gana el mismo (ajuste fino
+  0,8155 frente a CNN propia 0,4410 y logística 0,5295; `test_fuga_el_mejor_modelo_tambien_gana_por_validacion`): el
+  criterio de JO-7 D1 pasa a VALIDACIÓN (ver D1). (d) El diagnóstico «mínimo en prueba 0,11» de `JO-8_negocio.md` no se usa
+  para cambiar el umbral.
+- Resultado (30-nov, CPU ≈ 26 s): c = 5 → umbral 0,20; prueba: 205,5 falsas alarmas y 15,6 no detectadas por 1.000
+  imágenes; alerta en el 77,4 % de las imágenes (58,4 % son distracciones) y en el 76 % de `safe_driving` (error dominante
+  `safe_driving` → `other_activities`). c = 1 → 0,84 (72,5 / 77,1); c = 2 → 0,65 (118,3 / 46,8); c = 10 → 0,05 (248,6 / 0,0).
+  Revisado por revisor-spec (APROBADO, 3 menores) y auditor-fugas (SIN FUGA; 4 pruebas nuevas, 29 en verde).
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
@@ -255,7 +281,7 @@ interpretabilidad sobre aciertos y errores»).**
 | JO-5 | CNN propia + ajuste fino + búsqueda | jue 26–vie 27 | implementador (Sonnet) | revisor-calidad (Haiku) | Parámetros desde config; `hpo_ensayos.json` | ✅ 29-nov |
 | JO-6 | 30 semillas (GPU) | vie 27–sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | 30 archivos por red; dispositivo y tiempo registrados | ✅ 30-nov |
 | JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ✅ 30-nov |
-| JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ⬜ |
+| JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ✅ 30-nov |
 | JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ⬜ |
 | JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | ⬜ |
 | JO-11 | Blog M2 + fundamentación de M2 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Figuras mínimas numeradas y citadas | ⬜ |
