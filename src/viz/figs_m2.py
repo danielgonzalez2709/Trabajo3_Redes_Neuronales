@@ -1,10 +1,18 @@
-"""Figuras de M2. JO-3: pares de imágenes en la frontera de los umbrales de casi duplicados (jose.md §3.2, D3).
+"""Figuras de M2. JO-3: pares de imágenes en la frontera de los umbrales de casi duplicados (jose.md §3.2, D3). JO-7: matriz de
+confusión del mejor modelo, galerías de aciertos y errores y mapas Grad-CAM de las dos redes (jose.md §3.4, D3 y D6).
 
 Lee ``results/data/m2/particion/{frontera.csv, resumen.json}`` (los escribe
 ``python run.py m2-datos --config configs/m2/particion.yaml``) y las imágenes 224x224 versionadas de ``data/processed/m2/``.
 Escribe ``blog/docs/figures/m2/frontera_duplicados.png``: cuatro columnas (justo dentro / justo fuera del umbral de Hamming y
 del umbral de coseno), cada fila un par lado a lado con d_H, coseno y clases. «Fuera» = sin arista por ningún criterio: son
 pares que la partición SÍ puede separar.
+
+JO-7 lee ``results/data/m2/interpretabilidad/{metricas_prueba.json, galeria.csv, mapas.npz, resumen.json}`` (los escribe
+``python run.py m2 --config configs/m2/interpretabilidad.yaml``) y escribe en ``blog/docs/figures/m2/``:
+``matriz_confusion_<mejor>.png`` (cuentas y normalizada por fila), ``galeria_{aciertos,errores}.png`` (clase verdadera, predicha y
+probabilidad) y ``gradcam_{aciertos,errores}.png`` (las mismas imágenes con el Grad-CAM de las dos redes lado a lado). El mapa se
+reescala con ``interpretabilidad.reescalar_para_pintar`` (la regla de la app: M/max(M) y bilineal con centros de píxel) y se pinta
+con viridis, el mapa de color de la app (DA-7), para que el blog y la app se vean igual. Aquí no se calcula nada del modelo.
 
 ``run.py figures`` llama ``generar()`` sin argumentos.
 """
@@ -23,8 +31,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from PIL import Image  # noqa: E402
 
+from src.m2_conduccion.interpretabilidad import reescalar_para_pintar  # noqa: E402
 from src.viz import paleta as p  # noqa: E402
-from src.viz.estilo import aplicar_estilo, guardar_figura  # noqa: E402
+from src.viz.estilo import aplicar_estilo, guardar_figura, mapa_secuencial  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[2]
 COMANDO = "python run.py m2-datos --config configs/m2/particion.yaml"
@@ -33,6 +42,11 @@ SEPARACION_PAR_PX = 6                          # franja blanca entre las dos im�
 PANELES = [("hamming", "dentro"), ("hamming", "fuera"), ("coseno", "dentro"), ("coseno", "fuera")]
 COLOR_CLASES_DISTINTAS = p.CATEGORICA[3]       # rótulo de un par cuyas dos imágenes son de clases distintas
 COLOR_MISMA_CLASE = p.TINTA
+COMANDO_JO7 = "python run.py m2 --config configs/m2/interpretabilidad.yaml"
+NOMBRES_RED = {"ajuste_fino": "Ajuste fino (ResNet-18)", "cnn_propia": "CNN propia"}
+MAPA_CALOR = "viridis"                         # el de la app (app/lib/clasificar.ts, DA-7)
+ALFA_MAPA = 0.5                                # opacidad del mapa sobre la foto
+COLOR_ERROR = p.CATEGORICA[7]
 
 
 def _f(x: float, dec: int = 3) -> str:
@@ -83,8 +97,113 @@ def figura_frontera(frontera: pd.DataFrame, resumen: dict, carpeta_procesada: Pa
     return fig
 
 
+# --------------------------------------------------------------------------- JO-7
+def _nombre_red(n: str) -> str:
+    return NOMBRES_RED.get(n, n)
+
+
+def _foto(carpeta_procesada: Path, archivo: str) -> np.ndarray:
+    with Image.open(carpeta_procesada / archivo) as img:
+        return np.asarray(img.convert("RGB"))
+
+
+def figura_matriz_confusion(metricas: dict, modelo: str) -> plt.Figure:
+    """Matriz de confusión de prueba del ``modelo``: cuentas (izquierda) y normalizada por fila (derecha; cada fila suma 1)."""
+    m = metricas["modelos"][modelo]
+    clases = metricas["orden_clases"]
+    cuentas, normal = np.array(m["matriz_confusion"]), np.array(m["matriz_confusion_normalizada"])
+    fig, ejes = plt.subplots(1, 2, figsize=(12.5, 5.4))
+    for ax, datos, titulo, fmt in ((ejes[0], cuentas, "Cuentas", lambda v: f"{int(v)}"),
+                                   (ejes[1], normal, "Normalizada por fila (sensibilidad en la diagonal)", lambda v: _f(v, 2))):
+        img = ax.imshow(datos, cmap=mapa_secuencial(), vmin=0, vmax=datos.max() if datos.max() > 0 else 1)
+        ax.grid(False)
+        ax.set_xticks(range(len(clases)), clases, rotation=35, ha="right", fontsize=9)
+        ax.set_yticks(range(len(clases)), clases, fontsize=9)
+        ax.set_xlabel("Clase predicha")
+        ax.set_ylabel("Clase verdadera")
+        ax.set_title(titulo, fontsize=11)
+        umbral = datos.max() * 0.55
+        for i in range(len(clases)):
+            for j in range(len(clases)):
+                ax.text(j, i, fmt(datos[i, j]), ha="center", va="center", fontsize=9,
+                        color=p.SUPERFICIE if datos[i, j] > umbral else p.TINTA)
+        fig.colorbar(img, ax=ax, fraction=0.046, pad=0.04)
+    fig.suptitle(f"Matriz de confusión en prueba — {_nombre_red(modelo)}, semilla 0 (n = {m['n_prueba']}; "
+                 f"exactitud {_f(m['exactitud'])}, F1 macro {_f(m['f1_macro'])})", fontsize=12)
+    fig.tight_layout()
+    return fig
+
+
+def figura_galeria(galeria: pd.DataFrame, tipo: str, modelo: str, carpeta_procesada: Path, columnas: int = 5) -> plt.Figure:
+    """Imágenes de la galería ``tipo`` (acierto / error) con clase verdadera, predicha y probabilidad del ``modelo``."""
+    filas_g = galeria[galeria["tipo"] == tipo].reset_index(drop=True)
+    n_filas = int(np.ceil(len(filas_g) / columnas))
+    fig, ejes = plt.subplots(n_filas, columnas, figsize=(3.0 * columnas, 3.45 * n_filas), squeeze=False)
+    for k, ax in enumerate(ejes.flat):
+        ax.set_axis_off()
+        if k >= len(filas_g):
+            continue
+        f = filas_g.iloc[k]
+        ax.imshow(_foto(carpeta_procesada, f["archivo"]))
+        color = p.TINTA if tipo == "acierto" else COLOR_ERROR
+        ax.set_title(f"{f['id']}\nverdadera: {f['clase']}\npredicha: {f['prediccion']} (p = {_f(float(f['probabilidad']), 2)})",
+                     fontsize=8, color=color)
+    titulo = "aciertos" if tipo == "acierto" else "errores"
+    fig.suptitle(f"Galería de {titulo} en prueba — {_nombre_red(modelo)} (selección reproducible, semilla en resumen.json)", fontsize=12)
+    fig.tight_layout()
+    return fig
+
+
+def figura_gradcam(galeria: pd.DataFrame, mapas: dict, modelos: list[str], tipo: str, carpeta_procesada: Path,
+                   imagenes_por_fila: int = 2) -> plt.Figure:
+    """Grad-CAM superpuesto: por imagen, un panel por red (lado a lado), del logit de la clase que predijo esa red."""
+    posicion = {i: k for k, i in enumerate(mapas["ids"])}
+    filas_g = galeria[galeria["tipo"] == tipo].reset_index(drop=True)
+    n_filas = int(np.ceil(len(filas_g) / imagenes_por_fila))
+    columnas = imagenes_por_fila * len(modelos)
+    fig, ejes = plt.subplots(n_filas, columnas, figsize=(2.75 * columnas, 3.2 * n_filas), squeeze=False)
+    for ax in ejes.flat:
+        ax.set_axis_off()
+    for k in range(len(filas_g)):
+        f = filas_g.iloc[k]
+        foto = _foto(carpeta_procesada, f["archivo"])
+        for r, red in enumerate(modelos):
+            ax = ejes[k // imagenes_por_fila, (k % imagenes_por_fila) * len(modelos) + r]
+            calor = reescalar_para_pintar(mapas[f"{red}__grad_cam"][posicion[f["id"]]], foto.shape[0])
+            ax.imshow(foto)
+            ax.imshow(calor, cmap=MAPA_CALOR, alpha=ALFA_MAPA, vmin=0.0, vmax=1.0)
+            pred = f[f"prediccion_{red}"]
+            color = p.TINTA if pred == f["clase"] else COLOR_ERROR
+            cabecera = f"{f['id']} · verdadera: {f['clase']}\n" if r == 0 else "\n"
+            ax.set_title(f"{cabecera}{_nombre_red(red)}: {pred} (p = {_f(float(f[f'probabilidad_{red}']), 2)})", fontsize=7.5, color=color)
+    titulo = "aciertos" if tipo == "acierto" else "errores"
+    fig.suptitle(f"Grad-CAM sobre los {titulo} del mejor modelo — las dos redes lado a lado (clase predicha por cada red; "
+                 f"rojo = esa red se equivoca)", fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+def generar_interpretabilidad(carpeta_resultados: Path, carpeta_figuras: Path, carpeta_procesada: Path) -> list[Path]:
+    rutas = {n: carpeta_resultados / n for n in ("metricas_prueba.json", "galeria.csv", "mapas.npz", "resumen.json")}
+    faltan = [r for r in rutas.values() if not r.is_file()]
+    if faltan:
+        raise FileNotFoundError(f"Faltan {[r.as_posix() for r in faltan]}; genéralos con: {COMANDO_JO7}")
+    metricas = json.loads(rutas["metricas_prueba.json"].read_text(encoding="utf-8"))
+    resumen = json.loads(rutas["resumen.json"].read_text(encoding="utf-8"))
+    galeria = pd.read_csv(rutas["galeria.csv"], dtype=str, keep_default_na=False)
+    with np.load(rutas["mapas.npz"], allow_pickle=False) as z:
+        mapas = {k: z[k] for k in z.files}
+    mapas["ids"] = [str(i) for i in mapas["ids"]]
+    mejor, modelos = resumen["mejor_modelo"], [resumen["mejor_modelo"]] + [m for m in resumen["modelos"] if m != resumen["mejor_modelo"]]
+    salidas = [guardar_figura(figura_matriz_confusion(metricas, mejor), carpeta_figuras / f"matriz_confusion_{mejor}.png")]
+    for tipo, nombre in (("acierto", "aciertos"), ("error", "errores")):
+        salidas.append(guardar_figura(figura_galeria(galeria, tipo, mejor, carpeta_procesada), carpeta_figuras / f"galeria_{nombre}.png"))
+        salidas.append(guardar_figura(figura_gradcam(galeria, mapas, modelos, tipo, carpeta_procesada), carpeta_figuras / f"gradcam_{nombre}.png"))
+    return salidas
+
+
 def generar(carpeta_resultados: Path | None = None, carpeta_figuras: Path | None = None,
-            carpeta_procesada: Path | None = None) -> list[Path]:
+            carpeta_procesada: Path | None = None, carpeta_interpretabilidad: Path | None = None) -> list[Path]:
     res = Path(carpeta_resultados or RAIZ / "results" / "data" / "m2" / "particion")
     destino = Path(carpeta_figuras or RAIZ / "blog" / "docs" / "figures" / "m2")
     procesada = Path(carpeta_procesada or RAIZ / "data" / "processed" / "m2")
@@ -94,4 +213,10 @@ def generar(carpeta_resultados: Path | None = None, carpeta_figuras: Path | None
     frontera = pd.read_csv(ruta_frontera, dtype=str, keep_default_na=False)
     resumen = json.loads(ruta_resumen.read_text(encoding="utf-8"))
     aplicar_estilo()
-    return [guardar_figura(figura_frontera(frontera, resumen, procesada), destino / "frontera_duplicados.png")]
+    salidas = [guardar_figura(figura_frontera(frontera, resumen, procesada), destino / "frontera_duplicados.png")]
+    # JO-7: con ``run.py figures`` (sin argumentos) o si se pide su carpeta. Una llamada que solo apunta a resultados de JO-3
+    # (p. ej. un proyecto sintético en las pruebas) no mezcla esas imágenes con la galería real.
+    if carpeta_interpretabilidad is None and carpeta_resultados is not None:
+        return salidas
+    interp = Path(carpeta_interpretabilidad or RAIZ / "results" / "data" / "m2" / "interpretabilidad")
+    return salidas + generar_interpretabilidad(interp, destino, procesada)

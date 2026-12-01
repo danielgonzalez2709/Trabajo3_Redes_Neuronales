@@ -333,6 +333,17 @@ def test_salidas_invariantes():
         assert resumen["cam_vs_grad_cam"][red]["max_dif_relativa"] < 1e-5
 
 
+def test_figuras_jo7(tmp_path):
+    _salidas_o_saltar()
+    from src.viz import figs_m2
+    rutas = figs_m2.generar_interpretabilidad(SALIDAS, tmp_path, RAIZ / "data" / "processed" / "m2")
+    assert sorted(r.name for r in rutas) == ["galeria_aciertos.png", "galeria_errores.png", "gradcam_aciertos.png",
+                                             "gradcam_errores.png", "matriz_confusion_ajuste_fino.png"]
+    assert all(r.stat().st_size > 0 for r in rutas)
+    with pytest.raises(FileNotFoundError, match="interpretabilidad.yaml"):
+        figs_m2.generar_interpretabilidad(tmp_path / "no_existe", tmp_path, RAIZ / "data" / "processed" / "m2")
+
+
 def test_reescalado_para_pintar():
     m = np.array([[0.0, 2.0], [1.0, 4.0]])
     r = it.reescalar_para_pintar(m, 4)
