@@ -48,6 +48,14 @@ def _cfg() -> dict:
     return config.load_config(CFG_EXPORTAR)
 
 
+def _con_zip_de_relleno(cfg: dict, tmp: Path) -> dict:
+    """Las pruebas que fallan ANTES de leer imágenes no necesitan el zip crudo (no versionado): basta un archivo que exista."""
+    relleno = tmp / "relleno.zip"
+    relleno.write_bytes(b"")
+    cfg["originales"]["zip"] = str(relleno)
+    return cfg
+
+
 def _cfg_en(tmp: Path) -> dict:
     cfg = _cfg()
     cfg["salida"]["carpeta_app"] = str(tmp / "app_m2")
@@ -116,7 +124,7 @@ def test_validar_rechaza_gpu_y_mas_de_tres_casos_y_las_etiquetas_incompletas_se_
 
 
 def test_solo_se_exporta_el_mejor_modelo(tmp_path):
-    cfg = _cfg_en(tmp_path)
+    cfg = _con_zip_de_relleno(_cfg_en(tmp_path), tmp_path)
     resumen_falso = tmp_path / "interp.json"
     resumen_falso.write_text(json.dumps({"mejor_modelo": "cnn_propia", "medias_validacion_f1_macro": {"ajuste_fino": 0.8, "cnn_propia": 0.9}}))
     cfg["modelo"]["mejor_modelo_desde"] = str(resumen_falso)
@@ -396,7 +404,8 @@ def test_preprocesado_de_python_coincide_con_el_de_la_app_con_un_nivel_de_tolera
     guion = """
     const [entrada, salida] = process.argv.slice(1);
     const fs = await import("node:fs");
-    const { redimensionarBilineal } = await import(process.cwd() + "/app/lib/imagen.ts");
+    const { pathToFileURL } = await import("node:url");  // en Windows, import() exige file:// (no «C:\…»)
+    const { redimensionarBilineal } = await import(pathToFileURL(process.cwd() + "/app/lib/imagen.ts").href);
     const crudo = JSON.parse(fs.readFileSync(entrada, "utf8"));
     const rgb = Uint8ClampedArray.from(crudo.rgb);
     const sal = redimensionarBilineal({ rgb, alto: crudo.alto, ancho: crudo.ancho }, 224, 224);
@@ -627,12 +636,23 @@ def test_con_el_zip_ausente_la_etapa_falla_antes_de_escribir_en_la_app(tmp_path)
     assert not Path(cfg["salida"]["carpeta_app"]).exists() and not Path(cfg["salida"]["resumen"]).exists()
 
 
+def test_run_py_export_sin_el_zip_conserva_lo_servido(tmp_path, monkeypatch, capsys):
+    """`run.py export` (main(None)) en un clon limpio, sin el zip crudo (no versionado): no falla ni toca la app; avisa cómo
+    regenerar. Con una config explícita (`run.py m2 --config configs/m2/exportar.yaml`) sí falla (prueba de arriba)."""
+    cfg = _cfg_en(tmp_path)
+    cfg["originales"]["zip"] = str(tmp_path / "no_existe.zip")
+    monkeypatch.setattr(exportar.config_mod, "load_config", lambda _ruta: cfg)
+    assert exportar.main(None) == 0
+    assert "se conservan" in capsys.readouterr().out
+    assert not Path(cfg["salida"]["carpeta_app"]).exists() and not Path(cfg["salida"]["resumen"]).exists()
+
+
 def test_validar_rechaza_origen_ausente_y_mas_casos_que_clases(tmp_path, monkeypatch):
     cfg = _cfg_en(tmp_path)
     cfg["originales"]["origen"] = str(tmp_path / "no_existe.csv")
     with pytest.raises(FileNotFoundError, match="descargar_m2.py"):
         exportar.validar(cfg)
-    cfg = _cfg()
+    cfg = _con_zip_de_relleno(_cfg(), tmp_path)
     cfg["modelo"]["config"] = str(RAIZ / "configs/m2/semillas_ajuste_fino.yaml")
     cfg["casos"]["n"] = 3
     exportar.validar(cfg)                                                     # 3 casos <= 5 clases: válido
