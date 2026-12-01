@@ -1055,6 +1055,71 @@ evidencia no cuenta.
 - **4. Evidencia:** `alucinaciones/prompts/JO-9-implementador-4.md` punto 3 y `scripts/descargar_pesos_m2.py` l. 5 y 35-39.
 - **Estado:** candidato.
 
+### H-?? (JO-10) — «el conjunto de M2 se llama “Driver Distraction (Mendeley)”»
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos**, menor / `implementador` (Sonnet) lo escribió en JO-10 (parte 3);
+  lo detectaron la sesión principal y `revisor-spec`. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-10-implementador-5.md` (no menciona el nombre del conjunto).
+- **2. Respuesta relevante de la IA:** `src/viz/figs_m2.py` (commit 86366a1 previo a la corrección) definía
+  `PIE_FUENTE = "Datos: Driver Distraction (Mendeley), …"` en el pie de las figuras de curvas, búsqueda y cajas; el reporte
+  dijo que el nombre venía de MEMORIA.
+- **3. Cómo se sospechó:** la sesión principal buscó el rótulo en el código y lo contrastó con la ficha; `revisor-spec` lo
+  marcó como bloqueante por su cuenta.
+- **4. Evidencia:** `results/data/m2/eda/ficha.json`, campo `fuente`: «Multi-Class Driver Behavior Image Dataset (Mendeley
+  Data), versión 1»; «Driver Distraction» no aparece en MEMORIA ni en la ficha.
+- **5. Corrección:** `pie_fuente()` lee el nombre de la ficha; prueba en `tests/test_figuras_modelos_m2.py` que lo fija y
+  prohíbe «Driver Distraction».
+- **6. Lección aprendida:** todo rótulo de fuente en una figura se lee de la ficha, no se escribe a mano.
+- **Estado:** candidato.
+
+### H-?? (JO-11) — «14 de las 17 no detectadas que el modelo toma por giro son de other_activities y 3 de texting_phone»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas/Conceptos**, menor / `redactor-tecnico` (Sonnet) lo escribió en JO-11;
+  lo detectó `verificador-matematico` (Opus). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-11-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** el desglose «14 de `other_activities` y 3 de `texting_phone`» se atribuyó a las 17 no
+  detectadas que el modelo toma por giro; es el desglose de TODAS las no detectadas.
+- **3. Cómo se sospechó:** el verificador recontó desde las predicciones de prueba.
+- **4. Evidencia:** informe del verificador-matematico (JO-11) y `results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv`:
+  de las 17 no detectadas, el modelo predice `turning` en 7 y `safe_driving` en 10.
+- **5. Corrección:** corregido en `dev/jose` (blog 06).
+- **6. Lección aprendida:** un desglose se recuenta sobre el subconjunto exacto que la frase nombra.
+- **Estado:** candidato.
+
+### H-?? (JO-11) — «74 falsas alarmas alertan solo porque el umbral es bajo»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas**, menor / `redactor-tecnico` (Sonnet); lo detectó
+  `verificador-matematico` (Opus). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-11-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** las 74 falsas alarmas se describen como alertas que ocurren solo porque el umbral es bajo.
+- **3. Cómo se sospechó:** el verificador recalculó P(con alerta) por imagen.
+- **4. Evidencia:** informe del verificador-matematico y `results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv`: 7 tienen
+  P(con alerta) ≥ 0,5; solo 67 dependen del umbral.
+- **5. Corrección:** corregido en `dev/jose` (blog 06).
+- **6. Lección aprendida:** «solo por el umbral» exige comprobar que la probabilidad queda por debajo del punto de corte natural.
+- **Estado:** candidato.
+
+### H-?? (JO-11) — «la validación queda más cerca de prueba pero todavía por encima solo en el ajuste fino»
+- **Módulo / categoría / quién lo encontró:** M2 / **Matemáticas**, menor / `redactor-tecnico` (Sonnet); lo detectó
+  `verificador-matematico` (Opus). Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-11-redactor-tecnico.md`.
+- **2. Respuesta relevante de la IA:** afirmó que la validación queda por encima de la prueba solo en el ajuste fino, y omitió la causa.
+- **3. Cómo se sospechó:** el verificador comparó las medias de validación y de prueba de las dos redes.
+- **4. Evidencia:** informe del verificador-matematico y `results/data/m2/interpretabilidad/resumen.json` (`medias_validacion_f1_macro`) frente a `results/data/m2/summary.json`: queda por encima en las dos redes (0,441 frente
+  a 0,382; 0,8155 frente a 0,735); faltaba la causa: la validación eligió la época.
+- **5. Corrección:** corregido en `dev/jose` (blog 06).
+- **6. Lección aprendida:** una comparación entre dos modelos se revisa en ambos, no solo en el que motiva la frase.
+- **Estado:** candidato.
+
+### H-?? (JO-11) — «la parada temprana actuó en las épocas 1 a 3 en 6 de 30»
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / `redactor-tecnico` (Sonnet); lo detectó
+  `verificador-matematico` (Opus). Origen probable en el orquestador. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-11-redactor-tecnico.md`; MEMORIA y el prompt ya decían «paradas en épocas 1–3».
+- **2. Respuesta relevante de la IA:** el blog dice que la parada temprana actuó en las épocas 1 a 3 en 6 de 30 corridas.
+- **3. Cómo se sospechó:** el verificador leyó la definición de `epoca_parada`.
+- **4. Evidencia:** informe del verificador-matematico y `results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv` (origen indicado
+  en el encargo): `epoca_parada` es la época elegida (la mejor); la parada actúa 5 épocas después (paciencia 5).
+- **5. Corrección:** corregido en `dev/jose` (blog 06 y MEMORIA: «mejor época en 1–3 en 6 de 30 corridas»).
+- **6. Lección aprendida:** un nombre de campo se lee en su definición antes de usarlo en una frase.
+- **Estado:** candidato.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**
