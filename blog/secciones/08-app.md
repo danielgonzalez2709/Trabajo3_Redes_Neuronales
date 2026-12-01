@@ -31,7 +31,7 @@ ajuste fino de ResNet-18 (semilla 0) en ONNX, con el umbral de alerta por defect
 recomendación, la red de dos torres (semilla 0). Cada página muestra el aviso de su modelo, por ejemplo que en demanda esa
 semilla se equivoca más que la regresión.
 
-<!-- pendiente: capturas de las tres páginas con los modelos reales. -->
+Las [[fig:app-demanda]], [[fig:app-conduccion]] y [[fig:app-recomendacion]] del Anexo A muestran las tres páginas con los modelos reales.
 
 **Lo que la app no garantiza.** Muestra lo que cada modelo predice, no que acierte: en M3 la red no se distingue del azar y pone
 el 49,9 % de su top-5 en Taj Mahal (sección «M3 — Recomendación de destinos»). El resultado de flota es tan bueno como los

@@ -63,7 +63,7 @@ corrige para que coincidan.
 indicar los cambios (`docs/investigacion/JO-1_fuentes_m2.md`, F-8 y F-11); aquí se cita la fuente y se declaran los cambios (224×224,
 JPEG de calidad 85). El depósito del mismo conjunto en Zenodo incluye un acuerdo de uso con condiciones distintas (uso no comercial, no
 redistribuir, imágenes con rostros visibles) frente a CC BY 4.0 (`JO-1_fuentes_m2.md`, C-6). Esa contradicción y la presencia de
-rostros no se resuelven aquí: la decisión de redistribuir o no las imágenes en el repositorio público es de Daniel, dueño del repositorio, y la sección de ética la tiene registrada como pendiente.
+rostros no se resuelven aquí: Daniel, dueño del repositorio, decidió el 1 de diciembre dejar las imágenes como están, con uso solo académico y no comercial, y la sección de ética registra esa decisión y la contradicción.
 
 
 #### Diccionario y calidad
