@@ -7,7 +7,7 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) · 1 menor sin número (AN-7: «run.py figures no llama a las figuras») | | | 1 candidato sin número (CA-6a, investigador-fuentes) · 2 sin número (AN-7, orquestador: «la red mejora la frontera»; B como gente que se queda fuera) |
 | M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») · 1 candidato menor sin número (JO-8, orquestador en JO-7: mejor modelo elegido con prueba) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
@@ -1365,3 +1365,22 @@ encontrados están arriba como «H-?? (JJ-10)»; lo demás salió correcto:
 - **5. Corrección:** cifras recalculadas antes de llevarlas a la spec.
 - **6. Lección aprendida:** las frases de síntesis de una IA contradicen a veces su propia tabla; se comprueban contra ella.
 - **Estado:** candidatos menores, pendientes de Andrés.
+
+### H-?? (AN-7, dos candidatos) — «La red mejora la frontera operativa» y B leída como gente que se queda fuera
+- **Módulo / categoría / quién lo encontró:** M1 / **Conceptos** / `verificador-matematico` (Opus). Los redactó la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-7.md` (§2.4, texto del blog); verificación con `alucinaciones/prompts/AN-7b-revisiones.md`.
+- **2. Respuesta relevante de la IA:** primera versión de `docs/aportes/valor_pronostico_m1.md` (copia en `alucinaciones/evidencias/AN-7/valor_pronostico_m1_v1_c7738a9.md`): (a) «En estos datos la red mejora la frontera operativa»; (b) «Con el puntual quedan más pasajeros fuera» y «si perder un pasajero
+  vale más que 1/10 de vehículo-día».
+- **3. Cómo se sospechó:** (a) al comparar también al revés (regresión sobre la frontera de la GRU) y en toda la rejilla de r, no solo en tres valores; (b) el propio texto decía en Limitaciones que B no son personas que se quedan en la terminal.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-7/verificador_recalculo.py` y su salida: (a) en el P90 de la regresión solo 19 de 30 semillas quedan por debajo y en r ≈ 0,163 son 22 de 30 (razón de costos hasta 1,003 en r ≈ 0,212); (b) A es el 0,4 % de B y el cruce con A sería 22,5 (GRU) y 9,3 (regresión), no 0,095 y 0,047.
+- **5. Corrección:** texto reescrito; cifras recalculadas por la sesión orquestadora.
+- **6. Lección aprendida:** comparar en tres puntos elegidos no describe una frontera completa, y un nombre («sin atender») arrastra un significado que la fórmula no tiene.
+- **Estado:** candidatos, pendientes de Andrés.
+
+### H-?? (AN-7, menor) — «`run.py figures` no llama a las figuras nuevas»
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-7a.md` (`implementador`) y `AN-7b-revisiones.md` (`revisor-calidad`, `revisor-spec`).
+- **2. Respuesta relevante de la IA:** «`run.py figures` no llama a `figs_m1_valor`, porque `run.py` es compartido»; los dos revisores repiten que hay que registrarlas en un PR.
+- **3–4. Sospecha y evidencia:** `src/comun/cli.py:_figures` recorre con `pkgutil` todos los `src/viz/figs_*.py`.
+- **5. Corrección:** aviso al implementador (AN-7c). **6. Lección aprendida:** tres agentes repitieron una afirmación sin leer el código que la decide.
+- **Estado:** candidato menor, pendiente de Andrés.

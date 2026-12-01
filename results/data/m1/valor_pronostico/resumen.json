@@ -1,0 +1,3653 @@
+{
+  "version": 1,
+  "definiciones": {
+    "plan": "dimensionar() con el pronóstico recortado a 0; una llamada por origen",
+    "necesidad": "dimensionar() con la demanda real y; la misma para todos los modelos",
+    "sin_atender_B": "Σ max(0, f·y − despachos·cap_ef·ρ_r), pasajeros que suben en origen (principal)",
+    "sin_atender_A": "Σ max(0, f·y − despachos·cap_ef), bus lleno sin ρ_r (secundaria)",
+    "sobrantes": "Σ max(0, vehículos del plan − vehículos necesarios) por corredor y día, vehículos-día",
+    "faltantes": "Σ max(0, necesarios − plan) por corredor y día; se reportan y no entran en el costo",
+    "costo": "r · sin_atender_B + sobrantes (vehículos-día); r = costo de un pasajero sin atender / costo de un vehículo-día sobrante, sin fuente oficial",
+    "r_estrella": "(sobr_b − sobr_a) / (sin_a − sin_b) entre a (menos sobrantes) y b; null si una domina",
+    "optimismo": "elegir la opción de menor costo mirando la prueba es optimista (la prueba decide y mide)"
+  },
+  "mejor_red": "red_gru",
+  "referencia_principal": "regresion_calendario",
+  "roles": {
+    "regresion_calendario": "referencia_principal",
+    "ingenuo_estacional": "otra_referencia",
+    "red_gru": "mejor_red",
+    "red_mlp": "otra_red"
+  },
+  "modelos": [
+    "regresion_calendario",
+    "ingenuo_estacional",
+    "red_gru",
+    "red_mlp"
+  ],
+  "opciones": [
+    "punto",
+    "q0.5",
+    "q0.75",
+    "q0.9",
+    "q0.95"
+  ],
+  "opcion_punto": "punto",
+  "opcion_alta": "q0.9",
+  "n_semillas": 30,
+  "fuentes": {
+    "app": "semilla_0",
+    "media": "media_30",
+    "referencias": "determinista"
+  },
+  "origenes": [
+    "2023-03-03",
+    "2023-03-10",
+    "2023-03-17",
+    "2023-03-24",
+    "2023-03-31",
+    "2023-04-07",
+    "2023-04-14",
+    "2023-04-21",
+    "2023-04-28",
+    "2023-05-05",
+    "2023-05-12",
+    "2023-05-19",
+    "2023-05-26",
+    "2023-06-02",
+    "2023-06-09",
+    "2023-06-16",
+    "2023-06-23",
+    "2023-06-30",
+    "2023-07-07",
+    "2023-07-14",
+    "2023-07-21",
+    "2023-07-28",
+    "2023-08-04",
+    "2023-08-11",
+    "2023-08-18",
+    "2023-08-25",
+    "2023-09-01",
+    "2023-09-08",
+    "2023-09-15",
+    "2023-09-22",
+    "2023-09-29",
+    "2023-10-06",
+    "2023-10-13",
+    "2023-10-20",
+    "2023-10-27",
+    "2023-11-03",
+    "2023-11-10",
+    "2023-11-17",
+    "2023-11-24",
+    "2023-12-01"
+  ],
+  "ultimo_origen": "2023-12-01",
+  "n_planes": 40,
+  "tramos": [
+    "1-7",
+    "8-14",
+    "15-30"
+  ],
+  "r_defecto": {
+    "valor": 1.0,
+    "nota": "supuesto, sin cifra oficial: costo_pasajero_sin_atender / costo_vehiculo_dia_sobrante de operacion.yaml (TODO(dato-faltante): costos reales)"
+  },
+  "rejilla_r": {
+    "r_min": 0.001,
+    "r_max": 10.0,
+    "n_puntos": 200
+  },
+  "necesidad": {
+    "vehiculos_dia_necesarios": 207516,
+    "pasajeros_origen_real": 11111009.132501822,
+    "demanda_real": 21406487.0
+  },
+  "totales": {
+    "regresion_calendario": {
+      "determinista": {
+        "punto": {
+          "total": {
+            "sin_atender_B": 833789.6455162099,
+            "sin_atender_A": 3446.6948253337196,
+            "sobrantes": 9800,
+            "faltantes": 18979,
+            "vehiculos_dia_plan": 198337,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 20844.741137905246,
+            "sin_atender_A": 86.16737063334298,
+            "sobrantes": 245.0,
+            "faltantes": 474.475,
+            "vehiculos_dia_plan": 4958.425,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 200151.92015320575,
+              "sin_atender_A": 1051.6977658772444,
+              "sobrantes": 2018,
+              "faltantes": 4582,
+              "vehiculos_dia_plan": 45271,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 197892.5464912445,
+              "sin_atender_A": 1083.576949270331,
+              "sobrantes": 2184,
+              "faltantes": 4502,
+              "vehiculos_dia_plan": 45817,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 435745.17887175956,
+              "sin_atender_A": 1311.4201101861443,
+              "sobrantes": 5598,
+              "faltantes": 9895,
+              "vehiculos_dia_plan": 107249,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.5": {
+          "total": {
+            "sin_atender_B": 805183.8312363926,
+            "sin_atender_A": 2719.556444908429,
+            "sobrantes": 10447,
+            "faltantes": 18738,
+            "vehiculos_dia_plan": 199225,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 20129.595780909814,
+            "sin_atender_A": 67.98891112271073,
+            "sobrantes": 261.175,
+            "faltantes": 468.45,
+            "vehiculos_dia_plan": 4980.625,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 193697.4417094563,
+              "sin_atender_A": 808.4177613443001,
+              "sobrantes": 2163,
+              "faltantes": 4514,
+              "vehiculos_dia_plan": 45484,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 192496.51596583752,
+              "sin_atender_A": 890.015348820705,
+              "sobrantes": 2345,
+              "faltantes": 4443,
+              "vehiculos_dia_plan": 46037,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 418989.8735610988,
+              "sin_atender_A": 1021.123334743424,
+              "sobrantes": 5939,
+              "faltantes": 9781,
+              "vehiculos_dia_plan": 107704,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.75": {
+          "total": {
+            "sin_atender_B": 382690.89839448937,
+            "sin_atender_A": 610.9421197694826,
+            "sobrantes": 22472,
+            "faltantes": 9180,
+            "vehiculos_dia_plan": 220808,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 9567.272459862234,
+            "sin_atender_A": 15.273552994237065,
+            "sobrantes": 561.8,
+            "faltantes": 229.5,
+            "vehiculos_dia_plan": 5520.2,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 97875.5025618439,
+              "sin_atender_A": 156.20446003507914,
+              "sobrantes": 4551,
+              "faltantes": 2472,
+              "vehiculos_dia_plan": 49914,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 94277.38261809535,
+              "sin_atender_A": 214.39238286143836,
+              "sobrantes": 4924,
+              "faltantes": 2316,
+              "vehiculos_dia_plan": 50743,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 190538.01321455016,
+              "sin_atender_A": 240.3452768729651,
+              "sobrantes": 12997,
+              "faltantes": 4392,
+              "vehiculos_dia_plan": 120151,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.9": {
+          "total": {
+            "sin_atender_B": 151561.9547166627,
+            "sin_atender_A": 25.95289401152604,
+            "sobrantes": 41626,
+            "faltantes": 3020,
+            "vehiculos_dia_plan": 246122,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 3789.0488679165674,
+            "sin_atender_A": 0.648822350288151,
+            "sobrantes": 1040.65,
+            "faltantes": 75.5,
+            "vehiculos_dia_plan": 6153.05,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 39873.77486639534,
+              "sin_atender_A": 0.0,
+              "sobrantes": 8146,
+              "faltantes": 978,
+              "vehiculos_dia_plan": 55003,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 36321.89850552816,
+              "sin_atender_A": 25.95289401152604,
+              "sobrantes": 9159,
+              "faltantes": 783,
+              "vehiculos_dia_plan": 56511,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 75366.2813447392,
+              "sin_atender_A": 0.0,
+              "sobrantes": 24321,
+              "faltantes": 1259,
+              "vehiculos_dia_plan": 134608,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.95": {
+          "total": {
+            "sin_atender_B": 78578.96283562333,
+            "sin_atender_A": 0.0,
+            "sobrantes": 60231,
+            "faltantes": 1222,
+            "vehiculos_dia_plan": 266525,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 1964.4740708905833,
+            "sin_atender_A": 0.0,
+            "sobrantes": 1505.775,
+            "faltantes": 30.55,
+            "vehiculos_dia_plan": 6663.125,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 21043.020096335425,
+              "sin_atender_A": 0.0,
+              "sobrantes": 11910,
+              "faltantes": 422,
+              "vehiculos_dia_plan": 59323,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 18079.70141968875,
+              "sin_atender_A": 0.0,
+              "sobrantes": 13247,
+              "faltantes": 313,
+              "vehiculos_dia_plan": 61069,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 39456.24131959916,
+              "sin_atender_A": 0.0,
+              "sobrantes": 35074,
+              "faltantes": 487,
+              "vehiculos_dia_plan": 146133,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        }
+      }
+    },
+    "ingenuo_estacional": {
+      "determinista": {
+        "punto": {
+          "total": {
+            "sin_atender_B": 976157.7386434362,
+            "sin_atender_A": 63441.532488334284,
+            "sobrantes": 16831,
+            "faltantes": 20569,
+            "vehiculos_dia_plan": 203778,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 24403.943466085904,
+            "sin_atender_A": 1586.0383122083572,
+            "sobrantes": 420.775,
+            "faltantes": 514.225,
+            "vehiculos_dia_plan": 5094.45,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 200180.89759062443,
+              "sin_atender_A": 10793.88003112861,
+              "sobrantes": 3955,
+              "faltantes": 4311,
+              "vehiculos_dia_plan": 47479,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 217253.20391205582,
+              "sin_atender_A": 14554.917444003202,
+              "sobrantes": 3886,
+              "faltantes": 4542,
+              "vehiculos_dia_plan": 47479,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 558723.6371407559,
+              "sin_atender_A": 38092.73501320247,
+              "sobrantes": 8990,
+              "faltantes": 11716,
+              "vehiculos_dia_plan": 108820,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.5": {
+          "total": {
+            "sin_atender_B": 847546.4645156546,
+            "sin_atender_A": 49469.31432405495,
+            "sobrantes": 19136,
+            "faltantes": 18252,
+            "vehiculos_dia_plan": 208400,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 21188.661612891367,
+            "sin_atender_A": 1236.7328581013737,
+            "sobrantes": 478.4,
+            "faltantes": 456.3,
+            "vehiculos_dia_plan": 5210.0,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 188893.55172356032,
+              "sin_atender_A": 9781.348886442669,
+              "sobrantes": 4145,
+              "faltantes": 4121,
+              "vehiculos_dia_plan": 47859,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 193789.863739573,
+              "sin_atender_A": 11843.605007458347,
+              "sobrantes": 4284,
+              "faltantes": 4134,
+              "vehiculos_dia_plan": 48285,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 464863.04905252135,
+              "sin_atender_A": 27844.360430153934,
+              "sobrantes": 10707,
+              "faltantes": 9997,
+              "vehiculos_dia_plan": 112256,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.75": {
+          "total": {
+            "sin_atender_B": 426714.4474236,
+            "sin_atender_A": 19901.03585178309,
+            "sobrantes": 33821,
+            "faltantes": 9502,
+            "vehiculos_dia_plan": 231835,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 10667.86118559,
+            "sin_atender_A": 497.52589629457725,
+            "sobrantes": 845.525,
+            "faltantes": 237.55,
+            "vehiculos_dia_plan": 5795.875,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 98693.94192792795,
+              "sin_atender_A": 4723.504133878276,
+              "sobrantes": 6881,
+              "faltantes": 2246,
+              "vehiculos_dia_plan": 52470,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 99073.88376316878,
+              "sin_atender_A": 4679.0955588369,
+              "sobrantes": 7586,
+              "faltantes": 2154,
+              "vehiculos_dia_plan": 53567,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 228946.62173250326,
+              "sin_atender_A": 10498.436159067915,
+              "sobrantes": 19354,
+              "faltantes": 5102,
+              "vehiculos_dia_plan": 125798,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.9": {
+          "total": {
+            "sin_atender_B": 188167.2874853895,
+            "sin_atender_A": 10688.768258595253,
+            "sobrantes": 54728,
+            "faltantes": 4205,
+            "vehiculos_dia_plan": 258039,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 4704.182187134737,
+            "sin_atender_A": 267.2192064648813,
+            "sobrantes": 1368.2,
+            "faltantes": 105.125,
+            "vehiculos_dia_plan": 6450.975,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 46884.67733960453,
+              "sin_atender_A": 3154.7715421019716,
+              "sobrantes": 10582,
+              "faltantes": 1082,
+              "vehiculos_dia_plan": 57335,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 43333.086167700385,
+              "sin_atender_A": 2206.1443377994974,
+              "sobrantes": 12369,
+              "faltantes": 977,
+              "vehiculos_dia_plan": 59527,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 97949.52397808459,
+              "sin_atender_A": 5327.852378693785,
+              "sobrantes": 31777,
+              "faltantes": 2146,
+              "vehiculos_dia_plan": 141177,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.95": {
+          "total": {
+            "sin_atender_B": 102099.01377234215,
+            "sin_atender_A": 6359.1935901006855,
+            "sobrantes": 72155,
+            "faltantes": 2248,
+            "vehiculos_dia_plan": 277423,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 2552.4753443085538,
+            "sin_atender_A": 158.97983975251714,
+            "sobrantes": 1803.875,
+            "faltantes": 56.2,
+            "vehiculos_dia_plan": 6935.575,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 25876.959539926793,
+              "sin_atender_A": 2083.748912512672,
+              "sobrantes": 14119,
+              "faltantes": 578,
+              "vehiculos_dia_plan": 61376,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 21819.460196848944,
+              "sin_atender_A": 1245.2189589388786,
+              "sobrantes": 16758,
+              "faltantes": 478,
+              "vehiculos_dia_plan": 64415,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 54402.594035566406,
+              "sin_atender_A": 3030.2257186491356,
+              "sobrantes": 41278,
+              "faltantes": 1192,
+              "vehiculos_dia_plan": 151632,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        }
+      }
+    },
+    "red_gru": {
+      "semilla_0": {
+        "punto": {
+          "total": {
+            "sin_atender_B": 794834.78450384,
+            "sin_atender_A": 2931.4313100871423,
+            "sobrantes": 7801,
+            "faltantes": 19817,
+            "vehiculos_dia_plan": 195500,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 19870.869612596,
+            "sin_atender_A": 73.28578275217856,
+            "sobrantes": 195.025,
+            "faltantes": 495.425,
+            "vehiculos_dia_plan": 4887.5,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 182585.50795447052,
+              "sin_atender_A": 825.2792799951396,
+              "sobrantes": 1739,
+              "faltantes": 4472,
+              "vehiculos_dia_plan": 45102,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 184484.4230262599,
+              "sin_atender_A": 701.1567048995028,
+              "sobrantes": 1780,
+              "faltantes": 4545,
+              "vehiculos_dia_plan": 45370,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 427764.8535231096,
+              "sin_atender_A": 1404.9953251925,
+              "sobrantes": 4282,
+              "faltantes": 10800,
+              "vehiculos_dia_plan": 105028,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.5": {
+          "total": {
+            "sin_atender_B": 1215020.346528903,
+            "sin_atender_A": 14163.941631832618,
+            "sobrantes": 3470,
+            "faltantes": 28705,
+            "vehiculos_dia_plan": 182281,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 30375.50866322258,
+            "sin_atender_A": 354.09854079581544,
+            "sobrantes": 86.75,
+            "faltantes": 717.625,
+            "vehiculos_dia_plan": 4557.025,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 284686.80259997136,
+              "sin_atender_A": 4362.344385540912,
+              "sobrantes": 698,
+              "faltantes": 6647,
+              "vehiculos_dia_plan": 41886,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 285005.882888167,
+              "sin_atender_A": 3797.675797907587,
+              "sobrantes": 736,
+              "faltantes": 6659,
+              "vehiculos_dia_plan": 42212,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 645327.661040765,
+              "sin_atender_A": 6003.921448384121,
+              "sobrantes": 2036,
+              "faltantes": 15399,
+              "vehiculos_dia_plan": 98183,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.75": {
+          "total": {
+            "sin_atender_B": 359437.2604370342,
+            "sin_atender_A": 24.50769511010367,
+            "sobrantes": 19637,
+            "faltantes": 10035,
+            "vehiculos_dia_plan": 217118,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 8985.931510925855,
+            "sin_atender_A": 0.6126923777525917,
+            "sobrantes": 490.925,
+            "faltantes": 250.875,
+            "vehiculos_dia_plan": 5427.95,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 82004.56602215528,
+              "sin_atender_A": 0.0,
+              "sobrantes": 4450,
+              "faltantes": 2255,
+              "vehiculos_dia_plan": 50030,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 84412.32907327588,
+              "sin_atender_A": 0.0,
+              "sobrantes": 4532,
+              "faltantes": 2331,
+              "vehiculos_dia_plan": 50336,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 193020.36534160303,
+              "sin_atender_A": 24.50769511010367,
+              "sobrantes": 10655,
+              "faltantes": 5449,
+              "vehiculos_dia_plan": 116752,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.9": {
+          "total": {
+            "sin_atender_B": 77805.79462000253,
+            "sin_atender_A": 0.0,
+            "sobrantes": 55086,
+            "faltantes": 2504,
+            "vehiculos_dia_plan": 260098,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 1945.1448655000634,
+            "sin_atender_A": 0.0,
+            "sobrantes": 1377.15,
+            "faltantes": 62.6,
+            "vehiculos_dia_plan": 6502.45,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 17220.795234217643,
+              "sin_atender_A": 0.0,
+              "sobrantes": 12822,
+              "faltantes": 550,
+              "vehiculos_dia_plan": 60107,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 17897.495866537494,
+              "sin_atender_A": 0.0,
+              "sobrantes": 12848,
+              "faltantes": 571,
+              "vehiculos_dia_plan": 60412,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 42687.50351924739,
+              "sin_atender_A": 0.0,
+              "sobrantes": 29416,
+              "faltantes": 1383,
+              "vehiculos_dia_plan": 139579,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.95": {
+          "total": {
+            "sin_atender_B": 4194.3258146474445,
+            "sin_atender_A": 0.0,
+            "sobrantes": 121542,
+            "faltantes": 189,
+            "vehiculos_dia_plan": 328869,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 104.85814536618611,
+            "sin_atender_A": 0.0,
+            "sobrantes": 3038.55,
+            "faltantes": 4.725,
+            "vehiculos_dia_plan": 8221.725,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 775.0942861000183,
+              "sin_atender_A": 0.0,
+              "sobrantes": 28381,
+              "faltantes": 33,
+              "vehiculos_dia_plan": 76183,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 819.8322046016192,
+              "sin_atender_A": 0.0,
+              "sobrantes": 28366,
+              "faltantes": 37,
+              "vehiculos_dia_plan": 76464,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 2599.399323945807,
+              "sin_atender_A": 0.0,
+              "sobrantes": 64795,
+              "faltantes": 119,
+              "vehiculos_dia_plan": 176222,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        }
+      },
+      "media_30": {
+        "punto": {
+          "total": {
+            "sin_atender_B": 632790.3395847167,
+            "sin_atender_A": 2533.995883765813,
+            "sobrantes": 9664.8,
+            "faltantes": 16450.766666666666,
+            "vehiculos_dia_plan": 200730.03333333333,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 15819.758489617918,
+            "sin_atender_A": 63.34989709414532,
+            "sobrantes": 241.61999999999998,
+            "faltantes": 411.26916666666665,
+            "vehiculos_dia_plan": 5018.2508333333335,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 149583.98437570187,
+              "sin_atender_A": 739.2481548848245,
+              "sobrantes": 2004.7,
+              "faltantes": 3864.0,
+              "vehiculos_dia_plan": 45975.7,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 148886.45939831148,
+              "sin_atender_A": 683.1597144833312,
+              "sobrantes": 2135.0,
+              "faltantes": 3866.7,
+              "vehiculos_dia_plan": 46403.3,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 334319.89581070334,
+              "sin_atender_A": 1111.588014397657,
+              "sobrantes": 5525.1,
+              "faltantes": 8720.066666666668,
+              "vehiculos_dia_plan": 108351.03333333334,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.5": {
+          "total": {
+            "sin_atender_B": 1083100.1351244347,
+            "sin_atender_A": 15816.319232133985,
+            "sobrantes": 4530.633333333333,
+            "faltantes": 25938.533333333333,
+            "vehiculos_dia_plan": 186108.1,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 27077.50337811087,
+            "sin_atender_A": 395.40798080334963,
+            "sobrantes": 113.26583333333333,
+            "faltantes": 648.4633333333334,
+            "vehiculos_dia_plan": 4652.7025,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 263139.2218009299,
+              "sin_atender_A": 4839.484348064708,
+              "sobrantes": 830.5,
+              "faltantes": 6251.966666666666,
+              "vehiculos_dia_plan": 42413.53333333333,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 258674.90886557646,
+              "sin_atender_A": 4206.152406477555,
+              "sobrantes": 943.5666666666667,
+              "faltantes": 6162.133333333333,
+              "vehiculos_dia_plan": 42916.433333333334,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 561286.0044579282,
+              "sin_atender_A": 6770.682477591723,
+              "sobrantes": 2756.5666666666666,
+              "faltantes": 13524.433333333332,
+              "vehiculos_dia_plan": 100778.13333333333,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.75": {
+          "total": {
+            "sin_atender_B": 233259.61656899998,
+            "sin_atender_A": 12.957608605119571,
+            "sobrantes": 24496.066666666666,
+            "faltantes": 7267.0,
+            "vehiculos_dia_plan": 224745.06666666668,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 5831.490414225,
+            "sin_atender_A": 0.32394021512798926,
+            "sobrantes": 612.4016666666666,
+            "faltantes": 181.675,
+            "vehiculos_dia_plan": 5618.626666666667,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 54558.938052605954,
+              "sin_atender_A": 5.689915923772416,
+              "sobrantes": 5409.366666666667,
+              "faltantes": 1699.8,
+              "vehiculos_dia_plan": 51544.566666666666,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 54993.62589405025,
+              "sin_atender_A": 2.150256503670122,
+              "sobrantes": 5552.9,
+              "faltantes": 1707.8,
+              "vehiculos_dia_plan": 51980.1,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 123707.05262234379,
+              "sin_atender_A": 5.117436177677034,
+              "sobrantes": 13533.8,
+              "faltantes": 3859.4,
+              "vehiculos_dia_plan": 121220.4,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.9": {
+          "total": {
+            "sin_atender_B": 34536.5832281564,
+            "sin_atender_A": 0.0,
+            "sobrantes": 66644.16666666667,
+            "faltantes": 1438.3333333333333,
+            "vehiculos_dia_plan": 272721.8333333333,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 863.41458070391,
+            "sin_atender_A": 0.0,
+            "sobrantes": 1666.1041666666667,
+            "faltantes": 35.95833333333333,
+            "vehiculos_dia_plan": 6818.045833333333,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 8019.6374119425145,
+              "sin_atender_A": 0.0,
+              "sobrantes": 15372.5,
+              "faltantes": 335.73333333333335,
+              "vehiculos_dia_plan": 62871.76666666667,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 8185.772481112964,
+              "sin_atender_A": 0.0,
+              "sobrantes": 15446.0,
+              "faltantes": 341.7,
+              "vehiculos_dia_plan": 63239.3,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 18331.17333510092,
+              "sin_atender_A": 0.0,
+              "sobrantes": 35825.666666666664,
+              "faltantes": 760.9,
+              "vehiculos_dia_plan": 146610.76666666666,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.95": {
+          "total": {
+            "sin_atender_B": 1070.4099734024674,
+            "sin_atender_A": 0.0,
+            "sobrantes": 140024.73333333334,
+            "faltantes": 52.766666666666666,
+            "vehiculos_dia_plan": 347487.9666666667,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 26.760249335061683,
+            "sin_atender_A": 0.0,
+            "sobrantes": 3500.6183333333333,
+            "faltantes": 1.3191666666666666,
+            "vehiculos_dia_plan": 8687.199166666667,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 239.56653636174812,
+              "sin_atender_A": 0.0,
+              "sobrantes": 32616.4,
+              "faltantes": 10.766666666666667,
+              "vehiculos_dia_plan": 80440.63333333333,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 228.6915460878745,
+              "sin_atender_A": 0.0,
+              "sobrantes": 32621.066666666666,
+              "faltantes": 11.3,
+              "vehiculos_dia_plan": 80744.76666666666,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 602.1518909528447,
+              "sin_atender_A": 0.0,
+              "sobrantes": 74787.26666666666,
+              "faltantes": 30.7,
+              "vehiculos_dia_plan": 186302.56666666668,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        }
+      }
+    },
+    "red_mlp": {
+      "semilla_0": {
+        "punto": {
+          "total": {
+            "sin_atender_B": 770888.3466768361,
+            "sin_atender_A": 7319.796182179066,
+            "sobrantes": 8277,
+            "faltantes": 18799,
+            "vehiculos_dia_plan": 196994,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 19272.208666920902,
+            "sin_atender_A": 182.99490455447665,
+            "sobrantes": 206.925,
+            "faltantes": 469.975,
+            "vehiculos_dia_plan": 4924.85,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 183152.97243308288,
+              "sin_atender_A": 1927.53441734899,
+              "sobrantes": 1639,
+              "faltantes": 4403,
+              "vehiculos_dia_plan": 45071,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 182820.46503063757,
+              "sin_atender_A": 2125.396729150337,
+              "sobrantes": 1753,
+              "faltantes": 4438,
+              "vehiculos_dia_plan": 45450,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 404914.9092131157,
+              "sin_atender_A": 3266.8650356797393,
+              "sobrantes": 4885,
+              "faltantes": 9958,
+              "vehiculos_dia_plan": 106473,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.5": {
+          "total": {
+            "sin_atender_B": 867472.4414096928,
+            "sin_atender_A": 6471.14333200889,
+            "sobrantes": 6971,
+            "faltantes": 20148,
+            "vehiculos_dia_plan": 194339,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 21686.811035242317,
+            "sin_atender_A": 161.77858330022224,
+            "sobrantes": 174.275,
+            "faltantes": 503.7,
+            "vehiculos_dia_plan": 4858.475,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 222825.00533945486,
+              "sin_atender_A": 2042.2697439624071,
+              "sobrantes": 1182,
+              "faltantes": 5007,
+              "vehiculos_dia_plan": 44010,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 212184.33190784635,
+              "sin_atender_A": 2218.3158521943574,
+              "sobrantes": 1381,
+              "faltantes": 4892,
+              "vehiculos_dia_plan": 44624,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 432463.10416239157,
+              "sin_atender_A": 2210.557735852126,
+              "sobrantes": 4408,
+              "faltantes": 10249,
+              "vehiculos_dia_plan": 105705,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.75": {
+          "total": {
+            "sin_atender_B": 414363.46866135777,
+            "sin_atender_A": 345.168108919456,
+            "sobrantes": 16494,
+            "faltantes": 10559,
+            "vehiculos_dia_plan": 213451,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 10359.086716533944,
+            "sin_atender_A": 8.6292027229864,
+            "sobrantes": 412.35,
+            "faltantes": 263.975,
+            "vehiculos_dia_plan": 5336.275,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 99101.0047502035,
+              "sin_atender_A": 149.72210541156278,
+              "sobrantes": 3420,
+              "faltantes": 2505,
+              "vehiculos_dia_plan": 48750,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 99383.8656102016,
+              "sin_atender_A": 156.459533951391,
+              "sobrantes": 3575,
+              "faltantes": 2518,
+              "vehiculos_dia_plan": 49192,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 215878.5983009527,
+              "sin_atender_A": 38.98646955650224,
+              "sobrantes": 9499,
+              "faltantes": 5536,
+              "vehiculos_dia_plan": 115509,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.9": {
+          "total": {
+            "sin_atender_B": 138174.27314493083,
+            "sin_atender_A": 0.0,
+            "sobrantes": 34513,
+            "faltantes": 4054,
+            "vehiculos_dia_plan": 237975,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 3454.3568286232708,
+            "sin_atender_A": 0.0,
+            "sobrantes": 862.825,
+            "faltantes": 101.35,
+            "vehiculos_dia_plan": 5949.375,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 28902.35530109249,
+              "sin_atender_A": 0.0,
+              "sobrantes": 7938,
+              "faltantes": 873,
+              "vehiculos_dia_plan": 54900,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 31854.250382875776,
+              "sin_atender_A": 0.0,
+              "sobrantes": 7883,
+              "faltantes": 950,
+              "vehiculos_dia_plan": 55068,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 77417.66746096256,
+              "sin_atender_A": 0.0,
+              "sobrantes": 18692,
+              "faltantes": 2231,
+              "vehiculos_dia_plan": 128007,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.95": {
+          "total": {
+            "sin_atender_B": 16173.112846979595,
+            "sin_atender_A": 0.0,
+            "sobrantes": 71537,
+            "faltantes": 626,
+            "vehiculos_dia_plan": 278427,
+            "vehiculos_dia_necesarios": 207516,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 404.3278211744899,
+            "sin_atender_A": 0.0,
+            "sobrantes": 1788.425,
+            "faltantes": 15.65,
+            "vehiculos_dia_plan": 6960.675,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 3152.6478951477648,
+              "sin_atender_A": 0.0,
+              "sobrantes": 17100,
+              "faltantes": 126,
+              "vehiculos_dia_plan": 64809,
+              "vehiculos_dia_necesarios": 47835,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 3449.641322409063,
+              "sin_atender_A": 0.0,
+              "sobrantes": 16724,
+              "faltantes": 145,
+              "vehiculos_dia_plan": 64714,
+              "vehiculos_dia_necesarios": 48135,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 9570.823629422768,
+              "sin_atender_A": 0.0,
+              "sobrantes": 37713,
+              "faltantes": 355,
+              "vehiculos_dia_plan": 148904,
+              "vehiculos_dia_necesarios": 111546,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        }
+      },
+      "media_30": {
+        "punto": {
+          "total": {
+            "sin_atender_B": 759164.9483862665,
+            "sin_atender_A": 4344.308164784834,
+            "sobrantes": 8283.466666666667,
+            "faltantes": 18658.0,
+            "vehiculos_dia_plan": 197141.46666666667,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 18979.123709656662,
+            "sin_atender_A": 108.60770411962085,
+            "sobrantes": 207.08666666666667,
+            "faltantes": 466.45,
+            "vehiculos_dia_plan": 4928.536666666667,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 177675.97344381156,
+              "sin_atender_A": 1203.8641156130698,
+              "sobrantes": 1668.0,
+              "faltantes": 4295.266666666666,
+              "vehiculos_dia_plan": 45207.73333333333,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 178973.64635773454,
+              "sin_atender_A": 1209.5351559672172,
+              "sobrantes": 1822.7,
+              "faltantes": 4373.166666666667,
+              "vehiculos_dia_plan": 45584.53333333333,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 402515.3285847203,
+              "sin_atender_A": 1930.9088932045472,
+              "sobrantes": 4792.766666666666,
+              "faltantes": 9989.566666666668,
+              "vehiculos_dia_plan": 106349.2,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.5": {
+          "total": {
+            "sin_atender_B": 1109967.954910844,
+            "sin_atender_A": 28330.612744976734,
+            "sobrantes": 5203.666666666667,
+            "faltantes": 26165.3,
+            "vehiculos_dia_plan": 186554.36666666667,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 27749.198872771103,
+            "sin_atender_A": 708.2653186244183,
+            "sobrantes": 130.09166666666667,
+            "faltantes": 654.1324999999999,
+            "vehiculos_dia_plan": 4663.859166666667,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 273022.2088539232,
+              "sin_atender_A": 7948.227197351459,
+              "sobrantes": 897.5,
+              "faltantes": 6321.3,
+              "vehiculos_dia_plan": 42411.2,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 266396.0504373378,
+              "sin_atender_A": 7324.470995694738,
+              "sobrantes": 1066.0666666666666,
+              "faltantes": 6224.866666666667,
+              "vehiculos_dia_plan": 42976.2,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 570549.695619583,
+              "sin_atender_A": 13057.914551930538,
+              "sobrantes": 3240.1,
+              "faltantes": 13619.133333333333,
+              "vehiculos_dia_plan": 101166.96666666666,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.75": {
+          "total": {
+            "sin_atender_B": 285206.604546351,
+            "sin_atender_A": 26.683201932976285,
+            "sobrantes": 22936.733333333334,
+            "faltantes": 8561.933333333332,
+            "vehiculos_dia_plan": 221890.8,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 7130.165113658775,
+            "sin_atender_A": 0.6670800483244071,
+            "sobrantes": 573.4183333333333,
+            "faltantes": 214.04833333333332,
+            "vehiculos_dia_plan": 5547.2699999999995,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 66043.86162652224,
+              "sin_atender_A": 15.201666718874298,
+              "sobrantes": 5014.7,
+              "faltantes": 1958.3333333333333,
+              "vehiculos_dia_plan": 50891.36666666667,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 67334.43260171343,
+              "sin_atender_A": 9.572932524717528,
+              "sobrantes": 5187.633333333333,
+              "faltantes": 2003.7,
+              "vehiculos_dia_plan": 51318.933333333334,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 151828.31031811528,
+              "sin_atender_A": 1.9086026893844594,
+              "sobrantes": 12734.4,
+              "faltantes": 4599.9,
+              "vehiculos_dia_plan": 119680.5,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.9": {
+          "total": {
+            "sin_atender_B": 47275.2923787984,
+            "sin_atender_A": 0.0,
+            "sobrantes": 67156.53333333334,
+            "faltantes": 1775.1333333333334,
+            "vehiculos_dia_plan": 272897.4,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 1181.8823094699599,
+            "sin_atender_A": 0.0,
+            "sobrantes": 1678.9133333333334,
+            "faltantes": 44.37833333333334,
+            "vehiculos_dia_plan": 6822.435,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 10031.936330941224,
+              "sin_atender_A": 0.0,
+              "sobrantes": 15586.466666666667,
+              "faltantes": 378.6333333333333,
+              "vehiculos_dia_plan": 63042.833333333336,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 10976.421469312805,
+              "sin_atender_A": 0.0,
+              "sobrantes": 15598.7,
+              "faltantes": 414.5,
+              "vehiculos_dia_plan": 63319.2,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 26266.934578544366,
+              "sin_atender_A": 0.0,
+              "sobrantes": 35971.36666666667,
+              "faltantes": 982.0,
+              "vehiculos_dia_plan": 146535.36666666667,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        },
+        "q0.95": {
+          "total": {
+            "sin_atender_B": 2061.4008852352245,
+            "sin_atender_A": 0.0,
+            "sobrantes": 147147.76666666666,
+            "faltantes": 95.9,
+            "vehiculos_dia_plan": 354567.86666666664,
+            "vehiculos_dia_necesarios": 207516.0,
+            "pasajeros_origen_real": 11111009.132501822,
+            "demanda_real": 21406487.0
+          },
+          "promedio_por_plan": {
+            "sin_atender_B": 51.53502213088061,
+            "sin_atender_A": 0.0,
+            "sobrantes": 3678.6941666666667,
+            "faltantes": 2.3975,
+            "vehiculos_dia_plan": 8864.196666666667,
+            "vehiculos_dia_necesarios": 5187.9,
+            "pasajeros_origen_real": 277775.2283125456,
+            "demanda_real": 535162.175
+          },
+          "tramos": {
+            "1-7": {
+              "sin_atender_B": 381.3405660430536,
+              "sin_atender_A": 0.0,
+              "sobrantes": 34497.3,
+              "faltantes": 16.9,
+              "vehiculos_dia_plan": 82315.4,
+              "vehiculos_dia_necesarios": 47835.0,
+              "pasajeros_origen_real": 2568688.6749134185,
+              "demanda_real": 4936270.0
+            },
+            "8-14": {
+              "sin_atender_B": 413.637549544604,
+              "sin_atender_A": 0.0,
+              "sobrantes": 34348.96666666667,
+              "faltantes": 19.133333333333333,
+              "vehiculos_dia_plan": 82464.83333333333,
+              "vehiculos_dia_necesarios": 48135.0,
+              "pasajeros_origen_real": 2583634.9907685504,
+              "demanda_real": 4971665.0
+            },
+            "15-30": {
+              "sin_atender_B": 1266.4227696475668,
+              "sin_atender_A": 0.0,
+              "sobrantes": 78301.5,
+              "faltantes": 59.86666666666667,
+              "vehiculos_dia_plan": 189787.63333333333,
+              "vehiculos_dia_necesarios": 111546.0,
+              "pasajeros_origen_real": 5958685.4668198535,
+              "demanda_real": 11498552.0
+            }
+          },
+          "recortes": 0.0
+        }
+      }
+    }
+  },
+  "recortes": {
+    "regresion_calendario": {
+      "punto": {
+        "determinista": 0.0
+      },
+      "q0.5": {
+        "determinista": 0.0
+      },
+      "q0.75": {
+        "determinista": 0.0
+      },
+      "q0.9": {
+        "determinista": 0.0
+      },
+      "q0.95": {
+        "determinista": 0.0
+      }
+    },
+    "ingenuo_estacional": {
+      "punto": {
+        "determinista": 0.0
+      },
+      "q0.5": {
+        "determinista": 0.0
+      },
+      "q0.75": {
+        "determinista": 0.0
+      },
+      "q0.9": {
+        "determinista": 0.0
+      },
+      "q0.95": {
+        "determinista": 0.0
+      }
+    },
+    "red_gru": {
+      "punto": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      },
+      "q0.5": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      },
+      "q0.75": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      },
+      "q0.9": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      },
+      "q0.95": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      }
+    },
+    "red_mlp": {
+      "punto": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      },
+      "q0.5": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      },
+      "q0.75": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      },
+      "q0.9": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      },
+      "q0.95": {
+        "semilla_0": 0.0,
+        "media_30": 0.0,
+        "maximo_30_semillas": 0.0
+      }
+    }
+  },
+  "cruces": {
+    "regresion_calendario": {
+      "determinista": {
+        "punto_a_q0.9": {
+          "relacion": "cruce",
+          "r_estrella": 0.046650114659962036,
+          "domina": null,
+          "opcion_menos_sobrantes": "punto",
+          "opcion_menos_sin_atender": "q0.9"
+        },
+        "envolvente": [
+          {
+            "opcion": "punto",
+            "desde_r": 0.0,
+            "hasta_r": 0.02261777950703149,
+            "empates": []
+          },
+          {
+            "opcion": "q0.5",
+            "desde_r": 0.02261777950703149,
+            "hasta_r": 0.02846201454569597,
+            "empates": []
+          },
+          {
+            "opcion": "q0.75",
+            "desde_r": 0.02846201454569597,
+            "hasta_r": 0.0828714902392276,
+            "empates": []
+          },
+          {
+            "opcion": "q0.9",
+            "desde_r": 0.0828714902392276,
+            "hasta_r": 0.25492240754292084,
+            "empates": []
+          },
+          {
+            "opcion": "q0.95",
+            "desde_r": 0.25492240754292084,
+            "hasta_r": null,
+            "empates": []
+          }
+        ]
+      }
+    },
+    "ingenuo_estacional": {
+      "determinista": {
+        "punto_a_q0.9": {
+          "relacion": "cruce",
+          "r_estrella": 0.04809322237890802,
+          "domina": null,
+          "opcion_menos_sobrantes": "punto",
+          "opcion_menos_sin_atender": "q0.9"
+        },
+        "envolvente": [
+          {
+            "opcion": "punto",
+            "desde_r": 0.0,
+            "hasta_r": 0.01792222350359323,
+            "empates": []
+          },
+          {
+            "opcion": "q0.5",
+            "desde_r": 0.01792222350359323,
+            "hasta_r": 0.03489515864660968,
+            "empates": []
+          },
+          {
+            "opcion": "q0.75",
+            "desde_r": 0.03489515864660968,
+            "hasta_r": 0.08764304720884299,
+            "empates": []
+          },
+          {
+            "opcion": "q0.9",
+            "desde_r": 0.08764304720884299,
+            "hasta_r": 0.20247879094335997,
+            "empates": []
+          },
+          {
+            "opcion": "q0.95",
+            "desde_r": 0.20247879094335997,
+            "hasta_r": null,
+            "empates": []
+          }
+        ]
+      }
+    },
+    "red_gru": {
+      "semilla_0": {
+        "punto_a_q0.9": {
+          "relacion": "cruce",
+          "r_estrella": 0.0659457297642323,
+          "domina": null,
+          "opcion_menos_sobrantes": "punto",
+          "opcion_menos_sin_atender": "q0.9"
+        },
+        "envolvente": [
+          {
+            "opcion": "q0.5",
+            "desde_r": 0.0,
+            "hasta_r": 0.010307350826446687,
+            "empates": []
+          },
+          {
+            "opcion": "punto",
+            "desde_r": 0.010307350826446687,
+            "hasta_r": 0.027184353023982578,
+            "empates": []
+          },
+          {
+            "opcion": "q0.75",
+            "desde_r": 0.027184353023982578,
+            "hasta_r": 0.12587016829657185,
+            "empates": []
+          },
+          {
+            "opcion": "q0.9",
+            "desde_r": 0.12587016829657185,
+            "hasta_r": 0.9027941036705065,
+            "empates": []
+          },
+          {
+            "opcion": "q0.95",
+            "desde_r": 0.9027941036705065,
+            "hasta_r": null,
+            "empates": []
+          }
+        ]
+      },
+      "media_30": {
+        "punto_a_q0.9": {
+          "relacion": "cruce",
+          "r_estrella": 0.09524280635307347,
+          "domina": null,
+          "opcion_menos_sobrantes": "punto",
+          "opcion_menos_sin_atender": "q0.9"
+        },
+        "envolvente": [
+          {
+            "opcion": "q0.5",
+            "desde_r": 0.0,
+            "hasta_r": 0.011401410134800909,
+            "empates": []
+          },
+          {
+            "opcion": "punto",
+            "desde_r": 0.011401410134800909,
+            "hasta_r": 0.03712171758586694,
+            "empates": []
+          },
+          {
+            "opcion": "q0.75",
+            "desde_r": 0.03712171758586694,
+            "hasta_r": 0.21209468923367777,
+            "empates": []
+          },
+          {
+            "opcion": "q0.9",
+            "desde_r": 0.21209468923367777,
+            "hasta_r": 2.1926787418469726,
+            "empates": []
+          },
+          {
+            "opcion": "q0.95",
+            "desde_r": 2.1926787418469726,
+            "hasta_r": null,
+            "empates": []
+          }
+        ]
+      }
+    },
+    "red_mlp": {
+      "semilla_0": {
+        "punto_a_q0.9": {
+          "relacion": "cruce",
+          "r_estrella": 0.04146580753854058,
+          "domina": null,
+          "opcion_menos_sobrantes": "punto",
+          "opcion_menos_sin_atender": "q0.9"
+        },
+        "envolvente": [
+          {
+            "opcion": "q0.5",
+            "desde_r": 0.0,
+            "hasta_r": 0.013521895127891242,
+            "empates": []
+          },
+          {
+            "opcion": "punto",
+            "desde_r": 0.013521895127891242,
+            "hasta_r": 0.02304748001244183,
+            "empates": []
+          },
+          {
+            "opcion": "q0.75",
+            "desde_r": 0.02304748001244183,
+            "hasta_r": 0.06524150941642567,
+            "empates": []
+          },
+          {
+            "opcion": "q0.9",
+            "desde_r": 0.06524150941642567,
+            "hasta_r": 0.30347252361846383,
+            "empates": []
+          },
+          {
+            "opcion": "q0.95",
+            "desde_r": 0.30347252361846383,
+            "hasta_r": null,
+            "empates": []
+          }
+        ]
+      },
+      "media_30": {
+        "punto_a_q0.9": {
+          "relacion": "cruce",
+          "r_estrella": 0.08269970798121705,
+          "domina": null,
+          "opcion_menos_sobrantes": "punto",
+          "opcion_menos_sin_atender": "q0.9"
+        },
+        "envolvente": [
+          {
+            "opcion": "q0.5",
+            "desde_r": 0.0,
+            "hasta_r": 0.008779286216819313,
+            "empates": []
+          },
+          {
+            "opcion": "punto",
+            "desde_r": 0.008779286216819313,
+            "hasta_r": 0.030916781732227432,
+            "empates": []
+          },
+          {
+            "opcion": "q0.75",
+            "desde_r": 0.030916781732227432,
+            "hasta_r": 0.18585111643002314,
+            "empates": []
+          },
+          {
+            "opcion": "q0.9",
+            "desde_r": 0.18585111643002314,
+            "hasta_r": 1.7691738244809385,
+            "empates": []
+          },
+          {
+            "opcion": "q0.95",
+            "desde_r": 1.7691738244809385,
+            "hasta_r": null,
+            "empates": []
+          }
+        ]
+      }
+    }
+  },
+  "frontera": {
+    "regresion_calendario": {
+      "determinista": {
+        "punto": {
+          "sobrantes": 9800.0,
+          "sin_atender_B": 833789.6455162099
+        },
+        "q0.5": {
+          "sobrantes": 10447.0,
+          "sin_atender_B": 805183.8312363926
+        },
+        "q0.75": {
+          "sobrantes": 22472.0,
+          "sin_atender_B": 382690.89839448937
+        },
+        "q0.9": {
+          "sobrantes": 41626.0,
+          "sin_atender_B": 151561.9547166627
+        },
+        "q0.95": {
+          "sobrantes": 60231.0,
+          "sin_atender_B": 78578.96283562333
+        }
+      }
+    },
+    "ingenuo_estacional": {
+      "determinista": {
+        "punto": {
+          "sobrantes": 16831.0,
+          "sin_atender_B": 976157.7386434362
+        },
+        "q0.5": {
+          "sobrantes": 19136.0,
+          "sin_atender_B": 847546.4645156546
+        },
+        "q0.75": {
+          "sobrantes": 33821.0,
+          "sin_atender_B": 426714.4474236
+        },
+        "q0.9": {
+          "sobrantes": 54728.0,
+          "sin_atender_B": 188167.2874853895
+        },
+        "q0.95": {
+          "sobrantes": 72155.0,
+          "sin_atender_B": 102099.01377234215
+        }
+      }
+    },
+    "red_gru": {
+      "semilla_0": {
+        "punto": {
+          "sobrantes": 7801.0,
+          "sin_atender_B": 794834.78450384
+        },
+        "q0.5": {
+          "sobrantes": 3470.0,
+          "sin_atender_B": 1215020.346528903
+        },
+        "q0.75": {
+          "sobrantes": 19637.0,
+          "sin_atender_B": 359437.2604370342
+        },
+        "q0.9": {
+          "sobrantes": 55086.0,
+          "sin_atender_B": 77805.79462000253
+        },
+        "q0.95": {
+          "sobrantes": 121542.0,
+          "sin_atender_B": 4194.3258146474445
+        }
+      },
+      "media_30": {
+        "punto": {
+          "sobrantes": 9664.8,
+          "sin_atender_B": 632790.3395847167
+        },
+        "q0.5": {
+          "sobrantes": 4530.633333333333,
+          "sin_atender_B": 1083100.1351244347
+        },
+        "q0.75": {
+          "sobrantes": 24496.066666666666,
+          "sin_atender_B": 233259.61656899998
+        },
+        "q0.9": {
+          "sobrantes": 66644.16666666667,
+          "sin_atender_B": 34536.5832281564
+        },
+        "q0.95": {
+          "sobrantes": 140024.73333333334,
+          "sin_atender_B": 1070.4099734024674
+        }
+      }
+    },
+    "red_mlp": {
+      "semilla_0": {
+        "punto": {
+          "sobrantes": 8277.0,
+          "sin_atender_B": 770888.3466768361
+        },
+        "q0.5": {
+          "sobrantes": 6971.0,
+          "sin_atender_B": 867472.4414096928
+        },
+        "q0.75": {
+          "sobrantes": 16494.0,
+          "sin_atender_B": 414363.46866135777
+        },
+        "q0.9": {
+          "sobrantes": 34513.0,
+          "sin_atender_B": 138174.27314493083
+        },
+        "q0.95": {
+          "sobrantes": 71537.0,
+          "sin_atender_B": 16173.112846979595
+        }
+      },
+      "media_30": {
+        "punto": {
+          "sobrantes": 8283.466666666667,
+          "sin_atender_B": 759164.9483862665
+        },
+        "q0.5": {
+          "sobrantes": 5203.666666666667,
+          "sin_atender_B": 1109967.954910844
+        },
+        "q0.75": {
+          "sobrantes": 22936.733333333334,
+          "sin_atender_B": 285206.604546351
+        },
+        "q0.9": {
+          "sobrantes": 67156.53333333334,
+          "sin_atender_B": 47275.2923787984
+        },
+        "q0.95": {
+          "sobrantes": 147147.76666666666,
+          "sin_atender_B": 2061.4008852352245
+        }
+      }
+    }
+  },
+  "semillas": {
+    "red_gru": {
+      "n_semillas": 30,
+      "opciones": {
+        "punto": {
+          "sin_atender_B": {
+            "media": 632790.3395847165,
+            "desviacion": 100828.31943607677,
+            "mejor": 440814.3934213891,
+            "peor": 826793.2788472504
+          },
+          "sin_atender_A": {
+            "media": 2533.9958837658132,
+            "desviacion": 1345.2988011693928,
+            "mejor": 155.44764359311284,
+            "peor": 6204.51219308396
+          },
+          "sobrantes": {
+            "media": 9664.8,
+            "desviacion": 1920.285671994916,
+            "mejor": 5756.0,
+            "peor": 13670.0
+          },
+          "faltantes": {
+            "media": 16450.766666666666,
+            "desviacion": 2469.269984028273,
+            "mejor": 11834.0,
+            "peor": 21703.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 200730.03333333333,
+            "desviacion": 4294.306250288208,
+            "mejor": 191569.0,
+            "peor": 209352.0
+          },
+          "costo_r_defecto": {
+            "media": 642455.1395847165,
+            "desviacion": 99104.50799232224,
+            "mejor": 454484.3934213891,
+            "peor": 832549.2788472504
+          }
+        },
+        "q0.5": {
+          "sin_atender_B": {
+            "media": 1083100.1351244345,
+            "desviacion": 157979.4983654292,
+            "mejor": 813172.5653937255,
+            "peor": 1351232.5108879926
+          },
+          "sin_atender_A": {
+            "media": 15816.31923213399,
+            "desviacion": 9135.875192442794,
+            "mejor": 4408.363512504195,
+            "peor": 43193.97943894875
+          },
+          "sobrantes": {
+            "media": 4530.633333333333,
+            "desviacion": 1357.7868778814761,
+            "mejor": 2208.0,
+            "peor": 7913.0
+          },
+          "faltantes": {
+            "media": 25938.533333333333,
+            "desviacion": 3547.2217077141036,
+            "mejor": 19515.0,
+            "peor": 32982.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 186108.1,
+            "desviacion": 4838.5702316083925,
+            "mejor": 176742.0,
+            "peor": 195914.0
+          },
+          "costo_r_defecto": {
+            "media": 1087630.7684577678,
+            "desviacion": 156749.43622667962,
+            "mejor": 821085.5653937255,
+            "peor": 1353440.5108879926
+          }
+        },
+        "q0.75": {
+          "sin_atender_B": {
+            "media": 233259.61656899998,
+            "desviacion": 52682.3037641874,
+            "mejor": 144075.8512915935,
+            "peor": 359437.2604370342
+          },
+          "sin_atender_A": {
+            "media": 12.957608605119571,
+            "desviacion": 40.935089589226905,
+            "mejor": 0.0,
+            "peor": 169.01539022020734
+          },
+          "sobrantes": {
+            "media": 24496.066666666666,
+            "desviacion": 2901.258406317832,
+            "mejor": 18413.0,
+            "peor": 30402.0
+          },
+          "faltantes": {
+            "media": 7267.0,
+            "desviacion": 1455.8175804633654,
+            "mejor": 4957.0,
+            "peor": 10226.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 224745.06666666668,
+            "desviacion": 4296.879645167813,
+            "mejor": 215703.0,
+            "peor": 232961.0
+          },
+          "costo_r_defecto": {
+            "media": 257755.68323566663,
+            "desviacion": 50065.95773233361,
+            "mejor": 173693.8512915935,
+            "peor": 379074.2604370342
+          }
+        },
+        "q0.9": {
+          "sin_atender_B": {
+            "media": 34536.5832281564,
+            "desviacion": 15161.680694859087,
+            "mejor": 15895.925769100313,
+            "peor": 77805.79462000253
+          },
+          "sin_atender_A": {
+            "media": 0.0,
+            "desviacion": 0.0,
+            "mejor": 0.0,
+            "peor": 0.0
+          },
+          "sobrantes": {
+            "media": 66644.16666666667,
+            "desviacion": 6560.946410301686,
+            "mejor": 55086.0,
+            "peor": 80604.0
+          },
+          "faltantes": {
+            "media": 1438.3333333333333,
+            "desviacion": 491.4644080376687,
+            "mejor": 742.0,
+            "peor": 2504.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 272721.8333333333,
+            "desviacion": 7007.253129403864,
+            "mejor": 260098.0,
+            "peor": 287378.0
+          },
+          "costo_r_defecto": {
+            "media": 101180.74989482308,
+            "desviacion": 9784.265988456063,
+            "mejor": 90311.70952787859,
+            "peor": 132891.79462000253
+          }
+        },
+        "q0.95": {
+          "sin_atender_B": {
+            "media": 1070.4099734024674,
+            "desviacion": 1190.3934684136696,
+            "mejor": 0.0,
+            "peor": 4194.3258146474445
+          },
+          "sin_atender_A": {
+            "media": 0.0,
+            "desviacion": 0.0,
+            "mejor": 0.0,
+            "peor": 0.0
+          },
+          "sobrantes": {
+            "media": 140024.73333333334,
+            "desviacion": 12113.267419718315,
+            "mejor": 119690.0,
+            "peor": 162101.0
+          },
+          "faltantes": {
+            "media": 52.766666666666666,
+            "desviacion": 55.26218594484205,
+            "mejor": 0.0,
+            "peor": 189.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 347487.9666666667,
+            "desviacion": 12159.318712435113,
+            "mejor": 327045.0,
+            "peor": 369596.0
+          },
+          "costo_r_defecto": {
+            "media": 141095.14330673584,
+            "desviacion": 11162.965417899792,
+            "mejor": 123292.2066649715,
+            "peor": 162479.26999436493
+          }
+        }
+      },
+      "r_estrella_punto_q0.9": {
+        "n_semillas": 30,
+        "n_con_cruce": 30,
+        "n_sin_cruce": 0,
+        "relaciones": {
+          "cruce": 30,
+          "domina": 0,
+          "empate": 0
+        },
+        "media": 0.09790472802306181,
+        "desviacion": 0.02133706648666672,
+        "valores": [
+          0.0659457297642323,
+          0.0777463301802925,
+          0.0717731303593233,
+          0.09404804787283211,
+          0.09948305373267864,
+          0.09436315288993077,
+          0.1076105229858436,
+          0.06866361134692969,
+          0.14907155136428218,
+          0.14427435194580387,
+          0.11609471820334202,
+          0.09495167425909,
+          0.11263309587050509,
+          0.10621242531247396,
+          0.08461628461612429,
+          0.09801716326104355,
+          0.08824067428656782,
+          0.10518461080134084,
+          0.08304413950082971,
+          0.07927531699201416,
+          0.1127851943062351,
+          0.10090286093889815,
+          0.07384882423001068,
+          0.10009498385004867,
+          0.08429147208923896,
+          0.0846655626355864,
+          0.14725772396324563,
+          0.09964272709694738,
+          0.08596796341984995,
+          0.10643494261631327
+        ]
+      }
+    },
+    "red_mlp": {
+      "n_semillas": 30,
+      "opciones": {
+        "punto": {
+          "sin_atender_B": {
+            "media": 759164.9483862664,
+            "desviacion": 123011.21300728401,
+            "mejor": 518042.3183086002,
+            "peor": 1006993.4593524614
+          },
+          "sin_atender_A": {
+            "media": 4344.308164784834,
+            "desviacion": 2441.722700701198,
+            "mejor": 1187.035478735944,
+            "peor": 11832.450690695106
+          },
+          "sobrantes": {
+            "media": 8283.466666666667,
+            "desviacion": 1674.7574344865038,
+            "mejor": 5515.0,
+            "peor": 12333.0
+          },
+          "faltantes": {
+            "media": 18658.0,
+            "desviacion": 2874.4071052821573,
+            "mejor": 12851.0,
+            "peor": 24039.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 197141.46666666667,
+            "desviacion": 4495.086365119702,
+            "mejor": 189415.0,
+            "peor": 206998.0
+          },
+          "costo_r_defecto": {
+            "media": 767448.415052933,
+            "desviacion": 121477.6822576494,
+            "mejor": 530375.3183086002,
+            "peor": 1012931.4593524614
+          }
+        },
+        "q0.5": {
+          "sin_atender_B": {
+            "media": 1109967.9549108439,
+            "desviacion": 247347.8495075324,
+            "mejor": 746614.1057018772,
+            "peor": 1749177.709571017
+          },
+          "sin_atender_A": {
+            "media": 28330.61274497673,
+            "desviacion": 32409.189087822542,
+            "mejor": 3638.392394792463,
+            "peor": 126477.58843208858
+          },
+          "sobrantes": {
+            "media": 5203.666666666667,
+            "desviacion": 1697.5542921251867,
+            "mejor": 2348.0,
+            "peor": 8262.0
+          },
+          "faltantes": {
+            "media": 26165.3,
+            "desviacion": 5464.605820090367,
+            "mejor": 17227.0,
+            "peor": 37811.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 186554.36666666667,
+            "desviacion": 7099.712021762152,
+            "mejor": 172053.0,
+            "peor": 198551.0
+          },
+          "costo_r_defecto": {
+            "media": 1115171.6215775106,
+            "desviacion": 245789.34477361935,
+            "mejor": 754876.1057018772,
+            "peor": 1751525.709571017
+          }
+        },
+        "q0.75": {
+          "sin_atender_B": {
+            "media": 285206.60454635095,
+            "desviacion": 64709.88689697882,
+            "mejor": 152143.89701636892,
+            "peor": 414363.46866135777
+          },
+          "sin_atender_A": {
+            "media": 26.683201932976285,
+            "desviacion": 72.01183416143974,
+            "mejor": 0.0,
+            "peor": 345.168108919456
+          },
+          "sobrantes": {
+            "media": 22936.733333333334,
+            "desviacion": 6191.791735188937,
+            "mejor": 16494.0,
+            "peor": 40827.0
+          },
+          "faltantes": {
+            "media": 8561.933333333332,
+            "desviacion": 1676.198756491714,
+            "mejor": 4222.0,
+            "peor": 10976.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 221890.8,
+            "desviacion": 7660.925038229999,
+            "mejor": 213451.0,
+            "peor": 243223.0
+          },
+          "costo_r_defecto": {
+            "media": 308143.3378796842,
+            "desviacion": 59492.80333154649,
+            "mejor": 192072.89701636892,
+            "peor": 430857.46866135777
+          }
+        },
+        "q0.9": {
+          "sin_atender_B": {
+            "media": 47275.2923787984,
+            "desviacion": 31992.228825804395,
+            "mejor": 6861.2903185850655,
+            "peor": 138174.27314493083
+          },
+          "sin_atender_A": {
+            "media": 0.0,
+            "desviacion": 0.0,
+            "mejor": 0.0,
+            "peor": 0.0
+          },
+          "sobrantes": {
+            "media": 67156.53333333334,
+            "desviacion": 21933.587183591968,
+            "mejor": 34513.0,
+            "peor": 121828.0
+          },
+          "faltantes": {
+            "media": 1775.1333333333334,
+            "desviacion": 956.055536308298,
+            "mejor": 338.0,
+            "peor": 4054.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 272897.4,
+            "desviacion": 22755.40737949766,
+            "mejor": 237975.0,
+            "peor": 329006.0
+          },
+          "costo_r_defecto": {
+            "media": 114431.82571213173,
+            "desviacion": 18309.87451703763,
+            "mejor": 92073.35683735533,
+            "peor": 172687.27314493083
+          }
+        },
+        "q0.95": {
+          "sin_atender_B": {
+            "media": 2061.4008852352245,
+            "desviacion": 3793.962140817331,
+            "mejor": 0.0,
+            "peor": 16173.112846979595
+          },
+          "sin_atender_A": {
+            "media": 0.0,
+            "desviacion": 0.0,
+            "mejor": 0.0,
+            "peor": 0.0
+          },
+          "sobrantes": {
+            "media": 147147.76666666666,
+            "desviacion": 37178.66376787052,
+            "mejor": 71537.0,
+            "peor": 223748.0
+          },
+          "faltantes": {
+            "media": 95.9,
+            "desviacion": 160.65584334222024,
+            "mejor": 0.0,
+            "peor": 626.0
+          },
+          "vehiculos_dia_plan": {
+            "media": 354567.86666666664,
+            "desviacion": 37289.79412722166,
+            "mejor": 278427.0,
+            "peor": 431264.0
+          },
+          "costo_r_defecto": {
+            "media": 149209.16755190192,
+            "desviacion": 34775.40981846037,
+            "mejor": 87710.1128469796,
+            "peor": 223748.0
+          }
+        }
+      },
+      "r_estrella_punto_q0.9": {
+        "n_semillas": 30,
+        "n_con_cruce": 30,
+        "n_sin_cruce": 0,
+        "relaciones": {
+          "cruce": 30,
+          "domina": 0,
+          "empate": 0
+        },
+        "media": 0.08397981684105306,
+        "desviacion": 0.033021459610808566,
+        "valores": [
+          0.04146580753854058,
+          0.10371321048938888,
+          0.06189749609689311,
+          0.05406293329219792,
+          0.08986630104489747,
+          0.0791328575638335,
+          0.059495459761164424,
+          0.05583578955013079,
+          0.05188024433287149,
+          0.09546356425975157,
+          0.11708324320407147,
+          0.06989391174496191,
+          0.08156684646820941,
+          0.0894458360947123,
+          0.07077707869585356,
+          0.07395809610613988,
+          0.13344857242939692,
+          0.040764970923858355,
+          0.07137800553596324,
+          0.1565948699849779,
+          0.06577263197515136,
+          0.10794750345756772,
+          0.06038745262823237,
+          0.07818749868377728,
+          0.07112427599034994,
+          0.07360418596466811,
+          0.1864347971704639,
+          0.08589634871680502,
+          0.12366360214035259,
+          0.06865111338640827
+        ]
+      }
+    }
+  },
+  "comparacion_con_referencia": {
+    "red_gru": {
+      "r_estrella_regresion": {
+        "r": 0.046650114659962036,
+        "n_semillas": 30,
+        "misma_opcion": {
+          "punto": 30,
+          "q0.5": 3,
+          "q0.75": 30,
+          "q0.9": 0,
+          "q0.95": 0
+        },
+        "mejor_opcion_de_cada_una": {
+          "n_menor": 30,
+          "opcion_referencia": "q0.75",
+          "optimista": true
+        }
+      },
+      "r_0.1": {
+        "r": 0.1,
+        "n_semillas": 30,
+        "misma_opcion": {
+          "punto": 30,
+          "q0.5": 2,
+          "q0.75": 30,
+          "q0.9": 0,
+          "q0.95": 0
+        },
+        "mejor_opcion_de_cada_una": {
+          "n_menor": 30,
+          "opcion_referencia": "q0.9",
+          "optimista": true
+        }
+      },
+      "r_1": {
+        "r": 1.0,
+        "n_semillas": 30,
+        "misma_opcion": {
+          "punto": 30,
+          "q0.5": 0,
+          "q0.75": 30,
+          "q0.9": 30,
+          "q0.95": 14
+        },
+        "mejor_opcion_de_cada_una": {
+          "n_menor": 30,
+          "opcion_referencia": "q0.95",
+          "optimista": true
+        }
+      }
+    },
+    "red_mlp": {
+      "r_estrella_regresion": {
+        "r": 0.046650114659962036,
+        "n_semillas": 30,
+        "misma_opcion": {
+          "punto": 25,
+          "q0.5": 6,
+          "q0.75": 27,
+          "q0.9": 3,
+          "q0.95": 0
+        },
+        "mejor_opcion_de_cada_una": {
+          "n_menor": 28,
+          "opcion_referencia": "q0.75",
+          "optimista": true
+        }
+      },
+      "r_0.1": {
+        "r": 0.1,
+        "n_semillas": 30,
+        "misma_opcion": {
+          "punto": 24,
+          "q0.5": 3,
+          "q0.75": 30,
+          "q0.9": 7,
+          "q0.95": 0
+        },
+        "mejor_opcion_de_cada_una": {
+          "n_menor": 29,
+          "opcion_referencia": "q0.9",
+          "optimista": true
+        }
+      },
+      "r_1": {
+        "r": 1.0,
+        "n_semillas": 30,
+        "misma_opcion": {
+          "punto": 23,
+          "q0.5": 2,
+          "q0.75": 28,
+          "q0.9": 30,
+          "q0.95": 14
+        },
+        "mejor_opcion_de_cada_una": {
+          "n_menor": 30,
+          "opcion_referencia": "q0.95",
+          "optimista": true
+        }
+      }
+    }
+  },
+  "comparacion_igual_sobrantes": {
+    "red_gru": {
+      "nota": "interpolación lineal descriptiva de la frontera de regresion_calendario (determinista) en los sobrantes de cada punto de la red; fuera del rango de la frontera no se extrapola (null). Diferencia < 0: la red deja menos pasajeros sin atender con los mismos sobrantes. No es un modelo ni una garantía.",
+      "referencia": "regresion_calendario",
+      "puntos": {
+        "semilla_0": {
+          "punto": {
+            "sobrantes": 7801.0,
+            "sin_atender_B_red": 794834.78450384,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.5": {
+            "sobrantes": 3470.0,
+            "sin_atender_B_red": 1215020.346528903,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.75": {
+            "sobrantes": 19637.0,
+            "sin_atender_B_red": 359437.2604370342,
+            "sin_atender_B_referencia_interpolada": 482297.34035763243,
+            "diferencia": -122860.07992059825
+          },
+          "q0.9": {
+            "sobrantes": 55086.0,
+            "sin_atender_B_red": 77805.79462000253,
+            "sin_atender_B_referencia_interpolada": 98761.57467265357,
+            "diferencia": -20955.78005265104
+          },
+          "q0.95": {
+            "sobrantes": 121542.0,
+            "sin_atender_B_red": 4194.3258146474445,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          }
+        },
+        "media_30": {
+          "punto": {
+            "sobrantes": 9664.8,
+            "sin_atender_B_red": 632790.3395847167,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.5": {
+            "sobrantes": 4530.633333333333,
+            "sin_atender_B_red": 1083100.1351244347,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.75": {
+            "sobrantes": 24496.066666666666,
+            "sin_atender_B_red": 233259.61656899998,
+            "sin_atender_B_referencia_interpolada": 358266.73683031654,
+            "diferencia": -125007.12026131657
+          },
+          "q0.9": {
+            "sobrantes": 66644.16666666667,
+            "sin_atender_B_red": 34536.5832281564,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.95": {
+            "sobrantes": 140024.73333333334,
+            "sin_atender_B_red": 1070.4099734024674,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          }
+        }
+      },
+      "semillas": {
+        "punto": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 15,
+          "n_por_debajo": 15
+        },
+        "q0.5": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 0,
+          "n_por_debajo": 0
+        },
+        "q0.75": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 30,
+          "n_por_debajo": 30
+        },
+        "q0.9": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 7,
+          "n_por_debajo": 7
+        },
+        "q0.95": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 0,
+          "n_por_debajo": 0
+        }
+      }
+    },
+    "red_mlp": {
+      "nota": "interpolación lineal descriptiva de la frontera de regresion_calendario (determinista) en los sobrantes de cada punto de la red; fuera del rango de la frontera no se extrapola (null). Diferencia < 0: la red deja menos pasajeros sin atender con los mismos sobrantes. No es un modelo ni una garantía.",
+      "referencia": "regresion_calendario",
+      "puntos": {
+        "semilla_0": {
+          "punto": {
+            "sobrantes": 8277.0,
+            "sin_atender_B_red": 770888.3466768361,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.5": {
+            "sobrantes": 6971.0,
+            "sin_atender_B_red": 867472.4414096928,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.75": {
+            "sobrantes": 16494.0,
+            "sin_atender_B_red": 414363.46866135777,
+            "sin_atender_B_referencia_interpolada": 592725.222929117,
+            "diferencia": -178361.75426775927
+          },
+          "q0.9": {
+            "sobrantes": 34513.0,
+            "sin_atender_B_red": 138174.27314493083,
+            "sin_atender_B_referencia_interpolada": 237393.6439920298,
+            "diferencia": -99219.37084709897
+          },
+          "q0.95": {
+            "sobrantes": 71537.0,
+            "sin_atender_B_red": 16173.112846979595,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          }
+        },
+        "media_30": {
+          "punto": {
+            "sobrantes": 8283.466666666667,
+            "sin_atender_B_red": 759164.9483862665,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.5": {
+            "sobrantes": 5203.666666666667,
+            "sin_atender_B_red": 1109967.954910844,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.75": {
+            "sobrantes": 22936.733333333334,
+            "sin_atender_B_red": 285206.604546351,
+            "sin_atender_B_referencia_interpolada": 377083.018869314,
+            "diferencia": -91876.41432296298
+          },
+          "q0.9": {
+            "sobrantes": 67156.53333333334,
+            "sin_atender_B_red": 47275.2923787984,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          },
+          "q0.95": {
+            "sobrantes": 147147.76666666666,
+            "sin_atender_B_red": 2061.4008852352245,
+            "sin_atender_B_referencia_interpolada": null,
+            "diferencia": null
+          }
+        }
+      },
+      "semillas": {
+        "punto": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 5,
+          "n_por_debajo": 5
+        },
+        "q0.5": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 0,
+          "n_por_debajo": 0
+        },
+        "q0.75": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 30,
+          "n_por_debajo": 29
+        },
+        "q0.9": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 16,
+          "n_por_debajo": 16
+        },
+        "q0.95": {
+          "n_semillas": 30,
+          "n_dentro_de_rango": 0,
+          "n_por_debajo": 0
+        }
+      }
+    }
+  },
+  "comparacion_cobertura_mas_cercana": {
+    "red_gru": {
+      "cobertura_red_q0.9": 0.9683055555555556,
+      "opcion_referencia": "q0.95",
+      "cobertura_referencia": 0.9390277777777778,
+      "coberturas_referencia": {
+        "q0.5": 0.475,
+        "q0.75": 0.7069444444444445,
+        "q0.9": 0.8768055555555555,
+        "q0.95": 0.9390277777777778
+      },
+      "fuente_cobertura": "summary.json, TODAS, media de las semillas (no recalculada)",
+      "puntos": {
+        "semilla_0": {
+          "red": {
+            "sobrantes": 55086.0,
+            "sin_atender_B": 77805.79462000253
+          },
+          "referencia": {
+            "sobrantes": 60231.0,
+            "sin_atender_B": 78578.96283562333
+          },
+          "diferencia_sobrantes": -5145.0,
+          "diferencia_sin_atender_B": -773.1682156207971
+        },
+        "media_30": {
+          "red": {
+            "sobrantes": 66644.16666666667,
+            "sin_atender_B": 34536.5832281564
+          },
+          "referencia": {
+            "sobrantes": 60231.0,
+            "sin_atender_B": 78578.96283562333
+          },
+          "diferencia_sobrantes": 6413.1666666666715,
+          "diferencia_sin_atender_B": -44042.37960746693
+        }
+      },
+      "costos": {
+        "r_estrella_regresion": {
+          "r": 0.046650114659962036,
+          "semilla_0": {
+            "red": 58715.649240232575,
+            "referencia": 63896.71762614272
+          },
+          "media_30": {
+            "red": 68255.30223422349,
+            "referencia": 63896.71762614272
+          }
+        },
+        "r_0.1": {
+          "r": 0.1,
+          "semilla_0": {
+            "red": 62866.579462000256,
+            "referencia": 68088.89628356234
+          },
+          "media_30": {
+            "red": 70097.82498948231,
+            "referencia": 68088.89628356234
+          }
+        },
+        "r_1": {
+          "r": 1.0,
+          "semilla_0": {
+            "red": 132891.79462000253,
+            "referencia": 138809.96283562333
+          },
+          "media_30": {
+            "red": 101180.74989482306,
+            "referencia": 138809.96283562333
+          }
+        }
+      }
+    },
+    "red_mlp": {
+      "cobertura_red_q0.9": 0.9581111111111112,
+      "opcion_referencia": "q0.95",
+      "cobertura_referencia": 0.9390277777777778,
+      "coberturas_referencia": {
+        "q0.5": 0.475,
+        "q0.75": 0.7069444444444445,
+        "q0.9": 0.8768055555555555,
+        "q0.95": 0.9390277777777778
+      },
+      "fuente_cobertura": "summary.json, TODAS, media de las semillas (no recalculada)",
+      "puntos": {
+        "semilla_0": {
+          "red": {
+            "sobrantes": 34513.0,
+            "sin_atender_B": 138174.27314493083
+          },
+          "referencia": {
+            "sobrantes": 60231.0,
+            "sin_atender_B": 78578.96283562333
+          },
+          "diferencia_sobrantes": -25718.0,
+          "diferencia_sin_atender_B": 59595.310309307504
+        },
+        "media_30": {
+          "red": {
+            "sobrantes": 67156.53333333334,
+            "sin_atender_B": 47275.2923787984
+          },
+          "referencia": {
+            "sobrantes": 60231.0,
+            "sin_atender_B": 78578.96283562333
+          },
+          "diferencia_sobrantes": 6925.53333333334,
+          "diferencia_sin_atender_B": -31303.670456824933
+        }
+      },
+      "costos": {
+        "r_estrella_regresion": {
+          "r": 0.046650114659962036,
+          "semilla_0": {
+            "red": 40958.84568526794,
+            "referencia": 63896.71762614272
+          },
+          "media_30": {
+            "red": 69361.93114338751,
+            "referencia": 63896.71762614272
+          }
+        },
+        "r_0.1": {
+          "r": 0.1,
+          "semilla_0": {
+            "red": 48330.427314493085,
+            "referencia": 68088.89628356234
+          },
+          "media_30": {
+            "red": 71884.06257121317,
+            "referencia": 68088.89628356234
+          }
+        },
+        "r_1": {
+          "r": 1.0,
+          "semilla_0": {
+            "red": 172687.27314493083,
+            "referencia": 138809.96283562333
+          },
+          "media_30": {
+            "red": 114431.82571213174,
+            "referencia": 138809.96283562333
+          }
+        }
+      }
+    }
+  },
+  "ultimo_origen_plan": {
+    "regresion_calendario": {
+      "determinista": {
+        "punto": {
+          "sin_atender_B": 29418.463606491536,
+          "sin_atender_A": 346.2938533096856,
+          "sobrantes": 368,
+          "faltantes": 548,
+          "vehiculos_dia_plan": 6010,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.5": {
+          "sin_atender_B": 28387.603565680583,
+          "sin_atender_A": 291.7497888438511,
+          "sobrantes": 376,
+          "faltantes": 553,
+          "vehiculos_dia_plan": 6013,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.75": {
+          "sin_atender_B": 14205.962755193508,
+          "sin_atender_A": 84.14081683788527,
+          "sobrantes": 764,
+          "faltantes": 228,
+          "vehiculos_dia_plan": 6726,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.9": {
+          "sin_atender_B": 5948.431684080248,
+          "sin_atender_A": 0.0,
+          "sobrantes": 1433,
+          "faltantes": 71,
+          "vehiculos_dia_plan": 7552,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.95": {
+          "sin_atender_B": 3078.7125461473934,
+          "sin_atender_A": 0.0,
+          "sobrantes": 2061,
+          "faltantes": 34,
+          "vehiculos_dia_plan": 8217,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        }
+      }
+    },
+    "ingenuo_estacional": {
+      "determinista": {
+        "punto": {
+          "sin_atender_B": 39211.64550443341,
+          "sin_atender_A": 1355.9766621881329,
+          "sobrantes": 203,
+          "faltantes": 932,
+          "vehiculos_dia_plan": 5461,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.5": {
+          "sin_atender_B": 34874.12663617553,
+          "sin_atender_A": 1029.1334976123096,
+          "sobrantes": 242,
+          "faltantes": 839,
+          "vehiculos_dia_plan": 5593,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.75": {
+          "sin_atender_B": 17814.3301118318,
+          "sin_atender_A": 67.23757286269438,
+          "sobrantes": 455,
+          "faltantes": 460,
+          "vehiculos_dia_plan": 6185,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.9": {
+          "sin_atender_B": 7461.49600009214,
+          "sin_atender_A": 0.0,
+          "sobrantes": 880,
+          "faltantes": 202,
+          "vehiculos_dia_plan": 6868,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.95": {
+          "sin_atender_B": 3440.2056188015617,
+          "sin_atender_A": 0.0,
+          "sobrantes": 1290,
+          "faltantes": 98,
+          "vehiculos_dia_plan": 7382,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        }
+      }
+    },
+    "red_gru": {
+      "semilla_0": {
+        "punto": {
+          "sin_atender_B": 30486.06443044596,
+          "sin_atender_A": 200.51666249060395,
+          "sobrantes": 236,
+          "faltantes": 749,
+          "vehiculos_dia_plan": 5677,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.5": {
+          "sin_atender_B": 42671.051178826936,
+          "sin_atender_A": 481.55223837859035,
+          "sobrantes": 168,
+          "faltantes": 1005,
+          "vehiculos_dia_plan": 5353,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.75": {
+          "sin_atender_B": 13035.893328912909,
+          "sin_atender_A": 0.0,
+          "sobrantes": 529,
+          "faltantes": 362,
+          "vehiculos_dia_plan": 6357,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.9": {
+          "sin_atender_B": 2703.3229241747913,
+          "sin_atender_A": 0.0,
+          "sobrantes": 1462,
+          "faltantes": 97,
+          "vehiculos_dia_plan": 7555,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.95": {
+          "sin_atender_B": 213.66318220629228,
+          "sin_atender_A": 0.0,
+          "sobrantes": 3264,
+          "faltantes": 6,
+          "vehiculos_dia_plan": 9448,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        }
+      },
+      "media_30": {
+        "punto": {
+          "sin_atender_B": 27223.952073397395,
+          "sin_atender_A": 276.3791893118159,
+          "sobrantes": 285.3,
+          "faltantes": 698.7333333333333,
+          "vehiculos_dia_plan": 5776.566666666667,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.5": {
+          "sin_atender_B": 39155.28316120474,
+          "sin_atender_A": 649.5908300499079,
+          "sobrantes": 203.46666666666667,
+          "faltantes": 942.3333333333334,
+          "vehiculos_dia_plan": 5451.133333333333,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.75": {
+          "sin_atender_B": 11154.876312560828,
+          "sin_atender_A": 0.0,
+          "sobrantes": 631.4333333333333,
+          "faltantes": 339.5,
+          "vehiculos_dia_plan": 6481.933333333333,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.9": {
+          "sin_atender_B": 1680.5741893524682,
+          "sin_atender_A": 0.0,
+          "sobrantes": 1629.6333333333334,
+          "faltantes": 69.16666666666667,
+          "vehiculos_dia_plan": 7750.466666666666,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.95": {
+          "sin_atender_B": 45.176373244883756,
+          "sin_atender_A": 0.0,
+          "sobrantes": 3545.766666666667,
+          "faltantes": 1.4333333333333333,
+          "vehiculos_dia_plan": 9734.333333333334,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        }
+      }
+    },
+    "red_mlp": {
+      "semilla_0": {
+        "punto": {
+          "sin_atender_B": 28500.770593580106,
+          "sin_atender_A": 963.9668561299998,
+          "sobrantes": 284,
+          "faltantes": 703,
+          "vehiculos_dia_plan": 5771,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.5": {
+          "sin_atender_B": 27961.448682297872,
+          "sin_atender_A": 694.4107760650991,
+          "sobrantes": 318,
+          "faltantes": 682,
+          "vehiculos_dia_plan": 5826,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.75": {
+          "sin_atender_B": 14986.185335535927,
+          "sin_atender_A": 137.6742671009772,
+          "sobrantes": 556,
+          "faltantes": 382,
+          "vehiculos_dia_plan": 6364,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.9": {
+          "sin_atender_B": 6167.667797071059,
+          "sin_atender_A": 0.0,
+          "sobrantes": 1021,
+          "faltantes": 152,
+          "vehiculos_dia_plan": 7059,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.95": {
+          "sin_atender_B": 1131.5097037645369,
+          "sin_atender_A": 0.0,
+          "sobrantes": 2026,
+          "faltantes": 28,
+          "vehiculos_dia_plan": 8188,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        }
+      },
+      "media_30": {
+        "punto": {
+          "sin_atender_B": 26663.340057018228,
+          "sin_atender_A": 508.5160754838785,
+          "sobrantes": 327.23333333333335,
+          "faltantes": 657.7333333333333,
+          "vehiculos_dia_plan": 5859.5,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.5": {
+          "sin_atender_B": 32645.21946852838,
+          "sin_atender_A": 711.0709400041252,
+          "sobrantes": 305.93333333333334,
+          "faltantes": 802.5666666666667,
+          "vehiculos_dia_plan": 5693.366666666667,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.75": {
+          "sin_atender_B": 11067.213602356578,
+          "sin_atender_A": 7.61888415601771,
+          "sobrantes": 741.2333333333333,
+          "faltantes": 331.4,
+          "vehiculos_dia_plan": 6599.833333333333,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.9": {
+          "sin_atender_B": 2045.298049598772,
+          "sin_atender_A": 0.0,
+          "sobrantes": 1797.2333333333333,
+          "faltantes": 71.66666666666667,
+          "vehiculos_dia_plan": 7915.566666666667,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        },
+        "q0.95": {
+          "sin_atender_B": 67.5570453840847,
+          "sin_atender_A": 0.0,
+          "sobrantes": 3870.2,
+          "faltantes": 2.3333333333333335,
+          "vehiculos_dia_plan": 10057.866666666667,
+          "vehiculos_dia_necesarios": 6190,
+          "pasajeros_origen_real": 317490.52246401494,
+          "demanda_real": 632159.0
+        }
+      }
+    }
+  },
+  "sin_registro_prueba": {
+    "dias_ruta_sin_registro": 0,
+    "celdas_origen_ruta_dia": 0,
+    "nota": "días (ruta, fecha) de la prueba marcados sin_registro en demanda_diaria.parquet; su y vale 0 pero no es demanda"
+  },
+  "g9": {
+    "regresion_calendario": {
+      "n_parametros": 102,
+      "n_configuraciones_busqueda": 0,
+      "tiempo_total_s": 0.555,
+      "mase": {
+        "media": 1.0992448455767152,
+        "desviacion": 0.0
+      },
+      "nota": "referencia: un solo ajuste, sin búsqueda ni selección en validación (presupuesto.json)"
+    },
+    "ingenuo_estacional": {
+      "n_parametros": 0,
+      "n_configuraciones_busqueda": 0,
+      "tiempo_total_s": 0.258,
+      "mase": {
+        "media": 1.356946529543378,
+        "desviacion": 0.0
+      },
+      "nota": "referencia: un solo ajuste, sin búsqueda ni selección en validación (presupuesto.json)"
+    },
+    "red_gru": {
+      "n_parametros": 10931,
+      "n_configuraciones_busqueda": 25,
+      "n_entrenamientos_busqueda": 40,
+      "tiempo_busqueda_s": 5793.8708552140015,
+      "tiempo_un_entrenamiento_s": 237.16512754393625,
+      "tiempo_total_semillas_s": 7114.9538263180875,
+      "n_semillas_validas": 30,
+      "mase": {
+        "media": 1.0566027683805264,
+        "desviacion": 0.04484337620048985
+      },
+      "nota": "tiempo_un_entrenamiento_s = tiempo_total_s / n_validas de summary.json (curva + red final + pronósticos + métricas de una semilla); tiempo_busqueda_s es la búsqueda de AN-4"
+    },
+    "red_mlp": {
+      "n_parametros": 9203,
+      "n_configuraciones_busqueda": 25,
+      "n_entrenamientos_busqueda": 40,
+      "tiempo_busqueda_s": 1942.513468011006,
+      "tiempo_un_entrenamiento_s": 41.52332077910153,
+      "tiempo_total_semillas_s": 1245.699623373046,
+      "n_semillas_validas": 30,
+      "mase": {
+        "media": 1.0562638635108326,
+        "desviacion": 0.048366610300059155
+      },
+      "nota": "tiempo_un_entrenamiento_s = tiempo_total_s / n_validas de summary.json (curva + red final + pronósticos + métricas de una semilla); tiempo_busqueda_s es la búsqueda de AN-4"
+    }
+  },
+  "huellas": {
+    "operacion_yaml": "d606c049f9f13bffa3982da03675987643f6da8539df4699d84cc647ee53745b",
+    "evaluacion_yaml": "0372601d930bcd611abe73c59efbc49f98ca3cf9b65deaf1bb663d4e5b39aff8",
+    "mejor_red_json": "70a0877094c75d6a59f3b8dd3f98e4538c3673616a0ed1893523c4c00b02144f",
+    "summary_json": "70a04725ddd25a04330687e8f0f9b24f57314defdbc5abacca8ed1e6f5614e49",
+    "presupuesto_json": "ba723fa0f498f738896cdc06fdf040a6dc9e2cad347eb4f10324a107faa220dc",
+    "calibracion": {
+      "detalle": "781e652e337e1f82d29c36267b688632420d26297b69e33428dba71888e5e1d7",
+      "diaria": "caa2d340e7163f57b641783dfa1a34a474dd8a64ff25f62077aa7291930faf9f",
+      "rutas": "0c6bd62ca916f8485a5ecbf93cc84e9a099e19a713a6297c815e99442f1b046c"
+    },
+    "pred_test": {
+      "regresion_calendario": "ac9f68f2c2d2516098c56777a3c1c715ff35b1bad4e7a00a85fdbae5d99f6238",
+      "ingenuo_estacional": "1cf0374197bcb320e62f2f4491b4a56f6bf116b8ffddbdb2ea6fa9ddbb5f02b5",
+      "red_gru": "b7cc5325fdc520d4756102877c2b831ded92601e7c8576662a9d18ac9f30e9a3",
+      "red_mlp": "517a6f2dd8126de304cb9348a8587ae3a4217cbe1bb409555d6214a4883a33c0"
+    },
+    "pred_semilla": {
+      "red_mlp": {
+        "0": "517a6f2dd8126de304cb9348a8587ae3a4217cbe1bb409555d6214a4883a33c0",
+        "1": "9f1b80f844d5d4b4928e21a8332959c89e16d415fd01f2d08363826995bc3194",
+        "2": "85ba0711cc6060450b66b90d7c33b6d7191f07eb2c19cdf4c6208c2a0ae4e76d",
+        "3": "5d33136d266b7af9bd07d4a1005b3e8035e90df598f661aaba846243b337edce",
+        "4": "82fdce15b7273725f1c723f3f0332402a61f2d5cdaf08ba3b07974b8ff217fea",
+        "5": "30c4522479ff820dc2c42b5c9e43b6448ffd6ce4b94fb50b981cd6ca50c6efcd",
+        "6": "bb8a2242c0e9dfd26d228252cf4fe1c7b86577681ac9f4ef591a7cb7e6d0cd91",
+        "7": "cd71cb51b72556e590ee42f26d0385ab1ada5a45056af196322a7af9aed746af",
+        "8": "a63e432d38df73cf75ddfd8db43e687ab22d325a9bd960e51b725a5ea50520e4",
+        "9": "f6301ae2151302c064a26cd615d6e9e1c246b622e1ed6e72ee80bc2e573197d2",
+        "10": "b09b4de64ce494ec25e7763f83ec2041259d822b0244498b176fd7a0b0746761",
+        "11": "d92b19ae9d883c8288a180f4d4c77a0a8324c83046cb97678b69acc5147d94d0",
+        "12": "2f922bedeb82e0c717906fafd6b1b9415a96dfc0be08f04d350b91a949a65a80",
+        "13": "1a34da0278dd48cf3a2deff8d7014814f6c1fa0d0953970ec4e843ea1fcf766d",
+        "14": "8a6135789f97c99b6695c3634db7676683126bff5d0d9995451f0da8f8c3037b",
+        "15": "ae3de6e9de0f2118fa32daad373860f3baea3ac56520947831e3f85f9fb108c8",
+        "16": "52d7135786cd17bd60cc8ebaa3623bc65cf82c8e2db652acfb45e9c0daeb5d7b",
+        "17": "da437136cef74e6375f988fa2f448fab75380d48e8dda14add214da52bf271f1",
+        "18": "0b135771b7b2d606698ca52fd314e47f3cfc77203e1531835464e6768dbc5ac4",
+        "19": "6f9f43157a8757acf8d721e8134e0c15915e0becb9c93f0f54acb26619bd60b6",
+        "20": "902c3ac2c27a16d468ff2381cec11c9ad135b7c135fb0b6b39645d15e7cd7f2c",
+        "21": "e3d46189906b6688c5491294de8ecc0efcf92d5e7c9b8028e4f5fe50b5d19469",
+        "22": "0926b979424b41ec3db6fde45db98f721caa17eae4736fc5365a06860ab8a4e3",
+        "23": "87650231f42a41e9f54be21b488b7ac43f7d0e277fd2a9467ebff107cc89abc5",
+        "24": "fc6291ae27f131a3b131f2f58d7b89c36258256af2bd87fa3b329ba9034c9eef",
+        "25": "2164a67382e19656cbed910072221082cbfb48171c7d6b59a6321e2bf362b615",
+        "26": "403f68b1f41db4847eb2fe16ca2d887fe6e41599784363ed15a04c4fdcd19cf3",
+        "27": "7374aa33b5dfdd83c6e2d54fa92ba5e9bc3ce96f7e46e11cec0b4c96a5ce23c6",
+        "28": "4d8cd5a30160f36625288c3f14d8d81dbc695effa7606c73881267fef7843eb2",
+        "29": "e872a0221e7f4a18c3a659c32ed60909ebb0ea5adb2f2b2ab0d113e488a18573"
+      },
+      "red_gru": {
+        "0": "b7cc5325fdc520d4756102877c2b831ded92601e7c8576662a9d18ac9f30e9a3",
+        "1": "f41a68e2e343fc1ee20284445330064d49092f21a9a0fbc53414925fafa694a5",
+        "2": "957e26820e964405f7004eefefcb346dfd10c509c9310e48b875a927c71a74a2",
+        "3": "d3acfc63c96ac4640ecb03ede9d81c612ecccb45743271cbf889a9877ca6a0fc",
+        "4": "d8a5e8156d15b0418f8eee68eaa0982fd44b59e5ca0c25b22fe00705784e574c",
+        "5": "8cd45396784ea00e14ccf8eada81e5f57c0415a9271eeaa2f43e1930349c8113",
+        "6": "8be27fb59e4e6ac3e3132f0e3531cd380dd253590b3fed3cfc5bd1714ff79168",
+        "7": "c87125eb38956d38894fd8a8442c63b9f07803aff3531a05469a820054059cea",
+        "8": "ba6103c8b32139a9c9e8b852185c49788339ed7a010889d1633af7caf0308625",
+        "9": "b44495a063d793d721dea797f6d740677a1981e717026cecc2a93485aac14ede",
+        "10": "66e5f40cbe1a0fc9928281ab6e481af5fc322364ce95ae6ab0a9581acea29dd0",
+        "11": "f933f6ed9577e05c6b2955ce0c7ad577fcf979c072acbda0d9a8637498ab2e1d",
+        "12": "5880cf5ef7f9dd79e0e1458f1e71c3db26333cae416776d67c832810d1fbd180",
+        "13": "4af6a7d81bd2b8a8557b7d75961254ed5eddb5ee5c7b2707c435f16bc28995b3",
+        "14": "887a1f92590e652d0f6bb4497f433e383a02be7f9fd02b84959807d91f7b5dc7",
+        "15": "54a85452d7b59a51de7f8e4c319c5ca20873e10e83cd33dbfcc5607d7c85d991",
+        "16": "bef46ac9842b2b9ad29b7cf4653d0de9c77e805e156d82009e1dd672da758b6a",
+        "17": "d1cd79cc4ba77ddbed9becd9a7d367bc0e82c999ee49a1ff53f2cde96399accb",
+        "18": "ddef73dc68c39d1f5a0330fbbdef0cc3a8edd1151b8c7bc21667d58eb7be53e1",
+        "19": "06f741d881578f92e9ffd20eda9d00952ddd8595b4ef6f92f835c4b379eca849",
+        "20": "a05dbe5fa0d0a23c3a1a9996b308e4cd5fdb1abaf6c5f33e76a4b1935ed069e5",
+        "21": "6c973329291891c8a6ae22c649c88deacc6b71ec613b5b808dcd64a0dd21ef58",
+        "22": "12d5653fa4dfb6dfed2dc6a1252fbddee19b9789046d0d3f563f087b66cced8c",
+        "23": "490ec47c60803173f90ca6d399490e96087f15adca5b0227e11ae1fd59626e13",
+        "24": "692eda68bfdb40a7fc378450913e8a10524e71a1278ca83308a04d1a5d35500d",
+        "25": "988f439851ebc60162ecc824331dad687c5b827ee00c246a3589241d6e0e741c",
+        "26": "c1f2633e4a6a5bbb3325a8fa032663b8ca8aea636a9546d9d042da16321b3c08",
+        "27": "20aa79da51f37f9167f3c0c23d6643abf4b6db1a6be69ebb12933e78bf3867fb",
+        "28": "39375a0263822380bd7e5ec250f11273e3231e5b130f4de80919ead606295d29",
+        "29": "70c07d46f6e9df8e54350d8cf3ddc804bec7446716da6f8851956f25fa13f062"
+      }
+    }
+  }
+}

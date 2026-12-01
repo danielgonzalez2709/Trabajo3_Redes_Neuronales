@@ -254,9 +254,27 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-5.md`. T1–T10 salen del
 - **Verificado:** métricas recalculadas desde los 60 pronósticos y 60 `.pt` recargados con la serie truncada en cada origen (`alucinaciones/evidencias/AN-5/auditor_6_verificar_corrida.py`: SIN PROBLEMAS);
   cifras del analista recalculadas (`verificar_analista.py`).
 
-### 3.5 Valor del pronóstico (AN-7)
+### 3.5 Valor del pronóstico (AN-7) [DECIDIDO, Andrés, 1-dic]
 Para cada opción (punto, P90) y cada modelo (mejor red, mejor referencia): pasajeros sin atender = Σ max(0, y − capacidad
 ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva de costo total vs. razón costo_corto/costo_sobra.
+Prompt literal y respuestas: `alucinaciones/prompts/AN-7.md`. Código `src/m1_demanda/valor_pronostico.py`
+(`python -m src.m1_demanda.valor_pronostico --config configs/m1/valor_pronostico.yaml`, ≈ 7 min); salidas en `results/data/m1/valor_pronostico/`; texto del blog en `docs/aportes/valor_pronostico_m1.md`.
+- **G1** mejor red = `mejor_red.json`; mejor referencia = regresión (sin búsqueda ni selección en validación); además P50, P75, P95, MLP e ingenuo. **G2–G3** 40 planes de 30 días (total, por plan, por tramo y el de
+  2023-12-01); las fechas se repiten hasta en cinco planes.
+- **G4 (aclaración de unidades)** B = Σ max(0, f·y − despachos · cap_ef · ρ_r), en pasajeros que suben en origen: es la fórmula «Σ max(0, y − capacidad)» de esta spec con las unidades puestas. A = sin ρ_r («sin silla»), dato aparte.
+- **G5** sobrantes y faltantes por corredor y día con `flota_por_corredor` (una vez por corredor). **G6** costo = r·B + sobrantes; los faltantes no entran; r* exacto; si una opción domina no hay cruce; con r → 0 gana la de menos sobrantes.
+- **G7** frontera con las 5 opciones de cada modelo. **G8** 30 semillas (ddof = 1). **G9** separar el costo de elegir la red del de mantenerla. **G10–G12** archivos propios; nada de Camila se modifica; `por_ruta.csv`.
+
+| Promedio por plan | Sin atender (B) | Sin silla (A) | Sobrantes | Faltantes |
+|---|---|---|---|---|
+| GRU puntual (media de 30 semillas) | 15 820 | 63 | 242 | 411 |
+| GRU P90 (media de 30 semillas) | 863 | 0 | 1 666 | 36 |
+| Regresión puntual | 20 845 | 86 | 245 | 474 |
+| Regresión P90 | 3 789 | 1 | 1 041 | 76 |
+
+- r* punto→P90: regresión 0,047; GRU 0,095 (0,098 ± 0,021 por semilla). Opción más barata de la GRU: P75 para 0,037 < r < 0,212 y P90 para 0,212 < r < 2,19. Cada una con su mejor opción, la GRU cuesta menos en 30 de 30 semillas para r = 0,047, 0,1 y 1,
+  pero en 22 de 30 en r ≈ 0,16: alrededor del P90 de la regresión la ventaja casi desaparece.
+- Verificado: recálculos independientes del orquestador y del verificador-matematico (`alucinaciones/evidencias/AN-7/`). Si Camila cambia `operacion.yaml`, volver a correr (su SHA-256 está en `resumen.json`).
 
 ### 3.6 Exportación, demo y notebook (AN-8) [DECIDIDO, Andrés, 1-dic]
 Prompt literal y respuestas: `alucinaciones/prompts/AN-8.md`. X1–X12 salen del prompt; F1–F4 los precisan y mandan donde difieren.
@@ -284,7 +302,7 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-8.md`. X1–X12 salen del
 | AN-4 | Búsqueda Optuna (§3.4) | dom 29 | implementador (Sonnet) + analista-experimentos (Sonnet) | revisor-spec (Sonnet) + auditor-fugas (Opus) | `hpo_ensayos.json` con presupuesto y tiempo | ✅ (30-nov) |
 | AN-5 | 30 semillas + pronósticos de test (§3.4b) 🧠 | lun 30 | implementador-experto (Opus) + analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ✅ |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
-| AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |
+| AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ✅ |
 | AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ✅ |
 | AN-9 | Blog: redes de M1 y fundamentación de M1 (incluye las aclaraciones de A7) | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ⬜ |
 | AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ⬜ |
