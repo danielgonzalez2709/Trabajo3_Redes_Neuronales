@@ -420,3 +420,21 @@ def test_con_la_cache_real(tmp_path):
     s = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))["logistica"]
     assert s["n_parametros"] == 5 * 512 + 5 and s["n_configuraciones_busqueda"] == 10
     assert 0.2 < s["metricas"]["exactitud"]["media"] <= 1.0
+
+
+# ------------------------------------------------------------------------------------------------ validar_splits (compartida con JO-5)
+SPLITS = {"train": "train", "validacion": "validacion", "prueba": "prueba"}
+
+
+def test_validar_splits_acepta_los_tres_splits():
+    referencia.validar_splits(np.array(["train", "validacion", "prueba", "train"]), SPLITS)
+
+
+def test_validar_splits_falla_si_un_split_esta_vacio():
+    with pytest.raises(ValueError, match=r"el split 'prueba' está vacío"):
+        referencia.validar_splits(np.array(["train", "validacion", "train"]), SPLITS)
+
+
+def test_validar_splits_falla_con_un_split_fuera_de_los_esperados():
+    with pytest.raises(ValueError, match=r"fuera de .*'otro'"):
+        referencia.validar_splits(np.array(["train", "validacion", "prueba", "otro"]), SPLITS)

@@ -62,5 +62,488 @@
       "sha256_pesos": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
       "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e"
     }
+  },
+  "cnn_propia": {
+    "metricas": {
+      "exactitud": {
+        "media": 0.42581039755351685,
+        "desviacion": 0.05922780252613184,
+        "mejor": 0.5440366972477064,
+        "peor": 0.3073394495412844
+      },
+      "f1_macro": {
+        "media": 0.3821162131953036,
+        "desviacion": 0.06952806541850645,
+        "mejor": 0.5625969539345125,
+        "peor": 0.2597751471324098
+      },
+      "precision_macro": {
+        "media": 0.4892126228306322,
+        "desviacion": 0.1026905967568296,
+        "mejor": 0.6514363015898825,
+        "peor": 0.29395157516157144
+      },
+      "sensibilidad_macro": {
+        "media": 0.42672279441937844,
+        "desviacion": 0.05521157308449499,
+        "mejor": 0.5501513986294484,
+        "peor": 0.32711517784617233
+      }
+    },
+    "metricas_por_clase": {
+      "other_activities": {
+        "precision": {
+          "media": 0.2368240815299128,
+          "desviacion": 0.06425748152337574,
+          "mejor": 0.39166666666666666,
+          "peor": 0.0989010989010989
+        },
+        "sensibilidad": {
+          "media": 0.3148775894538607,
+          "desviacion": 0.1924335032561616,
+          "mejor": 0.7005649717514124,
+          "peor": 0.022598870056497175
+        },
+        "f1": {
+          "media": 0.24175081715805377,
+          "desviacion": 0.0955633438008296,
+          "mejor": 0.37606837606837606,
+          "peor": 0.0425531914893617
+        }
+      },
+      "safe_driving": {
+        "precision": {
+          "media": 0.5151204452623019,
+          "desviacion": 0.20264992375484894,
+          "mejor": 0.9272727272727272,
+          "peor": 0.0
+        },
+        "sensibilidad": {
+          "media": 0.3962962962962963,
+          "desviacion": 0.31296893527837677,
+          "mejor": 0.8968253968253969,
+          "peor": 0.0
+        },
+        "f1": {
+          "media": 0.3672064085483128,
+          "desviacion": 0.22418032453510603,
+          "mejor": 0.6607142857142857,
+          "peor": 0.0
+        }
+      },
+      "talking_phone": {
+        "precision": {
+          "media": 0.5927719948922763,
+          "desviacion": 0.3025597874622837,
+          "mejor": 1.0,
+          "peor": 0.0
+        },
+        "sensibilidad": {
+          "media": 0.38502202643171807,
+          "desviacion": 0.2824827646224991,
+          "mejor": 0.9515418502202643,
+          "peor": 0.0
+        },
+        "f1": {
+          "media": 0.37279920682973333,
+          "desviacion": 0.20221867606611504,
+          "mejor": 0.639344262295082,
+          "peor": 0.0
+        }
+      },
+      "texting_phone": {
+        "precision": {
+          "media": 0.5318152630948548,
+          "desviacion": 0.27552141069956243,
+          "mejor": 1.0,
+          "peor": 0.0
+        },
+        "sensibilidad": {
+          "media": 0.394134477825465,
+          "desviacion": 0.2760162465451552,
+          "mejor": 0.8240343347639485,
+          "peor": 0.0
+        },
+        "f1": {
+          "media": 0.3847084402168567,
+          "desviacion": 0.2221616942891902,
+          "mejor": 0.639269406392694,
+          "peor": 0.0
+        }
+      },
+      "turning": {
+        "precision": {
+          "media": 0.5695313293738149,
+          "desviacion": 0.20792300854092893,
+          "mejor": 0.9583333333333334,
+          "peor": 0.27319587628865977
+        },
+        "sensibilidad": {
+          "media": 0.6432835820895523,
+          "desviacion": 0.20471792046677503,
+          "mejor": 0.9154228855721394,
+          "peor": 0.11442786069651742
+        },
+        "f1": {
+          "media": 0.5441161932235619,
+          "desviacion": 0.11582196460089078,
+          "mejor": 0.7540229885057471,
+          "peor": 0.20444444444444446
+        }
+      }
+    },
+    "n_corridas": 30,
+    "semillas": [
+      2026,
+      2027,
+      2028,
+      2029,
+      2030,
+      2031,
+      2032,
+      2033,
+      2034,
+      2035,
+      2036,
+      2037,
+      2038,
+      2039,
+      2040,
+      2041,
+      2042,
+      2043,
+      2044,
+      2045,
+      2046,
+      2047,
+      2048,
+      2049,
+      2050,
+      2051,
+      2052,
+      2053,
+      2054,
+      2055
+    ],
+    "desviacion": "muestral (ddof = 1) sobre las corridas; mejor = máximo y peor = mínimo",
+    "n_parametros": 390181,
+    "n_parametros_congelados": 0,
+    "n_configuraciones_busqueda": 30,
+    "tiempo_total_s": 7534.3516685000095,
+    "tiempo": {
+      "busqueda_s": 4761.358548200001,
+      "busqueda_desglose": [
+        {
+          "archivo": "results/data/m2/hpo_ensayos.json",
+          "clave": "cnn_propia",
+          "n_configuraciones": 15,
+          "tiempo_s": 3419.6906971000008
+        },
+        {
+          "archivo": "results/data/m2/hpo_ensayos_cnn_propia_ronda1.json",
+          "clave": "cnn_propia",
+          "n_configuraciones": 15,
+          "tiempo_s": 1341.6678511
+        }
+      ],
+      "semillas_s": 2772.9931203000087,
+      "por_corrida_s": 92.43310401000029
+    },
+    "device": "cuda",
+    "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "memoria_max_cuda_mb": 961.97314453125,
+    "epocas": {
+      "parada": {
+        "media": 6.666666666666667,
+        "desviacion": 3.536346578947937,
+        "mejor": 16.0,
+        "peor": 1.0
+      },
+      "corridas": {
+        "media": 11.666666666666666,
+        "desviacion": 3.5363465789479376,
+        "mejor": 21.0,
+        "peor": 6.0
+      }
+    },
+    "modelo_final": {
+      "run_id": 0,
+      "semilla": 2026,
+      "regla": "fijada antes de ver resultados (run_id_final de la config); nunca se elige por prueba",
+      "archivo": "models/m2/cnn_propia.pt",
+      "sha256": "0c54efbaa380ad8dc9012441ca71c202d91be7ae5e4174f9976fe1bd77089f5a"
+    },
+    "hiperparametros": {
+      "bloques": 4,
+      "ancho_base": 32,
+      "aumento": "ninguno",
+      "optimizador": "adamw",
+      "lr": 0.0013229011988546843,
+      "weight_decay": 0.00017970251456573888,
+      "dropout": 0.263948245779351,
+      "lote": 32
+    },
+    "evidencia": {
+      "huella_particion": "e0a6b55a0ac2f80964a4dc71a1b0df747c5073d78eb3907454c0f28487747370",
+      "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e",
+      "sha256_imagenes_train_validacion": "ff061f712e5e269944b8f30f4dc62a7b601f99ab033abbba25e94234ffe663f6",
+      "n_imagenes_train_validacion": 6186,
+      "max_por_clase": null,
+      "sha256_imagenes_declarado": "97d8d51e2051aef039f3aceef52ce5ba9ee0d6811a7d918d60e431b98dfbfe2c",
+      "preprocesado": {
+        "tamano": 224,
+        "media": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "desviacion": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "huella_hiperparametros": "379c233502b36f67a8cac755c2f0213aa00e42fb499c7e0e171dd3bf3e6cf997",
+      "huella": "28be31287f34797ac6b8659af40477c5bc0fe7db9f233da93b2f34bbcce6b71e"
+    }
+  },
+  "ajuste_fino": {
+    "metricas": {
+      "exactitud": {
+        "media": 0.7281039755351681,
+        "desviacion": 0.02970715431029607,
+        "mejor": 0.7889908256880734,
+        "peor": 0.6724770642201835
+      },
+      "f1_macro": {
+        "media": 0.7353314728106708,
+        "desviacion": 0.026874840509903488,
+        "mejor": 0.7884532845557629,
+        "peor": 0.6826552089015059
+      },
+      "precision_macro": {
+        "media": 0.7818040958827781,
+        "desviacion": 0.026203861248789,
+        "mejor": 0.8287521128153319,
+        "peor": 0.7239620205837929
+      },
+      "sensibilidad_macro": {
+        "media": 0.738225511505808,
+        "desviacion": 0.027241686941422743,
+        "mejor": 0.7986758946088239,
+        "peor": 0.6860193919946435
+      }
+    },
+    "metricas_por_clase": {
+      "other_activities": {
+        "precision": {
+          "media": 0.4296994796552903,
+          "desviacion": 0.0659182920236109,
+          "mejor": 0.6044444444444445,
+          "peor": 0.34146341463414637
+        },
+        "sensibilidad": {
+          "media": 0.7806026365348399,
+          "desviacion": 0.07322996098946427,
+          "mejor": 0.903954802259887,
+          "peor": 0.5819209039548022
+        },
+        "f1": {
+          "media": 0.549394725311652,
+          "desviacion": 0.05154671238394206,
+          "mejor": 0.6766169154228856,
+          "peor": 0.47186932849364793
+        }
+      },
+      "safe_driving": {
+        "precision": {
+          "media": 0.78371634483605,
+          "desviacion": 0.07834472628585024,
+          "mejor": 0.8881987577639752,
+          "peor": 0.6313131313131313
+        },
+        "sensibilidad": {
+          "media": 0.5103174603174602,
+          "desviacion": 0.09375904053681063,
+          "mejor": 0.6944444444444444,
+          "peor": 0.2896825396825397
+        },
+        "f1": {
+          "media": 0.6101565651321416,
+          "desviacion": 0.066904731287853,
+          "mejor": 0.7002012072434608,
+          "peor": 0.4306784660766962
+        }
+      },
+      "talking_phone": {
+        "precision": {
+          "media": 0.929708110230445,
+          "desviacion": 0.06281390419230241,
+          "mejor": 0.9900990099009901,
+          "peor": 0.7725631768953068
+        },
+        "sensibilidad": {
+          "media": 0.8560939794419973,
+          "desviacion": 0.06897142817790808,
+          "mejor": 0.9559471365638766,
+          "peor": 0.7224669603524229
+        },
+        "f1": {
+          "media": 0.8878432428224282,
+          "desviacion": 0.037202926178174264,
+          "mejor": 0.9379310344827586,
+          "peor": 0.7780320366132724
+        }
+      },
+      "texting_phone": {
+        "precision": {
+          "media": 0.9125977456260774,
+          "desviacion": 0.0695024374323932,
+          "mejor": 0.9869281045751634,
+          "peor": 0.7482758620689656
+        },
+        "sensibilidad": {
+          "media": 0.6927038626609442,
+          "desviacion": 0.09668468261456788,
+          "mejor": 0.9313304721030042,
+          "peor": 0.4678111587982833
+        },
+        "f1": {
+          "media": 0.7808244174814795,
+          "desviacion": 0.05533231148844312,
+          "mejor": 0.8828828828828829,
+          "peor": 0.6337209302325582
+        }
+      },
+      "turning": {
+        "precision": {
+          "media": 0.8532987990660286,
+          "desviacion": 0.10481238035277457,
+          "mejor": 0.9877300613496932,
+          "peor": 0.6199261992619927
+        },
+        "sensibilidad": {
+          "media": 0.8514096185737977,
+          "desviacion": 0.025925135398722363,
+          "mejor": 0.9154228855721394,
+          "peor": 0.8009950248756219
+        },
+        "f1": {
+          "media": 0.8484384133056533,
+          "desviacion": 0.0538161385908599,
+          "mejor": 0.896,
+          "peor": 0.711864406779661
+        }
+      }
+    },
+    "n_corridas": 30,
+    "semillas": [
+      2026,
+      2027,
+      2028,
+      2029,
+      2030,
+      2031,
+      2032,
+      2033,
+      2034,
+      2035,
+      2036,
+      2037,
+      2038,
+      2039,
+      2040,
+      2041,
+      2042,
+      2043,
+      2044,
+      2045,
+      2046,
+      2047,
+      2048,
+      2049,
+      2050,
+      2051,
+      2052,
+      2053,
+      2054,
+      2055
+    ],
+    "desviacion": "muestral (ddof = 1) sobre las corridas; mejor = máximo y peor = mínimo",
+    "n_parametros": 11179077,
+    "n_parametros_congelados": 0,
+    "n_configuraciones_busqueda": 10,
+    "tiempo_total_s": 4879.029169699997,
+    "tiempo": {
+      "busqueda_s": 1001.9409373999997,
+      "busqueda_desglose": [
+        {
+          "archivo": "results/data/m2/hpo_ensayos.json",
+          "clave": "ajuste_fino",
+          "n_configuraciones": 10,
+          "tiempo_s": 1001.9409373999997
+        }
+      ],
+      "semillas_s": 3877.088232299997,
+      "por_corrida_s": 129.2362744099999
+    },
+    "device": "cuda",
+    "dispositivo": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "memoria_max_cuda_mb": 691.537109375,
+    "epocas": {
+      "parada": {
+        "media": 6.933333333333334,
+        "desviacion": 2.887945616707051,
+        "mejor": 12.0,
+        "peor": 1.0
+      },
+      "corridas": {
+        "media": 11.7,
+        "desviacion": 2.520946729661915,
+        "mejor": 15.0,
+        "peor": 6.0
+      }
+    },
+    "modelo_final": {
+      "run_id": 0,
+      "semilla": 2026,
+      "regla": "fijada antes de ver resultados (run_id_final de la config); nunca se elige por prueba",
+      "archivo": "models/m2/ajuste_fino.pt",
+      "sha256": "c27cad1da6663544f64a3aaf33d99a6ea02e2f8afbef0b39bc93cf2605571ebc"
+    },
+    "hiperparametros": {
+      "descongelar": "todo",
+      "aumento": "fuerte",
+      "optimizador": "adamw",
+      "lr": 0.00018896081802686018,
+      "factor_lr_cabeza": 4.60207454799237,
+      "weight_decay": 6.172344607295385e-05,
+      "dropout": 0.23446688943904742,
+      "lote": 32
+    },
+    "evidencia": {
+      "huella_particion": "e0a6b55a0ac2f80964a4dc71a1b0df747c5073d78eb3907454c0f28487747370",
+      "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e",
+      "sha256_imagenes_train_validacion": "ff061f712e5e269944b8f30f4dc62a7b601f99ab033abbba25e94234ffe663f6",
+      "n_imagenes_train_validacion": 6186,
+      "max_por_clase": null,
+      "sha256_imagenes_declarado": "97d8d51e2051aef039f3aceef52ce5ba9ee0d6811a7d918d60e431b98dfbfe2c",
+      "preprocesado": {
+        "tamano": 224,
+        "media": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "desviacion": [
+          0.229,
+          0.224,
+          0.225
+        ]
+      },
+      "sha256_pesos": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "huella_hiperparametros": "8356735df656bceb9c0145fed3fb0dfebfd4a31101ee305a315411ba3608b42b",
+      "huella": "dd8186da5d95cb185dfc5248d0fcace6f28b5c533916016ba5111fa226da9eca"
+    }
   }
 }

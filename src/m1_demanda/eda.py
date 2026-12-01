@@ -15,8 +15,8 @@ Reglas que respeta:
   `resultado` = «falta el calendario de CA-1». Las vacaciones escolares usan la columna de la ciudad de origen de cada ruta.
 - Los veredictos son `pendiente` hasta modelar (§5.12, sección 7): el resultado descriptivo va en `resultado`/`evidencia`.
 
-Parámetros propuestos para un bloque `eda:` de `configs/m1/datos.yaml` (el archivo es de Daniel; mientras no exista el
-bloque se usan `PARAMETROS_POR_DEFECTO`): ver ese diccionario.
+Parámetros: el bloque `eda:` de `configs/m1/datos.yaml` (agregado por Camila el 29-nov) sobrescribe
+`PARAMETROS_POR_DEFECTO`; hoy tiene los mismos valores (`tests/test_notebooks_m1.py` lo exige). Se cambian con `--set eda.<clave>`.
 """
 
 from __future__ import annotations
@@ -344,12 +344,17 @@ def descomposicion(diaria: pd.DataFrame, inicio: str) -> tuple[pd.DataFrame, pd.
       linealmente en log(1 + y) para poder descomponer; el número de días imputados se reporta (con `inicio` en
       2021-06-01 deberían ser 0).
     - Los días `anomalo` se dejan tal cual; el STL interno es robusto (`robust=True`) y los pondera menos.
-    - Se exigen al menos dos ciclos del periodo más largo (`2 × ANUAL` observaciones).
-    - El componente anual es PERIÓDICO (`VENTANAS_MSTL`, grado 0): con la ventana por defecto de statsmodels el residuo
-      se anulaba porque el componente seguía el ruido. Con ~2-3 ciclos anuales (observaciones / `ANUAL`) cada día del año se estima con
-      2-3 puntos, así que la «fuerza anual» sale sesgada hacia arriba (con ruido blanco y sin ciclo anual, ~0,4) y la
-      tendencia (ventana > 365 por exigencia de STL) no recoge la recuperación de 2021. No leer `fuerza_anual` ni `anual`
-      como estacionalidad confirmada; la evidencia directa es el perfil mensual de años completos y su consistencia.
+    - Se exigen más de dos ciclos del periodo más largo (`2 × ANUAL + 1` observaciones; con `2 × ANUAL` statsmodels
+      descarta el periodo anual).
+    - Los dos componentes estacionales se estiman con grado 0 (`VENTANAS_MSTL`): con la ventana por defecto de statsmodels
+      el residuo se anulaba porque el componente seguía el ruido. Con `robust=True` los pesos robustos rompen la periodicidad
+      exacta: el componente anual NO es periódico y absorbe días atípicos (p. ej. Sogamoso→Bogotá 2023-05-21; sin los días
+      en que se aparta de su valor un año antes o después, la fuerza anual de esa ruta baja de 0,836 a 0,377). Con ~2-3 ciclos
+      anuales (observaciones / `ANUAL`) cada día del año se estima con 2-3 puntos, así que la «fuerza anual» sale sesgada
+      hacia arriba (con ruido blanco y esta configuración robusta, ~0,15 en promedio, entre 0,07 y 0,22; sin pesos robustos,
+      ~0,4; `alucinaciones/evidencias/CA-10/experimento_mstl_ruido_salida.txt`) y la tendencia (ventana > 365 por exigencia
+      de STL) no recoge la recuperación de 2021. No leer `fuerza_anual` ni `anual` como estacionalidad confirmada; la
+      evidencia directa es el perfil mensual de años completos y su consistencia.
 
     Devuelve (componentes por ruta y día, resumen por ruta). Observado = tendencia + semanal + anual + residuo.
     """
@@ -364,10 +369,11 @@ def descomposicion(diaria: pd.DataFrame, inicio: str) -> tuple[pd.DataFrame, pd.
         rejilla = pd.date_range(g.index.min(), g.index.max(), freq="D")
         if len(rejilla) != len(g):
             raise ValueError(f"{ruta}: la serie tiene huecos de fecha (contrato §5.1: sin huecos)")
-        if len(g) < 2 * ANUAL:
+        if len(g) <= 2 * ANUAL:
+            # statsmodels descarta todo periodo >= nobs / 2: con exactamente 2 × ANUAL se perdería el componente anual
             raise ValueError(
-                f"{ruta}: {len(g)} observaciones desde {inicio}; MSTL con periodo {ANUAL} exige al menos "
-                f"{2 * ANUAL} (dos ciclos)"
+                f"{ruta}: {len(g)} observaciones desde {inicio} (eda.inicio_analisis); MSTL con periodo {ANUAL} exige "
+                f"al menos {2 * ANUAL + 1} (más de dos ciclos); adelante `eda.inicio_analisis`"
             )
         y = np.log1p(g["pasajeros"].astype(float))
         sin = g["sin_registro"].to_numpy()

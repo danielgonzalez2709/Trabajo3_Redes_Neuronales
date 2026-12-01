@@ -1,6 +1,6 @@
 ## Reproducibilidad
 
-<!-- borrador DA-9a (redactor-tecnico, Sonnet); pendiente de revisión de Daniel (DA-9). Describe lo que funciona al 2026-11-24; lo que falta está marcado con «pendiente». -->
+<!-- DA-9 (Daniel). Borrador DA-9a de redactor-tecnico (Sonnet), actualizado el 2026-11-30 con los comandos de los tres módulos. -->
 
 El enunciado exige un repositorio que se pueda clonar y ejecutar sin depender de internet ni de servicios externos. Esta sección
 dice cómo instalar el entorno, qué comandos funcionan hoy, cómo se fijan las semillas, qué datos van en el repositorio y cómo se
@@ -36,23 +36,44 @@ python3.12 -m venv .venv
 En macOS la rueda de PyPI ya es de CPU y el primer `pip` se puede omitir. Con GPU NVIDIA es opcional reinstalar torch desde
 pytorch.org; las demos están pensadas para CPU. La aplicación web necesita Node 22.
 
-### Comandos que funcionan hoy
+### Comandos
 
-```bash
-.venv\Scripts\python run.py --help                              # lista de subcomandos
-.venv\Scripts\python -m pytest -q                               # pruebas
-.venv\Scripts\python -m mkdocs build --strict -f blog/mkdocs.yml   # este reporte
-.venv\Scripts\python -m src.m1_demanda.sintetico                # serie sintética de M1 (solo desarrollo)
-.venv\Scripts\python run.py m1-datos --config configs/m1/datos.yaml   # crudo → data/processed/m1 (sin red)
-npm --prefix app ci && npm --prefix app run dev                 # la app en http://localhost:3000
-```
+Todo se corre desde la raíz del repositorio con `run.py`. Cada comando lee una configuración de `configs/`, imprime la
+configuración resuelta y el tiempo total. Los parámetros se cambian con `--set clave.subclave=valor` (repetible) o en el archivo
+de `configs/`, sin editar código, y una clave inexistente es un error. [[tab:repro-comandos]] lista los comandos que existen al
+30 de noviembre de 2026. Un subcomando cuyo módulo aún no existe responde `pendiente: <dueño> (<tarea>)` y sale con código 2.
 
-`mkdocs build` imprime un aviso informativo de Material sobre MkDocs 2.0 que se silencia con `NO_MKDOCS_2_WARNING=1`. Los
-parámetros de cada comando se cambian con `--set clave.subclave=valor` (repetible) o en su archivo de `configs/`, sin editar
-código; una clave inexistente es un error. Cada comando imprime la configuración resuelta y el tiempo total. Un subcomando cuyo
-módulo aún no existe responde `pendiente: <dueño> (<tarea>)` y sale con código 2.
+::: tabla repro-comandos
+Título: Comandos para reproducir cada parte del trabajo
+Fuente: `README.md`, `src/comun/cli.py` y el encabezado de cada archivo de `configs/`.
 
-<!-- pendiente: comandos de M1 (modelos, búsqueda, operación), M2 y M3 con su demo de menos de 2 minutos: los habilita cada dueño al entregar su tarea (tabla de comandos del README). -->
+| Parte | Comando | Qué produce |
+|---|---|---|
+| Común | `run.py --help` · `pytest -q` · `mkdocs build --strict -f blog/mkdocs.yml` | Lista de subcomandos, pruebas y este reporte |
+| M1 datos | `run.py m1-datos --config configs/m1/datos.yaml` | Series en `data/processed/m1/` (sin red, desde `data/raw/m1/`) |
+| M1 descriptivo | `run.py m1-eda --config configs/m1/datos.yaml` | `results/data/m1/eda/` y sus figuras |
+| M1 referencias | `python -m src.m1_demanda.referencia --config configs/m1/referencia.yaml` | Ingenuo estacional y regresión con calendario |
+| M1 evaluación | `python -m src.m1_demanda.evaluacion --config configs/m1/evaluacion.yaml` | `results/data/m1/evaluacion/` |
+| M1 operación | `run.py m1-operacion --config configs/m1/operacion.yaml` | `results/data/m1/operacion/` |
+| M1 redes | `run.py m1 --config configs/m1/demo.yaml` (demo) o `base.yaml` | Pendiente: AN-4 y AN-5 |
+| M2 datos | `run.py m2-datos --config configs/m2/datos.yaml` y luego `--config configs/m2/particion.yaml` | Imágenes 224×224 y partición por grupos |
+| M2 descriptivo | `run.py m2-eda --config configs/m2/eda.yaml` | `results/data/m2/eda/` |
+| M2 modelos | `run.py m2 --config configs/m2/<archivo>.yaml` con `referencia`, `cnn_propia`, `ajuste_fino`, `semillas_cnn_propia` o `semillas_ajuste_fino` | Logística, búsquedas y 30 semillas de cada red (`results/data/m2/`) |
+| M3 datos | `run.py m3-datos --config configs/m3/datos.yaml` | `data/processed/m3/` y partición |
+| M3 descriptivo | `run.py m3-eda --config configs/m3/eda.yaml` | `results/data/m3/eda/` |
+| M3 modelos | `run.py m3-hpo --config configs/m3/hpo.yaml` · `run.py m3 --config configs/m3/base.yaml` (o `demo.yaml`) | Búsqueda, 30 semillas y negocio (`results/data/m3/`) |
+| App | `run.py export` · `npm --prefix app ci` · `npm --prefix app run dev` | Archivos de `app/public/model/` y la app en `http://localhost:3000` |
+| Notebooks | `run.py notebooks` | `notebooks/*.ipynb` ejecutados |
+:::
+
+Las demos están pensadas para la sustentación y no pisan lo versionado: escriben en carpetas `*_demo/`, que están en
+`.gitignore`. La de M3 (`configs/m3/demo.yaml`) tarda unos 23 s en CPU. El notebook `00_sustentacion` corre una celda por
+módulo y redirige la salida a una carpeta temporal. Las corridas completas son más largas: la de M3 con `base.yaml` tarda unos
+145 s en CPU, y las 30 semillas del ajuste fino de M2 tardaron 3 877 s en una GPU RTX 3050 Ti (`results/data/m2/summary.json`).
+
+<!-- pendiente: demo de M1 (AN-5) y de M2 (configs/m2/demo.yaml, José) con su tiempo medido en CPU. -->
+
+`mkdocs build` imprime un aviso informativo de Material sobre MkDocs 2.0 que se silencia con `NO_MKDOCS_2_WARNING=1`.
 
 ### Semillas
 
@@ -61,9 +82,9 @@ La semilla efectiva de cada corrida es `base_seed + run_id` (`src/comun/seeds.py
 `random` con `fijar_semillas(seed)` y recibe el generador de numpy de esa misma semilla, de modo que todo lo aleatorio de una
 corrida sale de un único número. Cada resultado documenta la semilla efectiva. La configuración final de cada red se entrena con
 30 semillas (`base_seed + 0` a `base_seed + 29`, núcleo §6). La construcción de las series de M1 no usa números aleatorios: su
-configuración (`configs/m1/datos.yaml`) no tiene `base_seed`.
-
-<!-- pendiente: `base_seed` de cada módulo (lo declara cada dueño en su config) -->
+configuración (`configs/m1/datos.yaml`) no tiene `base_seed`. El resto de módulos declara su `base_seed` en su configuración:
+2026 en M1 (`configs/m1/base.yaml`) y en M2 (`configs/m2/`), y 0 en M3 (`configs/m3/base.yaml`). Las particiones de M2 y M3
+usan la semilla fija 2026, y sus huellas quedan en los archivos de `results/data/m2/particion/` y `results/data/m3/particion/`.
 
 ### Datos: qué va en el repositorio y cómo se reconstruyen
 
@@ -75,9 +96,14 @@ se versionan (son pesados); su origen queda registrado en `data/fuentes.md` con 
 | Series diarias de las 6 rutas, detalle por tipo de despacho y clase, marcas de anómalos, rutas, resumen, DIVIPOLA, conteo de registros | `data/processed/m1/` | Sí |
 | Ficha, calidad y diccionario de M1 | `results/data/m1/eda/` | Sí |
 | Descargas mensuales de las 6 rutas (36 archivos `AAAA-MM.parquet`) y metadatos de la fuente | `data/raw/m1/` | No (se reconstruyen) |
+| 7 276 imágenes 224×224 de M2, su partición y su calidad (unos 114 MB) | `data/processed/m2/` | Sí |
+| Usuarios, destinos e interacciones procesados de M3 | `data/processed/m3/` | Sí |
+| Modelos entrenados (pesos de la semilla final de cada red y referencias) | `models/m2/`, `models/m3/` | Sí |
+| Crudos de M2 (Mendeley) y de M3 (Kaggle) | `data/raw/m2/`, `data/raw/m3/` | No (se descargan con su SHA-256) |
 
-Para reconstruir M1 desde la fuente hace falta red, y solo para este paso. `scripts/descargar_m1.py` es el único código del
-proyecto que usa internet:
+Para reconstruir los datos desde la fuente hace falta red, y solo para ese paso: `scripts/descargar_m1.py`,
+`scripts/descargar_m2.py` y `scripts/descargar_pesos_m2.py` (pesos preentrenados de ResNet-18) son el único código del proyecto
+que usa internet. El crudo de M3 se descarga a mano desde Kaggle (`data/fuentes.md`). Para M1:
 
 ```bash
 .venv\Scripts\python scripts/descargar_m1.py divipola
@@ -112,7 +138,11 @@ prueba de que los experimentos no usan la red (`tests/test_no_network.py`).
 
 ### Lo que falta por verificar
 
-Al 2026-11-24 aún no se ha probado el clon limpio en una máquina distinta a la de desarrollo ni existen las demos de los modelos; esos puntos se completan al cierre.
+Al 30 de noviembre de 2026 todavía faltan cuatro cosas:
 
-<!-- pendiente: clon limpio en una máquina distinta a la de desarrollo (JJ-11), demos de cada módulo en menos de 2 minutos medidas en CPU, modelos entrenados guardados para que la app y las figuras no reentrenen, e historial de commits de las cinco cuentas. Hoy no existen todavía. -->
-<!-- pendiente: enlaces definitivos a la aplicación publicada y al video promocional -->
+- Probar el clon limpio en una máquina distinta a la de desarrollo (JJ-11).
+- Correr las redes de M1 y medir su demo (AN-4 y AN-5).
+- Crear la demo de M2 en CPU (`configs/m2/demo.yaml`).
+- Agregar el enlace al video promocional (DA-10).
+
+`tests/test_no_network.py` comprueba que los comandos sin configuración no usan la red y no escriben en lo versionado.

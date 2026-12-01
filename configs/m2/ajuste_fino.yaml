@@ -1,0 +1,96 @@
+# M2 — ajuste fino de ResNet-18 (ImageNet): búsqueda Optuna (JO-5; docs/spec/partes/jose.md §3.3, D1–D9; Anexo M2, tarea 5).
+# Uso: .venv/Scripts/python run.py m2 --config configs/m2/ajuste_fino.yaml [--set busqueda.n_ensayos=2 --set entrenamiento.epocas_max=2]
+#      Solo busca (validación); NO toca prueba. Las 30 semillas y la evaluación en prueba son JO-6.
+#      DEMO EN CPU (≈ 20–30 s medidos con device=cpu; < 2 min): submuestreo + 2 ensayos + 2 épocas, y TODAS las salidas
+#      (incluida salida.config_destino, que si no pisaría esta config) redirigidas a una copia en results/data/m2_demo/:
+#        mkdir -p results/data/m2_demo && cp configs/m2/ajuste_fino.yaml results/data/m2_demo/
+#        .venv/Scripts/python run.py m2 --config configs/m2/ajuste_fino.yaml --set device=cpu --set entrada.max_por_clase=20 \
+#          --set busqueda.n_ensayos=2 --set entrenamiento.epocas_max=2 --set salida.carpeta=results/data/m2_demo \
+#          --set salida.config_destino=results/data/m2_demo/ajuste_fino.yaml
+#      entrada.max_por_clase (null en lo versionado) NUNCA se usa en la búsqueda real.
+# Todo parámetro vive aquí; src/m2_conduccion/{redes,aumentos,entrenamiento,busqueda}.py no fijan ninguno.
+
+etapa: busqueda                  # D9
+familia: ajuste_fino             # clave en hpo_ensayos.json y nombre de arquitectura/<modelo>.json y curvas/<modelo>.json
+device: auto                     # D8
+
+entrada:                         # D1 (igual que cnn_propia.yaml y que la logística de JO-4)
+  carpeta: data/processed/m2
+  indice: indice.csv
+  procesado: results/data/m2/eda/procesado.json
+  resumen_particion: results/data/m2/particion/resumen.json
+  clases: [other_activities, safe_driving, talking_phone, texting_phone, turning]
+  splits: {train: train, validacion: validacion, prueba: prueba}
+  max_por_clase: null            # null = todas (búsqueda REAL); solo la demo en CPU lo usa (ver arriba)
+  tamano: 224
+  media: [0.485, 0.456, 0.406]
+  desviacion: [0.229, 0.224, 0.225]
+
+modelo:                          # D3 (y D1 de JO-4): ResNet-18 con los pesos locales; ruta y SHA-256 se validan antes de cargar
+  red: resnet18
+  pesos: data/raw/m2/pesos/resnet18-f37072fd.pth
+  sha256_pesos: f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec
+
+aumentos:                        # D4: idéntico a cnn_propia.yaml
+  relleno: reflection
+  suave:
+    prob_volteo: 0.5             # probabilidad del volteo horizontal
+    escala_min: 0.8
+    rotacion_grados: 10
+    brillo: 0.2
+    contraste: 0.2
+  fuerte:
+    prob_volteo: 0.5
+    escala_min: 0.6
+    rotacion_grados: 20
+    brillo: 0.4
+    contraste: 0.4
+
+espacio:                         # D3, D5, D6
+  descongelar: {tipo: categorico, valores: [layer4, layer3+layer4, todo]}   # D3
+  aumento: {tipo: categorico, valores: [ninguno, suave, fuerte]}            # D4
+  optimizador: {tipo: categorico, valores: [adamw, sgd]}                    # D5
+  lr:                            # D6: lr de la base (lo descongelado de la ResNet-18), condicionado al optimizador
+    adamw: {min: 1.0e-5, max: 1.0e-3, log: true}
+    sgd: {min: 1.0e-4, max: 1.0e-2, log: true}
+  # D5/D6: lr de la cabeza = factor × lr de la base; factor en log [1, 10] (DECIDIDO, José, 29-nov).
+  factor_lr_cabeza: {tipo: real, min: 1.0, max: 10.0, log: true}
+  weight_decay: {tipo: real, min: 1.0e-6, max: 1.0e-3, log: true}
+  dropout: {tipo: real, min: 0.0, max: 0.5, log: false}
+  lote: {tipo: categorico, valores: [32, 64]}
+
+entrenamiento:
+  epocas_max: 15                 # D6
+  paciencia: 5
+  momento_sgd: 0.9
+  lote_evaluacion: 128
+  amp: true                      # D8
+
+busqueda:
+  criterio: f1_macro
+  n_ensayos: 10                  # D6 = n_configuraciones_busqueda
+  semilla_sampler: 2026
+  fraccion_borde: 0.10
+
+semillas:
+  base_seed: 2026
+
+salida:
+  carpeta: results/data/m2       # hpo_ensayos.json (clave `ajuste_fino`; no borra `cnn_propia`), arquitectura/ y curvas/
+  config_destino: configs/m2/ajuste_fino.yaml
+
+# D9: la mejor configuración se copia aquí (patrón de M3) para que JO-6 la consuma con `hiperparametros_desde: config`.
+# TODO(dato-faltante): se llena al correr la búsqueda completa (aún no corrida; JO-5 solo entrega el código y una prueba de humo).
+hiperparametros_desde: config
+# >>> hiperparametros elegidos por la búsqueda (no editar a mano; los reescribe busqueda.py)
+# ensayo 7 de 10: F1 macro de validación 0.8260
+hiperparametros:
+  descongelar: todo
+  aumento: fuerte
+  optimizador: adamw
+  lr: 0.00018896081802686018
+  factor_lr_cabeza: 4.60207454799237
+  weight_decay: 6.172344607295385e-05
+  dropout: 0.23446688943904742
+  lote: 32
+# <<< fin de los hiperparametros elegidos

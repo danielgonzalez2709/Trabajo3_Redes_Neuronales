@@ -91,3 +91,20 @@ anomalos:
 # participación en los pasajeros de una ruta cambie más de estos puntos porcentuales entre dos años del periodo.
 calidad:
   cambio_composicion_pp: 10.0
+
+# Descriptivo (`run.py m1-eda`, notebook 01): mismos valores que los de por defecto de `src/m1_demanda/eda.py`.
+eda:
+  inicio_analisis: "2021-06-01"   # primer día de la descomposición y los perfiles (evita mayo-2021 casi vacío); ≥ 731 días hasta el final
+  ultimo_origen_test: "2023-12-01"   # último origen de pronóstico del arnés (núcleo §5.3)
+  ventana_calendario_dias: 42     # efecto de calendario: cada día marcado se compara con el mismo día de la semana a ±estos días sin marca
+  min_vecinos_calendario: 2       # mínimo de días vecinos sin marca para calcular ese efecto
+  salto_transito:                 # hallazgo del salto del tránsito (spec de Camila §3.0)
+    ruta_id: "11001-15759"        # ruta donde se mide el salto
+    mes: "2022-11"                # mes del salto
+    meses_comparacion: 6          # meses anteriores con que se compara
+  microbus:                       # hallazgo de la clase MICROBUS que desaparece
+    ruta_id: "11001-76001"        # ruta observada
+    clase: "MICROBUS"             # clase de vehículo
+    anio: 2023                    # año en que se revisa su participación
+  asimetria_clases:               # hallazgo de asimetría de clases entre sentidos
+    rutas: ["52001-52356", "52356-52001"]   # rutas comparadas

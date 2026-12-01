@@ -1,0 +1,160 @@
+{
+  "tipo": "ResNet18Ajuste",
+  "entrada": [
+    3,
+    224,
+    224
+  ],
+  "salida": [
+    5
+  ],
+  "forma_mapas": [
+    512,
+    7,
+    7
+  ],
+  "capas": [
+    {
+      "nombre": "base.conv1",
+      "tipo": "Conv2d",
+      "forma_salida": [
+        64,
+        112,
+        112
+      ],
+      "activacion": "ninguna",
+      "parametros": 9408,
+      "entrenables": 9408
+    },
+    {
+      "nombre": "base.bn1",
+      "tipo": "BatchNorm2d",
+      "forma_salida": [
+        64,
+        112,
+        112
+      ],
+      "activacion": "ninguna",
+      "parametros": 128,
+      "entrenables": 128
+    },
+    {
+      "nombre": "base.relu",
+      "tipo": "ReLU",
+      "forma_salida": [
+        64,
+        112,
+        112
+      ],
+      "activacion": "relu",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "base.maxpool",
+      "tipo": "MaxPool2d",
+      "forma_salida": [
+        64,
+        56,
+        56
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "base.layer1",
+      "tipo": "Sequential",
+      "forma_salida": [
+        64,
+        56,
+        56
+      ],
+      "activacion": "relu",
+      "parametros": 147968,
+      "entrenables": 147968
+    },
+    {
+      "nombre": "base.layer2",
+      "tipo": "Sequential",
+      "forma_salida": [
+        128,
+        28,
+        28
+      ],
+      "activacion": "relu",
+      "parametros": 525568,
+      "entrenables": 525568
+    },
+    {
+      "nombre": "base.layer3",
+      "tipo": "Sequential",
+      "forma_salida": [
+        256,
+        14,
+        14
+      ],
+      "activacion": "relu",
+      "parametros": 2099712,
+      "entrenables": 2099712
+    },
+    {
+      "nombre": "base.layer4",
+      "tipo": "Sequential",
+      "forma_salida": [
+        512,
+        7,
+        7
+      ],
+      "activacion": "relu",
+      "parametros": 8393728,
+      "entrenables": 8393728
+    },
+    {
+      "nombre": "gap",
+      "tipo": "AdaptiveAvgPool2d(1)",
+      "forma_salida": [
+        512
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "dropout",
+      "tipo": "Dropout",
+      "forma_salida": [
+        512
+      ],
+      "activacion": "ninguna",
+      "parametros": 0,
+      "entrenables": 0
+    },
+    {
+      "nombre": "lineal",
+      "tipo": "Linear",
+      "forma_salida": [
+        5
+      ],
+      "activacion": "ninguna",
+      "parametros": 2565,
+      "entrenables": 2565
+    }
+  ],
+  "n_parametros": {
+    "entrenables": 11179077,
+    "totales": 11179077
+  },
+  "familia": "ajuste_fino",
+  "numero_ensayo": 7,
+  "hiperparametros": {
+    "descongelar": "todo",
+    "aumento": "fuerte",
+    "optimizador": "adamw",
+    "lr": 0.00018896081802686018,
+    "factor_lr_cabeza": 4.60207454799237,
+    "weight_decay": 6.172344607295385e-05,
+    "dropout": 0.23446688943904742,
+    "lote": 32
+  }
+}

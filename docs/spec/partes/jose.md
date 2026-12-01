@@ -117,7 +117,7 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
   Ampliación (José, 28-nov): la misma regla de ≤ 10 s se aplica a los otros dos formatos de nombre con hora que registra JO-1
   (`PATRONES_NOMBRE` de `datos.py`: 183 PNG `AAAA-MM-DDhh-mm-ss` y 11 `photo_AAAA-MM-DD_hh-mm-ss`, resolución de segundos).
 
-### 3.3 Modelos (JO-4, JO-5, JO-6) [PROPUESTO]
+### 3.3 Modelos (JO-4, JO-5, JO-6) [DECIDIDO]
 - Referencia: características de una red preentrenada **congelada** (en caché) + regresión logística multinomial (C con búsqueda
   pequeña, contada en el presupuesto).
   **[DECIDIDO, sesión principal por delegación de José, 29-nov] (JO-4).**
@@ -148,6 +148,71 @@ cuáles (F-36, C-4 de `JO-1_fuentes_m2.md`) y 178 conductores fotografiados dura
 - Búsqueda Optuna: CNN propia 15 y ajuste fino 10 ensayos [PROPUESTO]; 30 semillas finales en GPU; resolución y épocas fijadas
   para que quepa en el tiempo (se reporta).
 
+  **[DECIDIDO, José, 29-nov] (JO-5; Anexo M2, tarea 5: «optimicen arquitectura, aumento de datos, regularización, optimizador
+  y tasa de aprendizaje»).** Cómputo: RTX 3050 Ti Laptop de José (4 GB), torch 2.15.0+cu132.
+  - D1. Entrada: las 224×224 versionadas, RGB, escala 0–1, media/desviación de ImageNet (el `preprocesado` de `MetaM2`, el mismo
+    de la logística). Train/validación precargados una vez en memoria como uint8; aumentos en el dispositivo; `num_workers` = 0.
+  - D2. CNN propia: bloques conv3×3–BN–ReLU–maxpool 2×2; se buscan bloques ∈ {3, 4, 5} y ancho base ∈ {16, 32} (se duplica por
+    bloque); cabeza **GAP + dropout + lineal(5)**; la última conv queda accesible (mapas del ONNX en JO-9, CAM en JO-7).
+  - D3. Ajuste fino: ResNet-18 ImageNet con los pesos locales de JO-3/JO-4 (ruta y SHA-256 validados, sin internet); `fc` →
+    dropout + lineal(5) (el GAP ya es el de la red); se busca qué se descongela ∈ {`layer4`, `layer3+layer4`, `todo`}.
+  - D4. Aumento como hiperparámetro, **solo en train** (validación y prueba sin aumento): `aumento` ∈ {`ninguno`, `suave`,
+    `fuerte`}; `suave` = volteo horizontal + recorte redimensionado (escala 0,8–1) + rotación ±10° + brillo/contraste ±0,2;
+    `fuerte` = volteo + escala 0,6–1 + rotación ±20° + brillo/contraste ±0,4. El volteo se incluye (José): el artículo declara
+    volteos en el propio conjunto y `turning` no distingue lado; se declara que crea cabinas con volante a la derecha.
+  - D5. `CrossEntropyLoss` sobre logits (sin softmax previo); sin pesos por clase (razón 1,42, como JO-4). `optimizador` ∈
+    {`adamw`, `sgd` con momento 0,9}; en el ajuste fino, lr de la cabeza = factor × lr de la base (factor buscado).
+  - D6. Optuna TPE, `seed` = 2026; 15 ensayos (CNN propia) y 10 (ajuste fino) = `n_configuraciones_busqueda`. Criterio: **F1
+    macro de validación** (como JO-4). Rangos de lr **condicionados al optimizador** (corrección de la sesión principal: SGD
+    necesita un lr mayor): AdamW CNN log [1e-4, 3e-3], base del ajuste fino log [1e-5, 1e-3]; SGD CNN log [1e-3, 3e-2], base log
+    [1e-4, 1e-2]; factor del lr de la cabeza (ajuste fino) log [1, 10] (José, 29-nov: la cabeza nueva aprende más rápido que la
+    base preentrenada; < 1 no tiene sentido y el 1 se incluye para poder descubrir que no hace falta diferenciar);
+    `weight_decay` log [1e-6, 1e-3]; dropout [0, 0,5]; lote ∈ {32, 64}. Épocas máximas fijas (30 CNN, 15 ajuste
+    fino) con parada temprana por F1 macro de validación (paciencia 5). Todos los rangos en la config; si el mejor valor de un
+    hiperparámetro continuo queda en el borde, se declara.
+  - D7. Pesos ajustados solo con train; validación solo para elegir y para la parada temprana; **prueba no se toca en JO-5** (una
+    evaluación en JO-6/JO-7). Huella de la partición y del preprocesamiento en la `evidencia`.
+  - D8. Semillas con `src/comun/seeds.py`; `cudnn.deterministic` = True, `benchmark` = False; `device: auto`; AMP (fp16) en CUDA
+    para caber en 4 GB. Se registran dispositivo y tiempo (`tiempo_total_s` de la búsqueda).
+  - D9. `python run.py m2 --config configs/m2/cnn_propia.yaml` y `configs/m2/ajuste_fino.yaml` (`etapa: busqueda` en el despacho
+    de `experimento.py`). Salidas: `results/data/m2/hpo_ensayos.json` (§5.9; ambas familias), `arquitectura/<modelo>.json` y
+    `curvas/<modelo>.json` del mejor ensayo; la mejor configuración se copia a la config (`hiperparametros_desde: config`, patrón
+    de M3) para que JO-6 la consuma.
+  - D10. [DECIDIDO, José, 29-nov, tras la ronda 1] Ronda 1 (15 ensayos): CNN propia mejor F1 macro de validación 0,520 con lr de
+    SGD en el borde superior (0,027 de 3e-2), dropout en el piso natural (0) y la arquitectura mayor del espacio; ajuste fino
+    0,826 sin bordes. Ronda 2 solo para la CNN propia (15 ensayos más): lr de SGD log [1e-3, **1e-1**], `ancho_base` ∈ {16, 32,
+    **64**}, `epocas_max` **40**; dropout y bloques sin cambio (0 es piso natural; con 6 bloques el mapa final sería de 3×3,
+    demasiado grueso para el CAM). Presupuesto declarado de la CNN = **30 configuraciones** (15 + 15) frente a 10 del ajuste
+    fino; la ronda 1 se conserva en `results/data/m2/hpo_ensayos_cnn_propia_ronda1.json` y `{arquitectura,curvas}/cnn_propia_ronda1.json`.
+    Que la CNN esté «limitada por capacidad» es hipótesis (también caben datos escasos, entrenamiento corto u optimización).
+
+  **[DECIDIDO, José, 30-nov] (JO-6; Anexo, Regla de comparación justa: «al menos 30 semillas distintas … media, desviación
+  estándar, mejor y peor valor de cada métrica»).** Medido en `hpo_ensayos.json`: mejor ensayo CNN ≈ 65 s/corrida (962 MB, mejor
+  época 3), ajuste fino ≈ 170 s/corrida (688 MB); 30 + 30 corridas ≈ 2–4 h en la RTX 3050 Ti.
+  - D11. Etapa `semillas` en el despacho de `experimento.py`; `configs/m2/semillas_cnn_propia.yaml` y
+    `configs/m2/semillas_ajuste_fino.yaml` toman los hiperparámetros de la búsqueda (`hiperparametros_desde: config`, desde
+    `cnn_propia.yaml` / `ajuste_fino.yaml`); sin búsqueda nueva.
+  - D12. Semilla efectiva `base_seed + run_id`, run_id = 0…29 (`src/comun/seeds.py`). Cada corrida: pesos solo con train,
+    validación solo para la parada temprana (restaurando la mejor época), **una** evaluación en prueba: exactitud, F1 macro,
+    precisión y sensibilidad por clase, matriz de confusión.
+  - D13. Salidas: `results/data/m2/semillas/<modelo>_seed<k>.json` (30 por red: métricas de prueba y de validación, época de
+    parada, épocas corridas, dispositivo, tiempo, memoria, huellas); bloque de cada red en `summary.json` (media, desviación,
+    mejor, peor de cada métrica; `n_parametros`; `n_configuraciones_busqueda` = 30 CNN / 10 ajuste fino; `tiempo_total_s` =
+    búsqueda + 30 semillas, con ambos desgloses; `device`; `evidencia`), sin borrar `logistica` ni el otro modelo.
+    [DECIDIDO, José, 30-nov, tras revisor-spec] Desviación **muestral** (ddof = 1, como M3; `None` con una sola corrida, la
+    logística determinista conserva 0,0); tiempo de búsqueda de la CNN = ronda 1 + ronda 2 (D10: 4 761 s); `curvas/<modelo>.json`
+    y `arquitectura/<modelo>.json` pasan a ser los de la semilla 0 y los de la búsqueda se conservan como
+    `<modelo>_busqueda.json`. Campos extra del bloque (`metricas_por_clase`, `epocas`, `memoria_max_cuda_mb`,
+    `n_parametros_congelados`, `tiempo`) aceptados. La semilla del run_id 0 (2026) coincide con la del ensayo 0 de la búsqueda:
+    no es fuga (la búsqueda solo usó validación); se aclara en el blog.
+  - Resultado (30-nov, RTX 3050 Ti, `results/data/m2/summary.json`): F1 macro de prueba CNN propia 0,382 ± 0,070 [0,260;
+    0,563], ajuste fino 0,735 ± 0,027 [0,683; 0,788], logística 0,521; semilla 0: 0,361 y 0,727. Validación de la búsqueda
+    (0,554 / 0,826) por encima de prueba: selección del máximo sobre validación y posible dificultad de prueba (declarar).
+  - D14. Modelo final de cada red = **semilla 0** (run_id 0), fijada antes de ver resultados (como D20 de M3); nunca se elige por
+    prueba. Solo sus pesos se guardan en `models/m2/<modelo>.pt` (`state_dict`); las otras 29 no se guardan.
+  - D15. Del modelo final se guardan las predicciones de prueba con probabilidades (para JO-7/JO-8), como en la logística.
+  - D16. Reanudable: una semilla cuyo JSON existe con la misma huella (config, partición, preprocesamiento) no se repite.
+
 ### 3.4 Evaluación, interpretabilidad y alertas (JO-7, JO-8)
 Métricas sobre test; galería de 10 aciertos y 10 errores; Grad-CAM (Selvaraju et al., cita verificada) sobre aciertos y errores;
 agrupación sin alerta / con alerta justificada; curva de falsas alarmas y no detectadas por 1.000 imágenes vs. umbral; umbral
@@ -160,8 +225,8 @@ elegido según costo relativo (en `configs/m2/alertas.yaml`).
 | JO-2 | Descriptivo M2 (plantilla §5.12) | mié 25 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | `hipotesis.json` con clases difíciles | ✅ 28-nov |
 | JO-3 | Casi duplicados y partición por grupos (§3.2) | mié 25 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) | `test_fuga_m2.py` en verde; figura de pares en la frontera | ✅ 28-nov |
 | JO-4 | Características congeladas + logística | jue 26 | implementador (Sonnet) | revisor-spec (Sonnet) | `summary.json` con presupuesto y parámetros | ✅ 29-nov |
-| JO-5 | CNN propia + ajuste fino + búsqueda | jue 26–vie 27 | implementador (Sonnet) | revisor-calidad (Haiku) | Parámetros desde config; `hpo_ensayos.json` | ⬜ |
-| JO-6 | 30 semillas (GPU) | vie 27–sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | 30 archivos por red; dispositivo y tiempo registrados | ⬜ |
+| JO-5 | CNN propia + ajuste fino + búsqueda | jue 26–vie 27 | implementador (Sonnet) | revisor-calidad (Haiku) | Parámetros desde config; `hpo_ensayos.json` | ✅ 29-nov |
+| JO-6 | 30 semillas (GPU) | vie 27–sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | 30 archivos por red; dispositivo y tiempo registrados | ✅ 30-nov |
 | JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ⬜ |
 | JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ⬜ |
 | JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ⬜ |
