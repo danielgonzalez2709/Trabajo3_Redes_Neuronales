@@ -1,0 +1,37 @@
+# M1 — negocio 1, 2 y 4 (CA-6; spec de Camila §3.6; Anexo del núcleo, Módulo 1): flota y conductores de los próximos 30
+# días con los pronósticos de prueba de la mejor red de Andrés (AN-5), sensibilidad y temporada alta frente a semana normal.
+# Uso: python -m src.m1_demanda.negocio --config configs/m1/negocio.yaml [--set negocio.origen=2023-12-01]
+# Hereda de operacion.yaml TODOS los parámetros operativos y la calibración con train (D3: `calibrar` +
+# `parametros_desde_config`, sin duplicarlos); aquí solo van las fechas, las variantes y la salida. Nada aleatorio; sin red.
+
+hereda: operacion.yaml
+
+datos:
+  calendario: data/processed/m1/calendario.parquet
+
+negocio:
+  # [DECIDIDO, Camila, 1-dic, D1] el modelo se lee de `mejor_red.json` (clave `modelo`); el archivo de pronósticos es
+  # `pronosticos` con {modelo} sustituido.
+  mejor_red: results/data/m1/mejor_red.json
+  pronosticos: results/data/m1/pred_test_{modelo}.parquet
+  # [DECIDIDO, Camila, 1-dic, D2] «próximos 30 días» = origen 2023-12-01, h = 1..30 (2023-12-02 … 2023-12-31).
+  origen: "2023-12-01"
+  horizonte_dias: 30
+  # `punto` = columna `punto` del pronóstico; `cuantil` = columna q<operacion.cuantil> (error si no existe).
+  variantes: [punto, cuantil]
+  # [DECIDIDO, Camila, 1-dic, D4] temporada alta = días `fin_de_anio` dentro del horizonte (10-dic a 15-ene, Res. 264/2020,
+  # art. 8; el horizonte llega al 31-dic). Semana normal = lunes a domingo sin festivo, puente, Semana Santa, vacaciones
+  # escolares (5 ciudades) ni fin de año, pronosticada desde su propio origen (h = 3..9). main() lo comprueba con el calendario.
+  alta:
+    inicio: "2023-12-10"
+    fin: "2023-12-31"
+  normal:
+    origen: "2023-11-17"
+    inicio: "2023-11-20"
+    fin: "2023-11-26"
+  # [DECIDIDO, Camila, 1-dic, D6] variación relativa (multiplicativa) de la demanda y de cada parámetro de operacion.*.
+  sensibilidad:
+    variacion: 0.1
+
+salida:
+  carpeta: results/data/m1/negocio

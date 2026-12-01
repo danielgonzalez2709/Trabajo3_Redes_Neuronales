@@ -1,0 +1,354 @@
+{
+  "modelo": "red_gru",
+  "origen": "2023-12-01",
+  "horizonte": {
+    "inicio": "2023-12-02",
+    "fin": "2023-12-31",
+    "dias": 30
+  },
+  "variantes": [
+    "punto",
+    "q0.9"
+  ],
+  "cuantil": 0.9,
+  "multiplicador_ocupacion": "por_ruta",
+  "totales": {
+    "punto": {
+      "vehiculos_total": 214,
+      "conductores_total": 940,
+      "por_corredor": {
+        "11001-15759 | 15759-11001": {
+          "vehiculos_max": 80,
+          "conductores_max": 408,
+          "conductores_servicio_max": 318,
+          "nomina_semanal_max_semanas_completas": 377
+        },
+        "11001-76001 | 76001-11001": {
+          "vehiculos_max": 99,
+          "conductores_max": 416,
+          "conductores_servicio_max": 324,
+          "nomina_semanal_max_semanas_completas": 378
+        },
+        "52001-52356 | 52356-52001": {
+          "vehiculos_max": 35,
+          "conductores_max": 116,
+          "conductores_servicio_max": 90,
+          "nomina_semanal_max_semanas_completas": 105
+        }
+      },
+      "nomina_semanal_total": 860
+    },
+    "q0.9": {
+      "vehiculos_total": 284,
+      "conductores_total": 1255,
+      "por_corredor": {
+        "11001-15759 | 15759-11001": {
+          "vehiculos_max": 115,
+          "conductores_max": 590,
+          "conductores_servicio_max": 460,
+          "nomina_semanal_max_semanas_completas": 520
+        },
+        "11001-76001 | 76001-11001": {
+          "vehiculos_max": 123,
+          "conductores_max": 513,
+          "conductores_servicio_max": 400,
+          "nomina_semanal_max_semanas_completas": 477
+        },
+        "52001-52356 | 52356-52001": {
+          "vehiculos_max": 46,
+          "conductores_max": 152,
+          "conductores_servicio_max": 118,
+          "nomina_semanal_max_semanas_completas": 144
+        }
+      },
+      "nomina_semanal_total": 1141
+    }
+  },
+  "temporada": {
+    "alta": {
+      "inicio": "2023-12-10",
+      "fin": "2023-12-31"
+    },
+    "normal": {
+      "origen": "2023-11-17",
+      "inicio": "2023-11-20",
+      "fin": "2023-11-26"
+    },
+    "semanas_completas": {
+      "alta": [
+        "2023-12-11",
+        "2023-12-18",
+        "2023-12-25"
+      ],
+      "normal": [
+        "2023-11-20"
+      ]
+    },
+    "nota": "adicional = máximo en alta − máximo en la semana normal; TOTAL = suma de los corredores; N* de la alta = máximo de las semanas completas lunes–domingo dentro de la alta"
+  },
+  "adicionales": {
+    "punto": {
+      "11001-15759 | 15759-11001": {
+        "vehiculos": 9,
+        "conductores_nomina_diaria": 46,
+        "conductores_servicio": 36,
+        "nomina_semanal": 49
+      },
+      "11001-76001 | 76001-11001": {
+        "vehiculos": 24,
+        "conductores_nomina_diaria": 103,
+        "conductores_servicio": 80,
+        "nomina_semanal": 76
+      },
+      "52001-52356 | 52356-52001": {
+        "vehiculos": 1,
+        "conductores_nomina_diaria": 4,
+        "conductores_servicio": 3,
+        "nomina_semanal": 4
+      },
+      "TOTAL": {
+        "vehiculos": 34,
+        "conductores_nomina_diaria": 153,
+        "conductores_servicio": 119,
+        "nomina_semanal": 129
+      }
+    },
+    "q0.9": {
+      "11001-15759 | 15759-11001": {
+        "vehiculos": 22,
+        "conductores_nomina_diaria": 115,
+        "conductores_servicio": 90,
+        "nomina_semanal": 77
+      },
+      "11001-76001 | 76001-11001": {
+        "vehiculos": 24,
+        "conductores_nomina_diaria": 97,
+        "conductores_servicio": 76,
+        "nomina_semanal": 73
+      },
+      "52001-52356 | 52356-52001": {
+        "vehiculos": 1,
+        "conductores_nomina_diaria": 5,
+        "conductores_servicio": 4,
+        "nomina_semanal": 7
+      },
+      "TOTAL": {
+        "vehiculos": 47,
+        "conductores_nomina_diaria": 217,
+        "conductores_servicio": 170,
+        "nomina_semanal": 157
+      }
+    }
+  },
+  "sensibilidad": {
+    "variante": "q0.9",
+    "variacion": 0.1,
+    "vehiculos": [
+      {
+        "parametro": "ocupacion_objetivo",
+        "cambio_pct_bajo": 10.92,
+        "cambio_pct_alto": -8.8,
+        "influencia_pct": 10.92
+      },
+      {
+        "parametro": "horas_operacion_h",
+        "cambio_pct_bajo": 10.92,
+        "cambio_pct_alto": -8.8,
+        "influencia_pct": 10.92
+      },
+      {
+        "parametro": "capacidad_pasajeros",
+        "cambio_pct_bajo": 10.92,
+        "cambio_pct_alto": -8.8,
+        "influencia_pct": 10.92
+      },
+      {
+        "parametro": "tiempo_ciclo_h",
+        "cambio_pct_bajo": null,
+        "cambio_pct_alto": 10.21,
+        "influencia_pct": 10.21
+      },
+      {
+        "parametro": "jornada_efectiva_h",
+        "cambio_pct_bajo": 0.0,
+        "cambio_pct_alto": null,
+        "influencia_pct": 0.0
+      },
+      {
+        "parametro": "ausentismo",
+        "cambio_pct_bajo": 0.0,
+        "cambio_pct_alto": 0.0,
+        "influencia_pct": 0.0
+      },
+      {
+        "parametro": "umbral_segundo_conductor_h",
+        "cambio_pct_bajo": 0.0,
+        "cambio_pct_alto": 0.0,
+        "influencia_pct": 0.0
+      },
+      {
+        "parametro": "tiempo_recorrido_h",
+        "cambio_pct_bajo": 0.0,
+        "cambio_pct_alto": 0.0,
+        "influencia_pct": 0.0
+      }
+    ],
+    "conductores": [
+      {
+        "parametro": "ocupacion_objetivo",
+        "cambio_pct_bajo": 11.16,
+        "cambio_pct_alto": -9.08,
+        "influencia_pct": 11.16
+      },
+      {
+        "parametro": "capacidad_pasajeros",
+        "cambio_pct_bajo": 11.16,
+        "cambio_pct_alto": -9.08,
+        "influencia_pct": 11.16
+      },
+      {
+        "parametro": "tiempo_recorrido_h",
+        "cambio_pct_bajo": -2.39,
+        "cambio_pct_alto": 0.0,
+        "influencia_pct": 2.39
+      },
+      {
+        "parametro": "ausentismo",
+        "cambio_pct_bajo": -1.04,
+        "cambio_pct_alto": 0.96,
+        "influencia_pct": 1.04
+      },
+      {
+        "parametro": "horas_operacion_h",
+        "cambio_pct_bajo": 0.0,
+        "cambio_pct_alto": 0.0,
+        "influencia_pct": 0.0
+      },
+      {
+        "parametro": "jornada_efectiva_h",
+        "cambio_pct_bajo": 0.0,
+        "cambio_pct_alto": null,
+        "influencia_pct": 0.0
+      },
+      {
+        "parametro": "umbral_segundo_conductor_h",
+        "cambio_pct_bajo": 0.0,
+        "cambio_pct_alto": 0.0,
+        "influencia_pct": 0.0
+      },
+      {
+        "parametro": "tiempo_ciclo_h",
+        "cambio_pct_bajo": null,
+        "cambio_pct_alto": 0.0,
+        "influencia_pct": 0.0
+      }
+    ],
+    "demanda": {
+      "vehiculos": [
+        {
+          "parametro": "demanda",
+          "cambio_pct_bajo": -9.86,
+          "cambio_pct_alto": 10.21,
+          "influencia_pct": 10.21
+        }
+      ],
+      "conductores": [
+        {
+          "parametro": "demanda",
+          "cambio_pct_bajo": -10.04,
+          "cambio_pct_alto": 10.04,
+          "influencia_pct": 10.04
+        }
+      ]
+    }
+  },
+  "parametro_mas_influyente": {
+    "vehiculos": {
+      "parametro": "ocupacion_objetivo",
+      "cambio_pct_bajo": 10.92,
+      "cambio_pct_alto": -8.8,
+      "influencia_pct": 10.92
+    },
+    "conductores": {
+      "parametro": "ocupacion_objetivo",
+      "cambio_pct_bajo": 11.16,
+      "cambio_pct_alto": -9.08,
+      "influencia_pct": 11.16
+    },
+    "empatados": {
+      "vehiculos": [
+        "ocupacion_objetivo",
+        "horas_operacion_h",
+        "capacidad_pasajeros"
+      ],
+      "conductores": [
+        "ocupacion_objetivo",
+        "capacidad_pasajeros"
+      ]
+    },
+    "nota": "mayor cambio relativo de los totales con ±v del parámetro (sin contar la demanda); con empates (`empatados`) se muestra el primero en el orden de la config. ocupacion_objetivo y capacidad_pasajeros empatan por identidad (los despachos dependen de cap_ef·ρ_r); horas_operacion_h solo coincide en los máximos (redondeos anidados distintos día a día)"
+  },
+  "omitidos": {
+    "cuantil": "selecciona la columna del pronóstico (solo valores del arnés), no es un parámetro continuo",
+    "jornada_max_diaria_h": "solo valida rangos (validar_parametros); no entra en la fórmula",
+    "jornada_max_semanal_h": "solo valida rangos (validar_parametros); no entra en la fórmula",
+    "dias_descanso_semana": "entero (≥ 1) fijado por la norma; ±10 % no da un entero válido",
+    "costo_pasajero_sin_atender": "dimensionar no lo usa (lo usa negocio 3)",
+    "costo_vehiculo_dia_sobrante": "dimensionar no lo usa (lo usa negocio 3)"
+  },
+  "avisos": [
+    "jornada_efectiva_h +0.1: fuera de rango: jornada_efectiva_h · (7 − dias_descanso_semana) = 7.700000000000001 · 6 = 46.2 h supera jornada_max_semanal_h = 42 h",
+    "tiempo_ciclo_h -0.1: fuera de rango: por_ruta.11001-76001.tiempo_ciclo_h = 19.8 < 2 · tiempo_recorrido_h = 20.0: el ciclo debe cubrir la ida y el regreso"
+  ],
+  "contraste_observado": {
+    "nota": "Evaluación ex post: usa la demanda observada del horizonte, que no se conoce el día del origen; sirve para discutir las limitaciones del dimensionamiento, no para decidir.",
+    "corredores": {
+      "11001-15759 | 15759-11001": {
+        "observado": {
+          "vehiculos_max": 139,
+          "conductores_max": 711
+        },
+        "punto": {
+          "vehiculos_max": 80,
+          "conductores_max": 408
+        },
+        "q0.9": {
+          "vehiculos_max": 115,
+          "conductores_max": 590
+        }
+      },
+      "11001-76001 | 76001-11001": {
+        "observado": {
+          "vehiculos_max": 118,
+          "conductores_max": 493
+        },
+        "punto": {
+          "vehiculos_max": 99,
+          "conductores_max": 416
+        },
+        "q0.9": {
+          "vehiculos_max": 123,
+          "conductores_max": 513
+        }
+      },
+      "52001-52356 | 52356-52001": {
+        "observado": {
+          "vehiculos_max": 38,
+          "conductores_max": 126
+        },
+        "punto": {
+          "vehiculos_max": 35,
+          "conductores_max": 116
+        },
+        "q0.9": {
+          "vehiculos_max": 46,
+          "conductores_max": 152
+        }
+      }
+    }
+  },
+  "sha256": {
+    "pronosticos": "b7cc5325fdc520d4756102877c2b831ded92601e7c8576662a9d18ac9f30e9a3",
+    "calendario": "c29dc412857e31bbbab647ae9d0f96a9b31deff8ad43fd7cde15790960ae2fb9"
+  }
+}

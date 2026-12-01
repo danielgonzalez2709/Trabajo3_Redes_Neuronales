@@ -915,6 +915,60 @@ evidencia no cuenta.
   salida (a(t) = a(t + 365)), no se deduce de los parámetros. Los pesos robustos de STL cambian ambas cosas.
 - **Estado:** candidato. Prompt identificado (CA-4a/CA-4b), falta confirmar la corrida. Lo numera y decide Andrés.
 
+### H-?? (CA-6b) — «ocupación, horas de operación y capacidad entran como un solo cociente en (2)–(4)» (sensibilidad de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menor) / verificador-matematico (Opus), verificación de
+  CA-6b, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-6b.md` (analista-experimentos, Sonnet, D6: «indica el parámetro más
+  influyente»). El prompt no dice nada sobre por qué empatan los parámetros.
+- **2. Respuesta relevante de la IA:** reporte final del analista (no quedó en archivos del repo): «Parámetro más influyente:
+  `ocupacion_objetivo` … empata con `horas_operacion_h` y `capacidad_pasajeros` … Los tres entran como un solo cociente en las
+  ecuaciones (2)–(4)». La orquestadora lo repitió a Camila en el chat («porque los tres entran en la misma división») sin verificarlo.
+- **3. Cómo se sospechó:** las horas H entran en (3) (vueltas = H/T) y no en (2); entre (2) y (4) hay un redondeo hacia arriba, así
+  que H no puede combinarse con cap_ef·ρ_r en un mismo cociente.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-6b/v4.py` (+ `v2.py`; corre desde el scratchpad del verificador, que guardaba
+  los parámetros resueltos en un pickle) → `v4_salida.txt`. Vehículos con horas ±10 %: ⌈⌈x⌉·T/(H(1+v))⌉; con ocupación:
+  ⌈⌈x/(1+v)⌉·T/H⌉. Difieren en ±1 vehículo en 20 de 90 días-corredor (−10 %) y 18 de 90 (+10 %) (p. ej., Bogotá–Sogamoso
+  2023-12-03 a −10 %: 103 frente a 104); los máximos por corredor coinciden (128/136/51 y 105/112/42) por casualidad.
+  Ocupación y capacidad sí empatan por identidad (despachos dependen de cap_ef·ρ_r; el tope min(1,·) no actúa).
+- **5. Corrección:** nota en `resumen.json` (`parametro_mas_influyente.nota`) y en el blog 05: ocupación = capacidad por identidad;
+  las horas solo coinciden en los máximos de vehículos y dan 0 % en conductores.
+- **6. Lección aprendida:** un empate numérico no prueba una equivalencia algebraica; comprobarlo día a día (o con otra
+  variación) antes de explicarlo. La orquestadora no debe repetir la explicación de un agente sin verificarla.
+- **Estado:** candidato.
+
+### H-?? (CA-10d) — «El +10 % del tiempo de ciclo deja el ciclo de Bogotá–Cali en exactamente 2t» (blog 05)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (media-baja) / cazador-alucinaciones (Opus), verificación de
+  CA-10d, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10d.md` (redactor-tecnico, Sonnet), precisión 3: «El +10 % del **recorrido**
+  deja el ciclo de Bogotá–Cali en exactamente 2t». El prompt estaba bien.
+- **2. Respuesta relevante de la IA:** `blog/secciones/05-m1-operacion.md` (versión del redactor, líneas ~403–404): «El +10 % del
+  tiempo de ciclo deja el ciclo de Bogotá–Cali en exactamente 2t (sin alistamiento)».
+- **3. Cómo se sospechó:** subir el ciclo lo aleja de 2t, no lo iguala.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10d/ver.py` → `ver_salida.txt`: con +10 % en el ciclo, T = 24,2 h > 2t = 20 h;
+  con +10 % en el recorrido, t = 11 h y 2t = 22 h = T (configs/m1/operacion.yaml: ciclo 22 h, recorrido 10 h).
+- **5. Corrección:** el blog dice ahora «el +10 % del tiempo de recorrido deja el ciclo de Bogotá–Cali (22 h) en exactamente
+  2t = 22 h, sin alistamiento».
+- **6. Lección aprendida:** al reescribir una precisión del prompt, conservar la variable exacta; el verificador debe contrastar
+  frase por frase con el prompt y con la config.
+- **Estado:** candidato.
+
+### H-?? (CA-10d) — «TOTAL sobreestima la flota simultánea si los picos no coinciden (23-dic, 30-dic, 9-dic)» (blog 05)
+- **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menor) / cazador-alucinaciones (Opus), verificación de
+  CA-10d, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10d.md` (redactor-tecnico, Sonnet): «TOTAL = suma de los máximos por corredor:
+  sobreestima la flota simultánea si los picos no coinciden». No daba fechas.
+- **2. Respuesta relevante de la IA:** pie de la tabla `m1-flota-30d` del blog 05: «sobreestima la flota simultánea si los picos no
+  coinciden (el de Bogotá–Sogamoso es el 23-dic, el de Bogotá–Cali el 30-dic y el de Pasto–Ipiales el 9-dic en q0,9)», lo que
+  sugiere picos en días distintos.
+- **3. Cómo se sospechó:** con máximos repetidos, la fecha «del pico» no es única.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10d/ver_salida.txt` (líneas 48–49) y `results/data/m1/negocio/flota_30d.csv`: los
+  115 vehículos de Bogotá–Sogamoso se repiten el 23 y el 30-dic; los 46 de Pasto–Ipiales el 9, 15, 22 y 29-dic. El pico
+  simultáneo es 283 vehículos y 1 249 conductores el 30-dic (q0,9) frente a 284 y 1 255 de la suma; 213 el 9-dic con el puntual.
+- **5. Corrección:** pie reescrito con el pico simultáneo (283 / 1 249) y la sobreestimación de 1 vehículo.
+- **6. Lección aprendida:** con argmax, revisar empates antes de citar «la» fecha; cuantificar la advertencia (pico simultáneo) en
+  vez de dejarla genérica.
+- **Estado:** candidato.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**

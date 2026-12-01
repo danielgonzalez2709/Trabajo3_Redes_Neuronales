@@ -1,0 +1,20 @@
+parametro,variacion,vehiculos_total,conductores_total,aviso
+base,0.0,284.0,1255.0,
+demanda,-0.1,256.0,1129.0,
+demanda,0.1,313.0,1381.0,
+ocupacion_objetivo,-0.1,315.0,1395.0,
+ocupacion_objetivo,0.1,259.0,1141.0,
+horas_operacion_h,-0.1,315.0,1255.0,
+horas_operacion_h,0.1,259.0,1255.0,
+jornada_efectiva_h,-0.1,284.0,1255.0,
+jornada_efectiva_h,0.1,,,fuera de rango: jornada_efectiva_h · (7 − dias_descanso_semana) = 7.700000000000001 · 6 = 46.2 h supera jornada_max_semanal_h = 42 h
+ausentismo,-0.1,284.0,1242.0,
+ausentismo,0.1,284.0,1267.0,
+umbral_segundo_conductor_h,-0.1,284.0,1255.0,
+umbral_segundo_conductor_h,0.1,284.0,1255.0,
+tiempo_ciclo_h,-0.1,,,fuera de rango: por_ruta.11001-76001.tiempo_ciclo_h = 19.8 < 2 · tiempo_recorrido_h = 20.0: el ciclo debe cubrir la ida y el regreso
+tiempo_ciclo_h,0.1,313.0,1255.0,
+tiempo_recorrido_h,-0.1,284.0,1225.0,
+tiempo_recorrido_h,0.1,284.0,1255.0,
+capacidad_pasajeros,-0.1,315.0,1395.0,
+capacidad_pasajeros,0.1,259.0,1141.0,
