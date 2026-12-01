@@ -8,7 +8,6 @@ Toda cifra sale de `results/data/m2/` (o de `docs/investigacion/` cuando se indi
 al final de cada subsección. Si una cifra cambia al volver a correr `run.py m2`, se actualiza aquí.
 Las referencias `afridi2024`, `afridi2025`, `selvaraju2020`, `oms2011`, `mintransporte2022` y `congreso2002` ya existen en
 `blog/references.bib` (verificadas en JO-11). La norma colombiana de protección de datos personales NO está: queda `TODO(cita)`.
-Pendiente de revisión por José antes de pasar a Camila.
 -->
 
 ### M2 — Conducción distractiva (imágenes)
