@@ -258,6 +258,23 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-5.md`. T1–T10 salen del
 Para cada opción (punto, P90) y cada modelo (mejor red, mejor referencia): pasajeros sin atender = Σ max(0, y − capacidad
 ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva de costo total vs. razón costo_corto/costo_sobra.
 
+### 3.6 Exportación, demo y notebook (AN-8) [DECIDIDO, Andrés, 1-dic]
+Prompt literal y respuestas: `alucinaciones/prompts/AN-8.md`. X1–X12 salen del prompt; F1–F4 los precisan y mandan donde difieren.
+- **X1–X6 `pronosticos.json`:** de `pred_test_<modelo>.parquet` (semilla 0), filas con `origen == fecha_origen`; sin reentrenar ni torch; el modelo sale de `mejor_red.json`; `fecha_origen` =
+  último origen de prueba (2023-12-01, horizonte 30); `historia` = 90 días sin `sin_registro`; lugares y regreso de `rutas.yaml`; floats sin redondear; datos inválidos → `ValueError`. Una prueba
+  recarga el `.pt` y da lo mismo (rtol 1e-5). Guarda añadida: la huella del parquet es la de `semillas/<modelo>_seed0.json`.
+- **X7 `aviso`** armado con cifras leídas. *F4:* dice que la semilla 0 de la GRU (MASE 1,116) se equivoca más que la regresión (1,099; media de 30 semillas 1,057) y que en Bogotá→Sogamoso su P90 cubre 0,723
+  (puede faltar flota), aunque en conjunto P90 (0,933) y P95 (0,994) tienden a sobrar.
+- **X8 Código:** `src/m1_demanda/exportar_pronosticos.py`; en `exportar.py` (Camila), lo mínimo: `main` escribe `pronosticos.json` y luego `operacion.json`, con su guarda de juguete intacta. *F1:* tres pruebas de
+  `test_export_m1.py`. *F3:* constantes de módulo, sin tocar `operacion.yaml`. **X9** `exportes_a_temporal` redirige M1. **X10** pruebas (validadores de la app reproducidos en Python).
+- **X11 Demos:** `demo.yaml` hereda `red_mlp.yaml` sin redefinir nada, con `semillas.n: 1`; `demo_gru.yaml` hereda `red_secuencial.yaml` con `max_epocas: 19` (elegido solo por tiempo). `tests/test_demo_m1.py`: las
+  18 claves de X11d llegan de verdad al entrenamiento y una clave o valor inválido da error antes de entrenar. *F2:* sin `salida_temporal` en `00_sustentacion.yaml` (la carpeta de `correr_demo` no termina en `_demo`).
+  Tiempos (CPU, 30-nov, `alucinaciones/evidencias/AN-8/tiempos_demo.txt`): MLP 72–77 s y MASE 1,0799 (= semilla 0 oficial); GRU 80–85 s; `modelo.unidades=64` 30–38 s; `modelo.tipo=gru` sobre `demo.yaml` 297 s sin tope (usar
+  `demo_gru.yaml`). `operacion.cuantil` todavía no actúa en `run.py m1-operacion` (falta CA-6).
+- **X12 Notebook 02** (`notebooks/02_m1_redes.py`, ≈ 75 s, 27 KB; ayudas en `notebooks_redes.py`); imprime también `regularizacion` (Andrés).
+- **Avisado a Camila y Daniel** (borradores): archivos que cambiaron, la semilla exportada no es la media, y **el PR se fusiona junto con DA-6**: con los parámetros reales `app/lib/dimensionar.ts` lanza «falta el parámetro
+  globales.viajes_por_vehiculo_dia» y `/demanda` se cae; además esa página no muestra `aviso`.
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
@@ -268,7 +285,7 @@ ofrecida) y vehículos-día sobrantes, usando `dimensionar()` de Camila. Curva d
 | AN-5 | 30 semillas + pronósticos de test (§3.4b) 🧠 | lun 30 | implementador-experto (Opus) + analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ✅ |
 | AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ⬜ |
-| AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | 🟨 |
+| AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ✅ |
 | AN-9 | Blog: redes de M1 y fundamentación de M1 (incluye las aclaraciones de A7) | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ⬜ |
 | AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ⬜ |
 
