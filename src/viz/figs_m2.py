@@ -14,6 +14,11 @@ probabilidad) y ``gradcam_{aciertos,errores}.png`` (las mismas imágenes con el 
 reescala con ``interpretabilidad.reescalar_para_pintar`` (la regla de la app: M/max(M) y bilineal con centros de píxel) y se pinta
 con viridis, el mapa de color de la app (DA-7), para que el blog y la app se vean igual. Aquí no se calcula nada del modelo.
 
+JO-8 lee ``results/data/m2/alertas/{curva_prueba.csv, curva_validacion.csv, resumen.json}`` (los escribe
+``python run.py m2 --config configs/m2/alertas.yaml``) y escribe ``blog/docs/figures/m2/alertas_umbral.png``: falsas alarmas (FA) y
+distracciones no detectadas (ND) por 1.000 imágenes de prueba frente al umbral, con el umbral elegido (costo principal, calculado con
+validación) marcado y la curva de validación en trazo tenue. Aquí no se calcula nada del modelo.
+
 ``run.py figures`` llama ``generar()`` sin argumentos.
 """
 
@@ -48,6 +53,10 @@ MAPA_CALOR = "viridis"                         # el de la app (app/lib/clasifica
 ALFA_MAPA = 0.5                                # opacidad del mapa sobre la foto
 COLOR_ERROR = p.CATEGORICA[7]
 PLURAL_TIPO = {"acierto": "aciertos", "error": "errores"}   # tipo de galeria.csv → nombre en títulos y archivos
+COMANDO_JO8 = "python run.py m2 --config configs/m2/alertas.yaml"
+ARCHIVO_ALERTAS = "alertas_umbral.png"
+COLOR_FA, COLOR_ND = p.CATEGORICA[1], p.CATEGORICA[0]
+ALFA_VALIDACION = 0.35
 
 
 def _f(x: float, dec: int = 3) -> str:
@@ -203,8 +212,46 @@ def generar_interpretabilidad(carpeta_resultados: Path, carpeta_figuras: Path, c
     return salidas
 
 
+# --------------------------------------------------------------------------- JO-8
+def figura_alertas(curva_prueba: pd.DataFrame, curva_validacion: pd.DataFrame, resumen: dict) -> plt.Figure:
+    """FA y ND por 1.000 imágenes frente al umbral (prueba, trazo sólido; validación, trazo tenue) y el umbral del costo principal."""
+    elegido = resumen["costo_principal"]
+    fig, ax = plt.subplots(figsize=(9.0, 5.2))
+    for cur, alfa, estilo, sufijo in ((curva_validacion, ALFA_VALIDACION, "--", " (validación)"), (curva_prueba, 1.0, "-", " (prueba)")):
+        ax.plot(cur["umbral"], cur["fa_por_1000"], estilo, color=COLOR_FA, alpha=alfa, lw=p.ANCHO_LINEA if alfa == 1.0 else 1.4,
+                label="Falsas alarmas (FA)" + sufijo)
+        ax.plot(cur["umbral"], cur["nd_por_1000"], estilo, color=COLOR_ND, alpha=alfa, lw=p.ANCHO_LINEA if alfa == 1.0 else 1.4,
+                label="Distracciones no detectadas (ND)" + sufijo)
+    u, fp = elegido["umbral"], elegido["prueba"]
+    tope = float(max(curva_prueba["fa_por_1000"].max(), curva_prueba["nd_por_1000"].max(), curva_validacion["fa_por_1000"].max()))
+    ax.axvline(u, color=p.TINTA, lw=1.2, ls=":")
+    ax.plot([u, u], [fp["fa_por_1000"], fp["nd_por_1000"]], "o", color=p.TINTA, ms=p.TAMANO_MARCADOR - 2)
+    ax.annotate(f"Umbral elegido {_f(u, 2)} (c = {elegido['c']:g}, con validación)\nprueba: FA {_f(fp['fa_por_1000'], 1)} y "
+                f"ND {_f(fp['nd_por_1000'], 1)} por 1.000", xy=(u, fp["fa_por_1000"]), xytext=(u + 0.04, tope * 1.2),
+                fontsize=9, arrowprops={"arrowstyle": "-", "color": p.TINTA_SECUNDARIA}, color=p.TINTA)
+    ax.set_xlabel("Umbral de P(con alerta)  (alerta si P ≥ umbral)")
+    ax.set_ylabel("Casos por 1.000 imágenes")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, tope * 1.35)                     # espacio arriba para la leyenda y la nota
+    ax.legend(loc="upper right", fontsize=8, frameon=False)
+    fig.suptitle(f"Falsas alarmas y distracciones no detectadas frente al umbral — {_nombre_red(resumen['modelo'])}, semilla 0", fontsize=12)
+    fig.tight_layout()
+    return fig
+
+
+def generar_alertas(carpeta_resultados: Path, carpeta_figuras: Path) -> list[Path]:
+    rutas = {n: carpeta_resultados / n for n in ("curva_prueba.csv", "curva_validacion.csv", "resumen.json")}
+    faltan = [r for r in rutas.values() if not r.is_file()]
+    if faltan:
+        raise FileNotFoundError(f"Faltan {[r.as_posix() for r in faltan]}; genéralos con: {COMANDO_JO8}")
+    resumen = json.loads(rutas["resumen.json"].read_text(encoding="utf-8"))
+    fig = figura_alertas(pd.read_csv(rutas["curva_prueba.csv"]), pd.read_csv(rutas["curva_validacion.csv"]), resumen)
+    return [guardar_figura(fig, carpeta_figuras / ARCHIVO_ALERTAS)]
+
+
 def generar(carpeta_resultados: Path | None = None, carpeta_figuras: Path | None = None,
-            carpeta_procesada: Path | None = None, carpeta_interpretabilidad: Path | None = None) -> list[Path]:
+            carpeta_procesada: Path | None = None, carpeta_interpretabilidad: Path | None = None,
+            carpeta_alertas: Path | None = None) -> list[Path]:
     res = Path(carpeta_resultados or RAIZ / "results" / "data" / "m2" / "particion")
     destino = Path(carpeta_figuras or RAIZ / "blog" / "docs" / "figures" / "m2")
     procesada = Path(carpeta_procesada or RAIZ / "data" / "processed" / "m2")
@@ -220,4 +267,8 @@ def generar(carpeta_resultados: Path | None = None, carpeta_figuras: Path | None
     if carpeta_interpretabilidad is None and carpeta_resultados is not None:
         return salidas
     interp = Path(carpeta_interpretabilidad or RAIZ / "results" / "data" / "m2" / "interpretabilidad")
-    return salidas + generar_interpretabilidad(interp, destino, procesada)
+    salidas += generar_interpretabilidad(interp, destino, procesada)
+    # JO-8: con ``run.py figures`` (sin argumentos) o si se pide su carpeta.
+    if carpeta_alertas is None and carpeta_interpretabilidad is not None:
+        return salidas
+    return salidas + generar_alertas(Path(carpeta_alertas or RAIZ / "results" / "data" / "m2" / "alertas"), destino)
