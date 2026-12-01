@@ -78,7 +78,8 @@ def correr_demo(cfg: dict, nombre: str, cambios: dict | None = None, timeout_s: 
 
     def mostrar(texto: str) -> str:
         # Lo impreso queda en el .ipynb versionado: la ruta temporal (con el usuario del equipo) va con un rótulo.
-        return texto.replace(temporal, "<carpeta temporal>")
+        # En Windows la demo puede imprimir la ruta con «/» (p. ej. `Path.as_posix()` en M2): se tapan las dos formas.
+        return texto.replace(temporal, "<carpeta temporal>").replace(Path(temporal).as_posix(), "<carpeta temporal>")
 
     print(mostrar("$ python run.py " + " ".join(args)))
     inicio = time.perf_counter()

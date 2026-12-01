@@ -90,6 +90,18 @@ def test_correr_demo_no_muestra_la_ruta_de_la_carpeta_temporal(carpeta_demo: Pat
     assert "salida.carpeta=<carpeta temporal>" in impreso and "carpeta: <carpeta temporal>" in impreso
 
 
+def test_correr_demo_tapa_tambien_la_ruta_temporal_con_barras_normales(carpeta_demo: Path, capsys):
+    """La demo de M2 imprime `RESUMEN_DEMO=<ruta>.as_posix()`: en Windows esa forma también lleva el usuario del equipo."""
+    (carpeta_demo / "run.py").write_text(
+        "import sys\nfrom pathlib import Path\nprint('RESUMEN=' + Path(sys.argv[-1].split('=', 1)[1]).as_posix())\n",
+        encoding="utf-8")
+    res = notebooks.correr_demo(_demo(salida_temporal="salida.carpeta"), "m1")
+    impreso = capsys.readouterr().out
+    temporal = res["salida"].split("RESUMEN=", 1)[1].strip()
+    assert "demo_m1_" in temporal and temporal not in impreso
+    assert "RESUMEN=<carpeta temporal>" in impreso
+
+
 def test_correr_demo_varias_claves_de_salida_cada_una_en_su_subcarpeta(carpeta_demo: Path):
     """M1 escribe resultados y modelos en dos carpetas que deben terminar en `_demo` (E1 de AN-5): `salida_temporal` puede
     ser un dict {clave: subcarpeta}, y cada clave va a su subcarpeta dentro de la carpeta temporal."""
