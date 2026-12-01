@@ -1,0 +1,284 @@
+{
+  "tarea": "JO-7",
+  "modelos": [
+    "ajuste_fino",
+    "cnn_propia"
+  ],
+  "mejor_modelo": "ajuste_fino",
+  "criterio_mejor": "media de F1 macro de prueba sobre las 30 semillas (summary.json), no la semilla 0 (D1)",
+  "semilla": 2026,
+  "galeria": {
+    "aciertos_por_clase": 2,
+    "n_errores": 10,
+    "errores_por_par": 2
+  },
+  "regla_seleccion": "Solo split prueba; a lo sumo una imagen por grupo_duplicado en toda la galería; filas ordenadas por id y sorteo con seeds.make_rng(semilla, 0). Aciertos: por clase (orden del entrenamiento), permutación al azar de verdadera = predicha = c y las primeras aciertos_por_clase con grupo no usado. Errores: pares (verdadera → predicha) fuera de la diagonal con n > 0, por n descendente (empate: índice de la verdadera y luego de la predicha); primera pasada hasta errores_por_par por par hasta n_errores; si no alcanza, segunda pasada sin tope por par; si aún no alcanza, error.",
+  "regla_reescalado": "Para pintar (como app/lib/clasificar.ts): M = mapa / max(mapa) en [0, 1] (todo cero si max <= 0 o no es finito); luego remuestreo bilineal al tamaño de entrada con align_corners=False (centros de píxel). Los mapas de mapas.npz están SIN interpolar, a la resolución de la rejilla de la última convolución.",
+  "metodo": "Grad-CAM sobre la salida de mapas() respecto al logit (antes del softmax) de la clase predicha oficial de JO-6, con ReLU final; CAM = Σ_k W[c,k]·A_k con cabeza.weight, sin sesgo. Grad-CAM: Selvaraju et al., TODO(cita) (se verifica en JO-9/JO-11).",
+  "pares_confusion_mejor": [
+    {
+      "rango": 1,
+      "verdadera": "safe_driving",
+      "predicha": "other_activities",
+      "n": 121,
+      "par": "safe_driving→other_activities"
+    },
+    {
+      "rango": 2,
+      "verdadera": "texting_phone",
+      "predicha": "other_activities",
+      "n": 67,
+      "par": "texting_phone→other_activities"
+    },
+    {
+      "rango": 3,
+      "verdadera": "talking_phone",
+      "predicha": "other_activities",
+      "n": 17,
+      "par": "talking_phone→other_activities"
+    },
+    {
+      "rango": 4,
+      "verdadera": "other_activities",
+      "predicha": "safe_driving",
+      "n": 14,
+      "par": "other_activities→safe_driving"
+    },
+    {
+      "rango": 5,
+      "verdadera": "safe_driving",
+      "predicha": "turning",
+      "n": 14,
+      "par": "safe_driving→turning"
+    },
+    {
+      "rango": 6,
+      "verdadera": "other_activities",
+      "predicha": "turning",
+      "n": 13,
+      "par": "other_activities→turning"
+    },
+    {
+      "rango": 7,
+      "verdadera": "safe_driving",
+      "predicha": "texting_phone",
+      "n": 12,
+      "par": "safe_driving→texting_phone"
+    },
+    {
+      "rango": 8,
+      "verdadera": "turning",
+      "predicha": "other_activities",
+      "n": 12,
+      "par": "turning→other_activities"
+    },
+    {
+      "rango": 9,
+      "verdadera": "turning",
+      "predicha": "safe_driving",
+      "n": 7,
+      "par": "turning→safe_driving"
+    },
+    {
+      "rango": 10,
+      "verdadera": "other_activities",
+      "predicha": "texting_phone",
+      "n": 6,
+      "par": "other_activities→texting_phone"
+    },
+    {
+      "rango": 11,
+      "verdadera": "talking_phone",
+      "predicha": "texting_phone",
+      "n": 5,
+      "par": "talking_phone→texting_phone"
+    },
+    {
+      "rango": 12,
+      "verdadera": "texting_phone",
+      "predicha": "safe_driving",
+      "n": 4,
+      "par": "texting_phone→safe_driving"
+    },
+    {
+      "rango": 13,
+      "verdadera": "turning",
+      "predicha": "texting_phone",
+      "n": 4,
+      "par": "turning→texting_phone"
+    },
+    {
+      "rango": 14,
+      "verdadera": "texting_phone",
+      "predicha": "turning",
+      "n": 3,
+      "par": "texting_phone→turning"
+    },
+    {
+      "rango": 15,
+      "verdadera": "other_activities",
+      "predicha": "talking_phone",
+      "n": 2,
+      "par": "other_activities→talking_phone"
+    },
+    {
+      "rango": 16,
+      "verdadera": "talking_phone",
+      "predicha": "turning",
+      "n": 2,
+      "par": "talking_phone→turning"
+    },
+    {
+      "rango": 17,
+      "verdadera": "texting_phone",
+      "predicha": "talking_phone",
+      "n": 1,
+      "par": "texting_phone→talking_phone"
+    },
+    {
+      "rango": 18,
+      "verdadera": "turning",
+      "predicha": "talking_phone",
+      "n": 1,
+      "par": "turning→talking_phone"
+    }
+  ],
+  "pares_elegidos": [
+    {
+      "par": "safe_driving→other_activities",
+      "n_matriz": 121,
+      "rango": 1,
+      "n_en_galeria": 2
+    },
+    {
+      "par": "texting_phone→other_activities",
+      "n_matriz": 67,
+      "rango": 2,
+      "n_en_galeria": 2
+    },
+    {
+      "par": "talking_phone→other_activities",
+      "n_matriz": 17,
+      "rango": 3,
+      "n_en_galeria": 2
+    },
+    {
+      "par": "other_activities→safe_driving",
+      "n_matriz": 14,
+      "rango": 4,
+      "n_en_galeria": 2
+    },
+    {
+      "par": "safe_driving→turning",
+      "n_matriz": 14,
+      "rango": 5,
+      "n_en_galeria": 2
+    }
+  ],
+  "cam_vs_grad_cam": {
+    "ajuste_fino": {
+      "max_dif_relativa": 7.2027031180399e-16,
+      "max_dif_gradiente_vs_w_sobre_hw": 0.0,
+      "n_comparaciones": 100,
+      "rejilla": [
+        7,
+        7
+      ],
+      "capa": "salida de mapas() (tensor al que se aplica el GAP)",
+      "regla": "max |H·W·Grad-CAM_c − ReLU(CAM_c)| / max|CAM_c| sobre imágenes y clases (float64)"
+    },
+    "cnn_propia": {
+      "max_dif_relativa": 6.374619545100399e-16,
+      "max_dif_gradiente_vs_w_sobre_hw": 0.0,
+      "n_comparaciones": 100,
+      "rejilla": [
+        14,
+        14
+      ],
+      "capa": "salida de mapas() (tensor al que se aplica el GAP)",
+      "regla": "max |H·W·Grad-CAM_c − ReLU(CAM_c)| / max|CAM_c| sobre imágenes y clases (float64)"
+    }
+  },
+  "reproduccion_jo6": {
+    "ajuste_fino": {
+      "n": 1090,
+      "atol": 0.01,
+      "max_dif_probabilidad": 0.004365806241455106,
+      "media_dif_probabilidad": 0.00012103687960921916,
+      "n_cambios_de_clase": 0,
+      "cambios_de_clase": [],
+      "exigir_misma_clase": false
+    },
+    "cnn_propia": {
+      "n": 1090,
+      "atol": 0.01,
+      "max_dif_probabilidad": 0.0026614622415160882,
+      "media_dif_probabilidad": 0.00032196575996507027,
+      "n_cambios_de_clase": 1,
+      "cambios_de_clase": [
+        {
+          "id": "m2_00193",
+          "clase_csv": "texting_phone",
+          "clase_cpu": "turning",
+          "margen_csv": 0.0016042599999999685,
+          "p_csv": [
+            0.13398866,
+            0.0076482273,
+            0.036953829,
+            0.41150674,
+            0.40990248
+          ],
+          "p_cpu": [
+            0.13400886952877045,
+            0.007639595773071051,
+            0.03695368394255638,
+            0.41059061884880066,
+            0.41080722212791443
+          ]
+        }
+      ],
+      "exigir_misma_clase": false
+    }
+  },
+  "evidencia": {
+    "huella_particion": "e0a6b55a0ac2f80964a4dc71a1b0df747c5073d78eb3907454c0f28487747370",
+    "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e",
+    "preprocesado": {
+      "tamano": 224,
+      "media": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "desviacion": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "ajuste_fino": {
+      "sha256_pesos": "c27cad1da6663544f64a3aaf33d99a6ea02e2f8afbef0b39bc93cf2605571ebc",
+      "sha256_predicciones": "b2cf4bbab47166b67868bc24fed151d5c5c57ba18512647abdf40352c1d827a2",
+      "huella_jo6": "dd8186da5d95cb185dfc5248d0fcace6f28b5c533916016ba5111fa226da9eca"
+    },
+    "cnn_propia": {
+      "sha256_pesos": "0c54efbaa380ad8dc9012441ca71c202d91be7ae5e4174f9976fe1bd77089f5a",
+      "sha256_predicciones": "3394cffc0c3060182681e77a0e26af34af38d65d75398f2713da092a6e8a3f7c",
+      "huella_jo6": "28be31287f34797ac6b8659af40477c5bc0fe7db9f233da93b2f34bbcce6b71e"
+    },
+    "sha256_config": "a81256eca1b8a3a38e16b766ae602239665a3b529edb1b36d03293315e6d5b3e"
+  },
+  "device": "cpu",
+  "dtype_mapas": "float64",
+  "dtype_prediccion": "float32",
+  "tiempo": {
+    "carga_prueba_s": 0.4824855020051473,
+    "prediccion_s": {
+      "ajuste_fino": 23.599813923996408,
+      "cnn_propia": 20.474431485999958
+    },
+    "mapas_s": 2.268554613998276
+  },
+  "tiempo_total_s": 47.93496123299701,
+  "nota": "Sin métrica cuantitativa de «mira al conductor» (D5): no hay anotación de su ubicación. Las explicaciones de los errores las escribe José (blog)."
+}
