@@ -6,7 +6,11 @@ venv/
 .pytest_cache/
 
 # Datos crudos (pesados; URL, fecha y SHA-256 en data/fuentes.md). Los procesados SÍ se versionan.
-data/raw/
+# Excepción: los pesos ImageNet de ResNet-18 de M2 (46,8 MB) sí van, para que la demo de M2 corra sin internet en un clon.
+data/raw/*
+!data/raw/m2/
+data/raw/m2/*
+!data/raw/m2/pesos/
 
 # Salidas de las demos (se regeneran en < 2 min)
 results/data/*_demo/
