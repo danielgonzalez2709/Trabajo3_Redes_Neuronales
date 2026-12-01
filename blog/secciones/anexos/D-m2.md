@@ -206,4 +206,3 @@ fino y 6,4e-16 en la CNN propia, y un gradiente idéntico a $w/(HW)$ (`results/d
 ReLU, se divide por su máximo y se remuestrea de forma bilineal al tamaño de la entrada (`regla_reescalado` del mismo archivo). Esto vale **solo** porque la
 cabeza es GAP + una sola capa lineal; con otra cabeza, Grad-CAM y CAM difieren.
 
-<!-- revisar: José — la verificación de las derivaciones (CAM ≡ Grad-CAM, entropía cruzada, AdamW) la hace el verificador-matematico; las constantes de los aumentos (escala mínima, rotación y brillo) coinciden con `configs/m2/ajuste_fino.yaml`. -->

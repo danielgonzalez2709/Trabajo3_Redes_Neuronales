@@ -553,8 +553,6 @@ el siguiente (decisión D8 de JO-11 en `docs/spec/partes/jose.md` §3.6):
   **No se midió** la latencia por imagen en el hardware de un vehículo, ni el consumo, ni el comportamiento con la cámara de la flota
   (`TODO(dato-faltante)`: no hay cámara ni cómputo de a bordo definidos en el repositorio).
 
-<!-- revisar: José — canal de la alerta (cabina y registro), «nunca sanción automática» y los datos de cámara y cómputo de a bordo, que no existen en el repo. -->
-
 ### Modelos
 
 Se comparan tres modelos sobre la **misma partición** y el **mismo preprocesamiento** (224 × 224 estirado, RGB, escala 0–1 y
@@ -653,8 +651,6 @@ Fuente: Elaboración propia a partir de results/data/m2/curvas/ajuste_fino.json.
 ![Pérdida de entrenamiento y de validación por época del ajuste fino, con una marca en la época 10, la elegida por la parada temprana](figures/m2/curvas_ajuste_fino.png)
 :::
 
-<!-- revisar: José — que el aumento fuerte «se prefiera» y el aumento «ninguno» de la CNN se describen solo como lo que eligió la búsqueda, sin explicación causal. -->
-
 ### Resultados con 30 semillas
 
 Cada red final se entrenó con la configuración de la búsqueda y las semillas $2026 + k$ para $k = 0, \dots, 29$ (`base_seed + run_id`;
@@ -691,12 +687,9 @@ Lo que muestran la [[tab:m2-resultados]] y la [[fig:m2-cajas]]:
 - **La validación de la búsqueda queda por encima de la prueba.** El mejor ensayo de la búsqueda tuvo F1 macro de validación 0,554
   (CNN propia) y 0,826 (ajuste fino), frente a 0,382 y 0,735 en prueba. Parte de la brecha es seleccionar el máximo de varios ensayos
   sobre validación (con una sola semilla); la media de validación de las 30 semillas es 0,441 y 0,8155 (`interpretabilidad/resumen.json`,
-  `medias_validacion_f1_macro`), menor que la del mejor ensayo, pero **por encima de la prueba en las dos redes** (0,382 y 0,735). Una causa es que la validación eligió la época de la parada temprana, de modo que sus métricas son optimistas (`alertas/resumen.json`, `limitaciones`). La fuga residual por
-  conductor, que opera en validación y en prueba por igual, no explica esta brecha entre los dos conjuntos.
+  `medias_validacion_f1_macro`), menor que la del mejor ensayo, pero **por encima de la prueba en las dos redes** (0,382 y 0,735). Una causa es que la validación eligió la época de la parada temprana, de modo que sus métricas son optimistas (`alertas/resumen.json`, `limitaciones`).
 - **Desempeño por clase.** La CNN propia tiene sensibilidad media de 0,396 en `safe_driving` con una desviación de 0,313 entre semillas
   (de 0 a 0,897); el ajuste fino es mucho más estable por clase (`summary.json`, `metricas_por_clase`).
-
-<!-- revisar: José — la frase «la fuga residual no explica la brecha validación–prueba» es una inferencia del redactor (la fuga afecta a ambos conjuntos) y puede ser candidata a la cacería; confirma o elimina. -->
 
 ### Evaluación del mejor modelo
 
@@ -841,8 +834,6 @@ Fuente: `results/data/m2/eda/hipotesis.json` (criterios de `evidencia_esperada`)
 Las hipótesis H-M2-2, H-M2-4, H-M2-5, H-M2-6 y H-M2-7 quedan abiertas: **no se cierran con lo medido**, y no se declaran confirmadas ni
 refutadas.
 
-<!-- revisar: José — veredictos: H-M2-1 refutada, H-M2-3 refutada (la afirmación central es falsa; la parte de dispersión se cumple), las otras cinco no concluyentes por falta de cálculo; hipotesis.json no se modificó. -->
-
 ### Preguntas de negocio
 
 **Política de alertas.**
@@ -963,8 +954,6 @@ no menciona visión por computador. (4) La **norma del celular al conducir**: el
 prohibir solo el teléfono en la mano podría aumentar el uso de manos libres, con un riesgo similar; es una hipótesis **a evaluar**, no un resultado [@oms2011]. Aparte, el mismo PESV pide un programa de prevención de la fatiga
 (control de jornada y descanso) [@mintransporte2022]; es una medida distinta, no una medida contra la distracción.
 
-<!-- revisar: José — párrafo de medidas no basadas en el modelo: solo lo que dicen las fuentes de JO-11_fuentes_preventivas.md; verifica las citas literales. -->
-
 ### Fundamentación matemática de M2
 
 El Anexo D desarrolla las definiciones y las derivaciones; aquí se resume lo que usa cada pieza de M2 (la definición de neurona, las
@@ -1027,4 +1016,3 @@ funciones de activación comunes, la retropropagación y la regularización van 
 8. **Grad-CAM exige comprobar la equivalencia con CAM** (diferencia relativa máxima 7,2e-16) y se queda corto como evidencia: sin anotación del foco no hay métrica.
 9. **La paridad entre el entrenamiento y el despliegue se mide:** probabilidades ONNX vs. PyTorch hasta 3,0e-7; la recompresión JPEG sigue sin corregirse.
 
-<!-- revisar: José — la lista de aprendizajes y las consecuencias para el negocio son redacción del redactor a partir de los resultados; confirma el énfasis. -->
