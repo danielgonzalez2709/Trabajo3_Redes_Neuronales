@@ -53,14 +53,6 @@ Los anexos traen el detalle técnico que respalda el cuerpo del reporte: cada se
 
 --8<-- "secciones/anexos/C-reproducibilidad.md"
 
---8<-- "secciones/anexos/D-m1-datos.md"
-
---8<-- "secciones/anexos/E-m1-operacion.md"
-
---8<-- "secciones/anexos/F-m2.md"
-
---8<-- "secciones/anexos/G-m3.md"
-
 ## Referencias
 
 \bibliografia

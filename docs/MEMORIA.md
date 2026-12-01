@@ -98,7 +98,6 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
-- 2026-12-01 · Daniel · Anexos del blog para M1, M2 y M3 (recomendación del profesor): 03 → 232 líneas (Anexo D), 05 → 138 (E), 06 → 203 (F), 07 → 629 (G); redactor-tecnico por sección (prompts `DA-9c-{D,E,F,G}`); `scripts/verificar_anexos.py` comprueba contra `main` que cada figura y tabla queda una vez y citada, y que no se pierden citas, comentarios, fórmulas ni encabezados ni aparecen cifras nuevas. PR #28 (José: JO-7, JO-8, JO-9) fusionado tras el arreglo de su CI en `dev/jose` (`run.py export` sin el zip crudo de M2 conserva lo servido).
 - 2026-12-01 · José · JO-9 ✅: ONNX real de M2 (ajuste fino, float32, 44,7 MB) con `meta.json` y paridad (PyTorch, ONNX Runtime y onnxruntime-web); ejemplos desde originales de 640×480; D13–D15; pruebas de la app adaptadas; 1 candidato.
 - 2026-11-30 · José · JO-8 ✅: política de alertas de M2 (turning sin alerta; c = 5 → umbral 0,20; 206 FA y 16 ND por 1.000 imágenes de prueba), D8–D12; JO-7 D1 pasa a validación; 1 candidato.
 - 2026-11-30 · José · JO-7 ✅: evaluación, galerías y Grad-CAM de M2 (CAM ≡ Grad-CAM demostrado con los modelos reales), D1–D7; 1 candidato.
