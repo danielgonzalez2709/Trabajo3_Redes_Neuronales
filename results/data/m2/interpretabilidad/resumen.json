@@ -12,8 +12,9 @@
     "n_errores": 10,
     "errores_por_par": 2
   },
-  "regla_seleccion": "Solo split prueba; a lo sumo una imagen por grupo_duplicado en toda la galería; filas ordenadas por id y sorteo con seeds.make_rng(semilla, 0). Aciertos: por clase (orden del entrenamiento), permutación al azar de verdadera = predicha = c y las primeras aciertos_por_clase con grupo no usado. Errores: pares (verdadera → predicha) fuera de la diagonal con n > 0, por n descendente (empate: índice de la verdadera y luego de la predicha); primera pasada hasta errores_por_par por par hasta n_errores; si no alcanza, segunda pasada sin tope por par; si aún no alcanza, error.",
-  "regla_reescalado": "Para pintar (como app/lib/clasificar.ts): M = mapa / max(mapa) en [0, 1] (todo cero si max <= 0 o no es finito); luego remuestreo bilineal al tamaño de entrada con align_corners=False (centros de píxel). Los mapas de mapas.npz están SIN interpolar, a la resolución de la rejilla de la última convolución.",
+  "regla_seleccion": "D3. Solo split prueba; a lo sumo una imagen por grupo_duplicado en toda la galería; filas ordenadas por id y sorteo con seeds.make_rng(semilla, 0). Aciertos: por clase (orden del entrenamiento), permutación al azar de verdadera = predicha = c y las primeras aciertos_por_clase con grupo no usado. Errores: pares (verdadera → predicha) fuera de la diagonal con n > 0, por n descendente (empate: índice de la verdadera y luego de la predicha); primera pasada hasta errores_por_par por par hasta n_errores; si no alcanza, segunda pasada sin tope por par; si aún no alcanza, error (nunca se completa a mano).",
+  "regla_reescalado": "Para pintar (como app/lib/clasificar.ts): ReLU, M = mapa / max(mapa) en [0, 1] (todo cero si max <= 0 o no es finito) y remuestreo bilineal al tamaño de entrada con align_corners=False (centros de píxel). Los mapas de mapas.npz están SIN interpolar, a la resolución de la rejilla de la última convolución.",
+  "regla_verificacion": "Las probabilidades recalculadas en CPU (float32) deben estar a <= atol_probabilidad de las de JO-6 (GPU, AMP fp16); con esa tolerancia la clase solo puede cambiar en un casi empate (margen <= 2·atol). exigir_misma_clase: true → cualquier cambio es error; false → cada cambio se lista en resumen.json. Métricas y clase de Grad-CAM: SIEMPRE las del CSV oficial de JO-6.",
   "metodo": "Grad-CAM sobre la salida de mapas() respecto al logit (antes del softmax) de la clase predicha oficial de JO-6, con ReLU final; CAM = Σ_k W[c,k]·A_k con cabeza.weight, sin sesgo. Grad-CAM: Selvaraju et al., TODO(cita) (se verifica en JO-9/JO-11).",
   "pares_confusion_mejor": [
     {
@@ -266,19 +267,19 @@
       "sha256_predicciones": "3394cffc0c3060182681e77a0e26af34af38d65d75398f2713da092a6e8a3f7c",
       "huella_jo6": "28be31287f34797ac6b8659af40477c5bc0fe7db9f233da93b2f34bbcce6b71e"
     },
-    "sha256_config": "a81256eca1b8a3a38e16b766ae602239665a3b529edb1b36d03293315e6d5b3e"
+    "sha256_config": "842c72dd7223e4ea7dc3f137e835e94d02f4f3e81f5ff05ed563d4107d1361bf"
   },
   "device": "cpu",
   "dtype_mapas": "float64",
   "dtype_prediccion": "float32",
   "tiempo": {
-    "carga_prueba_s": 0.4824855020051473,
+    "carga_prueba_s": 0.6580405139975483,
     "prediccion_s": {
-      "ajuste_fino": 23.599813923996408,
-      "cnn_propia": 20.474431485999958
+      "ajuste_fino": 23.658330940997985,
+      "cnn_propia": 24.182474049004668
     },
-    "mapas_s": 2.268554613998276
+    "mapas_s": 2.1355258429975947
   },
-  "tiempo_total_s": 47.93496123299701,
+  "tiempo_total_s": 51.88916441699985,
   "nota": "Sin métrica cuantitativa de «mira al conductor» (D5): no hay anotación de su ubicación. Las explicaciones de los errores las escribe José (blog)."
 }
