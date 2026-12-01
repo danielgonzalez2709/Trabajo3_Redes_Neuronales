@@ -10,6 +10,9 @@ semilla 0 y se repite el pronóstico apagando, de a una, cada entrada binaria de
 * El día de la semana no se apaga: no es una señal que pueda «no existir» (siempre hay un día de la semana).
 * ``dias_activos[ruta]`` = días del horizonte en que la entrada base vale 1, leída del tensor que entra a la red (con la regla 0.9
   ya aplicada). Un escenario con 0 días activos se conserva y da diferencia 0 exacta.
+* ``dias_fuera_de_train[ruta]`` (AN-6g) = días cambiados por el escenario cuya combinación de las seis binarias (sin el día de la
+  semana), ya con la entrada apagada, no aparece ningún día de ``inicio_entrenamiento … fin_entrenamiento`` para ese municipio: ahí
+  la red extrapola (apagar UNA entrada crea combinaciones que no existen en train, p. ej. fin de año sin vacaciones).
 * La serie es la del arnés (``ruta_id, fecha, pasajeros``, NaN en ``sin_registro``) truncada en ``fecha <= origen``.
 
 Guardas (``ValueError`` y no se escribe nada): las huellas del ``.pt``, de ``pred_test`` (de ``semillas/<modelo>_seed0.json``)
@@ -234,6 +237,32 @@ def _dias_activos(base: dict, indice: int, rutas: list[str]) -> dict[str, int]:
     return {r: int(round(float(base["calendario"][i, :, indice].sum()))) for i, r in enumerate(rutas)}
 
 
+def combinaciones_de_train(calendario: pd.DataFrame, municipio: str, inicio: date, fin: date) -> set[tuple[bool, ...]]:
+    """Combinaciones de las seis binarias (COLUMNAS_CALENDARIO + vacaciones del municipio) que aparecen en `inicio … fin`.
+
+    Los nulos de vacaciones valen 0, como en `ventanas.py`. El día de la semana no entra.
+    """
+    desde, hasta = pd.Timestamp(inicio), pd.Timestamp(fin)
+    cal = calendario[(pd.to_datetime(calendario["fecha"]) >= desde) & (pd.to_datetime(calendario["fecha"]) <= hasta)]
+    vacaciones = cal[f"{PREFIJO_VACACIONES}{municipio}"].fillna(False).astype(bool).to_numpy()
+    comunes = cal[list(COLUMNAS_CALENDARIO)].astype(bool).to_numpy()
+    return {tuple(bool(v) for v in fila) for fila in np.column_stack([comunes, vacaciones])}
+
+
+def dias_fuera_de_train(base: dict, indice: int, rutas: list[str], vistas: dict[str, set]) -> dict[str, int]:
+    """Días del horizonte CAMBIADOS por el escenario (la entrada valía 1 en la base) cuya combinación de las seis binarias,
+    con esa entrada en 0, no aparece en train para el municipio de la ruta (`vistas[municipio]`)."""
+    columna = indice - INDICE_COMUNES
+    resultado = {}
+    for i, ruta in enumerate(rutas):
+        combos = base["calendario"][i, :, INDICE_COMUNES:INDICE_VACACIONES + 1] > 0.5
+        nuevos = combos[combos[:, columna]].copy()
+        nuevos[:, columna] = False
+        vistas_ruta = vistas[ve.municipio_de_ruta(ruta)]
+        resultado[ruta] = sum(tuple(bool(v) for v in fila) not in vistas_ruta for fila in nuevos)
+    return resultado
+
+
 def construir(cfg: dict, raiz: Path = RAIZ) -> dict:
     """El contenido de `sensibilidad_red.json` (sin escribirlo). `cfg` es la de `configs/m1/experimento.yaml`."""
     e = leer_entradas(cfg, raiz)
@@ -246,6 +275,9 @@ def construir(cfg: dict, raiz: Path = RAIZ) -> dict:
     tensores = ejemplo(modelo, e.origen)
     pronosticos = {r: {"base": v} for r, v in _por_ruta(base_df, ["punto", columna_q]).items()}
     lista = escenarios(e.calendario, rutas)
+    particion = ev.construir_particion(cfg)
+    vistas = {m: combinaciones_de_train(e.calendario, m, particion.inicio_entrenamiento, particion.fin_entrenamiento)
+              for m in sorted({ve.municipio_de_ruta(r) for r in rutas})}
     for esc in lista:
         otro = modelo_con(e, apagar(e.calendario, esc["columnas"], e.origen))
         exigir_solo_columna(tensores, ejemplo(otro, e.origen), esc["indice"], esc["id"])
@@ -258,7 +290,8 @@ def construir(cfg: dict, raiz: Path = RAIZ) -> dict:
         "modelo": e.modelo, "run_id": RUN_ID, "semilla": int(e.semilla["semilla"]), "origen": e.origen.isoformat(),
         "horizonte": e.horizonte, "cuantil": columna_q, "alcance": ALCANCE, "fechas": [f.isoformat() for f in fechas],
         "escenarios": [{"id": x["id"], "etiqueta": x["etiqueta"], "columnas": x["columnas"],
-                        "dias_activos": _dias_activos(tensores, x["indice"], rutas)} for x in lista],
+                        "dias_activos": _dias_activos(tensores, x["indice"], rutas),
+                        "dias_fuera_de_train": dias_fuera_de_train(tensores, x["indice"], rutas, vistas)} for x in lista],
         "pronosticos": pronosticos, "diferencia_total_punto": diferencia,
         "reproduccion_base": {"tolerancia_relativa": TOLERANCIA_RELATIVA, "max_diferencia_relativa": max_dif},
         "evidencia": {"modelo_sha256": e.huellas["modelo"], "pred_test_sha256": e.huellas["pred_test"],

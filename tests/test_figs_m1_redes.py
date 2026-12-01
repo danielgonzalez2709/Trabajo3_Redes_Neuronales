@@ -166,12 +166,15 @@ def _sensibilidad() -> dict:
     return {"modelo": "red_gru", "run_id": 0, "semilla": 2026, "origen": ORIGENES[-1], "horizonte": H, "cuantil": "q0.9",
             "alcance": "Se apagan las entradas de calendario solo en los 30 días futuros.", "fechas": fechas,
             "escenarios": [{"id": "sin_festivo", "etiqueta": "sin festivos", "columnas": ["festivo"],
-                            "dias_activos": {RUTAS[0]: 3, RUTAS[1]: 0}},
+                            "dias_activos": {RUTAS[0]: 3, RUTAS[1]: 0}, "dias_fuera_de_train": {RUTAS[0]: 0, RUTAS[1]: 0}},
                            {"id": "sin_fin_de_anio", "etiqueta": "sin fin de año", "columnas": ["fin_de_anio"],
-                            "dias_activos": {RUTAS[0]: 0, RUTAS[1]: 0}}],
-            "pronosticos": {RUTAS[0]: {"base": base, "sin_festivo": alt}, RUTAS[1]: {"base": base}},
-            "diferencia_total_punto": {RUTAS[0]: {"sin_festivo": -123.0, "sin_fin_de_anio": 0.0},
-                                       RUTAS[1]: {"sin_festivo": 0.0, "sin_fin_de_anio": 0.0}},
+                            "dias_activos": {RUTAS[0]: 0, RUTAS[1]: 0}, "dias_fuera_de_train": {RUTAS[0]: 0, RUTAS[1]: 0}},
+                           {"id": "sin_vacaciones", "etiqueta": "sin vacaciones escolares", "columnas": ["vacaciones"],
+                            "dias_activos": {RUTAS[0]: 4, RUTAS[1]: 2}, "dias_fuera_de_train": {RUTAS[0]: 3, RUTAS[1]: 1}}],
+            "pronosticos": {RUTAS[0]: {"base": base, "sin_festivo": alt, "sin_vacaciones": alt},
+                            RUTAS[1]: {"base": base, "sin_vacaciones": alt}},
+            "diferencia_total_punto": {RUTAS[0]: {"sin_festivo": -123.0, "sin_fin_de_anio": 0.0, "sin_vacaciones": -50.0},
+                                       RUTAS[1]: {"sin_festivo": 0.0, "sin_fin_de_anio": 0.0, "sin_vacaciones": -20.0}},
             "reproduccion_base": {}, "evidencia": {}}
 
 
@@ -1043,6 +1046,30 @@ def test_f12_pie_nombra_los_inactivos_y_dice_que_no_es_causal(falsos, tmp_path, 
     assert "sin fin de año" in texto and "sin efecto posible: 0 días en el horizonte" in texto
     assert "no es un efecto causal" in texto
     assert "muestra lo que la red aprendió del calendario" in texto.lower()
+
+
+def _pie_f12(falsos, tmp_path, capturar) -> str:
+    fig, _ = _figura("sensibilidad_calendario", falsos, tmp_path, capturar)
+    return " ".join(_todo(fig).split())
+
+
+def test_f12_pie_declara_los_dias_fuera_de_train_solo_de_escenarios_activos_con_alguno(falsos, tmp_path, capturar):
+    texto = _pie_f12(falsos, tmp_path, capturar)
+    assert ("sin vacaciones escolares: en 1 de 2 o 3 de 4 días (según la ruta) la combinación no existe en el "
+            "entrenamiento: ahí la red extrapola") in texto.lower()
+    assert "sin festivos: en" not in texto.lower() and "sin fin de año: en" not in texto.lower()
+
+
+def test_f12_pie_dias_fuera_de_train_salen_del_json_y_sin_ninguno_no_hay_frase(falsos, tmp_path, capturar):
+    res, _ = falsos
+    datos = _sensibilidad()
+    datos["escenarios"][2]["dias_fuera_de_train"] = {RUTAS[0]: 4, RUTAS[1]: 4}
+    datos["escenarios"][2]["dias_activos"] = {RUTAS[0]: 4, RUTAS[1]: 5}
+    _json(res / "sensibilidad_red.json", datos)
+    assert "en 4 de 4 o 4 de 5 días (según la ruta)" in _pie_f12(falsos, tmp_path, capturar)
+    datos["escenarios"][2]["dias_fuera_de_train"] = {RUTAS[0]: 0, RUTAS[1]: 0}
+    _json(res / "sensibilidad_red.json", datos)
+    assert "ahí la red extrapola" not in _pie_f12(falsos, tmp_path, capturar)
 
 
 def test_f12_la_diferencia_sale_del_json(falsos, tmp_path, capturar):

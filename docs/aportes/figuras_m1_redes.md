@@ -116,8 +116,8 @@ Lectura: los tres peores pares son de Bogotá a Sogamoso (MAE de 1 228,6, 1 223,
 ::: figura m1-redes-sensibilidad-calendario
 Título: Sensibilidad de la GRU al calendario: pronóstico desde 2023-12-01 apagando entradas
 Fuente: Elaboración propia a partir de results/data/m1/sensibilidad_red.json.
-![Seis paneles con el pronóstico base de la GRU y el de cuatro escenarios con una entrada de calendario apagada; sin vacaciones escolares baja el total de Bogotá a Cali en −15 835 pasajeros en 30 días](figures/m1/m1_redes_sensibilidad_calendario.png)
+![Seis paneles con el pronóstico base de la GRU y el de cuatro escenarios con una entrada de calendario apagada; apagar el fin de año baja el total de Bogotá a Cali en 4 124 pasajeros en 30 días y apagar las vacaciones escolares en 15 835, aunque en 22 de esos 28 días esa combinación no existe en el entrenamiento](figures/m1/m1_redes_sensibilidad_calendario.png)
 :::
 
-<!-- origen: sensibilidad_red.json diferencia_total_punto['11001-76001']['sin_vacaciones'] = -15835,46; 'sin_fin_de_anio' = -4123,88 (enteros más cercanos, igual que la figura) -->
-Lectura: en Bogotá a Cali, apagar las vacaciones escolares baja el total de 30 días en 15 835 pasajeros (−15 835) y apagar el fin de año en 4 124 (−4 124); muestra lo que la red aprendió del calendario, no un efecto causal [[fig:m1-redes-sensibilidad-calendario]].
+<!-- origen: sensibilidad_red.json diferencia_total_punto['11001-76001']: 'sin_fin_de_anio' = -4123,88 (22 días, dias_fuera_de_train = 0); 'sin_vacaciones' = -15835,46 (28 días, dias_fuera_de_train = 22; 5 de 21 en Cali a Bogotá) (enteros más cercanos, igual que la figura) -->
+Lectura: en Bogotá a Cali, apagar el fin de año baja el total de 30 días en 4 124 pasajeros y todas esas combinaciones de calendario existen en el entrenamiento; apagar las vacaciones escolares lo baja en 15 835, pero en 22 de esos 28 días la combinación (fin de año sin vacaciones) no existe en el entrenamiento y ahí la red extrapola, así que esa cifra no se puede leer como un efecto aprendido de las vacaciones; la figura muestra cómo responde la red al calendario (lo que la red aprendió), no un efecto causal [[fig:m1-redes-sensibilidad-calendario]].

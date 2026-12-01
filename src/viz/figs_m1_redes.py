@@ -984,6 +984,19 @@ def fig_peores_pronosticos(carpeta: Path, destino: Path) -> Path:
 
 
 # ------------------------------------------------------------------------------------------------ F12 sensibilidad
+def _frase_fuera_de_train(escenarios: list[dict]) -> str:
+    """Una frase por escenario activo con algún día fuera de train: «fuera de activos», un caso por cada par distinto entre rutas."""
+    frases = []
+    for e in escenarios:
+        rutas = [r for r, dias in e["dias_activos"].items() if dias > 0]
+        pares = sorted({(e["dias_fuera_de_train"][r], e["dias_activos"][r]) for r in rutas})
+        if any(fuera > 0 for fuera, _ in pares):
+            casos = " o ".join(f"{fuera} de {dias}" for fuera, dias in pares)
+            frases.append(f"{_oracion(e['etiqueta'])[:-1]}: en {casos} días (según la ruta) la combinación no existe en el "
+                          "entrenamiento: ahí la red extrapola.")
+    return " ".join(frases)
+
+
 def fig_sensibilidad_calendario(carpeta: Path, destino: Path) -> Path:
     """F12: pronóstico base de la red y el de cada escenario de calendario apagado (solo los activos en la ruta), por ruta."""
     s = _leer_json(Path(carpeta) / "sensibilidad_red.json", CMD_SENSIBILIDAD)
@@ -1012,7 +1025,8 @@ def fig_sensibilidad_calendario(carpeta: Path, destino: Path) -> Path:
     _pie(fig, _frases(
         f"{FUENTE}sensibilidad_red.json (run_id {s['run_id']}).",
         "Muestra lo que la red aprendió del calendario; no es un efecto causal.", _oracion(s["alcance"]),
-        f"Diferencia = Σ(escenario − base) del pronóstico puntual en {len(fechas)} días.", sin_efecto))
+        f"Diferencia = Σ(escenario − base) del pronóstico puntual en {len(fechas)} días.", sin_efecto,
+        _frase_fuera_de_train(s["escenarios"])))
     return guardar_figura(fig, _png(destino, "sensibilidad_calendario"))
 
 

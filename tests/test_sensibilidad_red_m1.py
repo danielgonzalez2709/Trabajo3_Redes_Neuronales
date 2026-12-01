@@ -219,6 +219,82 @@ def test_el_base_reproduce_pred_test(modelo_base, doc):
     assert 0 <= doc["reproduccion_base"]["max_diferencia_relativa"] <= 1e-5
 
 
+# ------------------------------------------------------------------------------------------------- días fuera de train (AN-6g)
+
+def test_dias_fuera_de_train_en_el_entorno_falso(doc):
+    """Train falso (2021-06-01…2022-12-31): solo trae ceros y un festivo suelto (2021-06-10); lo demás es combinación nueva."""
+    fuera = {e["id"]: e["dias_fuera_de_train"] for e in doc["escenarios"]}
+    assert all(set(v) == set(RUTAS) for v in fuera.values())
+    assert fuera["sin_festivo"] == {RUTAS[0]: 1, RUTAS[1]: 1}           # 03-20 queda con puente solo
+    assert fuera["sin_puente"] == {RUTAS[0]: 0, RUTAS[1]: 0}            # 03-18/19 quedan en ceros y 03-20 en festivo solo: vistas
+    assert fuera["sin_jueves_viernes_santo"] == {RUTAS[0]: 1, RUTAS[1]: 1}
+    assert fuera["sin_fin_de_anio"] == {RUTAS[0]: 1, RUTAS[1]: 1}
+    assert fuera["sin_vacaciones"] == {RUTAS[0]: 0, RUTAS[1]: 0}        # los 3 días quedan en ceros: está en train
+    assert fuera["sin_semana_santa"] == {RUTAS[0]: 0, RUTAS[1]: 0}
+    for e in doc["escenarios"]:
+        for ruta in RUTAS:
+            assert 0 <= e["dias_fuera_de_train"][ruta] <= e["dias_activos"][ruta]
+
+
+def test_el_resto_del_json_no_cambia_por_dias_fuera_de_train(doc):
+    assert list(doc["escenarios"][0]) == ["id", "etiqueta", "columnas", "dias_activos", "dias_fuera_de_train"]
+
+
+def _calendario_chico() -> pd.DataFrame:
+    fechas = pd.date_range("2022-01-01", "2022-01-10")
+    cal = pd.DataFrame({"fecha": fechas.date})
+    for c in ve.COLUMNAS_CALENDARIO:
+        cal[c] = False
+    cal["vacaciones_escolares_00001"] = pd.array([None, True] + [False] * 8, dtype="boolean")   # el nulo cuenta como 0
+    cal.loc[2, "festivo"] = True                                # 2022-01-03: festivo solo
+    cal.loc[3, ["festivo", "puente"]] = True                    # 2022-01-04: festivo + puente
+    return cal
+
+
+def test_combinaciones_de_train_usa_solo_el_rango_y_cuenta_el_nulo_como_cero():
+    cal = _calendario_chico()
+    todas = sr.combinaciones_de_train(cal, "00001", date(2022, 1, 1), date(2022, 1, 10))
+    assert (False,) * 6 in todas and (True, False, False, False, False, False) in todas
+    assert (True, True, False, False, False, False) in todas
+    assert (False, False, False, False, False, True) in todas
+    solo_inicio = sr.combinaciones_de_train(cal, "00001", date(2022, 1, 1), date(2022, 1, 3))
+    assert (True, True, False, False, False, False) not in solo_inicio       # 01-04 queda fuera del rango
+    assert (False, False, False, False, False, True) in solo_inicio           # 01-02 (vacaciones) sí
+
+
+def _tensor(*dias: list[int]) -> dict:
+    """Tensor de calendario (1 ruta, días, 13) con las seis binarias dadas por día (festivo … vacaciones)."""
+    cal = np.zeros((1, len(dias), ve.N_VARIABLES_CALENDARIO))
+    for i, d in enumerate(dias):
+        cal[0, i, sr.INDICE_COMUNES:] = d
+    return {"calendario": cal}
+
+
+def test_dias_fuera_de_train_cuenta_solo_dias_cambiados_con_combinacion_nueva():
+    vistas = {(False,) * 6, (True, False, False, False, False, False)}
+    base = _tensor([1, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0])
+    festivo = sr.INDICE_COMUNES
+    # festivo apagado: día 1 -> (0,1,0,...) nueva; día 2 -> ceros, vista; día 3 no cambia (no estaba encendido)
+    assert sr.dias_fuera_de_train(base, festivo, ["00001-00002"], {"00001": vistas}) == {"00001-00002": 1}
+    assert sr.dias_fuera_de_train(base, festivo, ["00001-00002"], {"00001": vistas | {(False, True, False, False, False, False)}}) \
+        == {"00001-00002": 0}
+
+
+def test_todo_el_calendario_como_train_da_cero_y_cambia_el_resultado_honesto(modelo_base):
+    """Mutación: si «train» fuera todo el calendario, ninguna combinación sería nueva; el resultado honesto no es ese."""
+    entradas = sr.leer_entradas(_cfg_experimento(), modelo_base)
+    cal = entradas.calendario
+    honesto = sr.combinaciones_de_train(cal, "00001", date(2021, 6, 1), date(2022, 12, 31))
+    todo = sr.combinaciones_de_train(cal, "00001", date(2021, 1, 1), date(2023, 12, 31))
+    modelo = sr.modelo_con(entradas, cal)
+    tensores = sr.ejemplo(modelo, entradas.origen)
+    rutas = sorted(modelo._respaldo)
+    esc = sr.escenarios(cal, rutas)[0]
+    a = sr.dias_fuera_de_train(tensores, esc["indice"], rutas, {"00001": honesto, "00002": honesto})
+    b = sr.dias_fuera_de_train(tensores, esc["indice"], rutas, {"00001": todo, "00002": todo})
+    assert a[RUTAS[0]] == 1 and b[RUTAS[0]] == 0
+
+
 # ------------------------------------------------------------------------------------------------- guardas
 
 def test_guarda_de_reproduccion_falla_y_no_escribe(raiz, tmp_path):
@@ -470,3 +546,15 @@ def test_real_el_base_reproduce_pred_test_y_el_origen_es_el_ultimo_de_prueba():
     assert doc["escenarios"] and all(e["id"].startswith("sin_") for e in doc["escenarios"])
     assert timedelta(days=30) == date.fromisoformat(doc["fechas"][-1]) - date.fromisoformat(doc["origen"])
     assert ref.COLUMNAS_CALENDARIO[0] in {c for e in doc["escenarios"] for c in e["columnas"]}
+
+
+@pytest.mark.skipif(not all(p.exists() for p in REALES), reason="faltan los modelos o resultados reales de M1")
+def test_real_dias_fuera_de_train_son_los_de_la_evidencia_de_an_6():
+    """Evidencia: `alucinaciones/evidencias/AN-6/combinaciones_calendario_salida.txt` (script independiente, sin la red)."""
+    doc = json.loads(VERSIONADO.read_text(encoding="utf-8"))
+    fuera = {e["id"]: e["dias_fuera_de_train"] for e in doc["escenarios"]}
+    for id_escenario, por_ruta in fuera.items():
+        esperado = {r: 0 for r in por_ruta}
+        if id_escenario == "sin_vacaciones":
+            esperado = {r: 22 for r in por_ruta} | {"76001-11001": 5}
+        assert por_ruta == esperado, id_escenario
