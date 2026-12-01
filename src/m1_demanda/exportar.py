@@ -20,8 +20,9 @@ el contrato, cada caso trae en ``parametros`` los de la ruta elegida con las ref
 filas); ``pasos`` expone ``despachos_regreso``, ``vueltas``, ``capacidad_efectiva``, ``fraccion_origen`` y
 ``conductores_servicio``. El contrato no define el prefijo ``regreso.``: la app debe leerlo por convención.
 
-Punto para Andrés (AN-8): ``m1/pronosticos.json`` se exportará con ``exportar_pronosticos`` (hoy no hace nada y
-``exportar`` NO la llama; AN-8 la conecta).
+``m1/pronosticos.json`` (AN-8, Andrés): ``exportar_pronosticos`` llama a ``exportar_pronosticos.exportar``; ``main`` la llama
+PRIMERO y después ``exportar`` (que no la llama), así la guarda de juguete de ``main`` solo actúa si ``pronosticos.json`` de la
+carpeta sigue siendo de juguete tras esa llamada.
 
 Alcance de las pruebas y casos de borde: ``tests/test_export_m1.py::test_main_none_corre_sin_red`` solo comprueba que la
 exportación no abre sockets (no prueba la app). Los casos de borde usan demandas FRACCIONARIAS (D = despachos·cap_ef·ρ_r / f,
@@ -209,11 +210,11 @@ def construir(cfg: dict) -> dict:
 
 
 def exportar_pronosticos(cfg: dict, carpeta: Path) -> None:
-    """Punto de enganche para AN-8 (Andrés): escribir `carpeta/pronosticos.json` (núcleo §5.4).
+    """Escribe `carpeta/pronosticos.json` (núcleo §5.4) con el módulo de Andrés (AN-8). La importación es local: ese módulo
+    importa este (usa `VERSION_ESQUEMA`) y así no hay importación circular."""
+    from src.m1_demanda import exportar_pronosticos as andres
 
-    TODO(AN-8, Andrés): implementarla y llamarla desde `exportar`. CA-8 no la implementa ni `exportar` la llama.
-    """
-    return None
+    andres.exportar(cfg, carpeta)
 
 
 def exportar(cfg: dict, carpeta: Path) -> Path:
@@ -240,13 +241,15 @@ def main(argv: list[str] | None = None) -> int:
                    help="escribe operacion.json real aunque pronosticos.json de la carpeta sea de juguete")
     a = p.parse_args([] if argv is None else argv)
     carpeta = a.app if a.app is not None else APP_DIR
+    cfg = apply_overrides(load_config(a.config), a.overrides)
+    exportar_pronosticos(cfg, carpeta)       # AN-8: primero pronosticos.json (real), después operacion.json
     if not a.forzar and _pronosticos_de_juguete(carpeta):
-        # Decisión de Camila (29-nov): la app no mezcla juguete y real dentro de M1 (tests/test_juguetes_app.py); hasta que
-        # Andrés exporte pronosticos.json real (AN-8) se mantiene el operacion.json de juguete.
+        # Decisión de Camila (29-nov): la app no mezcla juguete y real dentro de M1 (tests/test_juguetes_app.py); si
+        # pronosticos.json de la carpeta sigue siendo de juguete (p. ej. exportar_pronosticos no lo reemplazó) se mantiene el
+        # operacion.json de juguete.
         print(f"export M1 (CA-8): {(carpeta / 'pronosticos.json').as_posix()} es de juguete; operacion.json no se "
               "sobrescribe (usa --forzar para escribirlo igual)")
         return 0
-    cfg = apply_overrides(load_config(a.config), a.overrides)
     destino = exportar(cfg, carpeta)
     print(f"export M1 (CA-8): {destino.as_posix()}  {destino.stat().st_size} bytes")
     return 0

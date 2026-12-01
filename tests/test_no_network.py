@@ -17,8 +17,8 @@ from src.comun import cli
 RAIZ = Path(__file__).resolve().parents[1]
 MODULOS_DE_RED = {"socket", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib", "smtplib"}
 # Comandos que no necesitan config (los de módulo se agregan al conectarse). Sus salidas se redirigen a una carpeta
-# temporal: las figuras de `figures` con `figuras_a_temporal` y las de `export` con `exportes_a_temporal` (hoy solo M3;
-# quien agregue un `exportar.py` de M1 o M2 lo redirige ahí). `test_los_comandos_no_escriben_en_el_repositorio` falla
+# temporal: las figuras de `figures` con `figuras_a_temporal` y las de `export` con `exportes_a_temporal` (hoy M1 y M3;
+# quien agregue un `exportar.py` de M2 lo redirige ahí). `test_los_comandos_no_escriben_en_el_repositorio` falla
 # si alguno escribe en las carpetas versionadas.
 COMANDOS = [["export"], ["figures"]]
 CARPETAS_VERSIONADAS = ("app/public/model", "blog/docs/figures", "results")
@@ -75,12 +75,15 @@ def exportes_a_temporal(monkeypatch, tmp_path):
     """`export` escribe en `app/public/model/<m>/` y en `results/` (versionados): sus rutas de salida van a `tmp_path`.
     `exportar.main` arma sus opciones al llamarse, así que basta con cambiar las constantes del módulo. Devuelve las
     carpetas temporales, para comprobar que la exportación sí quedó ahí."""
+    from src.m1_demanda import exportar as exportar_m1
     from src.m3_recomendacion import exportar as exportar_m3
 
+    app_m1 = tmp_path / "app" / "public" / "model" / "m1"
+    monkeypatch.setattr(exportar_m1, "APP_DIR", app_m1)
     app_m3 = tmp_path / "app" / "public" / "model" / "m3"
     monkeypatch.setattr(exportar_m3, "APP_DIR", app_m3)
     monkeypatch.setattr(exportar_m3, "EMBEDDINGS_2D", tmp_path / "results" / "data" / "m3" / "embeddings_2d.json")
-    return {"m3": app_m3}
+    return {"m1": app_m1, "m3": app_m3}
 
 
 @pytest.mark.parametrize("argv", COMANDOS, ids=lambda a: a[0])
