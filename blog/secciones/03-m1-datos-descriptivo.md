@@ -1,6 +1,5 @@
 ## M1 — Demanda de pasajeros: datos y análisis descriptivo
 
-<!-- pendiente: Daniel y Camila (DA-4, CA-4) -->
 
 ### Análisis descriptivo
 
@@ -506,7 +505,7 @@ Semana Santa (1,09 a 1,42) y vacaciones escolares (1,04 a 1,27) tienen razón me
 mismo no sube la demanda del propio día**: la mediana queda por debajo de 1 en cuatro de seis rutas (0,81 a 0,98) y el promedio
 ponderado es 0,95 (`hipotesis.json`, H-M1-2). El puente, el fin de semana largo que incluye el festivo (definición del equipo, `data/fuentes.md`), queda entre 0,95 y 1,11. Una
 lectura posible es que el viaje se concentra en los días contiguos al festivo y no en el festivo, pero esta tabla no separa
-salida y regreso y no se ha probado <!-- revisar: Camila — ¿quieres decir algo más sobre festivo vs. puente, o dejarlo como observación? -->. Las razones no controlan la tendencia ni la
+salida y regreso y no se ha probado; la sección 7 lo retoma con el efecto del lunes de puente en la regresión. Las razones no controlan la tendencia ni la
 temporada: la ventana de ±42 días las reduce, no las elimina.
 
 #### Hipótesis explícitas
@@ -544,7 +543,6 @@ columna `fin_de_anio` (10 de diciembre a 15 de enero, Resolución 264 de 2020, a
 modelos, pero la hipótesis descriptiva no la usa (decisión de Camila del 26-nov). H-M1-7 a H-M1-10 no vienen del enunciado y
 son hipótesis del equipo; si el jurado las considera accesorias, no afectan a las seis obligatorias.
 
-<!-- revisar: Camila — confirma los umbrales de «evidencia esperada» (1,2; 40–70 %; 6 %), que son convención del equipo y no de una norma. -->
 
 #### Implicaciones para el modelado
 
@@ -564,7 +562,7 @@ Fuente: `results/data/m1/eda/implicaciones.json` (campos `decision` y `base`; re
 | 2 | Variables de calendario | Día de la semana y mes por fecha; festivo, puente, Semana Santa, vacaciones escolares y `fin_de_anio` solo desde `calendario.parquet`, conocibles 30 días antes | H-M1-1 y H-M1-5 se evalúan por fecha; H-M1-2, H-M1-3 y H-M1-4 dependen del calendario |
 | 3 | Pérdida | De conteo (Poisson o binomial negativa) o MAE sobre log(1 + y); cuantil alto con pérdida pinball; enmascarar `sin_registro` y `despachos_sin_pasajeros` | Variable entera ≥ 0, media diaria entre 1 426 y 3 603; 84 ceros, 82 de ellos `sin_registro` |
 | 4 | Partición | Partición temporal con origen rodante desde 2021-06-01, último origen anclado al 2023-12-01 para que el test cubra el fin de año; escalas de normalización solo con train | Variación de la media jun–dic entre años de −11,2 % a 71,0 %: hay tendencia, ninguna partición aleatoria |
-| 5 | Cambio de régimen | Indicadora de régimen solo con datos de train o ventana reciente para el escalado; reportar el MASE de 11001-15759 con y sin el cambio | Razón del tránsito de 2,02 entre mayo–octubre de 2022 y diciembre de 2022–mayo de 2023 en 11001-15759 <!-- revisar: Camila — `implicaciones.json` (y el texto que genera `eda.py`) describe mal la ventana: dice «entre 2022-10 y 2022-12»; las ventanas comparadas son las de `hallazgos.json`, `salto_transito` --> |
+| 5 | Cambio de régimen | Indicadora de régimen solo con datos de train o ventana reciente para el escalado; reportar el MASE de 11001-15759 con y sin el cambio | Razón del tránsito de 2,02 entre mayo–octubre de 2022 y diciembre de 2022–mayo de 2023 en 11001-15759 |
 | 6 | Mayo de 2021 | Serie completa en el descriptivo con marcas; entrenar desde 2021-06-01 y no usar los ceros de mayo de 2021 como demanda | 82 días-ruta `sin_registro`, todos antes de 2021-06-01; la descomposición desde esa fecha no imputó ningún día |
 | 7 | Tránsito | Modelar la serie total (origen + tránsito), usar despachos de ORIGEN para flota y explorar origen y tránsito por separado solo si se conocen 30 días antes | El tránsito supera al origen en 12 de 18 combinaciones ruta–año |
 :::
@@ -577,36 +575,86 @@ pide reportar con y sin él.
 
 #### Veredicto de las hipótesis
 
-<!-- pendiente: Camila (cerrar con AN-5/CA-6) -->
+La regla del núcleo §5.12 es que el veredicto se cierra después de modelar. Aquí se cierra con `src/m1_demanda/veredictos.py`
+(`configs/m1/veredictos.yaml`), que escribe el detalle en `results/data/m1/eda/veredictos.json` y cambia solo `veredicto` y
+`evidencia` en `hipotesis.json`. La regla la propuso la orquestadora y Camila la revisó y decidió el 1-dic:
 
-Las diez hipótesis siguen en **pendiente**: la regla del núcleo §5.12 es que el veredicto se cierra después de modelar, con
-evidencia de los modelos (por ejemplo, el efecto de las variables de calendario sobre el error de la regresión con calendario y
-de las redes). Lo que hay ahora es el **resultado descriptivo** de cada una, que se guarda en `hipotesis.json` (campo `resultado`)
-y se resume en [[tab:m1-veredicto]]. La tabla no usa las palabras «confirmada» o «refutada» y la columna «Lectura» no es un
-veredicto: señala si el resultado descriptivo va en el sentido de la evidencia esperada.
+- **(a) Evidencia descriptiva.** Se compara el `resultado` de cada hipótesis con su `evidencia_esperada`. Los umbrales y enunciados no se
+  tocan, salvo dos excepciones decididas: en H-M1-1, (a) no se cumple solo si alguna ruta tiene perfil plano (razón máx/mín ≤ 1, lo que
+  su evidencia esperada llama refutación) y es mixta si todas superan 1 pero alguna no llega a 1,2; en H-M1-7, el tope de 70 % se aplica y
+  se informa, pero rebasarlo en el sentido del enunciado no cuenta en contra. Si el enunciado dice «en todas las rutas» (H-M1-6), basta una
+  ruta que falle. En H-M1-5 la evidencia esperada pide «la mayoría de las rutas». En las demás, (a) se cumple si todas las celdas
+  ruta × marca van en el sentido esperado, no se cumple si ninguna y es mixta si algunas.
+- **(b) Evidencia de modelado.** Es la regresión con calendario ajustada solo con datos hasta el 2022-12-31 (un Ridge por ruta sobre
+  log(1 + pasajeros)), y la lectura depende de la hipótesis. H-M1-1: la razón de efectos de día de la semana. H-M1-2 y H-M1-3: el signo
+  del coeficiente de la marca. H-M1-4: como la hipótesis es de dos colas, el efecto de jueves y viernes santos frente al del resto de la
+  semana (apoya si difieren en signo en la mayoría de las rutas). H-M1-5: el efecto total de vacaciones escolares más fin de año. H-M1-10:
+  el código (los modelos normalizan por ruta). H-M1-6, 7, 8 y 9 no tienen (b): H-M1-6, 7 y 9 son de datos y H-M1-8 se decide solo con (a).
+- **Veredicto.** (a) se cumple y (b) apoya o no aplica: *confirmada*. (a) mixta, o (a) se cumple pero (b) no apoya, o (a) no se cumple
+  pero (b) apoya: *no concluyente*. (a) no se cumple y (b) no apoya: *refutada*. Nada de prueba decide: el MASE de prueba y el contraste
+  de CA-6 de H-M1-8, y el sesgo de la GRU en días con y sin marca, se guardan como contexto rotulado, y una prueba comprueba que
+  cambiarlos no cambia el veredicto.
+
+Cómo leer los coeficientes: son efectos parciales sobre log(1 + pasajeros), condicionados a las medias recientes de la propia regresión y
+a las otras marcas, y no tienen un error estándar válido (cada fecha objetivo se repite hasta 30 veces, una por horizonte). No se comparan
+uno a uno con la razón descriptiva; solo su signo se usa como evidencia.
+
+Tres umbrales cuantifican palabras del enunciado que la evidencia esperada deja sin número y están en el YAML (decididos por
+Camila el 1-dic): «claramente mayor que 1» es 1,2 (el de H-M1-1), «cercana a 1» es 1 ± 0,10 y «MICROBUS = 0» es menos de 0,05 %.
+Ojo: en 2023 MICROBUS no es cero exacto, son unos 200 pasajeros (0,0158 %), que redondean a 0,0 %.
 
 ::: tabla m1-veredicto
-Título: Resultado descriptivo y veredicto de las hipótesis de M1 (todas pendientes hasta modelar)
-Fuente: `results/data/m1/eda/hipotesis.json` (campos `resultado`, `veredicto` y `evidencia`; resumidos); en H-M1-1 la razón pico/valle es cálculo propio a partir de `perfil_semanal.csv`. La columna «Lectura» es del redactor, a partir de la «evidencia esperada» de [[tab:m1-hipotesis]] y de las tablas de esta sección.
+Título: Veredicto y evidencia de las hipótesis de M1
+Fuente: `results/data/m1/eda/veredictos.json` y `results/data/m1/eda/hipotesis.json`; coeficientes de la regresión con calendario ajustada solo con datos hasta el 2022-12-31 (`configs/m1/referencia.yaml`); MASE de prueba de `results/data/m1/summary.json` y contraste ex post de `results/data/m1/negocio/resumen.json`. Cifras de (a) resumidas de [[tab:m1-hipotesis]] y de esta sección.
 
-| Id | Resultado descriptivo | Lectura (no es veredicto) | Veredicto |
+| Id | Veredicto | Evidencia (a) descriptiva | Evidencia (b) de modelado |
 |---|---|---|---|
-| H-M1-1 | Razón pico/valle del perfil semanal entre 1,16 y 1,52; fuerza semanal entre 0,13 y 0,66; razón máx./mín. del ciclo entre 1,19 y 1,48 | Va en el sentido esperado en cuatro rutas; Bogotá→Cali (1,16; fuerza 0,13) y Cali→Bogotá (1,17; 0,18) quedan bajo el umbral de 1,2 | pendiente |
-| H-M1-2 | Festivo: razón mediana entre 0,81 y 1,13 (promedio ponderado 0,95); puente: entre 0,95 y 1,11 (1,02) | Mixto: el festivo queda por debajo de 1 en cuatro rutas; el puente cerca de 1 | pendiente |
-| H-M1-3 | Vacaciones escolares: razón mediana entre 1,04 y 1,27 (promedio ponderado 1,15) | Va en el sentido esperado en las seis rutas | pendiente |
-| H-M1-4 | Semana Santa: razón mediana entre 1,09 y 1,42 (promedio ponderado 1,27) | Razón > 1 en las seis rutas; el patrón por día de la semana (salida y regreso) no se analizó | pendiente |
-| H-M1-5 | Diciembre entre 1,11 y 1,52 (promedio de 2022 y 2023); enero entre 0,88 y 1,16; correlación 2022–2023 entre −0,15 y 0,77 | Diciembre sobre 1 en las seis rutas; la tendencia no está separada con dos años | pendiente |
-| H-M1-6 | Junio–diciembre 2022 vs. 2021: +9,2 % a +71,0 %; 2023 vs. 2022: −11,2 % a +51,5 % | Crece en 2022 en las seis; en 2023 baja en tres rutas | pendiente |
-| H-M1-7 | Tránsito entre 0,0 % y 72,7 %; supera al origen en 12 de 18 combinaciones; < 6 % en Pasto–Ipiales | Va en el sentido esperado; Bogotá→Sogamoso en 2023 (72,7 %) supera el 70 % esperado | pendiente |
-| H-M1-8 | Tránsito por día 1 352 → 2 735 (razón 2,02); origen 1 020 → 1 048 (1,03); microbús en tránsito 35 → 298 | Va en el sentido esperado; causa no verificada | pendiente |
-| H-M1-9 | MICROBUS en Bogotá→Cali: 11,9 %, 8,7 %, 0,0 %; Pasto–Ipiales con CAMPERO en la ida y CAMIONETA en el regreso | Va en el sentido esperado | pendiente |
-| H-M1-10 | Media diaria jun–dic 2023 entre 1 702 y 4 296 (razón 2,5) | Va en el sentido esperado | pendiente |
+| H-M1-1 | no concluyente | Razón pico/valle del perfil semanal > 1 en las seis rutas y > 1,2 en cuatro; Bogotá→Cali (1,16) y Cali→Bogotá (1,17) no llegan a 1,2 (mixta) | Razón de efectos de día en la regresión entre 1,13 y 1,38; supera 1,2 en cuatro rutas (mixta) |
+| H-M1-2 | no concluyente | Festivo: razón mediana > 1 en 2 de 6 rutas (0,81–1,13); puente: en 4 de 6 (0,95–1,11) | Coeficiente de festivo negativo en las seis rutas (−0,34 a −0,01); de puente positivo en las seis (0,02 a 0,19) |
+| H-M1-3 | confirmada | Vacaciones escolares: razón mediana de 1,04 a 1,27, > 1 en las seis rutas | Coeficiente positivo en las seis rutas (0,03 a 0,24) |
+| H-M1-4 | no concluyente | Razón mediana de 1,09 a 1,42 (> 1 en las seis); por día de la semana hay razones por encima y por debajo de 1 en cada ruta (viernes < 1 en las seis) | Efecto de jueves y viernes santos (`semana_santa` + `jueves_viernes_santo`) de signo opuesto al del resto de la semana en 3 rutas (11001-76001, 15759-11001, 76001-11001) y del mismo signo en 3 (mixta) |
+| H-M1-5 | confirmada | Diciembre sobre la media anual en las seis rutas (1,11 a 1,52); la tendencia no se separa con 2 años | Efecto total vacaciones escolares + fin de año positivo en las seis rutas (0,03 a 0,22); el de fin de año solo es de signo mixto porque en train está anidado en vacaciones |
+| H-M1-6 | refutada | Jun–dic 2022 vs. 2021 crece en las seis, pero 2023 vs. 2022 baja en tres (−11,2 %, −0,5 % y −4,7 %) | No aplica (hipótesis de datos) |
+| H-M1-7 | confirmada | Tránsito de 52,9 % a 72,7 % en los corredores de Bogotá (≥ 40 % en todas las rutas y años); < 6 % en Pasto–Ipiales; 17 de 18 celdas dentro de 40–70 %, y Bogotá→Sogamoso 2023 (72,7 %) rebasa el tope en el sentido del enunciado (excepción decidida: no cuenta en contra) | No aplica |
+| H-M1-8 | confirmada | Tránsito por día × 2,02 y origen × 1,03 desde nov-2022 (6 meses antes y 6 después) | No aplica a la regla. Contexto de prueba (no decide): Bogotá→Sogamoso es la ruta de mayor MASE en la GRU (1,48 frente a 1,18 de la siguiente), en la regresión (1,63 frente a 1,40) y en el ingenuo (1,85 frente a 1,68); CA-6: 139 vehículos observados frente a 80 de punto y 115 del cuantil 0,9 |
+| H-M1-9 | confirmada | MICROBUS en Bogotá→Cali: 11,9 %, 8,7 % y 0,016 % (2021–2023); Pasto–Ipiales: CAMPERO en la ida, CAMIONETA en el regreso | No aplica |
+| H-M1-10 | confirmada | Media diaria jun–dic 2023 de 1 702 a 4 296 (razón 2,52); entre sentidos la razón es de 1,06 a 1,21 | Los modelos normalizan por ruta: la GRU y el MLP usan la escala de la ventana y un embedding de ruta (`redes.py`); la regresión ajusta un Ridge por ruta |
 :::
 
-En conjunto ([[tab:m1-veredicto]]), H-M1-3, 8, 9 y 10 van descriptivamente en el sentido esperado; H-M1-4 también, aunque sin
-analizar el patrón por día de la semana; H-M1-7, con la salvedad del 72,7 %; y H-M1-5, sin poder separar la tendencia. H-M1-1,
-2 y 6 tienen resultados mixtos. **Ningún veredicto se emite todavía.** Los puntos que más probablemente cambien al modelar son H-M1-2 y H-M1-6, porque dependen de
-separar el efecto del calendario del de la tendencia, y H-M1-5, porque con dos años completos no se separa la estacionalidad
-anual de la tendencia.
+El resultado está en [[tab:m1-veredicto]].
 
-<!-- pendiente: Camila (cerrar con AN-5/CA-6) — pasar `veredicto` a confirmada / refutada / no concluyente en hipotesis.json con la evidencia de los modelos y regenerar esta tabla. -->
+**Qué se confirmó.** Seis de diez: H-M1-3 (las vacaciones escolares elevan la demanda: razón mediana > 1 y coeficiente positivo en las seis
+rutas), H-M1-5 (diciembre sobre la media anual en las seis rutas y efecto total de vacaciones más fin de año positivo en las seis),
+H-M1-7 (el tránsito pesa al menos 40 % en los corredores de Bogotá y casi no existe en Pasto–Ipiales; 17 de 18 celdas dentro de 40–70 % y la
+18.ª, Bogotá→Sogamoso 2023 con 72,7 %, rebasa el tope en el sentido del enunciado), H-M1-8 (el tránsito de Bogotá→Sogamoso se duplica sin salto del
+origen), H-M1-9 y H-M1-10 (composición por clase y escala). En H-M1-5, «no se explica solo por la tendencia» sigue sin poder separarse con
+2 años completos.
+
+**Qué se refutó.** Una de diez: H-M1-6, porque la demanda no crece en todas las rutas en 2023 frente a 2022.
+
+**Qué quedó sin decidir.** Tres de diez: H-M1-1, 2 y 4.
+- H-M1-1: el perfil semanal no es plano en ninguna ruta (todas > 1,16 y fuerza semanal de 0,13 a 0,66), pero Bogotá→Cali (1,16) y
+  Cali→Bogotá (1,17) no llegan al 1,2 de la evidencia esperada, y la regresión da una razón de efectos de día por encima de 1,2 en solo
+  cuatro rutas.
+- H-M1-2: los festivos van contra la hipótesis (razón mediana < 1 en cuatro rutas y coeficiente negativo en las seis) y los puentes a
+  favor (coeficiente positivo en las seis, pero razón mediana cerca de 1). Festivo y puente se solapan: la correlación entre ambas marcas
+  en train es 0,42 y 18 de los 29 festivos de train son puente. En los lunes de puente el efecto es festivo + puente, positivo en
+  Bogotá→Cali (0,02) y Cali→Bogotá (0,13), donde el descriptivo también da razón mediana > 1, y negativo en las otras cuatro rutas.
+- H-M1-4: el descriptivo muestra razones por encima y por debajo de 1 según el día en cada ruta, pero el (b) es mixto: el efecto de jueves
+  y viernes santos tiene signo opuesto al del resto de la semana en 3 rutas y el mismo en 3. Es una prueba débil: en train hay una sola
+  Semana Santa (2022), con 7 días de `semana_santa` y 2 de `jueves_viernes_santo`, y un coeficiente por marca no capta el patrón por día
+  completo (salida y regreso).
+
+**Colinealidad de H-M1-5.** En train (2021-06-01 a 2022-12-31) `fin_de_anio` son 59 días y están anidados en las vacaciones escolares: 59 de 59
+en cuatro ciudades y 57 de 59 en Cali, con correlación de 0,57 a 0,60. Por eso el coeficiente de fin de año por sí solo (positivo en cuatro rutas
+y negativo en dos, casi nulo) no es interpretable y se lee el efecto total. Las medias recientes de la propia regresión (7 y 28 días)
+también pueden absorber parte del nivel de diciembre (no se verificó).
+
+**Qué implica para el modelado.** La variable de calendario con evidencia a favor en las dos fuentes es vacaciones escolares (y, junto con
+ella, fin de año). Puentes tiene coeficiente positivo pero razón mediana cercana a 1 (efecto pequeño); el festivo solo, con signo negativo,
+no debe esperarse que aumente la demanda, pero en un lunes de puente el efecto conjunto puede ser positivo en algunas rutas. El cambio de
+régimen de Bogotá→Sogamoso sigue siendo la ruta más difícil para los tres modelos (contraste de prueba, no una causa demostrada: el MASE alto
+puede tener otras razones), por lo que su error se reporta aparte. Como contexto rotulado de prueba, el sesgo relativo medio de la GRU en
+días con marca no tiene un signo común entre rutas (`veredictos.json`, `contexto_prueba`).
+
+Si se vuelve a correr `run.py m1-eda`, `hipotesis.json` vuelve a `pendiente` hasta correr `veredictos.py`.

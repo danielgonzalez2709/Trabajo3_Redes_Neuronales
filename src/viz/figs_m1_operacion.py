@@ -26,6 +26,7 @@ observada (dic-2022), no es pronóstico» y (b) se omite: no se inventa la sensi
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import matplotlib
@@ -54,6 +55,8 @@ PARAMETROS_ETIQUETA = {
     "jornada_efectiva_h": "jornada efectiva",
     "tiempo_ciclo_h": "tiempo de ciclo",
     "tiempo_recorrido_h": "tiempo de recorrido",
+    "capacidad_pasajeros": "capacidad por vehículo",
+    "umbral_segundo_conductor_h": "umbral del segundo conductor",
     DEMANDA: "demanda",
 }
 FUENTE_NEGOCIO = ("Fuente: Supertransporte (datos.gov.co eh75-8ah6), pronósticos de la red de M1 (AN-5) y "
@@ -157,7 +160,8 @@ def fig_flota_conductores(flota: pd.DataFrame, etiqueta: str, nomina: dict[str, 
 
 def cambios_porcentuales(sens: pd.DataFrame, columna: str) -> pd.DataFrame:
     """Cambio % de `columna` frente al escenario base, por parámetro (`bajo`, `alto`, `influencia` = máx. |cambio|),
-    ordenado de mayor a menor influencia."""
+    ordenado de mayor a menor influencia. Un escenario sin totales (fila con `aviso`: el ±v deja el parámetro fuera de
+    rango) queda NaN y no cuenta en la influencia."""
     base = sens[(sens["parametro"] == BASE)]
     if base.empty:
         raise ValueError("sensibilidad.csv necesita la fila parametro=base (variacion=0)")
@@ -172,7 +176,8 @@ def cambios_porcentuales(sens: pd.DataFrame, columna: str) -> pd.DataFrame:
                              f"uno de positiva (hay {len(neg)} y {len(pos)})")
         bajo = 100.0 * (float(neg[columna].iloc[0]) - b) / b
         alto = 100.0 * (float(pos[columna].iloc[0]) - b) / b
-        filas.append({"parametro": p, "bajo": bajo, "alto": alto, "influencia": max(abs(bajo), abs(alto))})
+        validos = [abs(x) for x in (bajo, alto) if not math.isnan(x)]
+        filas.append({"parametro": p, "bajo": bajo, "alto": alto, "influencia": max(validos, default=0.0)})
     return pd.DataFrame(filas).sort_values("influencia", ascending=False, kind="stable").reset_index(drop=True)
 
 
@@ -196,17 +201,24 @@ def fig_sensibilidad(sens: pd.DataFrame, salida: Path) -> Path:
         ax.barh(list(y), t["alto"], color=paleta.CATEGORICA[0], label=f"parámetro +{var}")
         ax.barh(list(y), t["bajo"], color=paleta.CATEGORICA[1], label=f"parámetro -{var}")
         ax.set_yticks(list(y), [PARAMETROS_ETIQUETA.get(p, p) for p in t["parametro"]])
+        for yi, (_, fila) in zip(y, t.iterrows(), strict=True):
+            for lado, signo in (("bajo", "-"), ("alto", "+")):
+                if pd.isna(fila[lado]):
+                    ax.text(0.5 if lado == "alto" else -0.5, yi, f"{signo}{var}: fuera de rango",
+                            ha="left" if lado == "alto" else "right", va="center", fontsize=7.5,
+                            color=paleta.TINTA_SECUNDARIA, style="italic")
         ax.axvline(0, color=paleta.TINTA, lw=0.8)
         if not dem.empty:
             ax.axvline(float(dem["alto"].iloc[0]), color=paleta.TINTA_SECUNDARIA, ls="--", lw=1.2, label=f"demanda ±{var}")
             ax.axvline(float(dem["bajo"].iloc[0]), color=paleta.TINTA_SECUNDARIA, ls="--", lw=1.2)
         ax.set_xlabel(f"cambio de {titulo} (%)")
         ax.set_title(titulo, fontsize=10, loc="left")
-    axes[0].legend(fontsize=8, loc="lower right")
+    fig.legend(*axes[0].get_legend_handles_labels(), fontsize=8, loc="lower center", ncol=3, frameon=False,
+               bbox_to_anchor=(0.5, 0.0))
     fig.suptitle(f"Sensibilidad de la flota y de los conductores a la demanda y a los parámetros operativos (±{var})",
                  fontsize=12, y=1.0)
     _pie(fig, FUENTE_NEGOCIO)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
     return guardar_figura(fig, salida / "m1_sensibilidad_flota.png")
 
 

@@ -171,3 +171,42 @@ def test_sensibilidad_sin_base_falla():
 def test_corredor_no_se_cuenta_dos_veces():
     d = f._por_corredor(_flota())
     assert len(d) == 3 and d["vehiculos"].tolist() == [9, 10, 11]
+
+
+def _sens_con_aviso() -> pd.DataFrame:
+    s = _sens()
+    s["aviso"] = None
+    fila = (s["parametro"] == "ocupacion_objetivo") & (s["variacion"] > 0)
+    s.loc[fila, ["vehiculos_total", "conductores_total"]] = float("nan")
+    s.loc[fila, "aviso"] = "fuera de rango"
+    return s
+
+
+def test_escenario_fuera_de_rango_queda_nan_y_no_cuenta_como_cero():
+    t = f.cambios_porcentuales(_sens_con_aviso(), "vehiculos_total")
+    fila = t[t["parametro"] == "ocupacion_objetivo"].iloc[0]
+    assert pd.isna(fila["alto"]) and fila["bajo"] == pytest.approx(-12.0)
+    assert fila["influencia"] == pytest.approx(12.0)
+    assert list(t["parametro"])[0] == "ocupacion_objetivo"
+
+
+def test_figura_marca_el_escenario_fuera_de_rango(tmp_path):
+    textos = []
+    import matplotlib.axes
+    original = matplotlib.axes.Axes.text
+
+    def espia(self, *a, **k):
+        textos.append(str(a[2]) if len(a) > 2 else "")
+        return original(self, *a, **k)
+
+    matplotlib.axes.Axes.text = espia
+    try:
+        f.fig_sensibilidad(_sens_con_aviso(), tmp_path)
+    finally:
+        matplotlib.axes.Axes.text = original
+    assert sum("fuera de rango" in t for t in textos) == 2  # un panel de vehículos y otro de conductores
+
+
+def test_etiquetas_de_todos_los_parametros_de_operacion():
+    for p in ("capacidad_pasajeros", "umbral_segundo_conductor_h"):
+        assert "_" not in f.PARAMETROS_ETIQUETA[p]

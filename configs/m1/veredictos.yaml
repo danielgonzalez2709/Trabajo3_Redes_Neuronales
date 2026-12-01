@@ -1,0 +1,37 @@
+# M1 — veredictos de H-M1-1 … H-M1-10 (núcleo §5.12, sección 7; CA-10e).
+# Uso: .venv/bin/python -m src.m1_demanda.veredictos --config configs/m1/veredictos.yaml [--set clave.subclave=valor]
+# Sin semillas: la regresión con calendario es determinista. Sin red.
+
+entrada:
+  carpeta_eda: results/data/m1/eda            # tablas del descriptivo (CA-4) y hipotesis.json
+  referencia: configs/m1/referencia.yaml      # config de la regresión con calendario (train <= fin_entrenamiento)
+  summary: results/data/m1/summary.json       # MASE de prueba por ruta (solo para el contraste de H-M1-8)
+  pred_gru: results/data/m1/pred_test_red_gru.parquet   # solo contexto rotulado «prueba» (no entra en la regla)
+  negocio: results/data/m1/negocio/resumen.json         # contraste_observado de CA-6 (H-M1-8)
+  redes: src/m1_demanda/redes.py              # se cita para la normalización por ruta (H-M1-10)
+
+salida:
+  veredictos: results/data/m1/eda/veredictos.json
+  hipotesis: results/data/m1/eda/hipotesis.json
+
+# [DECIDIDO, Camila, 1-dic]. Umbrales: los de la `evidencia_esperada` de cada hipótesis no se tocan
+# (1,2 de H-M1-1 = `UMBRAL_RAZON_SEMANAL`; 40 % y 6 % de H-M1-7). Los de abajo solo cuantifican palabras del enunciado que
+# la evidencia esperada deja sin número.
+umbrales:
+  # H-M1-1: evidencia esperada «razón máx/mín > 1,2»; perfil plano (razón <= 1) = refutación (la evidencia esperada: «perfiles planos»).
+  razon_semanal_minima: 1.2
+  razon_semanal_plano: 1.0
+  # H-M1-8 «claramente mayor que 1» y «cercana a 1»; H-M1-10 «claramente mayor que 1». 1,2 = el de H-M1-1.
+  razon_claramente_mayor: 1.2
+  tolerancia_cercana_a_uno: 0.10
+  # H-M1-7: «pesa tanto como el origen» = al menos 40 % (límite inferior de la evidencia esperada); sin tránsito < 6 %.
+  transito_min_pct: 40.0
+  sin_transito_max_pct: 6.0
+  # Tope de la evidencia esperada (40–70 %): se aplica e informa, pero rebasarlo en el sentido del enunciado no cuenta en contra
+  # (excepción [DECIDIDO, Camila, 1-dic], mismo criterio que H-M1-1; 11001-15759 en 2023: 72,7 %).
+  transito_max_pct: 70.0
+  # H-M1-9: «MICROBUS = 0 en 2023»: en 2023 son 200 pasajeros (0,0158 %); < 0,05 % redondea a «0,0 %», como dice el `resultado`.
+  microbus_cero_max_pct: 0.05
+
+hipotesis_regimen:
+  ruta: 11001-15759

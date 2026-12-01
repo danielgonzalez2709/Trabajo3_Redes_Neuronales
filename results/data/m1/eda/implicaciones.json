@@ -21,7 +21,7 @@
   },
   "cambio_de_regimen": {
     "decision": "Indicadora de régimen solo con datos de train o ventana reciente para el escalado; reportar el MASE de 11001-15759 con y sin el cambio.",
-    "base": "11001-15759 razón de tránsito 2,02 entre 2022-10 y 2022-12",
+    "base": "11001-15759 razón de tránsito 2,02 entre 2022-05…2022-10 y 2022-12…2023-05",
     "estado": "[PROPUESTO]"
   },
   "mayo_2021": {
