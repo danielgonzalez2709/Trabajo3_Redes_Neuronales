@@ -175,7 +175,7 @@ def v_corregida_por_lotes(tablas: np.ndarray) -> np.ndarray:
 
     φ² = χ²/n;  φ̃² = max(0, φ² − (r−1)(c−1)/(n−1));  r̃ = r − (r−1)²/(n−1);  c̃ = c − (c−1)²/(n−1);
     V corregida = sqrt(φ̃² / min(r̃−1, c̃−1)).
-    TODO(cita): Bergsma (2013), doi 10.1016/j.jkss.2012.10.002 — verificar con la fuente primaria en JJ-9"""
+    Bergsma (2013), doi 10.1016/j.jkss.2012.10.002; clave ``bergsma2013`` de ``blog/references.bib``, verificada en JJ-9."""
     t = np.asarray(tablas, dtype=float)
     n = t.sum(axis=(1, 2))
     r, c = t.shape[1:]

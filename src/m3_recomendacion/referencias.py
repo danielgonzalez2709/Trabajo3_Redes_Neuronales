@@ -21,8 +21,8 @@ Ningún modelo lee validación ni prueba (lo comprueban ``AJUSTES_SOLO_TRAIN`` d
 ``popularidad`` de ``destinos.parquet`` (es un atributo de la fuente, no un conteo de interacciones; D11). Toda aleatoriedad
 llega por el ``np.random.Generator`` recibido (``make_rng(base_seed, run_id)``); nunca se usa ``np.random.seed``.
 
-Referencia de ALS: Hu, Koren y Volinsky (2008), «Collaborative filtering for implicit feedback datasets», ICDM
-[VERIFICAR en JJ-9; sin DOI hasta entonces].
+Referencia de ALS: Hu, Koren y Volinsky (2008), «Collaborative filtering for implicit feedback datasets», ICDM, pp. 263–272,
+doi 10.1109/ICDM.2008.22; clave ``hu2008`` de ``blog/references.bib``, verificada en JJ-9.
 """
 
 from __future__ import annotations
@@ -178,7 +178,7 @@ def actualizar_factores(F: np.ndarray, obs: Sequence[np.ndarray], alfa: float, r
 
 def ajustar_als(obs_u: Sequence[np.ndarray], obs_i: Sequence[np.ndarray], n_u: int, n_i: int, *, factores: int,
                 regularizacion: float, alfa: float, iteraciones: int, escala_inicial: float, rng: np.random.Generator):
-    """ALS implícito (Hu, Koren y Volinsky, 2008 [VERIFICAR]). Devuelve ``(X, Y, historial_perdida)``.
+    """ALS implícito (Hu, Koren y Volinsky, 2008; ``hu2008``). Devuelve ``(X, Y, historial_perdida)``.
 
     Inicialización N(0, escala_inicial²) desde ``rng``; los destinos sin interacciones se inicializan en 0 (su minimizador
     exacto, y así quedan para siempre: y_i = 0). Luego ``iteraciones`` barridos: actualizar X con Y fija y después Y con X

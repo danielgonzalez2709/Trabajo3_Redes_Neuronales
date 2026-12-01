@@ -265,8 +265,6 @@ corte entre efecto despreciable y pequeño que proponen @romano2006, quienes lo 
 0,20 entre dos normales; con dos normales el δ exacto de ese d es $2\Phi(0{,}2/\sqrt{2}) - 1 \approx 0{,}112$, y 0,147 coincide en
 cambio con la medida de no superposición U1 de Cohen para d = 0,20 (U1 = 0,1476). La V de Cramér se corrige por sesgo como propone @bergsma2013. La marca «en el límite» indica que un límite del IC 95 % está a menos de 0,005 del mínimo (tolerancia): con esa cercanía el veredicto depende del ruido de Monte Carlo y no debe leerse como hallazgo; no mueve ningún veredicto. La marca vale para H-M3-1 a H-M3-6 y **no se aplica a H-M3-7 a H-M3-9**: su efecto mínimo (0,003) es menor que la tolerancia (0,005) y la marca no informaría.
 
-<!-- TODO(cita): Gini y HHI siguen sin referencia verificada (JJ-9: Fleder y Hosanagar, 2009, solo se verificó en el documento de trabajo y mide ventas, no listas; HHI sin fuente); no se citan de memoria. -->
-
 En la [[tab:m3-pruebas]], las pruebas `H1_permutacion_tasa` y `H4_n_adultos` llevan la marca «en el límite».
 
 El método del p depende de la prueba:
@@ -627,8 +625,6 @@ aplicación) y $K = 10$ es el máximo del contrato.
 **Resultados por grupo de actividad.** El grupo de un usuario se define con el **total** de sus interacciones (entrenamiento,
 validación y prueba): «pocas» es 1 a 2 y «muchas» es 3 o más (véase «Partición»). Se reporta cada métrica por grupo, con los
 usuarios de prueba de cada uno (280 y 326), **solo para estratificar**: el grupo no es entrada de ningún modelo. La cobertura por grupo no se reporta: se calcula solo con las listas de ese grupo y no es comparable con la global. La validación solo tiene usuarios de «muchas», así que los hiperparámetros de la factorización y de la red se eligieron con ese grupo.
-
-<!-- TODO(cita): el acierto/recall@K sigue sin referencia verificada (JJ-9: Cremonesi et al., 2010, sin confirmar que defina recall@N); se define aquí con su fórmula y no se cita de memoria. -->
 
 ### Modelos de referencia
 
@@ -1326,7 +1322,7 @@ En los tres usuarios con destino de prueba ninguna lista acierta el destino exac
 
 **Proyección 2D de los embeddings de destinos.**
 
-La [[fig:m3-embeddings-2d]] proyecta a dos dimensiones los vectores $v_i$ de la torre de destino de la red de la aplicación (semilla 0; 32 dimensiones, sin el sesgo $b_i$). Son las mismas coordenadas que dibuja la aplicación: t-SNE [@vandermaaten2008] de scikit-learn 1.9.1 con perplexity 30, inicialización PCA, tasa de aprendizaje `auto`, 1 000 iteraciones, distancia euclídea, método Barnes–Hut (ángulo 0,5) y `random_state` 2026.
+La [[fig:m3-embeddings-2d]] proyecta a dos dimensiones los vectores $v_i$ de la torre de destino de la red de la aplicación (semilla 0; 32 dimensiones, sin el sesgo $b_i$). Son las mismas coordenadas que dibuja la aplicación: t-SNE [@vandermaaten2008] de scikit-learn 1.9.1 con perplexity 30, inicialización PCA, tasa de aprendizaje `auto`, 1 000 iteraciones, distancia euclídea, método Barnes–Hut (ángulo 0,5) y `random_state` 2026. Las coordenadas t-SNE del mapa 2D pueden variar entre sistemas operativos porque t-SNE depende de la biblioteca numérica; los embeddings, los puntajes y las recomendaciones son idénticos (medido en un clon limpio en Linux: diferencia 0,0 en los embeddings).
 
 ::: figura m3-embeddings-2d
 Título: Proyección t-SNE de los embeddings v_i de los 1 000 destinos, por lugar y según tengan o no interacciones de entrenamiento

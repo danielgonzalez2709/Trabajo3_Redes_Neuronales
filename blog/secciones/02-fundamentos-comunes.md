@@ -5,7 +5,7 @@ que sí se usan, el algoritmo de retropropagación, las ecuaciones de actualizac
 técnica de regularización. Se limita a lo que usa el código: no describe técnicas que el proyecto no emplea. Las redes finales son
 un MLP y una GRU en M1, la CNN propia y el ajuste fino de ResNet-18 en M2, y la red de dos torres en M3. La fundamentación propia de
 cada módulo (celdas recurrentes, convolución, pérdidas y métricas) está en la sección de su módulo y se enlaza al final.
-<!-- revisar: Andrés — todo lo que esta sección dice de M1 (activaciones, optimizadores, regularización) se midió en la rama de AN-4 y AN-5, que aún no está en `main`; si las configuraciones o la red cambian antes del PR, hay que repetir la medición. -->
+<!-- revisar: Andrés — todo lo que esta sección dice de M1 (activaciones, optimizadores, regularización) se midió en la rama de AN-4 y AN-5 y se volvió a comprobar con `main` (d19bc2c, 1-dic: 42 de 42 sin cambios, `alucinaciones/evidencias/JJ-8/r1_verificar_tablas_main_salida.txt`); si las configuraciones o la red cambian, hay que repetir la medición. -->
 
 ### Neurona artificial y red como composición de capas
 
@@ -76,7 +76,7 @@ producto interno más un sesgo), los logits de M2 y la última capa del decodifi
 
 ::: tabla fc-activaciones
 Título: Funciones de activación usadas en las redes finales, con su derivada y el lugar donde se usan
-Fuente: código de las redes finales: `src/m1_demanda/redes.py` y `src/m1_demanda/perdidas.py` (M1; rama de AN-4 y AN-5, aún no en `main`), `src/m2_conduccion/redes.py` y `src/m2_conduccion/entrenamiento.py` (M2), `src/m3_recomendacion/red.py` (M3); `results/data/m1/arquitectura/red_gru.json` (rama de M1). Derivadas calculadas a mano; la de la ReLU en cero, comprobada con autograd de PyTorch 2.15.0.
+Fuente: código de las redes finales: `src/m1_demanda/redes.py` y `src/m1_demanda/perdidas.py` (M1), `src/m2_conduccion/redes.py` y `src/m2_conduccion/entrenamiento.py` (M2), `src/m3_recomendacion/red.py` (M3); `results/data/m1/arquitectura/red_gru.json` (rama de M1). Derivadas calculadas a mano; la de la ReLU en cero, comprobada con autograd de PyTorch 2.15.0.
 
 | Activación | Fórmula | Derivada | Dónde se usa |
 |---|---|---|---|
@@ -207,7 +207,7 @@ redondean a cuatro cifras significativas.
 
 ::: tabla fc-optimizadores
 Título: Optimizador y sus hiperparámetros finales en cada red
-Fuente: `configs/m1/red_secuencial.yaml`, `configs/m1/red_mlp.yaml` y `src/m1_demanda/redes.py` (M1; rama de AN-4 y AN-5, aún no en `main`); `configs/m2/cnn_propia.yaml`, `configs/m2/ajuste_fino.yaml` y `src/m2_conduccion/entrenamiento.py` (M2); `configs/m3/base.yaml` y `src/m3_recomendacion/red.py` (M3). Los valores se leen de las configuraciones finales.
+Fuente: `configs/m1/red_secuencial.yaml`, `configs/m1/red_mlp.yaml` y `src/m1_demanda/redes.py` (M1); `configs/m2/cnn_propia.yaml`, `configs/m2/ajuste_fino.yaml` y `src/m2_conduccion/entrenamiento.py` (M2); `configs/m3/base.yaml` y `src/m3_recomendacion/red.py` (M3). Los valores se leen de las configuraciones finales.
 
 | Módulo y red | Optimizador | $\eta$ | $\beta_1$, $\beta_2$, $\epsilon$ o $\mu$ | $\lambda$ | Notas |
 |---|---|---:|---|---:|---|
@@ -217,7 +217,7 @@ Fuente: `configs/m1/red_secuencial.yaml`, `configs/m1/red_mlp.yaml` y `src/m1_de
 | M2 ajuste fino de ResNet-18 | AdamW, desacoplado | $1{,}890\times10^{-4}$ (cuerpo); $8{,}696\times10^{-4}$ (cabeza) | $0{,}9$; $0{,}999$; $10^{-8}$ | $6{,}172\times10^{-5}$ en ambos grupos | lr de la cabeza = $4{,}602 \times$ lr base; todo el cuerpo descongelado |
 | M3 red de dos torres | Adam, L2 acoplado | $7{,}434\times10^{-4}$ | $0{,}9$; $0{,}999$; $10^{-8}$ | $3{,}593\times10^{-4}$ | $\lambda$ sobre todos los parámetros (capas densas y embeddings) |
 :::
-<!-- revisar: Andrés — que el momento 0,9 de SGD en M1 es parte de la definición de la red y no un hiperparámetro buscado, y los valores de M1 de la tabla (rama de AN-4 y AN-5). -->
+<!-- revisar: Andrés — que el momento 0,9 de SGD en M1 es parte de la definición de la red y no un hiperparámetro buscado, y los valores de M1 de la tabla (AN-4 y AN-5). -->
 <!-- revisar: José — que el decaimiento de AdamW alcance también a BN y sesgos sea deliberado (un solo valor de λ sin exclusiones). -->
 <!-- revisar: Juan José — que para M3 el texto diga «Adam con L2 acoplado» y no AdamW. -->
 
@@ -293,7 +293,7 @@ Lo usa solo M1, con $c = 1{,}0$ y la norma 2 sobre todos los parámetros, entre 
 
 ::: tabla fc-regularizacion
 Título: Técnicas de regularización y de estabilización usadas, por módulo y red, con sus hiperparámetros finales
-Fuente: configuraciones finales `configs/m1/red_secuencial.yaml`, `configs/m1/red_mlp.yaml` y `configs/m1/base.yaml` (M1; rama de AN-4 y AN-5, aún no en `main`), `configs/m2/cnn_propia.yaml`, `configs/m2/ajuste_fino.yaml` y `configs/m2/referencia.yaml` (M2), `configs/m3/base.yaml` (M3); código de las redes y del entrenamiento en `src/m1_demanda/redes.py`, `src/m2_conduccion/` y `src/m3_recomendacion/`; `results/data/m2/referencia/busqueda.json` (C de la logística).
+Fuente: configuraciones finales `configs/m1/red_secuencial.yaml`, `configs/m1/red_mlp.yaml` y `configs/m1/base.yaml` (M1), `configs/m2/cnn_propia.yaml`, `configs/m2/ajuste_fino.yaml` y `configs/m2/referencia.yaml` (M2), `configs/m3/base.yaml` (M3); código de las redes y del entrenamiento en `src/m1_demanda/redes.py`, `src/m2_conduccion/` y `src/m3_recomendacion/`; `results/data/m2/referencia/busqueda.json` (C de la logística).
 
 | Técnica | Módulos y redes que la usan | Hiperparámetros finales |
 |---|---|---|
@@ -307,7 +307,7 @@ Fuente: configuraciones finales `configs/m1/red_secuencial.yaml`, `configs/m1/re
 | Recorte de gradiente por norma | M1 `red_mlp` y `red_gru` | norma 2, umbral $c = 1{,}0$ |
 | L2 de la referencia (no es red) | M3 factorización de matrices por mínimos cuadrados alternados; M2 regresión logística | $\lambda = 2{,}104\times10^{-3}$ (M3); $C = 10^{-4}$ (M2) |
 :::
-<!-- revisar: Andrés — la fila de M1 de la tabla (dropout, parada temprana, recorte de gradiente y weight decay) sale de la rama de AN-4 y AN-5. -->
+<!-- revisar: Andrés — la fila de M1 de la tabla (dropout, parada temprana, recorte de gradiente y weight decay) sale de AN-4 y AN-5. -->
 
 En la regresión logística de M2, el parámetro $C$ es el inverso de la fuerza de la penalización L2 (menor $C$, más
 regularización). Esa referencia y la factorización de M3 no son redes: se incluyen solo como contraste.

@@ -115,8 +115,8 @@ Salidas de JJ-1 (`run.py m3-datos`) [DECIDIDO, Juan José, 25-nov]:
 Decisiones de las referencias (JJ-4) [DECIDIDO, Juan José, 27-nov]:
 - **D11. Referencias.** (a) **Popularidad** = conteo de interacciones por destino **solo en train**
   (`particion.popularidad_train`; nunca la columna `popularidad` de la fuente), empates rotos al azar con la semilla de la
-  corrida. (b) **Factorización de matrices implícita por ALS** (Hu, Koren y Volinsky, 2008 [VERIFICAR en JJ-9; sin DOI hasta
-  entonces]): confianza c = 1 + α·r, regularización λ, f factores; implementada con numpy/scipy, actualizaciones cerradas y
+  corrida. (b) **Factorización de matrices implícita por ALS** (Hu, Koren y Volinsky, 2008; `hu2008`,
+  verificada en JJ-9): confianza c = 1 + α·r, regularización λ, f factores; implementada con numpy/scipy, actualizaciones cerradas y
   determinista dada la semilla de inicialización. (c) **Aleatorio** como piso de referencia, con su valor esperado analítico.
 - **D13. Búsqueda.** Optuna (TPE con semilla fija) con **20 ensayos** para la factorización (mismo presupuesto que la red de
   JJ-5, núcleo §6), objetivo **NDCG@5 en validación**, espacio declarado en `configs/m3/hpo.yaml` (f, λ, α, iteraciones).
@@ -318,6 +318,19 @@ Adam + L2 acoplado (M1 GRU, M3), AdamW (M2); dropout, dropout de id (M3), parada
 gradiente (M1). Sección 02 aprobada por verificador-matematico (2 pasadas), cazador y revisor-spec. Bibliografía: 42 entradas,
 todas citadas y verificadas (`docs/investigacion/JJ-9_verificacion_bibliografia*.md`); quedan `TODO(cita)` de Gini/HHI y
 Recall@K (M3), de las pruebas de M2 (José) y de la vigencia de la Res. 264 (Camila).
+
+- **[DECIDIDO, Juan José, 1-dic] (merge de `origin/main` en `dev/juanjose` tras JJ-8/JJ-9):**
+  (a) Gini/HHI y Recall@K quedan **sin cita**: son definiciones estándar escritas con su fórmula en el blog 07 (Gini y HHI
+  de la concentración; Recall@K = Acierto@K con un relevante por usuario); se quitan sus dos `TODO(cita)`. (b) Se acepta
+  `dane2024` con año 2025 (fecha de publicación; la clave se conserva) y `mineducacion2021` como **una sola entrada**
+  (no se separan las páginas de 2022–2024 que proponía la parte B). (c) Los comentarios `[VERIFICAR en JJ-9]` del código de
+  M3 (`red.py`, `referencias.py`, `eda_estadistica.py`) pasan a las claves verificadas `rendle2009`, `hu2008` y
+  `bergsma2013`. (d) La sección 02 deja de decir «rama de AN-4 y AN-5, aún no en `main`»: AN-5 ya está en `main` y las 42
+  comprobaciones de sus tablas siguen OK con M1 leído de `main` `d19bc2c`
+  (`alucinaciones/evidencias/JJ-8/r1_verificar_tablas_main_salida.txt`). (e) Las coordenadas t-SNE de `embeddings_2d` pueden
+  variar entre sistemas operativos (la biblioteca numérica); embeddings, puntajes y recomendaciones son idénticos (clon
+  limpio en Linux: diferencia 0,0 en los embeddings); se declara en el README de M3 y en el blog 07. (f) Las 7 entradas que
+  trae `main` sin verificación de JJ-9 (JO-11) se verifican en la parte C de `JJ-9_verificacion_bibliografia.md`.
 
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
