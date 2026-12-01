@@ -330,7 +330,7 @@ Lo que muestra el ejemplo:
 
 Los resultados de esta sección salen de `run`/módulo `src/m1_demanda/negocio.py` con `configs/m1/negocio.yaml` y se guardan en
 `results/data/m1/negocio/` (`resumen.json`, `flota_30d.csv`, `nomina_semanal.csv`, `temporada_alta.csv`, `sensibilidad.csv`).
-El horizonte es el origen 2023-12-01 con 30 días (2 a 31 de diciembre de 2023), con los **pronósticos de prueba** de la GRU de
+El horizonte es el origen 2023-12-01 con 30 días (2 a 31 de diciembre de 2023), con los **pronósticos de prueba** de la semilla 0 de la GRU (el modelo final, el mismo que sirve la app; `results/data/m1/pred_test_red_gru.parquet`, cuya huella es la de `semillas/red_gru_seed0.json`) de
 AN-5. La variante principal es la **demanda q0,9** (`operacion.cuantil`); el pronóstico puntual se muestra como contexto. «Flota con
 la demanda q0,9 de cada día» significa que cada día se dimensiona con el cuantil 0,9 de su demanda: **no** es una flota con 90 % de
 confianza, porque los cuantiles de días distintos no se suman y el máximo de muchos días tiene otra probabilidad de excedencia.
@@ -563,8 +563,9 @@ Fuente: `results/data/m1/negocio/resumen.json` (`contraste_observado`; evaluaci�
 - En Bogotá–Cali y Pasto–Ipiales el q0,9 cubre lo observado (123 frente a 118; 46 frente a 38) y el puntual se queda corto (99 y 35).
 - En Bogotá–Sogamoso ni el q0,9 alcanza: da 115 vehículos y lo observado exigía 139 (el puntual, 80). Es la ruta del cambio de régimen descrito
   arriba: el pronóstico aprende de un historial con otro nivel. (La demanda limitada por la oferta no explica este faltante: haría
-  que lo observado se quedara corto, no el pronóstico.) La cobertura empírica del cuantil 0,9 de la GRU en 11001-15759 es 0,887 (media de 30 semillas, prueba;
-  `results/data/m1/summary.json`, `modelos.red_gru.por_ruta`), por debajo del 0,90 nominal. Es consistente con el faltante, pero este
+  que lo observado se quedara corto, no el pronóstico.) La cobertura empírica del cuantil 0,9 de la GRU en 11001-15759, en los 40 orígenes de prueba, es 0,723
+  con la semilla 0 que usa este dimensionamiento (cálculo propio sobre `pred_test_red_gru.parquet`) y 0,887 en la media de 30
+  semillas (`results/data/m1/summary.json`, `modelos.red_gru.por_ruta`): por debajo del 0,90 nominal en los dos casos. Es consistente con el faltante, pero este
   texto no la mide día a día. Atribuir el faltante al cambio de régimen es una interpretación nuestra, no una medición.
 - La flota es una **cota inferior** también por los pasajeros que suben en la vía, que ni la serie ni el contraste observan, y el regreso
   se trata con el sentido más cargado ([[tab:m1-limitaciones]]).
