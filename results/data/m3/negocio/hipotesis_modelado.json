@@ -92,7 +92,7 @@
       "nivel_ic": 0.95
     }
   },
-  "nota": "D30. Cierre de H-M3-7, H-M3-8 y H-M3-9 con la regla de veredicto de JJ-2 (alfa, tolerancia_limite, B y bootstrap de configs/m3/eda.yaml) y efecto mínimo 0,003 (≈ NDCG@5 esperado del azar; también para el acierto). Unidad = usuario de prueba; la métrica de cada usuario es el promedio sobre las 30 semillas de recomendaciones_prueba.parquet. p por permutación (signos en las pruebas pareadas; etiqueta de grupo en H-M3-9), IC 95 % por bootstrap de usuarios, Holm sobre la familia «modelado» (H-M3-7, H-M3-8 y H-M3-9 de popularidad y red; separada de la confirmatoria de JJ-2); las pruebas «complementaria» no entran al ajuste ni al veredicto. H-M3-7 se invierte: «cumple» (la red supera a la popularidad) la refuta. Datos generados (D4). El IC es de la media entre semillas por usuario: no incluye la variación de reentrenar, que aparece en la desviación entre semillas. El efecto mínimo 0,003 se decidió el 29-nov, con los resultados de prueba de JJ-5 ya conocidos; se ancla al azar analítico (NDCG@5 esperado del recomendador aleatorio ≈ 0,0030) y no a esos resultados, y por eso se reporta también el criterio propio de cada hipótesis (evidencia_esperada de JJ-2) y, para H-M3-7, la sensibilidad del veredicto a otro mínimo (0,001 ≈ desviación de la red entre semillas).",
+  "nota": "D30. Cierre de H-M3-7, H-M3-8 y H-M3-9 con la regla de veredicto de JJ-2 (alfa, B y bootstrap de configs/m3/eda.yaml; la marca `en_el_limite` no se aplica, ver la clave `en_el_limite`) y efecto mínimo 0,003 (≈ NDCG@5 esperado del azar; también para el acierto). Unidad = usuario de prueba; la métrica de cada usuario es el promedio sobre las 30 semillas de recomendaciones_prueba.parquet. p por permutación (signos en las pruebas pareadas; etiqueta de grupo en H-M3-9), IC 95 % por bootstrap de usuarios, Holm sobre la familia «modelado» (H-M3-7, H-M3-8 y H-M3-9 de popularidad y red; separada de la confirmatoria de JJ-2); las pruebas «complementaria» no entran al ajuste ni al veredicto. H-M3-7 se invierte: «cumple» (la red supera a la popularidad) la refuta. Datos generados (D4). El IC es de la media entre semillas por usuario: no incluye la variación de reentrenar, que aparece en la desviación entre semillas. El efecto mínimo 0,003 se decidió el 29-nov, con los resultados de prueba de JJ-5 ya conocidos; se ancla al azar analítico (NDCG@5 esperado del recomendador aleatorio ≈ 0,0030) y no a esos resultados, y por eso se reporta también el criterio propio de cada hipótesis (evidencia_esperada de JJ-2) y, para H-M3-7, la sensibilidad del veredicto a otro mínimo (0,001 ≈ desviación de la red entre semillas).",
   "alfa": 0.05,
   "ajuste": "holm",
   "familia_modelado": [
@@ -116,8 +116,13 @@
   "parametros": {
     "n_permutaciones": 10000,
     "n_bootstrap": 2000,
-    "nivel_ic": 0.95,
-    "tolerancia_limite": 0.005
+    "nivel_ic": 0.95
+  },
+  "en_el_limite": {
+    "aplica": false,
+    "tolerancia_limite": 0.005,
+    "efecto_minimo": 0.003,
+    "motivo": "[DECIDIDO, Juan José, 29-nov] la marca `en_el_limite` de JJ-2 no se aplica a H-M3-7..9 (D30): su tolerancia (0,005) no es menor que el efecto mínimo (0,003), así que casi siempre se activaría y no informa; sigue vigente para H-M3-1..6 (familia confirmatoria de JJ-2). En su lugar H-M3-7 reporta la sensibilidad al efecto mínimo (`sensibilidad_al_efecto_minimo`)."
   },
   "pruebas": [
     {
@@ -139,9 +144,7 @@
           -0.00087149888596714,
           0.002349689127721293
         ],
-        "minimo": 0.003,
-        "en_el_limite": true,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -168,9 +171,7 @@
           0.17061881188118816,
           0.23335808580858072
         ],
-        "minimo": 0.003,
-        "en_el_limite": false,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -197,9 +198,7 @@
           0.44158415841584164,
           0.5067120462046204
         ],
-        "minimo": 0.003,
-        "en_el_limite": false,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -226,9 +225,7 @@
           0.19163916391639166,
           0.21661166116611658
         ],
-        "minimo": 0.003,
-        "en_el_limite": false,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -255,9 +252,7 @@
           0.49174779977997807,
           0.5168330583058307
         ],
-        "minimo": 0.003,
-        "en_el_limite": false,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -284,9 +279,7 @@
           0.19306793179317933,
           0.20495187018701871
         ],
-        "minimo": 0.003,
-        "en_el_limite": false,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -313,9 +306,7 @@
           0.47794004400440043,
           0.49185918591859173
         ],
-        "minimo": 0.003,
-        "en_el_limite": false,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -342,9 +333,7 @@
           0.18949119911991202,
           0.2058883388338834
         ],
-        "minimo": 0.003,
-        "en_el_limite": false,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -371,9 +360,7 @@
           0.21831683168316834,
           0.23789878987898788
         ],
-        "minimo": 0.003,
-        "en_el_limite": false,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de signos (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -400,9 +387,7 @@
           -0.008774048287411736,
           0.0
         ],
-        "minimo": 0.003,
-        "en_el_limite": true,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de la etiqueta de grupo (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -433,9 +418,7 @@
           -0.00288618447383901,
           0.0015182641042359598
         ],
-        "minimo": 0.003,
-        "en_el_limite": true,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de la etiqueta de grupo (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -466,9 +449,7 @@
           -0.0008835537334153368,
           0.0017478327252703168
         ],
-        "minimo": 0.003,
-        "en_el_limite": true,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de la etiqueta de grupo (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -499,9 +480,7 @@
           -0.0043525025109089795,
           1.9469166085343567e-05
         ],
-        "minimo": 0.003,
-        "en_el_limite": true,
-        "en_el_limite_discrimina": false
+        "minimo": 0.003
       },
       "metodo_p": "permutación de la etiqueta de grupo (B = 10000), alternativa «mayor»",
       "n": 606,
@@ -548,7 +527,7 @@
           "veredicto": "no concluyente"
         }
       },
-      "resultado": "NDCG@5 medio en prueba (30 semillas): red 0,0026, popularidad 0,0016, MF 0,0024, aleatorio 0,0029 (esperado del azar 0,0030). Prueba pareada por usuario (red − popularidad): diferencia 0,0010, IC 95 % [-0,001; 0,002], p crudo 0,166, p ajustado (Holm, m = 11) 0,499; efecto mínimo 0,003. La prueba da «refuta» y, como H-M3-7 afirma lo contrario, la hipótesis queda «confirmada». Criterio propio de JJ-2: diferencia de medias 0,0010 frente a una desviación de la red entre semillas de 0,0010 → «confirmada» (coincide con la regla de JJ-2). La red supera a la popularidad en NDCG@5 en 24 de 30 semillas (iguales: 1); el error estándar entre semillas de la diferencia es 0,0002. Sensibilidad al efecto mínimo: con 0,001 (≈ la desviación de la red) la prueba daría «indeterminada» y H-M3-7 quedaría «no concluyente»; con 0,003, «confirmada» (el veredicto depende del efecto mínimo elegido). La marca `en_el_limite` de JJ-2 está activa, pero su tolerancia (0,005) no es menor que el efecto mínimo (0,003): no discrimina; el IC termina en 0,0023, por debajo del mínimo. Lectura: con datos generados y 1 066 interacciones de train, la red no se distingue de la popularidad por más que el azar; no se afirma nada sobre turistas reales.",
+      "resultado": "NDCG@5 medio en prueba (30 semillas): red 0,0026, popularidad 0,0016, MF 0,0024, aleatorio 0,0029 (esperado del azar 0,0030). Prueba pareada por usuario (red − popularidad): diferencia 0,0010, IC 95 % [-0,001; 0,002], p crudo 0,166, p ajustado (Holm, m = 11) 0,499; efecto mínimo 0,003. La prueba da «refuta» y, como H-M3-7 afirma lo contrario, la hipótesis queda «confirmada». Criterio propio de JJ-2: diferencia de medias 0,0010 frente a una desviación de la red entre semillas de 0,0010 → «confirmada» (coincide con la regla de JJ-2). La red supera a la popularidad en NDCG@5 en 24 de 30 semillas (iguales: 1); el error estándar entre semillas de la diferencia es 0,0002. Sensibilidad al efecto mínimo: con 0,001 (≈ la desviación de la red) la prueba daría «indeterminada» y H-M3-7 quedaría «no concluyente»; con 0,003, «confirmada» (el veredicto depende del efecto mínimo elegido). Lectura: con datos generados y 1 066 interacciones de train, la red no se distingue de la popularidad por más que el azar; no se afirma nada sobre turistas reales.",
       "evidencia": "results/data/m3/negocio/hipotesis_modelado.json (H7_red_menos_popularidad_ndcg5); results/data/m3/summary.json; results/data/m3/recomendaciones_prueba.parquet",
       "figura_o_tabla": "cajas_m3.png; metricas_k_m3.png; hipotesis_modelado.json (pruebas)",
       "criterio_aplicado": "prueba pareada por usuario de NDCG@5 red − popularidad, efecto mínimo 0,003, alternativa «mayor», Holm sobre la familia de modelado; «cumple» refuta H-M3-7 y «refuta» la confirma."
@@ -756,5 +735,5 @@
       "criterio_aplicado": "prueba de NDCG@5 muchas − pocas con grupos independientes (permutación de la etiqueta), una por modelo; popularidad y red forman la familia y se combinan con la regla de JJ-2."
     }
   },
-  "tiempo_s": 2.438462399994023
+  "tiempo_s": 3.3866566999349743
 }

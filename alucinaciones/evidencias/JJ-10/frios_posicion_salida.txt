@@ -1,0 +1,4 @@
+usuarios de prueba 606 fríos 345
+fracción de destinos con train por debajo del mejor frío: min 0.623 mediana 0.772 max 0.887
+mejor posición de un frío: min 75 mediana 150.0
+fríos en el top-10 (orden estable): 0

@@ -1,0 +1,8 @@
+Recall@5 aleatorio: media 0.00484 | SE binomial de una evaluación 0.00282 | SE de la media de 30 semillas 0.00051
+Recall@5 mf_als: media 0.00440 | SE binomial de una evaluación 0.00269 | SE de la media de 30 semillas 0.00098
+Recall@5 popularidad: media 0.00330 | SE binomial de una evaluación 0.00233 | SE de la media de 30 semillas 0.00233
+Recall@5 red: media 0.00446 | SE binomial de una evaluación 0.00271 | SE de la media de 30 semillas 0.00082
+Recall@10 aleatorio: media 0.00957 | SE binomial de una evaluación 0.00396 | SE de la media de 30 semillas 0.00069
+Recall@10 mf_als: media 0.01051 | SE binomial de una evaluación 0.00414 | SE de la media de 30 semillas 0.00180
+Recall@10 popularidad: media 0.00693 | SE binomial de una evaluación 0.00337 | SE de la media de 30 semillas 0.00265
+Recall@10 red: media 0.00979 | SE binomial de una evaluación 0.00400 | SE de la media de 30 semillas 0.00123

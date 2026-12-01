@@ -1,0 +1,8 @@
+Recall@5 red-popularidad: dif 0.00116 | SE binomial indep. 0.00357 (x0.32) | SE pareado por semilla (media) 0.00313 | SE pareado promedio 30 semillas 0.00190 (x0.61) IC95 bootstrap [-0.00308, 0.00418]
+Recall@5 red-mf_als: dif 0.00006 | SE binomial indep. 0.00381 (x0.01) | SE pareado por semilla (media) 0.00362 | SE pareado promedio 30 semillas 0.00092 (x0.06) IC95 bootstrap [-0.00182, 0.00182]
+Recall@5 red-aleatorio: dif -0.00039 | SE binomial indep. 0.00391 (x-0.10) | SE pareado por semilla (media) 0.00380 | SE pareado promedio 30 semillas 0.00095 (x-0.41) IC95 bootstrap [-0.00215, 0.00154]
+Recall@5 mf_als-popularidad: dif 0.00110 | SE binomial indep. 0.00356 (x0.31) | SE pareado por semilla (media) 0.00320 | SE pareado promedio 30 semillas 0.00211 (x0.52) IC95 bootstrap [-0.00352, 0.00468]
+Recall@10 red-popularidad: dif 0.00286 | SE binomial indep. 0.00523 (x0.55) | SE pareado por semilla (media) 0.00481 | SE pareado promedio 30 semillas 0.00230 (x1.25) IC95 bootstrap [-0.00198, 0.00693]
+Recall@10 red-mf_als: dif -0.00072 | SE binomial indep. 0.00576 (x-0.12) | SE pareado por semilla (media) 0.00553 | SE pareado promedio 30 semillas 0.00171 (x-0.42) IC95 bootstrap [-0.00407, 0.00259]
+Recall@10 red-aleatorio: dif 0.00022 | SE binomial indep. 0.00563 (x0.04) | SE pareado por semilla (media) 0.00557 | SE pareado promedio 30 semillas 0.00139 (x0.16) IC95 bootstrap [-0.00242, 0.00308]
+Recall@10 mf_als-popularidad: dif 0.00358 | SE binomial indep. 0.00534 (x0.67) | SE pareado por semilla (media) 0.00482 | SE pareado promedio 30 semillas 0.00232 (x1.54) IC95 bootstrap [-0.00121, 0.00781]
