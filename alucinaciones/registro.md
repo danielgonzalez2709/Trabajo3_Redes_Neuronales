@@ -952,6 +952,16 @@ evidencia no cuenta.
   las decisiones aprobadas.
 - **Estado:** candidato.
 
+### H-?? (JO-9) — «`models/m2/ajuste_fino.pt` se obtiene con `scripts/descargar_pesos_m2.py`»
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos/Código**, menor / `implementador` (Sonnet), en JO-9. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-9-implementador-4.md`, punto 3.
+- **2. Respuesta relevante de la IA:** el orquestador escribió en el encargo que `models/m2/ajuste_fino.pt` se obtiene con
+  `scripts/descargar_pesos_m2.py`; ese script solo trae los pesos ImageNet de ResNet-18; `ajuste_fino.pt` lo escribe JO-6 y
+  está versionado.
+- **3. Cómo se sospechó:** el implementador comparó el encargo con el script.
+- **4. Evidencia:** `alucinaciones/prompts/JO-9-implementador-4.md` punto 3 y `scripts/descargar_pesos_m2.py` l. 5 y 35-39.
+- **Estado:** candidato.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**

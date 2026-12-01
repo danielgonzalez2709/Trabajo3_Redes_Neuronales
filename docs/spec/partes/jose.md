@@ -271,6 +271,25 @@ detectadas por debajo del umbral de alerta»).**
   `safe_driving` → `other_activities`). c = 1 → 0,84 (72,5 / 77,1); c = 2 → 0,65 (118,3 / 46,8); c = 10 → 0,05 (248,6 / 0,0).
   Revisado por revisor-spec (APROBADO, 3 menores) y auditor-fugas (SIN FUGA; 4 pruebas nuevas, 29 en verde).
 
+**[DECIDIDO, José, 1-dic] (JO-9).**
+- D13. Se exporta el ajuste fino ResNet-18 semilla 0 (sin reentrenar, SHA-256 verificado) en float32 sin cuantizar
+  (`modelo.onnx` 44,7 MB, opset 17, un solo archivo; entrada [1,3,224,224], salidas `logits` [1,5] y `mapas` [1,512,7,7] =
+  salida de `layer4` tras su ReLU). Etapa `run.py m2 --config configs/m2/exportar.yaml` (CPU, ≈ 5 s); también la corre
+  `run.py export`. Salidas: `app/public/model/m2/` y `results/data/m2/exportar/resumen.json`.
+- D14. Ids de clase = los del conjunto (orden del entrenamiento); etiquetas: Otras actividades, Conducción segura, Hablar por
+  teléfono, Escribir en el teléfono, Giro. `grupo_alerta` desde `configs/m2/alertas.yaml` (D8) y `umbral_por_defecto` 0,20
+  desde `results/data/m2/alertas/resumen.json`; `grupo_alerta_provisional: false` (el contrato exige el campo).
+- D15. 5 ejemplos (uno por clase) y 3 casos de paridad (clases distintas) de PRUEBA, semilla 2026, a lo sumo uno por
+  `grupo_duplicado`, solo de originales de 640×480 (filtro antes del sorteo); el PNG servido es el ORIGINAL del zip crudo
+  (SHA-256 contra `origen.csv`, EXIF, RGB, sin redimensionar) para que la app ejercite su redimensionado. La etapa necesita el
+  zip crudo y falla antes de escribir si falta. Ejemplos: m2_00612, m2_01850, m2_03607, m2_04869, m2_06908 (≈ 2 MB).
+- Resultados (1-dic): paridad ONNX Runtime vs. PyTorch (CPU) prob ≤ 3,0e-7, mapas ≤ 1,9e-5, W·mean(mapas)+b ≤ 7,6e-7
+  (atol 1e-4); en la app (onnxruntime-web) 199/199 pruebas; redimensionado app vs. PIL ≤ 1 nivel; prob desde archivo ≤ 1,7e-3
+  (tol 0,01). Revisado por revisor-spec (2 pasadas, APROBADO CON MENORES), verificador-matematico (CORRECTO, 5/5) y
+  revisor-calidad (2 pasadas, APROBADO). Pendientes no bloqueantes: N1 `_sha256_texto` triplicada
+  (exportar/alertas/interpretabilidad); N2 `datos._a_rgb` e `interpretabilidad._cargar_modelo` privadas usadas desde
+  `exportar.py`; doble comprobación de `casos.n` (validar y `elegir_imagenes`); `_armar_resumen` con 14 parámetros.
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
@@ -282,7 +301,7 @@ detectadas por debajo del umbral de alerta»).**
 | JO-6 | 30 semillas (GPU) | vie 27–sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | 30 archivos por red; dispositivo y tiempo registrados | ✅ 30-nov |
 | JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ✅ 30-nov |
 | JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ✅ 30-nov |
-| JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ⬜ |
+| JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ✅ 1-dic |
 | JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | ⬜ |
 | JO-11 | Blog M2 + fundamentación de M2 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Figuras mínimas numeradas y citadas | ⬜ |
 
