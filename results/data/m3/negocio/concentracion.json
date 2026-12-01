@@ -7546,5 +7546,5 @@
     }
   },
   "nota_lugares_distintos": "`n` cuenta pares (semilla, usuario). linea_base_azar es el esperado analítico del aleatorio (incondicional) con los candidatos de cada usuario, promediado sobre los mismos pares. esperado_condicional_independencia = media sobre las listas de Σ (cuota de prueba de los lugares cubiertos por el top-3): lo que se esperaría si el lugar de prueba fuera independiente de la lista (≈ j/5 con j lugares distintos); `acierto_por_lugar_k3_esperado_total_independencia` es el mismo esperado sobre todas las listas de cada modelo, frente a lo observado, con `ic95_diferencia` = IC 95 % por bootstrap de usuarios de observado − esperado (no incluye la variación de reentrenar).",
-  "tiempo_s": 0.26261920004617423
+  "tiempo_s": 0.4115567000117153
 }
