@@ -985,7 +985,7 @@ def fig_peores_pronosticos(carpeta: Path, destino: Path) -> Path:
 
 # ------------------------------------------------------------------------------------------------ F12 sensibilidad
 def _frase_fuera_de_train(escenarios: list[dict]) -> str:
-    """Una frase por escenario activo con algún día fuera de train: «fuera de activos», un caso por cada par distinto entre rutas."""
+    """Una frase por escenario activo con algún día fuera de train: «fuera de activos», un caso por par distinto entre rutas."""
     frases = []
     for e in escenarios:
         rutas = [r for r, dias in e["dias_activos"].items() if dias > 0]

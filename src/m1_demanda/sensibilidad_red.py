@@ -11,8 +11,8 @@ semilla 0 y se repite el pronóstico apagando, de a una, cada entrada binaria de
 * ``dias_activos[ruta]`` = días del horizonte en que la entrada base vale 1, leída del tensor que entra a la red (con la regla 0.9
   ya aplicada). Un escenario con 0 días activos se conserva y da diferencia 0 exacta.
 * ``dias_fuera_de_train[ruta]`` (AN-6g) = días cambiados por el escenario cuya combinación de las seis binarias (sin el día de la
-  semana), ya con la entrada apagada, no aparece ningún día de ``inicio_entrenamiento … fin_entrenamiento`` para ese municipio: ahí
-  la red extrapola (apagar UNA entrada crea combinaciones que no existen en train, p. ej. fin de año sin vacaciones).
+  semana), ya con la entrada apagada, no aparece ningún día de ``inicio_entrenamiento … fin_entrenamiento`` para ese
+  municipio: ahí la red extrapola (apagar UNA entrada crea combinaciones que no existen en train, p. ej. fin de año sin vacaciones).
 * La serie es la del arnés (``ruta_id, fecha, pasajeros``, NaN en ``sin_registro``) truncada en ``fecha <= origen``.
 
 Guardas (``ValueError`` y no se escribe nada): las huellas del ``.pt``, de ``pred_test`` (de ``semillas/<modelo>_seed0.json``)

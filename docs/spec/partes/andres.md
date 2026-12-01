@@ -301,7 +301,8 @@ procesados); no importa torch, no entrena ni recalcula métricas; cifras, mejor 
   (*G1:* la pérdida de validación usa 378 ejemplos con orígenes diarios, no los 9 orígenes) · **F5** `m1_redes_busqueda.png` · **F6** `m1_redes_cajas_semillas.png` (pinball del P90 peor que la regresión en 30 de 30
   semillas de la GRU y 24 de 30 de la MLP) · **F7** `m1_redes_mase_por_ruta.png` · **F11** `m1_redes_predichos_vs_observados.png` · **F13** `m1_redes_peores_pronosticos.png` (los tres son de Bogotá→Sogamoso).
 - **F12** `python -m src.m1_demanda.sensibilidad_red` → `results/data/m1/sensibilidad_red.json` (recarga la GRU de la semilla 0; el base reproduce `pred_test` con diferencia 0) y `m1_redes_sensibilidad_calendario.png`.
-  *G2:* las entradas de calendario se apagan solo en los 30 días futuros. Muestra lo que la red aprendió; no es causal.
+  *G2:* las entradas de calendario se apagan solo en los 30 días futuros. Muestra lo que la red aprendió; no es causal. Añadido en la revisión: `dias_fuera_de_train` por escenario y ruta;
+  con «sin vacaciones», 22 de 28 días (5 de 21 en Cali→Bogotá) son combinaciones que no existen en train (la red extrapola) y el pie lo dice.
 - **F8** `tests/test_figs_m1_redes.py` y `tests/test_sensibilidad_red_m1.py`. **F9** las 13 PNG se miraron una por una. **F10** pies con cifras y su origen. *G3:* el núcleo no se toca en esta tarea.
 - **Generar:** `python -c "from src.viz import figs_m1_redes as f; f.generar()"`; `run.py figures` también las genera, pero reescribe las de otros.
 

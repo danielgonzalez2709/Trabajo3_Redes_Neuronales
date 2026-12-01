@@ -30,3 +30,8 @@ Comprueba también cada frase cualitativa («por encima», «mayor dispersión»
   `alucinaciones/registro.md`: cada afirmación contra el código y los datos. Veredicto.
 - **revisor-calidad:** comprueba los 3 bloqueantes y los recomendados que AN-6e aplicó, y que el refactor no dejó código muerto ni pruebas que no pueden
   fallar (plántales mutaciones en una copia temporal fuera del repo). Veredicto.
+
+## 5. Comprobación final (tras AN-6g; contexto común igual). Solo el cambio `git diff 63e8a05..HEAD`
+- **revisor-spec:** `dias_fuera_de_train` (definición, cifras contra `alucinaciones/evidencias/AN-6/combinaciones_calendario_salida.txt` y recalculadas por ti), el resto del JSON igual al de 63e8a05,
+  los pies de F3 y F12, la frase de lectura de F12 en docs/aportes, `andres.md` §3.7, `MEMORIA.md` y `PLAN.md` en lo de AN-6 (cada afirmación). Veredicto.
+- **revisor-calidad:** tu bloqueante (prueba de la guarda de rutas; planta el mutante), los recomendados 2–6 y el código de AN-6g. Veredicto.

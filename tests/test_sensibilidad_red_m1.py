@@ -276,7 +276,8 @@ def test_dias_fuera_de_train_cuenta_solo_dias_cambiados_con_combinacion_nueva():
     festivo = sr.INDICE_COMUNES
     # festivo apagado: día 1 -> (0,1,0,...) nueva; día 2 -> ceros, vista; día 3 no cambia (no estaba encendido)
     assert sr.dias_fuera_de_train(base, festivo, ["00001-00002"], {"00001": vistas}) == {"00001-00002": 1}
-    assert sr.dias_fuera_de_train(base, festivo, ["00001-00002"], {"00001": vistas | {(False, True, False, False, False, False)}}) \
+    mas_vistas = {"00001": vistas | {(False, True, False, False, False, False)}}
+    assert sr.dias_fuera_de_train(base, festivo, ["00001-00002"], mas_vistas) \
         == {"00001-00002": 0}
 
 
