@@ -248,7 +248,7 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-5.md`. T1–T10 salen del
   Sin las semillas 2026–2030: GRU 1,050 ± 0,042 y MLP 1,055 ± 0,049. Tiempo (suma de procesos): búsqueda 97 y 32 min; 30 semillas 119 y 21 min.
 - **Lectura:** las redes superan a la regresión en MASE, MAE y RMSE en promedio (24 de 30 semillas o más); GRU y MLP empatan en MASE (la ventaja de validación, 1,065 frente a 1,104, no se repite).
   **En los cuantiles altos pierden frente a la regresión** (pinball P90: 6 de 30 semillas de la MLP y 0 de la GRU la superan; P95: 1 y 0): P90 y P95 quedan muy altos y anchos (q0,95 − q0,5: 2 570 MLP,
-  2 472 GRU, 917 regresión) y el P50 queda bajo. Afecta a CA-6 y AN-7: revisar la calibración antes de usar el P90 o P95 para la flota. La causa no se ha establecido.
+  2 472 GRU, 917 regresión) y el P50 queda bajo. Afecta a CA-6 y AN-7. La causa no se ha establecido. [DECIDIDO, Andrés, 30-nov] no se recalibra después de ver la prueba: los resultados quedan como están y el problema se declara.
   11001-15759: la GRU subestima 470 pasajeros por día de 4 092 (regresión: 552) y su P90 cubre 0,887; las redes y la regresión la subestiman en los 10 meses de prueba, el ingenuo en 7.
   `red_mlp` semilla 0 (la que sirve de `pred_test`) tiene el mejor pinball P95 de las 30 (63,7; media 118,1): no es representativa.
 - **Verificado:** métricas recalculadas desde los 60 pronósticos y 60 `.pt` recargados con la serie truncada en cada origen (`alucinaciones/evidencias/AN-5/auditor_6_verificar_corrida.py`: SIN PROBLEMAS);
