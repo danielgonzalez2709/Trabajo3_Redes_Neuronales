@@ -1,0 +1,10 @@
+# parteC_he2016
+Consulta: 2026-12-01 (investigador-fuentes, JJ-9 parte C). Fragmentos copiados de los archivos descargados; los saltos de línea del PDF/HTML se normalizaron a un espacio.
+
+HTTP: Crossref 200; doi.org BibTeX 200; https://openaccess.thecvf.com/content_cvpr_2016/html/He_Deep_Residual_Learning_CVPR_2016_paper.html 200; PDF CVF 200
+Crossref: title=['Deep Residual Learning for Image Recognition'] container=['2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)'] page=770-778 issued={'date-parts': [[2016, 6]]} authors=[('Kaiming', 'He'), ('Xiangyu', 'Zhang'), ('Shaoqing', 'Ren'), ('Jian', 'Sun')]
+CVF: "Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun ; Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), 2016, pp. 770-778"; month = June, year = 2016.
+PDF, Tabla 1 (columna '18-layer') y texto: "We first evaluate 18-layer and 34-layer plain nets. The 34-layer plain net is in Fig. 3 (middle). The 18-layer plain net is of a similar form. See Table 1 for detailed architectures. The results in Table 2 sho"
+PDF, Fig. 4 (leyenda): "ResNet-18" aparece en la figura de curvas de entrenamiento (pdftotext línea 294).
+Nota: el artículo no distribuye pesos; los pesos preentrenados del proyecto son los de torchvision.
+torchvision docs (https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html, 200): "ResNet18_Weights.IMAGENET1K_V1 : These weights reproduce closely the results of the paper using a simple training recipe." y "the values are first rescaled to [0.0, 1.0] and then normalized using mean=[0.485, 0.456, 0.406] and std=[0.229, 0.224, 0.225]."

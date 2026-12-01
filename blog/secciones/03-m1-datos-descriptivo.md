@@ -365,7 +365,7 @@ $$
 F_C = \max\!\left(0,\; 1 - \frac{\operatorname{Var}(R)}{\operatorname{Var}(C + R)}\right),
 $$
 
-calculada en `eda.fuerza` [@hyndman2021, sec. 4.3] <!-- TODO(cita): año de la 3.ª edición de Hyndman y Athanasopoulos (references.bib, `hyndman2021`) -->. [[tab:m1-descomposicion]]
+calculada en `eda.fuerza` [@hyndman2021, sec. 4.3]. [[tab:m1-descomposicion]]
 da los resultados y la [[fig:m1-descomp-cali]] y la [[fig:m1-descomp-pasto]] muestran dos rutas (las seis descomposiciones están en
 `blog/docs/figures/m1/`).
 
@@ -481,7 +481,7 @@ Fuente: Elaboración propia a partir de `results/data/m1/eda/clases_por_ruta_ani
 :::
 
 **Festivos, puentes, vacaciones escolares y Semana Santa.** Para cada día marcado en el calendario exógeno
-(`data/processed/m1/calendario.parquet`, fuentes en `data/fuentes.md`; los festivos y su traslado al lunes salen de la Ley 51 de 1983 [@congreso1983], las vacaciones escolares de los calendarios académicos de cada secretaría certificada, listados por el Ministerio de Educación [@mineducacion2021], bajo el marco del art. 2.4.3.4.1 del Decreto 1075 de 2015 <!-- TODO(cita): título, fecha y URL oficial del Decreto 1075 de 2015 (no están en `data/fuentes.md` ni en `CA-1_*.md`; solo el artículo, citado en el considerando de la Res. 2204 de 2021 de Bogotá) -->, y el fin de año de la Resolución 264 de 2020 [@mintransporte2020, art. 8]) se calcula la razón entre su demanda y la media del mismo
+(`data/processed/m1/calendario.parquet`, fuentes en `data/fuentes.md`; los festivos y su traslado al lunes salen de la Ley 51 de 1983 [@congreso1983], las vacaciones escolares de los calendarios académicos de cada secretaría certificada, listados por el Ministerio de Educación [@mineducacion2021], bajo el marco del art. 2.4.3.4.1 del Decreto 1075 de 2015 [@presidencia2015b], y el fin de año de la Resolución 264 de 2020 [@mintransporte2020, art. 8]) se calcula la razón entre su demanda y la media del mismo
 día de la semana a ±42 días sin esa marca (`eda.efecto_calendario`, `eda.ventana_calendario_dias`). Las vacaciones escolares usan
 el calendario de la ciudad de origen de cada ruta. La ventana mira a los dos lados de la fecha, así que es una medida descriptiva
 y no una variable de modelo. [[tab:m1-calendario]] muestra la **mediana** de esas razones por ruta.

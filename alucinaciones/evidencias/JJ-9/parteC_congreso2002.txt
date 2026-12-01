@@ -1,0 +1,14 @@
+# parteC_congreso2002
+Consulta: 2026-12-01 (investigador-fuentes, JJ-9 parte C). Fragmentos copiados de los archivos descargados; los saltos de línea del PDF/HTML se normalizaron a un espacio.
+
+HTTP: http://www.secretariasenado.gov.co/senado/basedoc/ley_0769_2002.html 200; http://www.secretariasenado.gov.co/senado/basedoc/ley_0769_2002_pr003.html 200; https://www.alcaldiabogota.gov.co/sisjur/normas/Norma1.jsp?i=5557 200
+## Secretaría del Senado, título y encabezado (la página indica «última actualización: 15 de noviembre de 2026 - (Diario Oficial No. 53.685 - 9 de noviembre de 2026)»)
+LEY 769 DE 2002 (6 de julio) Diario Oficial No. 44.932 de 13 de septiembre de 2002 PODER PÚBLICO - RAMA LEGISLATIVA Por la cual se expide el Código Nacional de Tránsito Terrestre y se dictan otras disposiciones. Resumen de Notas de Vigencia TITULO I. DISPOSICIONES GENERALES.
+## Senado, art. 131 (encabezado, literal C y numeral C.38)
+ARTÍCULO 131. MULTAS. <Artículo modificado por el artículo 21 de la Ley 1383 de 2010. El nuevo texto es el siguiente:> Los infractores de las normas de tránsito serán sancionados con la imposición de multas, de acuerdo con el tipo de infracción así: 
+C. Será sancionado con multa equivalente a quince (15) salarios mínimos legales diarios vigentes (SMLDV) el conductor y/o propietario de un vehículo automotor que incurra en cualquiera de las siguientes infracciones: C.1. Presentar licencia de condu
+C.38 Usar sistemas móviles de comunicación o teléfonos instalados en los vehículos al momento de conducir, exceptuando si estos son utilizados con accesorios o equipos auxiliares que permitan tener las manos libres. Jurisprudencia Vigencia C. 39. Vulnerar las reglas de estacion
+## SISJUR (metadatos y C.38)
+Fecha de Expedición: 06/08/2002 Fecha de Entrada en Vigencia: 08/11/2002 Medio de Publicación: Diario Oficial No. 44893 del 7 de agosto de 2002 y 44932 del 13 de septiembre de 2002. Temas Anexos La Secretaría Jurídica Distrital aclara que la información aquí contenida tiene excl
+C.38.  Usar sistemas móviles de comunicación o teléfonos instalados en los vehículos al momento de conducir, exceptuando si estos son utilizados con accesorios o equipos auxiliares que permitan tener las manos libres. C.39.  Vulnerar las reglas de estacionamiento c
+Discrepancia menor de fecha: el Senado rotula «(6 de julio)»; SISJUR da expedición 06/08/2002 y el D.O. 44.893 es del 7-ago-2002. Para la referencia solo cuenta el año (2002).

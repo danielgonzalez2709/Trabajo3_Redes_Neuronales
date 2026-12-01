@@ -1,0 +1,5 @@
+A mano: y=3.5, L=12.25, dL/dw=-14.0, dL/db=-7.0
+Paso eta=0.05: w=2.2, b=0.8500000000000001, y=5.25, L=3.0625
+Autograd: L=12.25, w.grad=-14.0, b.grad=-7.0
+Autograd tras el paso: w=2.200000047683716, b=0.8500000238418579, L=3.0625
+OK: autograd coincide con el calculo a mano

@@ -65,6 +65,9 @@
     max_iter=1000, metric="euclidean", random_state=2026, method="barnes_hut", angle=0.5`, sobre los v_i sin el sesgo,
     redondeado a 4 decimales) y `atributos` (`tipo`, `lugar`). Las mismas coordenadas van en `results/data/m3/embeddings_2d.json`
     con los parámetros, la versión de sklearn, la semilla del modelo, `con_train` por destino y la `evidencia` de `red.json`.
+    Las coordenadas t-SNE del mapa 2D (`embeddings_2d`) pueden variar entre sistemas operativos porque t-SNE depende de la
+    biblioteca numérica; los embeddings, puntajes y recomendaciones son idénticos (medido en un clon limpio en Linux: diferencia
+    0,0 en los embeddings).
   - `perfil_nuevo.json`: la MLP de la torre de usuario (índice de id 0: los ids se suman a su salida, así que es la MLP tal cual)
     con una sola preferencia, `tipos_destino`, de 5 opciones (aventura, playas, ciudad, historia, naturaleza) en el orden de
     `columnas_usuario`. **En los datos solo existen 3 combinaciones de preferencias ({Playas, Historia}, {Aventura, Naturaleza},

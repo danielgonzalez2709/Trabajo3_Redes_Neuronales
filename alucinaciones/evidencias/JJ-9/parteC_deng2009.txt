@@ -1,0 +1,8 @@
+# parteC_deng2009
+Consulta: 2026-12-01 (investigador-fuentes, JJ-9 parte C). Fragmentos copiados de los archivos descargados; los saltos de línea del PDF/HTML se normalizaron a un espacio.
+
+HTTP: Crossref 200; doi.org BibTeX 200; https://doi.org/10.1109/CVPR.2009.5206848 -> https://ieeexplore.ieee.org/document/5206848/ (HTTP 202, sin contenido legible); Semantic Scholar API 200; image-net.org (sin conexión), princeton.edu (404), researchgate (403): texto del artículo NO abierto.
+Crossref: title=['ImageNet: A large-scale hierarchical image database'] container=['2009 IEEE Conference on Computer Vision and Pattern Recognition'] page=248-255 issued={'date-parts': [[2009, 6]]} authors(Crossref)=[('Jia', 'Deng'), ('Wei', 'Dong'), ('Richard', 'Socher'), ('Li-Jia', 'Li'), (None, 'Kai Li'), (None, 'Li Fei-Fei')]
+Semantic Scholar (DBLP conf/cvpr/DengDSLL009): authors=['Jia Deng','Wei Dong','R. Socher','Li-Jia Li','K. Li','Li Fei-Fei'] title='ImageNet: A large-scale hierarchical image database' venue='2009 IEEE Conference on Computer Vision and Pattern Recognition' year=2009; abstract elidido por el editor.
+BibTeX de doi.org: pages={248-255} year={2009} month=June.
+Respaldo del uso en el blog: NO se pudo leer el artículo. Los metadatos solo prueban que el artículo describe la base ImageNet; no prueban que fije la media y la desviación por canal (0,485/0,456/0,406 y 0,229/0,224/0,225) ni que de él salgan pesos preentrenados. Esas constantes salen de la documentación de torchvision (ver parteC_he2016.txt).

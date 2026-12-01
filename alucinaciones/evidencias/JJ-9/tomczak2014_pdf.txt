@@ -1,0 +1,41 @@
+# Tomczak y Tomczak (2014) - consulta 2026-11-30, cazador R2
+Ficha: https://www.wbc.poznan.pl/dlibra/publication/413565/edition/325867/content (HTTP 200 con UA de navegador; con UA generico devuelve 'High Load - Verifying Browser')
+<meta name="DC.identifier" content="https://www.wbc.poznan.pl/publication/413565"
+<meta name="DC.date" content="2014"
+<meta name="DC.identifier" content="https://www.wbc.poznan.pl/Content/325867/PDF/5_Trends_Vol21_2014_%20no1_20.pdf"
+<meta name="DC.creator" content="Tomczak, Maciej"
+<meta name="DC.creator" content="Tomczak, Ewa"
+<meta name="DC.source" content="Trends in Sport Sciences 2014 Vol.21 No.1"
+<meta name="DC.source" content="Biblioteka Akademii Wychowania Fizycznego w Poznaniu"
+<meta name="DC.source" content="Biblioteka Akademii Wychowania Fizycznego w Poznaniu"
+<meta name="DC.title" content="The need to report effect size estimates revisited. An overview of some recommended measures of effect size"
+
+PDF: https://www.wbc.poznan.pl/Content/325867/PDF/5_Trends_Vol21_2014_%20no1_20.pdf (HTTP 200, application/pdf, 7 paginas, SHA-256 2ee6140e7bae1d2e02e2db6925efe79c3456310fb8ba14e14839f94370041ba0)
+Encabezado (pdftotext -layout):
+REVIEW ARTICLE
+                                                                          TRENDS in
+                                                                                               Sport Sciences
+                                                                                                                                      2014; 1(21): 19-25.
+                                                                                                                                       ISSN 2299-9590
+            The need to report effect size estimates revisited.
+An overview of some recommended measures of effect size
+MACIEJ TOMCZAK1, EWA TOMCZAK2
+
+Pies de pagina: Vol. 1(21)TRENDS IN SPORT SCIENCES 19;Vol. 1(21)TRENDS IN SPORT SCIENCES 21;Vol. 1(21)TRENDS IN SPORT SCIENCES 23;Vol. 1(21)TRENDS IN SPORT SCIENCES 25;
+
+Fragmento (pdftotext -layout, p. 23):
+                                                         and for Cramer's V:
+In addition, once the Kruskal-Wallis H-test has been
+computed, the epsilon-squared estimate of effect size
+can be calculated, where [1]:
+
+ER2  =   (n2     H   (n  + 1)                                                     V = 2
+              -1) /                                                                      n(dfs )
+
+H ­ the value obtained in the Kruskal-Wallis test (the   dfs ­ degrees of freedom for the smaller from two
+                                                                 numbers (the number of rows and columns,
+       Kruskal-Wallis H-test statistic)                          whichever is smaller)
+
+n ­ the total number of observations                     2 ­ the calculated chi-square statistic
+
+Lectura: E^2_R = H / [(n^2 - 1)/(n + 1)] = H/(n - 1) para n >= 2 (algebra: (n^2-1)/(n+1) = n-1).

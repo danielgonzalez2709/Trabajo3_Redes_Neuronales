@@ -17,9 +17,7 @@ Afridi, A. S., Kafy, A., Moon, N. N., & Shakil, M. S. (2024). *Multi-class drive
 Mendeley Data. https://doi.org/10.17632/mzb4b6dff3.1. El artículo que lo describe es: Afridi, A. S., Kafy, A., Moon, N. N., &
 Shakil, M. S. (2025). A multi-class driver behavior dataset for real-time detection and road safety enhancement. *Data in Brief, 60*,
 Article 111529. https://doi.org/10.1016/j.dib.2025.111529 (`ficha.json`, `periodo.cita`). El año 2024 es el del conjunto en Mendeley
-y 2025 el del artículo (`docs/investigacion/JO-1_fuentes_m2.md`, F-6).
-
-<!-- TODO(cita): las dos referencias de arriba están copiadas de `ficha.json` y de docs/investigacion/JO-1_fuentes_m2.md, pero no existen en blog/references.bib (hoy solo tiene supertransporte2026, dane2024 y mehra2024). Pedir su verificación y alta (claves sugeridas: afridi2024 para el conjunto, afridi2025 para el artículo) y reemplazarlas por [@afridi2024] y [@afridi2025]. -->
+y 2025 el del artículo (`docs/investigacion/JO-1_fuentes_m2.md`, F-6). [@afridi2024; @afridi2025]
 
 La descarga fue el **27 de noviembre de 2026**; el archivo es un solo `.zip` de 2 556 850 881 bytes cuyo SHA-256 está registrado
 (`ficha.json`, `fecha_descarga` y `sha256`; `procesado.json`, `config.entrada.tamano_bytes_esperado`). La [[tab:m2-ficha]] resume lo
@@ -186,7 +184,7 @@ $$
 
 (`brillo_prueba.json`, `coeficientes_rgb` y `formula`). Las pruebas son:
 
-- **Kruskal-Wallis** del brillo entre las 5 clases, con tamaño de efecto $\varepsilon^2 = H/(n-1)$, donde $H$ es el estadístico que devuelve
+- **Kruskal-Wallis** del brillo entre las 5 clases, con tamaño de efecto $\varepsilon^2 = H/(n-1)$ [@tomczak2014], donde $H$ es el estadístico que devuelve
   `scipy.stats.kruskal` (`brillo_prueba.json`; el código no añade ninguna otra corrección).
 - **Brown-Forsythe** (Levene con la mediana) para comparar la **dispersión** del brillo, entre las 5 clases y de la clase
   `other_activities` contra el resto (`brillo_dispersion.json`). Compara la dispersión, no el nivel.
@@ -200,7 +198,7 @@ $$
 - **κ de Cohen** sin ponderar entre la pre-anotación de la IA y la revisión humana, $\kappa = (p_o - p_e)/(1 - p_e)$ sobre la unión de
   categorías observadas.
 
-<!-- TODO(cita): el estimador ε² = H/(n−1) de Kruskal-Wallis necesita una referencia verificada en blog/references.bib; ninguna otra de las pruebas citadas (Brown-Forsythe, V de Cramér, Fisher, κ de Cohen) está tampoco en la bibliografía del blog: no se citan de memoria. -->
+<!-- TODO(cita): ninguna otra de las pruebas citadas (Brown-Forsythe, V de Cramér, Fisher, κ de Cohen) está tampoco en la bibliografía del blog: no se citan de memoria. -->
 
 **Iluminación: brillo medio.** El brillo medio por clase va de 91,7 a 98,8 (de 0 a 255). La [[tab:m2-brillo]] y la [[fig:m2-brillo]]
 muestran su distribución.

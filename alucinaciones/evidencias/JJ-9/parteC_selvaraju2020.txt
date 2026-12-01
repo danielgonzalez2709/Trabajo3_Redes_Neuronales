@@ -1,0 +1,13 @@
+# parteC_selvaraju2020
+Consulta: 2026-12-01 (investigador-fuentes, JJ-9 parte C). Fragmentos copiados de los archivos descargados; los saltos de línea del PDF/HTML se normalizaron a un espacio.
+
+HTTP: doi.org (BibTeX, Accept x-bibtex) 200; api.crossref.org/works/10.1007/s11263-019-01228-7 200; https://link.springer.com/article/10.1007/s11263-019-01228-7 200; https://arxiv.org/pdf/1610.02391v4 200
+## Crossref: title=['Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization'] container=['International Journal of Computer Vision'] volume=128 issue=2 page=336-359 issued={'date-parts': [[2019, 10, 11]]} published-print={'date-parts': [[2020, 2]]} published-online={'date-parts': [[2019, 10, 11]]}
+authors=[('Ramprasaath R.', 'Selvaraju'), ('Michael', 'Cogswell'), ('Abhishek', 'Das'), ('Ramakrishna', 'Vedantam'), ('Devi', 'Parikh'), ('Dhruv', 'Batra')]
+## BibTeX de doi.org (year=2019 es la fecha en línea):
+@article{Selvaraju_2019, ..., volume={128}, number={2}, ..., year={2019}, month=Oct, pages={336-359} }
+## Página del editor (metatags): {"citation_title": ["Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization"], "citation_publication_date": ["2020/02"], "citation_online_date": ["2019/10/11"], "citation_volume": ["128"], "citation_issue": ["2"], "citation_firstpage": ["336"], "citation_lastpage": ["359"], "citation_journal_title": ["International Journal of Computer Vision"], "authors": ["Selvaraju, Ramprasaath R.", "Cogswell, Michael", "Das, Abhishek", "Vedantam, Ramakrishna", "Parikh, Devi", "Batra, Dhruv"]}
+## arXiv:1610.02391v4 (fragmentos literales)
+[Sec. 3] we first compute the gradient of the score for class c, yc (before the softmax), with respect to feature map activations Ak of a convolutional layer, i.e. yc Ak . These gradients flowing back are global-average-pooled 2 over the width and height dimensions (indexed by i and j respectively) to obtain the neuron importance weights ck: global average pooling kc =
+[Sec. 3] We apply a ReLU to the linear combination of maps because we are only interested in the features that have a positive influence on the class of interest, i.e. pixels whose intensity should be increased in order to increase yc. Negative pixels are likely to be
+[Sec. 3.1] lity constant (1/Z) that gets normalizedout during visualization, the expression for wkc is identical to kc used by Grad-CAM (1). Thus, Grad-CAM is a strict generalization of CAM. This generalization allows us to gen

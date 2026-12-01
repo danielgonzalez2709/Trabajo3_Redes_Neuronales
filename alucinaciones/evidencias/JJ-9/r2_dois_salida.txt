@@ -1,0 +1,99 @@
+Entradas en blog/references.bib: 41
+====================================================================================================
+afridi2024 (@dataset) doi=10.17632/mzb4b6dff3.1
+  doi.org handle responseCode=1 (1 = existe) -> ['https://data.mendeley.com/datasets/mzb4b6dff3/1']
+  DataCite: HTTP 200
+  autores=[('Sahin Afridi', 'Arafat', 'Sahin Afridi, Arafat'), ('Kafy', 'Arafath ', 'Kafy, Arafath '), ('Nessa Moon', 'Ms. Nazmun', 'Nessa Moon, Ms. Nazmun'), ('Shakil', 'Md. Shahriar', 'Shakil, Md. Shahriar')]
+  titulo=['Multi-Class Driver Behavior Image Dataset'] anio=2024 editorial='Mendeley Data' version=None
+  BIB: author='Afridi, Arafat Sahin and Kafy, Arafath and Moon, Nazmun Nessa and Shakil, Md Shahriar'
+  BIB: title='Multi-class driver behavior image dataset' year=2024 journal/booktitle='' vol=None num=None pages=None
+====================================================================================================
+afridi2025 (@article) doi=10.1016/j.dib.2025.111529
+  doi.org handle responseCode=1 (1 = existe) -> ['https://linkinghub.elsevier.com/retrieve/pii/S2352340925002616']
+  Crossref: HTTP 200
+  autores=[('Afridi', 'Arafat Sahin'), ('Kafy', 'Arafath'), ('Moon', 'Ms. Nazmun Nessa'), ('Shakil', 'Md. Shahriar')]
+  titulo='A multi-class driver behavior dataset for real-time detection and road safety enhancement'
+  contenedor='Data in Brief' vol=60 num=None pag=111529 art=111529 fecha=[[2025, 6]] editorial='Elsevier BV'
+  BIB: author='Afridi, Arafat Sahin and Kafy, Arafath and Moon, Nazmun Nessa and Shakil, Md Shahriar'
+  BIB: title='A multi-class driver behavior dataset for real-time detection and road safety enhancement' year=2025 journal/booktitle='Data in Brief' vol=60 num=None pages=Article 111529
+====================================================================================================
+mcnaughton1959 (@article) doi=10.1287/mnsc.6.1.1
+  doi.org handle responseCode=1 (1 = existe) -> ['https://pubsonline.informs.org/doi/10.1287/mnsc.6.1.1']
+  Crossref: HTTP 200
+  autores=[('McNaughton', 'Robert')]
+  titulo='Scheduling with Deadlines and Loss Functions'
+  contenedor='Management Science' vol=6 num=1 pag=1-12 art=None fecha=[[1959, 10]] editorial='Institute for Operations Research and the Management Sciences (INFORMS)'
+  BIB: author='McNaughton, Robert'
+  BIB: title='Scheduling with deadlines and loss functions' year=1959 journal/booktitle='Management Science' vol=6 num=1 pages=1--12
+====================================================================================================
+bergsma2013 (@article) doi=10.1016/j.jkss.2012.10.002
+  doi.org handle responseCode=1 (1 = existe) -> ['https://linkinghub.elsevier.com/retrieve/pii/S1226319212001032']
+  Crossref: HTTP 200
+  autores=[('Bergsma', 'Wicher')]
+  titulo='A bias-correction for Cramér’s and Tschuprow’s'
+  contenedor='Journal of the Korean Statistical Society' vol=42 num=3 pag=323-328 art=None fecha=[[2013, 9]] editorial='Springer Science and Business Media LLC'
+  BIB: author='Bergsma, Wicher'
+  BIB: title="A bias-correction for Cramer's V and Tschuprow's T" year=2013 journal/booktitle='Journal of the Korean Statistical Society' vol=42 num=3 pages=323--328
+====================================================================================================
+jarvelin2002 (@article) doi=10.1145/582415.582418
+  doi.org handle responseCode=1 (1 = existe) -> ['https://dl.acm.org/doi/10.1145/582415.582418']
+  Crossref: HTTP 200
+  autores=[('Järvelin', 'Kalervo'), ('Kekäläinen', 'Jaana')]
+  titulo='Cumulated gain-based evaluation of IR techniques'
+  contenedor='ACM Transactions on Information Systems' vol=20 num=4 pag=422-446 art=None fecha=[[2002, 10]] editorial='Association for Computing Machinery (ACM)'
+  BIB: author='Jarvelin, Kalervo and Kekalainen, Jaana'
+  BIB: title='Cumulated gain-based evaluation of IR techniques' year=2002 journal/booktitle='ACM Transactions on Information Systems' vol=20 num=4 pages=422--446
+====================================================================================================
+ge2010 (@inproceedings) doi=10.1145/1864708.1864761
+  doi.org handle responseCode=1 (1 = existe) -> ['https://dl.acm.org/doi/10.1145/1864708.1864761']
+  Crossref: HTTP 200
+  autores=[('Ge', 'Mouzhi'), ('Delgado-Battenfeld', 'Carla'), ('Jannach', 'Dietmar')]
+  titulo='Beyond accuracy : evaluating recommender systems by coverage and serendipity'
+  contenedor='Proceedings of the fourth ACM conference on Recommender systems' vol=None num=None pag=257-260 art=None fecha=[[2010, 9, 26]] editorial='ACM'
+  BIB: author='Ge, Mouzhi and Delgado-Battenfeld, Carla and Jannach, Dietmar'
+  BIB: title='Beyond accuracy: Evaluating recommender systems by coverage and serendipity' year=2010 journal/booktitle='Proceedings of the Fourth ACM Conference on Recommender Systems' vol=None num=None pages=257--260
+====================================================================================================
+hu2008 (@inproceedings) doi=10.1109/ICDM.2008.22
+  doi.org handle responseCode=1 (1 = existe) -> ['http://ieeexplore.ieee.org/document/4781121/']
+  Crossref: HTTP 200
+  autores=[('Hu', 'Yifan'), ('Koren', 'Yehuda'), ('Volinsky', 'Chris')]
+  titulo='Collaborative Filtering for Implicit Feedback Datasets'
+  contenedor='2008 Eighth IEEE International Conference on Data Mining' vol=None num=None pag=263-272 art=None fecha=[[2008, 12]] editorial='IEEE'
+  BIB: author='Hu, Yifan and Koren, Yehuda and Volinsky, Chris'
+  BIB: title='Collaborative filtering for implicit feedback datasets' year=2008 journal/booktitle='2008 Eighth IEEE International Conference on Data Mining' vol=None num=None pages=263--272
+====================================================================================================
+akiba2019 (@inproceedings) doi=10.1145/3292500.3330701
+  doi.org handle responseCode=1 (1 = existe) -> ['https://dl.acm.org/doi/10.1145/3292500.3330701']
+  Crossref: HTTP 200
+  autores=[('Akiba', 'Takuya'), ('Sano', 'Shotaro'), ('Yanase', 'Toshihiko'), ('Ohta', 'Takeru'), ('Koyama', 'Masanori')]
+  titulo='Optuna : A Next-generation Hyperparameter Optimization Framework'
+  contenedor='Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery &amp; Data Mining' vol=None num=None pag=2623-2631 art=None fecha=[[2019, 7, 25]] editorial='ACM'
+  BIB: author='Akiba, Takuya and Sano, Shotaro and Yanase, Toshihiko and Ohta, Takeru and Koyama, Masanori'
+  BIB: title='Optuna: A next-generation hyperparameter optimization framework' year=2019 journal/booktitle='Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining' vol=None num=None pages=2623--2631
+====================================================================================================
+wilson1927 (@article) doi=10.1080/01621459.1927.10502953
+  doi.org handle responseCode=1 (1 = existe) -> ['http://www.tandfonline.com/doi/abs/10.1080/01621459.1927.10502953']
+  Crossref: HTTP 200
+  autores=[('Wilson', 'Edwin B.')]
+  titulo='Probable Inference, the Law of Succession, and Statistical Inference'
+  contenedor='Journal of the American Statistical Association' vol=22 num=158 pag=209-212 art=None fecha=[[1927, 6]] editorial='Informa UK Limited'
+  BIB: author='Wilson, Edwin B.'
+  BIB: title='Probable inference, the law of succession, and statistical inference' year=1927 journal/booktitle='Journal of the American Statistical Association' vol=22 num=158 pages=209--212
+====================================================================================================
+rumelhart1986 (@article) doi=10.1038/323533a0
+  doi.org handle responseCode=1 (1 = existe) -> ['https://www.nature.com/articles/323533a0']
+  Crossref: HTTP 200
+  autores=[('Rumelhart', 'David E.'), ('Hinton', 'Geoffrey E.'), ('Williams', 'Ronald J.')]
+  titulo='Learning representations by back-propagating errors'
+  contenedor='Nature' vol=323 num=6088 pag=533-536 art=None fecha=[[1986, 10]] editorial='Springer Science and Business Media LLC'
+  BIB: author='Rumelhart, David E. and Hinton, Geoffrey E. and Williams, Ronald J.'
+  BIB: title='Learning representations by back-propagating errors' year=1986 journal/booktitle='Nature' vol=323 num=6088 pages=533--536
+====================================================================================================
+prechelt1998 (@incollection) doi=10.1007/3-540-49430-8_3
+  doi.org handle responseCode=1 (1 = existe) -> ['http://link.springer.com/10.1007/3-540-49430-8_3']
+  Crossref: HTTP 200
+  autores=[('Prechelt', 'Lutz')]
+  titulo='Early Stopping - But When?'
+  contenedor='Lecture Notes in Computer Science | Neural Networks: Tricks of the Trade' vol=None num=None pag=55-69 art=None fecha=[[1998]] editorial='Springer Berlin Heidelberg'
+  BIB: author='Prechelt, Lutz'
+  BIB: title='Early stopping—but when?' year=1998 journal/booktitle='Neural Networks: Tricks of the Trade' vol=1524 num=None pages=55--69

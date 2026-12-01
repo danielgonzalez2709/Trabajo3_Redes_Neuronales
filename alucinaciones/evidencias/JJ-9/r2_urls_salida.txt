@@ -1,0 +1,326 @@
+====================================================================================================
+supertransporte2026 (@dataset) url=https://www.datos.gov.co/d/eh75-8ah6
+  BIB: author='Superintendencia de Transporte' year=2026 title='Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera'
+  BIB: cont='' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://www.datos.gov.co/Transporte/Operaci-n-de-pasajeros-y-despacho-de-veh-culos-en-/eh75-8ah6 tipo=text/html; charset=utf-8 bytes=626289
+  <title>='Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera | Portal Nacional de Datos Abiertos'
+====================================================================================================
+dane2024 (@dataset) url=https://www.datos.gov.co/d/gdxc-w37w
+  BIB: author='Departamento Administrativo Nacional de Estadística' year=2025 title='DIVIPOLA- Códigos municipios'
+  BIB: cont='' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://www.datos.gov.co/Mapas-Nacionales/DIVIPOLA-C-digos-municipios/gdxc-w37w tipo=text/html; charset=utf-8 bytes=620879
+  <title>='DIVIPOLA- Códigos municipios | Portal Nacional de Datos Abiertos'
+====================================================================================================
+mehra2024 (@dataset) url=https://www.kaggle.com/datasets/amanmehra23/travel-recommendation-dataset
+  BIB: author='Mehra, Aman' year=2024 title='Travel recommendation dataset'
+  BIB: cont='' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://www.kaggle.com/datasets/amanmehra23/travel-recommendation-dataset tipo=text/html; charset=utf-8 bytes=12434
+  <title>='Travel Recommendation Dataset | Kaggle'
+    og:title='Travel Recommendation Dataset'
+====================================================================================================
+osi0000 (@misc) url=https://opensource.org/license/mit
+  BIB: author='Open Source Initiative' year=None title='The MIT License'
+  BIB: cont='' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://opensource.org/license/mit tipo=text/html; charset=UTF-8 bytes=200567
+  <title>='The MIT License – Open Source Initiative'
+    og:title='The MIT License'
+====================================================================================================
+creativecommons0000 (@misc) url=https://creativecommons.org/publicdomain/zero/1.0/legalcode
+  BIB: author='Creative Commons' year=None title='CC0 1.0 Universal'
+  BIB: cont='' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://creativecommons.org/publicdomain/zero/1.0/legalcode tipo=text/html bytes=33040
+  <title>='Legal Code - CC0 1.0 Universal - Creative Commons'
+====================================================================================================
+hyndman2021 (@book) url=https://otexts.com/fpp3/
+  BIB: author='Hyndman, Rob J. and Athanasopoulos, George' year=2021 title='Forecasting: Principles and practice'
+  BIB: cont='' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://otexts.com/fpp3/ tipo=text/html bytes=40039
+  <title>='Forecasting: Principles and Practice'
+====================================================================================================
+congreso2021 (@misc) url=http://www.secretariasenado.gov.co/senado/basedoc/ley_2101_2021.html
+  BIB: author='Congreso de la República de Colombia' year=2021 title='Ley 2101 de 2021: Por medio de la cual se reduce la jornada laboral semanal de manera gradual, sin disminuir el salario de los trabajadores y se dictan otras di'
+  BIB: cont='' vol=None num=None pages=None howpublished='Diario Oficial No. 51.736, 15 de julio de 2021'
+  HTTP 200 final=http://www.secretariasenado.gov.co/senado/basedoc/ley_2101_2021.html tipo=text/html bytes=27997
+  <title>='Leyes desde 1992 - Vigencia expresa y control de constitucionalidad [LEY_2101_2021]'
+====================================================================================================
+congreso2025 (@misc) url=http://www.secretariasenado.gov.co/senado/basedoc/ley_2466_2025.html
+  BIB: author='Congreso de la República de Colombia' year=2025 title='Ley 2466 de 2025: Por medio de la cual se modifica parcialmente normas laborales y se adopta una Reforma Laboral para el trabajo decente y digno en Colombia'
+  BIB: cont='' vol=None num=None pages=None howpublished='Diario Oficial No. 53.160, 25 de junio de 2025'
+  HTTP 200 final=http://www.secretariasenado.gov.co/senado/basedoc/ley_2466_2025.html tipo=text/html bytes=166648
+  <title>='Leyes desde 1992 - Vigencia expresa y control de constitucionalidad [LEY_2466_2025]'
+====================================================================================================
+mintransporte2013 (@misc) url=https://www.alcaldiabogota.gov.co/sisjur/normas/Norma1.jsp?i=51704
+  BIB: author='Ministerio de Transporte' year=2013 title='Resolución 315 de 2013: Por la cual se adoptan unas medidas para garantizar la seguridad en el transporte público terrestre automotor y se dictan otras disposic'
+  BIB: cont='' vol=None num=None pages=None howpublished='Diario Oficial No. 48.697, 7 de febrero de 2013'
+  HTTP 200 final=https://www.alcaldiabogota.gov.co/sisjur/normas/Norma1.jsp?i=51704 tipo=text/html;charset=Windows-1252 bytes=62325
+  <title>='Resoluci�n 315 de 2013 Ministerio de Transporte'
+====================================================================================================
+mintransporte2020 (@misc) url=https://bogota.gov.co/sites/default/files/inline-files/resolucion-264-de-2020.pdf
+  BIB: author='Ministerio de Transporte' year=2020 title='Resolución 264 de 2020: Por la cual se establecen los requisitos para la autorización de los convenios de colaboración empresarial que suscriban las empresas ha'
+  BIB: cont='' vol=None num=None pages=None howpublished='Expedida el 11 de febrero de 2020'
+  HTTP 200 final=https://bogota.gov.co/sites/default/files/inline-files/resolucion-264-de-2020.pdf tipo=application/pdf bytes=500492
+====================================================================================================
+presidencia2015 (@misc) url=https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=77889
+  BIB: author='Presidencia de la República de Colombia' year=2015 title='Decreto 1079 de 2015: Por medio del cual se expide el Decreto Único Reglamentario del Sector Transporte'
+  BIB: cont='' vol=None num=None pages=None howpublished='Versión integrada con sus modificaciones, actualización al 21 de septiembre de 2025; Libro 2, Parte 2, Título 1, Capítulos 4 y 6'
+  HTTP 200 final=https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=77889 tipo=text/html; charset=UTF-8 bytes=1765686
+  <title>='Decreto 1079 de 2015 Sector Transporte - Gestor Normativo - Función Pública'
+    og:title='Decreto 1079 de 2015 Sector Transporte - Gestor Normativo'
+====================================================================================================
+presidencia2026 (@misc) url=https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/5_DECRETOS/DECRETOS%202026/DECRETO%201048%20DE%202026.PDF
+  BIB: author='Presidencia de la República de Colombia' year=2026 title='Decreto 1048 de 2026: Por el cual se modifican y derogan unos artículos del Capítulo 6 del Título 1 de la Parte 2 del Libro 2 del Decreto 1079 de 2015, Único Re'
+  BIB: cont='' vol=None num=None pages=None howpublished='Expedido el 5 de agosto de 2026; Diario Oficial No. 53.580, 6 de agosto de 2026'
+  HTTP 200 final=https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/5_DECRETOS/DECRETOS%202026/DECRETO%201048%20DE%202026.PDF tipo=application/pdf bytes=713422
+====================================================================================================
+mintrabajo2023 (@misc) url=https://www.mintrabajo.gov.co/documents/20147/74864900/05EE2023120300000060943+++REDUCCI%C3%93N+JORNADA++-TURNOS+DE+TRABAJO.pdf/0be54879-6e2f-a25f-a0cb-29b5c0668437
+  BIB: author='Ministerio del Trabajo' year=2023 title='Concepto 08SE20231203000000048585: Respuesta al radicado No. 05EE2023120300000060943, Reducción jornada laboral – turnos de trabajo'
+  BIB: cont='' vol=None num=None pages=None howpublished='Oficina Asesora Jurídica, Grupo de Atención de Consultas en Materia Laboral'
+  HTTP 200 final=https://www.mintrabajo.gov.co/documents/20147/74864900/05EE2023120300000060943+++REDUCCI%C3%93N+JORNADA++-TURNOS+DE+TRABAJO.pdf/0be54879-6e2f-a25f-a0cb-29b5c0668437 tipo=application/pdf bytes=368548
+====================================================================================================
+mintrabajo2026 (@misc) url=https://www.mintrabajo.gov.co/a-partir-de-hoy-la-jornada-laboral-m%C3%A1xima-en-colombia-queda-en-42-horas-semanales
+  BIB: author='Ministerio del Trabajo' year=2026 title='A partir de hoy, la jornada laboral máxima en Colombia queda en 42 horas semanales'
+  BIB: cont='' vol=None num=None pages=None howpublished='Comunicado de prensa, Bogotá, 15 de julio de 2026'
+  HTTP 200 final=https://www.mintrabajo.gov.co/a-partir-de-hoy-la-jornada-laboral-m%C3%A1xima-en-colombia-queda-en-42-horas-semanales tipo=text/html;charset=UTF-8 bytes=879752
+  <title>='A partir de hoy, la jornada laboral máxima en Colombia queda en 42 horas semanales - Ministerio del trabajo'
+    og:title='A partir de hoy, la jornada laboral máxima en Colombia queda en 42 horas semanales - Ministerio del trabajo'
+====================================================================================================
+congreso1983 (@misc) url=https://apps.procuraduria.gov.co/gd_1952/docs/l0051_83.htm
+  BIB: author='Congreso de la República de Colombia' year=1983 title='Ley 51 de 1983: Por la cual se traslada el descanso remunerado de algunos días festivos'
+  BIB: cont='' vol=None num=None pages=None howpublished='Sancionada el 22 de diciembre de 1983; Diario Oficial No. 36.428, 30 de diciembre de 1983'
+  HTTP 200 final=https://apps.procuraduria.gov.co/gd_1952/docs/l0051_83.htm tipo=text/html bytes=9810
+  <title>='Gu�a Disciplinaria de la Procuradur�a General de la Naci�n [LEY_0051_1983]'
+====================================================================================================
+mineducacion2021 (@misc) url=https://www.mineducacion.gov.co/1780/w3-article-402903.html
+  BIB: author='Ministerio de Educación Nacional' year=2024 title='Calendario académico 2021'
+  BIB: cont='' vol=None num=None pages=None howpublished='Resoluciones de las entidades territoriales certificadas; páginas del mismo micrositio para 2022 (w3-article-408776), 2023 (w3-article-413526) y 2024 (w3-article-419296); actualizadas el 8 de marzo de 2024'
+  HTTP 500 final=https://www.mineducacion.gov.co/1780/w3-article-402903.html tipo= bytes=0
+====================================================================================================
+tomczak2014 (@article) url=https://www.wbc.poznan.pl/dlibra/publication/413565/edition/325867/content
+  BIB: author='Tomczak, Maciej and Tomczak, Ewa' year=2014 title='The need to report effect size estimates revisited. An overview of some recommended measures of effect size'
+  BIB: cont='Trends in Sport Sciences' vol=21 num=1 pages=19--25 howpublished=None
+  HTTP 200 final=https://www.wbc.poznan.pl/dlibra/publication/413565/edition/325867/content tipo=text/html bytes=1701
+  <title>='High Load - Verifying Browser'
+====================================================================================================
+romano2006 (@misc) url=https://web.archive.org/web/20120916044554/http://www.florida-air.org/romano06.pdf
+  BIB: author='Romano, Jeanine and Kromrey, Jeffrey D. and Coraggio, Jesse and Skowronek, Jeff' year=2006 title="Appropriate statistics for ordinal level data: Should we really be using t-test and Cohen's d for evaluating group differences on the NSSE and other surveys?"
+  BIB: cont='' vol=None num=None pages=None howpublished='Ponencia en la reunión anual de la Florida Association of Institutional Research, Cocoa Beach, Florida, 1 a 3 de febrero de 2006'
+  HTTP 200 final=https://web.archive.org/web/20120916044554/http://www.florida-air.org/romano06.pdf tipo=text/html bytes=8893
+  <title>='Wayback Machine'
+====================================================================================================
+holm1979 (@article) url=https://www.jstor.org/stable/4615733
+  BIB: author='Holm, Sture' year=1979 title='A simple sequentially rejective multiple test procedure'
+  BIB: cont='Scandinavian Journal of Statistics' vol=6 num=2 pages=65--70 howpublished=None
+  HTTP 200 final=https://www.jstor.org/stable/4615733 tipo=text/html; charset=utf-8 bytes=3038
+  <title>='Client Challenge'
+====================================================================================================
+rendle2009 (@inproceedings) url=https://proceedings.mlr.press/r7/rendle09a.html
+  BIB: author='Rendle, Steffen and Freudenthaler, Christoph and Gantner, Zeno and Schmidt-Thieme, Lars' year=2009 title='BPR: Bayesian personalized ranking from implicit feedback'
+  BIB: cont='Proceedings of the 25th Conference on Uncertainty in Artificial Intelligence' vol=R7 num=None pages=460--469 howpublished=None
+  HTTP 200 final=https://proceedings.mlr.press/r7/rendle09a.html tipo=text/html; charset=utf-8 bytes=15675
+  <title>='BPR: Bayesian Personalized Ranking from Implicit Feedback'
+    citation_publisher='PMLR'
+    citation_title='BPR: Bayesian Personalized Ranking from Implicit Feedback'
+    citation_language='en'
+    citation_abstract_html_url='https://proceedings.mlr.press/r7/rendle09a.html'
+    citation_pdf_url='https://raw.githubusercontent.com/mlresearch/r7/main/assets/rendle09a/rendle09a.pdf'
+    citation_firstpage='460'
+    citation_lastpage='469'
+    citation_author='Steffen Rendle'
+    citation_author='Christoph Freudenthaler'
+    citation_author='Zeno Gantner'
+    citation_author='Lars Schmidt-Thieme'
+    citation_publication_date='2009/06/18'
+    citation_inbook_title='Uncertainty in Artificial Intelligence'
+    citation_conference_title='Uncertainty in Artificial Intelligence'
+    citation_issn='2640-3498'
+    og:title='BPR: Bayesian Personalized Ranking from Implicit Feedback'
+====================================================================================================
+bergstra2011 (@inproceedings) url=https://proceedings.neurips.cc/paper/2011/hash/86e8f7ab32cfd12577bc2619bc635690-Abstract.html
+  BIB: author='Bergstra, James and Bardenet, Remi and Bengio, Yoshua and Kegl, Balazs' year=2011 title='Algorithms for hyper-parameter optimization'
+  BIB: cont='Advances in Neural Information Processing Systems' vol=24 num=None pages=None howpublished=None
+  HTTP 200 final=https://proceedings.neurips.cc/paper/2011/hash/86e8f7ab32cfd12577bc2619bc635690-Abstract.html tipo=text/html; charset=utf-8 bytes=9350
+  <title>='Algorithms for Hyper-Parameter Optimization'
+    citation_title='Algorithms for Hyper-Parameter Optimization'
+    citation_author='Bergstra, James'
+    citation_author='Bardenet, Rémi'
+    citation_author='Bengio, Yoshua'
+    citation_author='Kégl, Balázs'
+    citation_journal_title='Advances in Neural Information Processing Systems'
+    citation_volume='24'
+    citation_pdf_url='https://proceedings.neurips.cc/paper_files/paper/2011/file/86e8f7ab32cfd12577bc2619bc635690-Paper.pdf'
+    citation_publication_date='2011'
+====================================================================================================
+vandermaaten2008 (@article) url=https://jmlr.org/papers/v9/vandermaaten08a.html
+  BIB: author='van der Maaten, Laurens and Hinton, Geoffrey' year=2008 title='Visualizing data using t-SNE'
+  BIB: cont='Journal of Machine Learning Research' vol=9 num=None pages=2579--2605 howpublished=None
+  HTTP 200 final=https://jmlr.org/papers/v9/vandermaaten08a.html tipo=text/html bytes=6002
+  <title>='Visualizing Data using t-SNE'
+    citation_title='Visualizing Data using t-SNE'
+    citation_author='Laurens van der Maaten'
+    citation_author='Geoffrey Hinton'
+    citation_journal_title='Journal of Machine Learning Research'
+    citation_volume='9'
+    citation_issue='86'
+    citation_firstpage='2579'
+    citation_lastpage='2605'
+    citation_pdf_url='http://jmlr.org/papers/volume9/vandermaaten08a/vandermaaten08a.pdf'
+    citation_publication_date='2008'
+    citation_public_url='http://jmlr.org/papers/v9/vandermaaten08a.html'
+    citation_abstract_html_url='http://jmlr.org/papers/v9/vandermaaten08a.html'
+    citation_issn='1533-7928'
+====================================================================================================
+goodfellow2016 (@book) url=https://www.deeplearningbook.org/
+  BIB: author='Goodfellow, Ian and Bengio, Yoshua and Courville, Aaron' year=2016 title='Deep learning'
+  BIB: cont='' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://www.deeplearningbook.org/ tipo=text/html; charset=utf-8 bytes=5943
+  <title>='Deep Learning'
+====================================================================================================
+paszke2019 (@inproceedings) url=https://proceedings.neurips.cc/paper_files/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html
+  BIB: author='Paszke, Adam and Gross, Sam and Massa, Francisco and Lerer, Adam and Bradbury, James and Chanan, Gregory and Killeen, Trevor and Lin, Zeming and Gimelshein, Natalia and Antiga, Luca and Desmaison, Alban and Kopf, Andreas and Yang, Edward and DeVito, Zachary and Raison, Martin and Tejani, Alykhan and Chilamkurthy, Sasank and Steiner, Benoit and Fang, Lu and Bai, Junjie and Chintala, Soumith' year=2019 title='PyTorch: An imperative style, high-performance deep learning library'
+  BIB: cont='Advances in Neural Information Processing Systems' vol=32 num=None pages=None howpublished=None
+  HTTP 200 final=https://proceedings.neurips.cc/paper_files/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html tipo=text/html; charset=utf-8 bytes=11082
+  <title>='PyTorch: An Imperative Style, High-Performance Deep Learning Library'
+    citation_title='PyTorch: An Imperative Style, High-Performance Deep Learning Library'
+    citation_author='Paszke, Adam'
+    citation_author='Gross, Sam'
+    citation_author='Massa, Francisco'
+    citation_author='Lerer, Adam'
+    citation_author='Bradbury, James'
+    citation_author='Chanan, Gregory'
+    citation_author='Killeen, Trevor'
+    citation_author='Lin, Zeming'
+    citation_author='Gimelshein, Natalia'
+    citation_author='Antiga, Luca'
+    citation_author='Desmaison, Alban'
+    citation_author='Kopf, Andreas'
+    citation_author='Yang, Edward'
+    citation_author='DeVito, Zachary'
+    citation_author='Raison, Martin'
+    citation_author='Tejani, Alykhan'
+    citation_author='Chilamkurthy, Sasank'
+    citation_author='Steiner, Benoit'
+    citation_author='Fang, Lu'
+    citation_author='Bai, Junjie'
+    citation_author='Chintala, Soumith'
+    citation_journal_title='Advances in Neural Information Processing Systems'
+    citation_volume='32'
+    citation_pdf_url='https://proceedings.neurips.cc/paper_files/paper/2019/file/bdbca288fee7f92f2bfa9f7012727740-Paper.pdf'
+    citation_publication_date='2019'
+====================================================================================================
+kingma2015 (@inproceedings) url=https://arxiv.org/abs/1412.6980
+  BIB: author='Kingma, Diederik P. and Ba, Jimmy' year=2015 title='Adam: A method for stochastic optimization'
+  BIB: cont='3rd International Conference on Learning Representations (ICLR 2015)' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://arxiv.org/abs/1412.6980 tipo=text/html; charset=utf-8 bytes=43245
+  <title>='[1412.6980] Adam: A Method for Stochastic Optimization'
+    og:title='Adam: A Method for Stochastic Optimization'
+    citation_title='Adam: A Method for Stochastic Optimization'
+    citation_author='Kingma, Diederik P.'
+    citation_author='Ba, Jimmy'
+    citation_date='2014/12/22'
+    citation_online_date='2017/01/30'
+    citation_pdf_url='https://arxiv.org/pdf/1412.6980'
+    citation_arxiv_id='1412.6980'
+    citation_abstract='We introduce Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments. The method is straightforward to impl'
+====================================================================================================
+loshchilov2019 (@inproceedings) url=https://arxiv.org/abs/1711.05101
+  BIB: author='Loshchilov, Ilya and Hutter, Frank' year=2019 title='Decoupled weight decay regularization'
+  BIB: cont='7th International Conference on Learning Representations (ICLR 2019)' vol=None num=None pages=None howpublished=None
+  HTTP 200 final=https://arxiv.org/abs/1711.05101 tipo=text/html; charset=utf-8 bytes=43412
+  <title>='[1711.05101] Decoupled Weight Decay Regularization'
+    og:title='Decoupled Weight Decay Regularization'
+    citation_title='Decoupled Weight Decay Regularization'
+    citation_author='Loshchilov, Ilya'
+    citation_author='Hutter, Frank'
+    citation_date='2017/11/14'
+    citation_online_date='2019/01/04'
+    citation_pdf_url='https://arxiv.org/pdf/1711.05101'
+    citation_arxiv_id='1711.05101'
+    citation_abstract='L$_2$ regularization and weight decay regularization are equivalent for standard stochastic gradient descent (when rescaled by the learning rate), but as we demonstrate this is \\emph{not} the case for'
+====================================================================================================
+sutskever2013 (@inproceedings) url=https://proceedings.mlr.press/v28/sutskever13.html
+  BIB: author='Sutskever, Ilya and Martens, James and Dahl, George and Hinton, Geoffrey' year=2013 title='On the importance of initialization and momentum in deep learning'
+  BIB: cont='Proceedings of the 30th International Conference on Machine Learning' vol=28 num=3 pages=1139--1147 howpublished=None
+  HTTP 200 final=https://proceedings.mlr.press/v28/sutskever13.html tipo=text/html; charset=utf-8 bytes=18118
+  <title>='On the importance of initialization and momentum in deep learning'
+    citation_publisher='PMLR'
+    citation_title='On the importance of initialization and momentum in deep learning'
+    citation_language='en'
+    citation_abstract_html_url='https://proceedings.mlr.press/v28/sutskever13.html'
+    citation_pdf_url='http://proceedings.mlr.press/v28/sutskever13.pdf'
+    citation_firstpage='1139'
+    citation_lastpage='1147'
+    citation_author='Ilya Sutskever'
+    citation_author='James Martens'
+    citation_author='George Dahl'
+    citation_author='Geoffrey Hinton'
+    citation_publication_date='2013/05/26'
+    citation_inbook_title='International Conference on Machine Learning'
+    citation_conference_title='International Conference on Machine Learning'
+    citation_conference_sequence_num='30'
+    citation_issn='1938-7228'
+    og:title='On the importance of initialization and momentum in deep learning'
+====================================================================================================
+srivastava2014 (@article) url=https://jmlr.org/papers/v15/srivastava14a.html
+  BIB: author='Srivastava, Nitish and Hinton, Geoffrey and Krizhevsky, Alex and Sutskever, Ilya and Salakhutdinov, Ruslan' year=2014 title='Dropout: A simple way to prevent neural networks from overfitting'
+  BIB: cont='Journal of Machine Learning Research' vol=15 num=None pages=1929--1958 howpublished=None
+  HTTP 200 final=https://jmlr.org/papers/v15/srivastava14a.html tipo=text/html bytes=6165
+  <title>='Dropout: A Simple Way to Prevent Neural Networks from Overfitting'
+    citation_title='Dropout: A Simple Way to Prevent Neural Networks from Overfitting'
+    citation_author='Nitish Srivastava'
+    citation_author='Geoffrey Hinton'
+    citation_author='Alex Krizhevsky'
+    citation_author='Ilya Sutskever'
+    citation_author='Ruslan Salakhutdinov'
+    citation_journal_title='Journal of Machine Learning Research'
+    citation_volume='15'
+    citation_issue='56'
+    citation_firstpage='1929'
+    citation_lastpage='1958'
+    citation_pdf_url='http://jmlr.org/papers/volume15/srivastava14a/srivastava14a.pdf'
+    citation_publication_date='2014'
+    citation_public_url='http://jmlr.org/papers/v15/srivastava14a.html'
+    citation_abstract_html_url='http://jmlr.org/papers/v15/srivastava14a.html'
+    citation_issn='1533-7928'
+====================================================================================================
+ioffe2015 (@inproceedings) url=https://proceedings.mlr.press/v37/ioffe15.html
+  BIB: author='Ioffe, Sergey and Szegedy, Christian' year=2015 title='Batch normalization: Accelerating deep network training by reducing internal covariate shift'
+  BIB: cont='Proceedings of the 32nd International Conference on Machine Learning' vol=37 num=None pages=448--456 howpublished=None
+  HTTP 200 final=https://proceedings.mlr.press/v37/ioffe15.html tipo=text/html; charset=utf-8 bytes=17799
+  <title>='Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift'
+    citation_publisher='PMLR'
+    citation_title='Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift'
+    citation_language='en'
+    citation_abstract_html_url='https://proceedings.mlr.press/v37/ioffe15.html'
+    citation_pdf_url='http://proceedings.mlr.press/v37/ioffe15.pdf'
+    citation_firstpage='448'
+    citation_lastpage='456'
+    citation_author='Sergey Ioffe'
+    citation_author='Christian Szegedy'
+    citation_publication_date='2015/06/01'
+    citation_inbook_title='International Conference on Machine Learning'
+    citation_conference_title='International Conference on Machine Learning'
+    citation_conference_sequence_num='32'
+    citation_issn='1938-7228'
+    og:title='Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift'
+====================================================================================================
+pascanu2013 (@inproceedings) url=https://proceedings.mlr.press/v28/pascanu13.html
+  BIB: author='Pascanu, Razvan and Mikolov, Tomas and Bengio, Yoshua' year=2013 title='On the difficulty of training recurrent neural networks'
+  BIB: cont='Proceedings of the 30th International Conference on Machine Learning' vol=28 num=3 pages=1310--1318 howpublished=None
+  HTTP 200 final=https://proceedings.mlr.press/v28/pascanu13.html tipo=text/html; charset=utf-8 bytes=15655
+  <title>='On the difficulty of training recurrent neural networks'
+    citation_publisher='PMLR'
+    citation_title='On the difficulty of training recurrent neural networks'
+    citation_language='en'
+    citation_abstract_html_url='https://proceedings.mlr.press/v28/pascanu13.html'
+    citation_pdf_url='http://proceedings.mlr.press/v28/pascanu13.pdf'
+    citation_firstpage='1310'
+    citation_lastpage='1318'
+    citation_author='Razvan Pascanu'
+    citation_author='Tomas Mikolov'
+    citation_author='Yoshua Bengio'
+    citation_publication_date='2013/05/26'
+    citation_inbook_title='International Conference on Machine Learning'
+    citation_conference_title='International Conference on Machine Learning'
+    citation_conference_sequence_num='30'
+    citation_issn='1938-7228'
+    og:title='On the difficulty of training recurrent neural networks'

@@ -1,0 +1,21 @@
+torch 2.15.0+cpu
+[OK] 1 ReLU'(0) = 0 con torch.relu grad=[0.0, 0.0, 1.0]
+[OK] 1b ReLU'(0) = 0 con nn.ReLU grad=0.0
+[OK] 2 SGD momento = ecuaciones del blog (v0 = 0 equivale a v1 = g1) max|dif|=0.00e+00
+[OK] 2b fuente de SGD (camino sin foreach): el primer paso clona el gradiente en el búfer 
+[OK] 3 Adam (L2 acoplado) = ecuaciones del blog max|dif|=0.00e+00
+[OK] 3b Adam por defecto betas=(0.9, 0.999), eps=1e-8 betas=(0.9, 0.999) eps=1e-08
+[OK] 4 AdamW = ecuaciones del blog max|dif|=2.22e-16
+[OK] 4b AdamW por defecto betas=(0.9, 0.999), eps=1e-8 (weight_decay por defecto 0.01, aquí siempre explícito) weight_decay=0.01
+[OK] 5 SGD sin momento: (1−ηλ)θ − η∇L = SGD con weight_decay max|dif|=1.11e-16
+[OK] 6 nn.Dropout(0.25) en train: valores {0, 1/(1−p)} valores=[0.0, 1.333333], media=0.9993
+[OK] 6b nn.Dropout en eval = identidad 
+[OK] 7 CE: dL/dz = (p − y)/B 
+[OK] 7b CrossEntropyLoss() por defecto: label_smoothing 0 y sin pesos 
+[OK] 8 BCE con logits: dL/ds = (σ(s) − y)/N 
+[OK] 9 clip_grad_norm_(c=1): norma total devuelta y nueva norma ≈ 1 (PyTorch usa c/(‖g‖+1e-6)) antes=13.0000 después=1.000000
+[OK] 10 GradScaler.step desescala si no se llamó unscale_ (docstring y código) 
+[OK] 11 BatchNorm2d en eval usa running_mean/var (γ=1, β=0 iniciales) momentum=0.1 eps=1e-05
+12 docstring de torch.optim.SGD alrededor de 'Sutskever': 'kward()\n        >>> optimizer.step()\n\n    __ http://www.cs.toronto.edu/%7Ehinton/absps/momentum.pdf\n\n    .. note::\n        The implementation of SGD with Momentum/Nesterov subtly differs from\n        Sutskever et al. and implementations in some other frameworks.\n\n        Considering the specific case of Momentum, the update can be written as\n\n        .. math::\n            \\begin{aligned}\n                v_{t+1} & = \\mu * v_{t} + g_{t+1}, \\\\\n                p_{t+1} & = p_{t} - \\text{lr} * v_{t+1},\n            \\end{aligned}\n\n        where :math:`p`, :math:`g`, :math:`v` and :math:`\\mu` denote th'
+
+Resumen: 17 de 17 comprobaciones OK

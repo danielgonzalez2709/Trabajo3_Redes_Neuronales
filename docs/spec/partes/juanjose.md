@@ -115,8 +115,8 @@ Salidas de JJ-1 (`run.py m3-datos`) [DECIDIDO, Juan José, 25-nov]:
 Decisiones de las referencias (JJ-4) [DECIDIDO, Juan José, 27-nov]:
 - **D11. Referencias.** (a) **Popularidad** = conteo de interacciones por destino **solo en train**
   (`particion.popularidad_train`; nunca la columna `popularidad` de la fuente), empates rotos al azar con la semilla de la
-  corrida. (b) **Factorización de matrices implícita por ALS** (Hu, Koren y Volinsky, 2008 [VERIFICAR en JJ-9; sin DOI hasta
-  entonces]): confianza c = 1 + α·r, regularización λ, f factores; implementada con numpy/scipy, actualizaciones cerradas y
+  corrida. (b) **Factorización de matrices implícita por ALS** (Hu, Koren y Volinsky, 2008; `hu2008`,
+  verificada en JJ-9): confianza c = 1 + α·r, regularización λ, f factores; implementada con numpy/scipy, actualizaciones cerradas y
   determinista dada la semilla de inicialización. (c) **Aleatorio** como piso de referencia, con su valor esperado analítico.
 - **D13. Búsqueda.** Optuna (TPE con semilla fija) con **20 ensayos** para la factorización (mismo presupuesto que la red de
   JJ-5, núcleo §6), objetivo **NDCG@5 en validación**, espacio declarado en `configs/m3/hpo.yaml` (f, λ, α, iteraciones).
@@ -312,6 +312,25 @@ sin reentrenar, descarta prueba al leer `interacciones.parquet` y escribe los 4 
 ### 3.4 Fundamentación común (JJ-8) y bibliografía (JJ-9)
 Lista cerrada el vie 27 a partir de las configs finales de todos. Cada ecuación revisada por el `verificador-matematico`.
 `references.bib` solo con BibTeX oficial del DOI contrastado con Crossref (`investigador-fuentes` + `cazador-alucinaciones`).
+**Cierre (1-dic):** inventario medido en el código (`alucinaciones/evidencias/JJ-8/inventario_F1.md`; M1 desde `origin/dev/andres`
+`d4e4ab9`): ReLU, sigmoide y tanh (GRU de M1), softplus (salida de M1), softmax (M2), identidad; SGD con momento + L2 (M1 MLP),
+Adam + L2 acoplado (M1 GRU, M3), AdamW (M2); dropout, dropout de id (M3), parada temprana, BN y aumento (M2), recorte de
+gradiente (M1). Sección 02 aprobada por verificador-matematico (2 pasadas), cazador y revisor-spec. Bibliografía: 42 entradas,
+todas citadas y verificadas (`docs/investigacion/JJ-9_verificacion_bibliografia*.md`); quedan `TODO(cita)` de Gini/HHI y
+Recall@K (M3), de las pruebas de M2 (José) y de la vigencia de la Res. 264 (Camila).
+
+- **[DECIDIDO, Juan José, 1-dic] (merge de `origin/main` en `dev/juanjose` tras JJ-8/JJ-9):**
+  (a) Gini/HHI y Recall@K quedan **sin cita**: son definiciones estándar escritas con su fórmula en el blog 07 (Gini y HHI
+  de la concentración; Recall@K = Acierto@K con un relevante por usuario); se quitan sus dos `TODO(cita)`. (b) Se acepta
+  `dane2024` con año 2025 (fecha de publicación; la clave se conserva) y `mineducacion2021` como **una sola entrada**
+  (no se separan las páginas de 2022–2024 que proponía la parte B). (c) Los comentarios `[VERIFICAR en JJ-9]` del código de
+  M3 (`red.py`, `referencias.py`, `eda_estadistica.py`) pasan a las claves verificadas `rendle2009`, `hu2008` y
+  `bergsma2013`. (d) La sección 02 deja de decir «rama de AN-4 y AN-5, aún no en `main`»: AN-5 ya está en `main` y las 42
+  comprobaciones de sus tablas siguen OK con M1 leído de `main` `d19bc2c`
+  (`alucinaciones/evidencias/JJ-8/r1_verificar_tablas_main_salida.txt`). (e) Las coordenadas t-SNE de `embeddings_2d` pueden
+  variar entre sistemas operativos (la biblioteca numérica); embeddings, puntajes y recomendaciones son idénticos (clon
+  limpio en Linux: diferencia 0,0 en los embeddings); se declara en el README de M3 y en el blog 07. (f) Las 7 entradas que
+  trae `main` sin verificación de JJ-9 (JO-11) se verifican en la parte C de `JJ-9_verificacion_bibliografia.md`.
 
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
@@ -323,8 +342,8 @@ Lista cerrada el vie 27 a partir de las configs finales de todos. Cada ecuación
 | JJ-5 | Red con contenido, negativos, pérdida, búsqueda, 30 semillas | jue 26–vie 27 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | `summary.json` completo | ✅ 27-nov |
 | JJ-6 | Negocio, 5 usuarios, embeddings 2D | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tablas y figuras mínimas de M3 | ✅ 29-nov |
 | JJ-7 | Exportación para la app + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Top-K igual en Python y en los casos de paridad | ✅ 28-nov |
-| JJ-8 | Fundamentación matemática común | mié 25–dom 29 | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Cubre todo lo usado por los tres módulos | ⬜ |
-| JJ-9 | Bibliografía APA 7 verificada | continuo–dom 29 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Toda entrada con DOI o URL que resuelve y citada en el texto | ⬜ |
+| JJ-8 | Fundamentación matemática común | mié 25–dom 29 | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Cubre todo lo usado por los tres módulos | ✅ 1-dic |
+| JJ-9 | Bibliografía APA 7 verificada | continuo–dom 29 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Toda entrada con DOI o URL que resuelve y citada en el texto | ✅ 1-dic |
 | JJ-10 | Demo < 2 min, notebook 05, blog M3 | dom 29 | implementador (Sonnet) + redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Corre en CPU < 2 min | ✅ 30-nov |
 | JJ-11 | Clon limpio en otra máquina | lun 30 | auditor-reproducibilidad (Haiku) | — | Tabla requisito / resultado / evidencia | ⬜ |
 
