@@ -122,6 +122,28 @@ def test_citas_sin_marca_de_bibliografia_falla():
         reporte.resolver_citas("Ver [@kennedy1995].", BIB_PRUEBA)
 
 
+def test_la_marca_solo_cuenta_sola_en_su_linea():
+    # El blog 11 menciona la marca en una tabla y en una lista: el hook la reemplazaba ahí también, metía la bibliografía
+    # (un <div>) en medio de la tabla y el HTML de toda la página quedaba roto (el contenido salía del artículo).
+    m = reporte.MARCA_BIBLIOGRAFIA
+    fila, item = f"| x | la marca `{m}` |", f"- La marca `{m}` falló."
+    texto = f"| a | b |\n|---|---|\n{fila}\n\n{item}\n\nUno [@kennedy1995].\n\n{m}\n"
+    salida = reporte.resolver_citas(texto, BIB_PRUEBA)
+    assert salida.count('class="apa-referencias"') == 1
+    assert fila in salida and item in salida
+    assert salida.rstrip().endswith("</div>")
+
+
+def test_una_mencion_de_la_marca_no_reemplaza_a_la_marca():
+    with pytest.raises(ErrorReporte, match="bibliografia"):
+        reporte.resolver_citas(f"Ver [@kennedy1995]; la marca es `{reporte.MARCA_BIBLIOGRAFIA}`.", BIB_PRUEBA)
+
+
+def test_sin_citas_la_mencion_de_la_marca_queda_y_la_marca_sola_se_borra():
+    m = reporte.MARCA_BIBLIOGRAFIA
+    assert reporte.resolver_citas(f"Texto con `{m}` dentro.\n{m}\n", BIB_PRUEBA) == f"Texto con `{m}` dentro.\n\n"
+
+
 def test_correos_y_comentarios_no_son_citas():
     texto = "Contacto: alguien@unal.edu.co\n<!-- nota para autores: @storn1997 -->\n\\bibliografia"
     assert "storn" not in reporte.procesar(texto, bib=BIB_PRUEBA)

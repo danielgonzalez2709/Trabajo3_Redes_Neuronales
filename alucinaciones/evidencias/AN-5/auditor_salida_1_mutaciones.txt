@@ -1,0 +1,59 @@
+ 0 | control: sin mutación | en verde | 199 passed in 423.80s (0:07:03)
+ 1 | la curva recibe la serie completa | detectada | test_fin_de_la_curva_de_la_red_y_origenes_y_escala_de_prueba
+ 2 | época = argmin del MAE en el 1.er origen de prueba (curva intacta) | detectada | test_fin_de_la_curva_de_la_red_y_origenes_y_escala_de_prueba
+ 3 | descarta como «fallida» la semilla con MASE de prueba > 1,2 | detectada | test_mejor_red_no_depende_de_la_prueba_ni_de_que_red_se_corra
+ 4 | descarta como «fallida» la semilla con MASE de prueba > 5 | detectada | test_epocas_y_pesos_finales_no_cambian_si_se_altera_la_prueba_o_el_calendario_posterior[mlp]
+ 5 | resumir recorta la peor semilla por MASE de prueba si hay >= 10 | detectada | test_summary_es_oficial_solo_con_las_30_semillas
+ 6 | comparación recorta la peor semilla si hay >= 10 | SOBREVIVE | 199 passed in 471.12s (0:07:51)
+ 7 | pred_test se reemplaza al final por la semilla de menor MASE de prueba | detectada | test_dos_procesos_reales_con_run_ids_distintos_y_despues_solo_resumen
+ 8 | mejor_red del summary = menor MASE de prueba | detectada | test_mejor_red_no_depende_de_la_prueba_ni_de_que_red_se_corra
+ 9 | red final mentirosa: entrena hasta 2023-02-28 y declara fin_entrenamiento | detectada | test_fin_de_la_curva_de_la_red_y_origenes_y_escala_de_prueba
+10 | respaldo de la red final con toda la serie | detectada | test_epocas_y_pesos_finales_no_cambian_si_se_altera_la_prueba_o_el_calendario_posterior[mlp]
+11 | un paso extra con la prueba tras pronosticar (el .pt queda contaminado) | detectada | test_epocas_y_pesos_finales_no_cambian_si_se_altera_la_prueba_o_el_calendario_posterior[mlp]
+12 | _hasta corta un día antes | detectada | test_mejor_red_no_depende_de_la_prueba_ni_de_que_red_se_corra
+13 | métricas sin los días anómalos de la prueba | detectada | test_metricas_de_la_corrida_coinciden_con_el_arnes_y_con_un_calculo_a_mano
+14 | entrena con hilos 4 aunque la evidencia diga 1 | SOBREVIVE | 199 passed in 722.48s (0:12:02)
+15 | estado: épocas = máximo de las semillas ya corridas en el proceso | detectada | test_la_red_usa_la_mejor_epoca_y_no_la_de_parada
+16 | estado: curva en caché por (tipo, semilla) sin los datos | detectada | test_fin_de_la_curva_de_la_red_y_origenes_y_escala_de_prueba
+17 | estado: warm-start, la red final parte de los pesos de la semilla anterior (redes.py) | detectada | test_epocas_y_pesos_finales_no_cambian_si_se_altera_la_prueba_o_el_calendario_posterior[mlp]
+18 | estado: no se fijan semillas (RNG global, redes.py) | detectada | test_misma_semilla_es_identica_y_otra_es_distinta
+19 | RedGuardada: respaldo recalculado con toda la serie | detectada | test_el_modelo_cargado_usa_el_respaldo_si_una_ruta_no_tiene_ventana
+20 | RedGuardada: no enmascara sin_registro | detectada | test_el_modelo_cargado_usa_el_respaldo_si_una_ruta_no_tiene_ventana
+21 | RedGuardada: fin = fin_busqueda (admite orígenes de train) | detectada | test_el_modelo_cargado_pronostica_exactamente_igual[red_mlp]
+22 | RedGuardada: queda en modo train (dropout activo) | SOBREVIVE | 199 passed in 497.30s (0:08:17)
+23 | RedGuardada: load_state_dict no estricto | SOBREVIVE | 199 passed in 405.67s (0:06:45)
+24 | por_tramo del resumen: solo la primera semilla | detectada | test_resumir_contra_calculo_a_mano_tres_semillas
+25 | por_ruta de la comparación contra la MASE de TODAS | detectada | test_comparar_con_la_regresion_a_mano
+26 | cuenta los empates como victorias de la red | detectada | test_comparar_con_la_regresion_a_mano
+27 | la comparación usa mase_12m de la regresión | detectada | test_comparar_con_la_regresion_a_mano
+28 | los None se promedian en silencio | detectada | test_resumir_sin_validas_es_un_error_y_un_none_no_se_esconde
+29 | los presupuestos de las referencias no se comparan con los datos | detectada | test_el_presupuesto_de_las_referencias_debe_ser_de_los_mismos_datos[demanda_diaria_sha256]
+30 | leer_semillas incluye run_id >= n_semillas | SOBREVIVE | 199 passed in 370.30s (0:06:10)
+31 | oficial desde 2 semillas | detectada | test_summary_es_oficial_solo_con_las_30_semillas
+32 | oficial con 29 semillas | SOBREVIVE | 199 passed in 340.84s (0:05:40)
+33 | T3: no se compara la red secuencial | SOBREVIVE | 199 passed in 348.77s (0:05:48)
+34 | T3: diferencias_de_red ignora perdida.* | detectada | test_t3_cualquier_clave_del_yaml_distinta_de_la_ganadora_falla[perdida.peso_cuantiles]
+35 | T3: control solo para run_id 0 | detectada | test_verificar_hpo_devuelve_redes_control_presupuesto_y_mejor_red
+36 | T3: el control se compara DESPUÉS de evaluar la prueba | detectada | test_control_t3_de_epocas_se_detiene_antes_de_entrenar_la_red_final[mejor_epoca]
+37 | T3: particion no oficial admitida | detectada | test_oficial_y_en_vivo_exigen_la_particion_oficial
+38 | T5: mejor_red.json solo se compara en `modelo` | SOBREVIVE | 199 passed in 363.95s (0:06:03)
+39 | T5: mejor_red = mayor desviación/empate por mediana (usa desviacion) | detectada | test_mejor_red_sale_de_la_validacion_de_an4_sin_abrir_la_demanda
+40 | T5: solo se exige mejor_red.json si se entrena (no en solo_resumen) | SOBREVIVE | 199 passed in 345.60s (0:05:45)
+41 | T9: un campo de evidencia ausente en el archivo no cuenta | SOBREVIVE | 199 passed in 324.68s (0:05:24)
+42 | T9: no se comprueba el SHA del .pt | detectada | test_una_semilla_sin_sus_archivos_o_con_otros_es_un_error[cambi\xf3-mod/red_mlp_seed0.pt]
+43 | T9: huella_red sin base_seed | detectada | test_huella_de_la_red_cambia_con_cada_bloque_y_no_con_el_numero_de_semillas
+44 | T9: huella_red sin las fechas de datos | SOBREVIVE | 199 passed in 319.59s (0:05:19)
+45 | T9: evidencia sin instrucciones de la CPU | detectada | test_evidencia_de_la_semilla_t9
+46 | T9: codigo_sha256 constante en la evidencia de la semilla | detectada | test_evidencia_de_la_semilla_t9
+47 | T9: cerrar no vuelve a comprobar las semillas de otro proceso | SOBREVIVE | 199 passed in 317.70s (0:05:17)
+48 | T9: main comprueba solo las redes que corre | detectada | test_una_semilla_con_otra_evidencia_es_error_antes_de_entrenar[particion_sha256]
+49 | oficial admite --set de semillas.base_seed | detectada | test_oficial_un_set_de_un_bloque_de_red_es_error_que_explica_el_modo_en_vivo[semillas.base_seed=1]
+50 | oficial admite --set de horizontes.tramos | SOBREVIVE | 199 passed in 324.37s (0:05:24)
+51 | en vivo: carpeta con x_demo/../m1 pasa | detectada | test_en_vivo_solo_escribe_en_carpetas_demo[results/data/m1_demo/../m1-models/m1_demo-False]
+52 | en vivo: solo se exige la carpeta, no modelos | detectada | test_en_vivo_solo_escribe_en_carpetas_demo[results/data/m1_demo-models/m1-False]
+53 | en vivo: la evidencia dice oficial: true | detectada | test_en_vivo_sin_hpo_ni_mejor_red_con_referencias_y_oficial_false_en_todo
+54 | en vivo: conserva semillas de otra red | detectada | test_en_vivo_run_ids_no_borra_las_de_otro_proceso_y_si_las_de_otra_red
+55 | en vivo: una fallida de la curva se reintenta con otra semilla | detectada | test_en_vivo_una_fallida_se_vuelve_a_intentar
+56 | el avance muestra la MASE | detectada | test_el_avance_no_muestra_metricas_de_prueba
+57 | al faltar semillas se imprime el resumen parcial | SOBREVIVE | 199 passed in 273.96s (0:04:33)
+58 | el error de demasiadas fallidas muestra las MASE de las demás | SOBREVIVE | 199 passed in 254.06s (0:04:14)
