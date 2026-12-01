@@ -62,7 +62,7 @@ Fuente: Elaboración propia a partir de results/data/m1/valor_pronostico/resumen
 Complejidad: la GRU tiene 10 931 parámetros y la regresión 102. Elegir la GRU (búsqueda de 25 configuraciones) costó 97 minutos y entrenar una vez, unos 4 minutos; la regresión se ajusta en 0,6 segundos y no tuvo búsqueda ni
 selección en validación (0 configuraciones). Su MASE de prueba es 1,057 ± 0,045 en la GRU y 1,099 en la regresión. La semilla 0 de la GRU, la de la app, no es la media: deja 794 835 pasajeros sin atender con el puntual y 77 806 con el P90, y su cruce r* es 0,066. La MLP cuesta menos que la regresión en 28, 29 y 30 de 30 semillas para los tres r con la mejor opción de cada una.
 
-**Respuesta.** En estos datos la red baja la frontera en el tramo del puntual al P75 y en el extremo alto; alrededor del P90 de la regresión (r entre 0,13 y 0,25, aproximadamente) las dos son prácticamente iguales. La mejor opción de la GRU es el P75 para
+**Respuesta.** En estos datos la red baja la frontera en el tramo del puntual al P75 y en el extremo alto; alrededor del P90 de la regresión la ventaja casi desaparece: entre r = 0,15 y 0,25 el costo medio de la GRU es de 92 % a 100 % del de la regresión. La mejor opción de la GRU es el P75 para
 r entre 0,037 y 0,21; su P90, que sobrecubre, es la más barata solo desde r = 0,21. Que la ventaja justifique una red cien veces más grande y su mantenimiento depende de r, y r no tiene una cifra oficial.
 
 ## Limitaciones
