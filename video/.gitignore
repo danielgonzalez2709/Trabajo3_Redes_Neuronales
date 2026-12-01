@@ -5,3 +5,8 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+
+# Tomas grabadas (rostros y archivos grandes): no se versionan; Daniel las copia aquí para renderizar.
+public/clips/*.mp4
+public/clips/*.m4a
+public/individual/*.mp4
