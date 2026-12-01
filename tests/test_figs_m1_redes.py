@@ -9,11 +9,13 @@ ensayo fallido borrado.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import matplotlib
+import matplotlib.text
 
 matplotlib.use("Agg")
 
@@ -31,7 +33,7 @@ from src.viz.figs_m1_valor import ETIQUETA_MODELO  # noqa: E402
 RAIZ = Path(__file__).resolve().parents[1]
 REAL = RAIZ / "results" / "data" / "m1"
 DATOS_REALES = RAIZ / "data" / "processed" / "m1"
-RUTAS = ["11001-76001", "11001-15759"]
+RUTAS = ["11001-15759", "11001-76001"]   # en orden de ruta_id (el que deben usar las figuras)
 ORIGENES = ["2023-03-03", "2023-03-10", "2023-03-17"]
 H = 30
 N_SEM = 3
@@ -82,9 +84,10 @@ def _metricas_ref(modelo: str) -> pd.DataFrame:
 
 
 def _semilla(modelo: str, k: int) -> dict:
-    por_ruta = {r: {"mase": BASE_MASE[modelo] + 0.1 * i + 0.02 * k} for i, r in enumerate(RUTAS)}
+    por_ruta = {r: {"mase": BASE_MASE[modelo] + 0.1 * i + 0.02 * k, "cobertura_q0.9": 0.70 + 0.05 * i + 0.001 * k}
+                for i, r in enumerate(RUTAS)}
     todas = {"mase": BASE_MASE[modelo] + 0.02 * k, "pinball_q0.9": BASE_PIN90[modelo] + 2 * k,
-             "cobertura_q0.9": 0.95 + 0.001 * k, "cobertura_q0.95": 0.99}
+             "cobertura_q0.9": 0.95 + 0.001 * k, "cobertura_q0.95": 0.99 - 0.002 * k}
     dia = {"mase": [BASE_MASE[modelo] + 0.001 * h + 0.01 * k for h in range(1, H + 1)]}
     return {"modelo": modelo, "run_id": k, "semilla": 2026 + k, "estado": "completada", "mejor_epoca": 8 + 2 * k,
             "metricas": {"TODAS": todas, "por_ruta": por_ruta, "por_dia": {"TODAS": dia}}}
@@ -141,14 +144,17 @@ def _hpo() -> dict:
 
 
 def _arquitectura(modelo: str) -> dict:
-    n_capas = 2 if modelo == "red_gru" else 3
-    capas = [{"nombre": f"capa_{modelo}_{i}", "tipo": "Linear", "forma_salida": ["lote", 30, 5 + i], "parametros": 100 * (i + 1)}
-             for i in range(n_capas)]
+    cod = ([("codificador.recurrente", "GRU", ["lote", 56, 32], 100)] if modelo == "red_gru" else
+           [("codificador.red.1.0", "Linear", ["lote", 32], 300), ("codificador.red.2.0", "Linear", ["lote", 32], 200)])
+    otras = [("embedding", "Embedding", ["lote", 4], 24), ("decodificador.oculta", "Linear", ["lote", 30, 16], 50),
+             ("decodificador.salida", "Linear", ["lote", 30, 5], 85), ("theta_ruta", "Parameter", ["lote"], 6)]
+    capas = [{"nombre": n, "tipo": t, "forma_salida": f, "parametros": p} for n, t, f, p in [*cod, *otras]]
     return {"nombre": modelo, "n_parametros": sum(c["parametros"] for c in capas), "capas": capas,
-            "formas": {"entrada": {"pasado": ["lote", 56, 4], "calendario": ["lote", 30, 13]},
-                       "salida": {"mu": ["lote", 30], "cuantiles": ["lote", 30, 4]}},
+            "formas": {"entrada": {"pasado": ["lote", 56, 4], "calendario": ["lote", 30, 13], "ruta": ["lote"],
+                                   "escala": ["lote"]},
+                       "salida": {"mu": ["lote", 30], "k": ["lote"], "cuantiles": ["lote", 30, 4]}},
             "activaciones": {"codificador": "ReLU", "salida": "softplus"},
-            "config_modelo": {"tipo": modelo[4:], "ventana": 56}, "dropout": 0.25}
+            "config_modelo": {"tipo": modelo[4:], "capas": 2, "ventana": 56}, "dropout": 0.25}
 
 
 def _sensibilidad() -> dict:
@@ -371,6 +377,41 @@ def test_nunca_se_lee_la_carpeta_redes(falsos, tmp_path, monkeypatch):
     # y la carpeta falsa con basura no rompió nada: si se leyera, el parquet de basura lanzaría un error
 
 
+# ------------------------------------------------------------------------------------------------ orden y artículos
+def _rutas_de_titulos(fig) -> list[str]:
+    return [_titulo(ax) for ax in fig.axes if _titulo(ax)]
+
+
+def test_las_rutas_van_en_orden_de_ruta_id_en_todas_las_figuras(falsos, tmp_path, capturar):
+    res, datos = falsos
+    # se escriben al revés: ni el orden del archivo ni uno fijo en el código sirven
+    pred = pd.read_parquet(res / "pred_test_red_gru.parquet").iloc[::-1]
+    pred.to_parquet(res / "pred_test_red_gru.parquet", index=False)
+    s = _sensibilidad()
+    s["pronosticos"] = dict(reversed(list(s["pronosticos"].items())))
+    _json(res / "sensibilidad_red.json", s)
+    esperado = [f.NOMBRES[r] for r in sorted(RUTAS)]
+    assert esperado == ["Bogotá a Sogamoso", "Bogotá a Cali"]
+    for nombre in ("pronostico_vs_real", "prueba_completa", "sensibilidad_calendario"):
+        fig, _ = _figura(nombre, falsos, tmp_path, capturar)
+        assert _rutas_de_titulos(fig)[:2] == esperado, nombre
+    fig, _ = _figura("mase_por_ruta", falsos, tmp_path, capturar)
+    assert [t.get_text().replace("\n", " ") for t in fig.axes[0].get_xticklabels()] == esperado
+    fig, _ = _figura("predichos_vs_observados", falsos, tmp_path, capturar)
+    assert [t.get_text() for t in fig.legends[0].get_texts()] == esperado
+
+
+def test_titulos_con_articulo_la_gru_la_mlp(falsos, tmp_path, capturar):
+    res, _ = falsos
+    for nombre, red, art in (("pronostico_vs_real", "red_gru", "de la GRU"), ("prueba_completa", "red_gru", "de la GRU"),
+                             ("curvas_mlp", "red_mlp", "de la MLP"), ("arquitectura_mlp", "red_mlp", "de la MLP"),
+                             ("peores_pronosticos", "red_gru", "de la GRU"), ("sensibilidad_calendario", "red_gru", "de la GRU")):
+        fig, _ = _figura(nombre, falsos, tmp_path, capturar)
+        titulo = " ".join(fig._suptitle.get_text().split())
+        assert art in titulo and f"de {f._etiqueta(red)}" not in titulo, (nombre, titulo)
+    assert f._con_art("red_xyz") == "red_xyz"   # un modelo sin artículo conocido va con su rótulo
+
+
 # ------------------------------------------------------------------------------------------------ F1
 def test_f1_la_mejor_red_sale_de_mejor_red_json(falsos, tmp_path, capturar):
     res, datos = falsos
@@ -434,7 +475,10 @@ def test_f1_pie_usa_las_cifras_de_los_archivos(falsos, tmp_path, capturar):
     media = np.mean([_semilla("red_gru", k)["metricas"]["TODAS"]["mase"] for k in range(N_SEM)])
     for cifra in (_coma(seed0, 3), _coma(media, 3), _coma(BASE_MASE["regresion_calendario"], 3)):
         assert cifra in texto
-    assert "semilla 0" in texto and "0,951" in texto and "0,990" in texto  # coberturas de la media de 3 semillas
+    assert "semilla 0" in texto
+    assert "semilla 0: 0,950 y 0,990" in texto and "media de 3 semillas: 0,951 y 0,988" in texto
+    assert "menor cobertura del P90 en la semilla 0 es Bogotá a Sogamoso (0,700)" in texto
+    assert "pero no en todas las rutas" in texto
     nuevo = _semilla("red_gru", 0)
     nuevo["metricas"]["TODAS"]["mase"] = 1.2346
     _json(res / "semillas" / "red_gru_seed0.json", nuevo)
@@ -442,13 +486,31 @@ def test_f1_pie_usa_las_cifras_de_los_archivos(falsos, tmp_path, capturar):
     assert "1,235" in _todo(fig) and _coma(seed0, 3) not in _todo(fig)
 
 
+@pytest.mark.parametrize("archivo, cambio, esperado", [
+    ("seed0", lambda d: d["metricas"]["TODAS"].__setitem__("cobertura_q0.9", 0.9123), "0,912 y 0,990"),
+    ("seed0", lambda d: d["metricas"]["TODAS"].__setitem__("cobertura_q0.95", 0.9777), "0,950 y 0,978"),
+    ("seed0", lambda d: d["metricas"]["por_ruta"][RUTAS[1]].__setitem__("cobertura_q0.9", 0.5512),
+     "Bogotá a Cali (0,551)"),
+    ("summary", lambda d: d["modelos"]["red_gru"]["TODAS"]["cobertura_q0.9"].__setitem__("media", 0.9321), "0,932 y 0,988"),
+    ("summary", lambda d: d["modelos"]["red_gru"]["TODAS"]["cobertura_q0.95"].__setitem__("media", 0.9444), "0,951 y 0,944"),
+])
+def test_f1_cada_cifra_de_cobertura_sale_de_su_archivo(archivo, cambio, esperado, falsos, tmp_path, capturar):
+    res, _ = falsos
+    ruta = res / "semillas" / "red_gru_seed0.json" if archivo == "seed0" else res / "summary.json"
+    d = json.loads(ruta.read_text())
+    cambio(d)
+    _json(ruta, d)
+    fig, _ = _figura("pronostico_vs_real", falsos, tmp_path, capturar)
+    assert esperado in _todo(fig)
+
+
 def test_f1_sobrecubren_se_calcula_de_las_coberturas(falsos, tmp_path, capturar):
     res, _ = falsos
     fig, _ = _figura("pronostico_vs_real", falsos, tmp_path, capturar)
     assert "sobrecubren" in _todo(fig)
-    resumen = json.loads((res / "summary.json").read_text())
-    resumen["modelos"]["red_gru"]["TODAS"]["cobertura_q0.9"]["media"] = 0.80
-    _json(res / "summary.json", resumen)
+    d = json.loads((res / "semillas" / "red_gru_seed0.json").read_text())
+    d["metricas"]["TODAS"]["cobertura_q0.9"] = 0.80
+    _json(res / "semillas" / "red_gru_seed0.json", d)
     fig, _ = _figura("pronostico_vs_real", falsos, tmp_path, capturar)
     assert "sobrecubren" not in _todo(fig)
 
@@ -514,6 +576,17 @@ def test_f2_cortes_de_tramo_en_7_y_14_leidos_de_los_archivos(falsos, tmp_path, c
     assert xs == [7.5, 14.5]
 
 
+def test_f2_dice_el_dia_de_la_semana_solo_si_es_el_mismo(falsos, tmp_path, capturar):
+    res, _ = falsos
+    fig, _ = _figura("error_horizonte", falsos, tmp_path, capturar)
+    assert "caen en viernes" in _todo(fig) and "van juntos" in _todo(fig) and "no es efecto del horizonte por sí solo" in _todo(fig)
+    part = json.loads((res / "evaluacion" / "particion.json").read_text())
+    part["origenes_prueba"] = [*ORIGENES[:-1], "2023-03-18"]
+    _json(res / "evaluacion" / "particion.json", part)
+    fig, _ = _figura("error_horizonte", falsos, tmp_path, capturar)
+    assert "van juntos" not in _todo(fig) and "caen en" not in _todo(fig)
+
+
 def test_f2_titulo_y_pie_con_numero_de_semillas_leido(falsos, tmp_path, capturar):
     fig, _ = _figura("error_horizonte", falsos, tmp_path, capturar)
     assert f"media de {N_SEM} semillas" in _todo(fig)
@@ -521,25 +594,49 @@ def test_f2_titulo_y_pie_con_numero_de_semillas_leido(falsos, tmp_path, capturar
 
 
 # ------------------------------------------------------------------------------------------------ F3
-def test_f3_muestra_capas_en_orden_formas_y_total(falsos, tmp_path, capturar):
+def test_f3_es_un_diagrama_con_flechas_formas_capas_y_total(falsos, tmp_path, capturar):
     fig, _ = _figura("arquitectura_mlp", falsos, tmp_path, capturar)
     texto = _todo(fig)
     arq = _arquitectura("red_mlp")
-    pos = [texto.index(c["nombre"]) for c in arq["capas"]]
-    assert pos == sorted(pos)
-    assert "(lote, 30, 5)" in texto and "(lote, 56, 4)" in texto and "(lote, 30, 13)" in texto and "(lote, 30, 4)" in texto
-    assert f"{arq['n_parametros']} parámetros entrenables" in texto  # 600: sin separador de miles
-    assert "ReLU" in texto and "softplus" in texto and "0,250" in texto
+    assert all(c["nombre"] in texto and c["tipo"] in texto for c in arq["capas"])
+    pos = [texto.index(n) for n in ("codificador.red.1.0", "codificador.red.2.0")]
+    assert pos == sorted(pos)  # dentro de un grupo se conserva el orden del JSON
+    for forma in ("(lote, 30, 5)", "(lote, 56, 4)", "(lote, 30, 13)", "(lote, 30, 4)", "(lote, 56, 4)", "(lote, 32)"):
+        assert forma in texto
+    assert f"{arq['n_parametros']} parámetros entrenables" in texto and "parámetros: 300" in texto  # sin separador de miles
+    assert "ReLU" in texto and "softplus" in texto and "0,250" in texto and "(MLP, 2 capas)" in texto
+    assert "no es un diagrama" not in texto and "RedDemanda._entradas_decodificador" in texto
+    flechas = [a for a in fig.axes[0].texts if isinstance(a, matplotlib.text.Annotation)]
+    assert len(flechas) == 11  # pasado, ruta (×2), codificador, embedding, escala, calendario, unión, mu, cuantiles, k
+
+
+@pytest.mark.parametrize("nombre", ["raro.capa", "decoder.x"])
+def test_f3_un_prefijo_desconocido_es_valueerror_y_no_desaparece(nombre, falsos, tmp_path):
+    res, _ = falsos
+    arq = _arquitectura("red_gru")
+    arq["capas"].append({"nombre": nombre, "tipo": "Linear", "forma_salida": ["lote", 1], "parametros": 0})
+    _json(res / "arquitectura" / "red_gru.json", arq)
+    with pytest.raises(ValueError, match="prefijo desconocido"):
+        f.fig_arquitectura(res, tmp_path / "fig", "red_gru")
+
+
+def test_f3_una_entrada_sin_conexion_conocida_es_valueerror(falsos, tmp_path):
+    res, _ = falsos
+    arq = _arquitectura("red_gru")
+    arq["formas"]["entrada"]["otra"] = ["lote", 1]
+    _json(res / "arquitectura" / "red_gru.json", arq)
+    with pytest.raises(ValueError, match="otra"):
+        f.fig_arquitectura(res, tmp_path / "fig", "red_gru")
 
 
 def test_f3_el_total_del_titulo_es_el_del_archivo_con_miles(falsos, tmp_path, capturar):
     res, _ = falsos
     arq = _arquitectura("red_gru")
     arq["capas"][0]["parametros"] = 12_345
-    arq["n_parametros"] = 12_345 + arq["capas"][1]["parametros"]
+    arq["n_parametros"] = 12_345 + sum(c["parametros"] for c in arq["capas"][1:])
     _json(res / "arquitectura" / "red_gru.json", arq)
     fig, _ = _figura("arquitectura_gru", falsos, tmp_path, capturar)
-    assert "12 545 parámetros" in _todo(fig) and "12 345" in _todo(fig)
+    assert "12 510 parámetros" in _todo(fig) and "parámetros: 12 345" in _todo(fig)
 
 
 def test_f3_si_la_suma_no_cuadra_es_valueerror(falsos, tmp_path):
@@ -614,8 +711,8 @@ def test_f4_pie_con_fechas_n_val_y_aclaraciones(falsos, tmp_path, capturar):
 def test_f5_un_panel_por_familia_con_presupuesto_leido(falsos, tmp_path, capturar):
     fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
     a1, a2 = fig.axes[:2]
-    assert "mlp" in _titulo(a1) and "6 configuraciones" in _titulo(a1) and "10 min" in _titulo(a1)
-    assert "secuencial" in _titulo(a2) and "7 configuraciones" in _titulo(a2) and "30 min" in _titulo(a2)
+    assert _titulo(a1).startswith("Familia MLP:") and "6 configuraciones" in _titulo(a1) and "10 min" in _titulo(a1)
+    assert _titulo(a2).startswith("Familia secuencial (GRU y LSTM):") and "7 configuraciones" in _titulo(a2) and "30 min" in _titulo(a2)
 
 
 def test_f5_ganadora_en_su_numero_y_mase_media(falsos, tmp_path, capturar):
@@ -646,6 +743,31 @@ def test_f5_gru_y_lstm_con_color_distinto_y_el_ensayo_fallido_se_marca_aparte(fa
     assert not any("no completado" in t.get_text() for t in fig.axes[0].get_legend().get_texts())  # mlp no tiene
 
 
+def _puntos(ax) -> int:
+    return sum(len(c.get_offsets()) for c in _dispersiones(ax))
+
+
+def test_f5_dibuja_un_punto_por_ensayo_tambien_los_no_completados(falsos, tmp_path, capturar):
+    res, _ = falsos
+    hpo = _hpo()
+    fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
+    assert [_puntos(ax) for ax in fig.axes[:2]] == [len(fam["ensayos"]) for fam in hpo["familias"].values()] == [6, 8]
+    # la medida distingue: sin el ensayo fallido (la mutación «ensayo no completado borrado») la cuenta baja
+    hpo["familias"]["secuencial"]["ensayos"] = [e for e in hpo["familias"]["secuencial"]["ensayos"] if e["estado"] == "completado"]
+    _json(res / "hpo_ensayos.json", hpo)
+    fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
+    assert [_puntos(ax) for ax in fig.axes[:2]] == [6, 7]
+
+
+def test_f5_el_cuadrado_del_top3_queda_sobre_la_estrella(falsos, tmp_path, capturar):
+    fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
+    for ax in fig.axes[:2]:
+        estrella = [l for l in ax.lines if l.get_marker() == "*"][0]
+        cuadrados = [c.lines[0] for c in ax.containers]
+        assert max(c.get_zorder() for c in cuadrados) > estrella.get_zorder()
+        assert max(c.get_markersize() for c in cuadrados) > estrella.get_markersize()
+
+
 def test_f5_el_pie_dice_que_la_mase_de_validacion_es_optimista(falsos, tmp_path, capturar):
     fig, _ = _figura("busqueda", falsos, tmp_path, capturar)
     assert "optimista" in _todo(fig) and "no se compara con la prueba" in _todo(fig)
@@ -673,19 +795,32 @@ def test_f6_dos_paneles_con_los_30_puntos_y_las_referencias(falsos, tmp_path, ca
     assert BASE_PIN90["regresion_calendario"] in horizontales2
 
 
-def test_f6_titulo_del_p90_dice_con_cifras_que_las_redes_quedan_por_encima(falsos, tmp_path, capturar):
+def test_f6_titulo_del_p90_dice_media_y_cuantas_semillas_quedan_por_encima(falsos, tmp_path, capturar):
     res, _ = falsos
     fig, _ = _figura("cajas_semillas", falsos, tmp_path, capturar)
     titulo = _titulo(fig.axes[1])
-    assert "por encima" in titulo and "peor" in titulo
+    assert "media" in titulo and "por encima, peor" in titulo
+    assert titulo.count("3 de 3 semillas por encima") == 2
     media_gru = np.mean([_semilla("red_gru", k)["metricas"]["TODAS"]["pinball_q0.9"] for k in range(N_SEM)])
     assert _coma(media_gru, 1) in titulo and _coma(BASE_PIN90["regresion_calendario"], 1) in titulo
+    # una semilla de la MLP por debajo de la regresión: la media sube/baja y la cuenta cambia (2 de 3)
+    d = _semilla("red_mlp", 0)
+    d["metricas"]["TODAS"]["pinball_q0.9"] = 50.0
+    _json(res / "semillas" / "red_mlp_seed0.json", d)
     resumen = json.loads((res / "summary.json").read_text())
+    resumen["modelos"]["red_mlp"]["TODAS"]["pinball_q0.9"]["media"] = float(np.mean([
+        50.0, *[_semilla("red_mlp", k)["metricas"]["TODAS"]["pinball_q0.9"] for k in (1, 2)]]))
+    _json(res / "summary.json", resumen)
+    fig, _ = _figura("cajas_semillas", falsos, tmp_path, capturar)
+    titulo = _titulo(fig.axes[1])
+    assert "MLP: media" in titulo and "2 de 3 semillas por encima" in titulo and "3 de 3 semillas por encima" in titulo
+    # la media de una red por debajo de la regresión cambia el texto
     resumen["modelos"]["regresion_calendario"]["TODAS"]["pinball_q0.9"]["media"] = 500.0
     _json(res / "summary.json", resumen)
     fig, _ = _figura("cajas_semillas", falsos, tmp_path, capturar)
     titulo = _titulo(fig.axes[1])
-    assert "por encima" not in titulo and "por debajo" in titulo and "500,0" in titulo
+    assert "por encima" not in titulo.replace("semillas por encima", "") and "por debajo, mejor" in titulo
+    assert "0 de 3 semillas por encima" in titulo and "500,0" in titulo
 
 
 def test_f6_si_la_media_no_es_la_del_summary_es_valueerror(falsos, tmp_path):
@@ -714,6 +849,10 @@ def test_f7_cajas_por_ruta_con_la_regresion_como_marca(falsos, tmp_path, captura
     assert len(marcas) == 1 and np.allclose(marcas[0].get_offsets()[:, 1], esperado)
     assert len(ax.patches) == len(RUTAS) * len(REDES)  # una caja por ruta y red
     assert "Bogotá a Cali" in _todo(fig) and "Bogotá a Sogamoso" in _todo(fig)
+    leyenda = ax.get_legend()
+    marca = [h for h in leyenda.legend_handles if getattr(h, "get_marker", lambda: None)() == "_"]
+    assert len(marca) == 1 and marca[0].get_markersize() < 20  # la marca de la leyenda es chica y no pisa su texto
+    assert "caja" in _todo(fig) and "bigotes" in _todo(fig) and "rango intercuartílico" in _todo(fig)
 
 
 # ------------------------------------------------------------------------------------------------ F11
@@ -751,6 +890,16 @@ def test_f13_los_tres_peores_pares_con_su_mae(falsos, tmp_path, capturar):
         assert f.NOMBRES[ruta] in titulo
 
 
+def test_f13_los_miles_van_con_espacio(falsos, tmp_path, capturar):
+    res, _ = falsos
+    pred = pd.read_parquet(res / "pred_test_red_gru.parquet")
+    fila = (pred["origen"].astype(str) == ORIGENES[2]) & (pred["ruta_id"] == RUTAS[1])
+    pred.loc[fila, "punto"] += 2000
+    pred.to_parquet(res / "pred_test_red_gru.parquet", index=False)
+    fig, _ = _figura("peores_pronosticos", falsos, tmp_path, capturar)
+    assert re.search(r"MAE = 2 0\d\d,\d pasajeros", _titulo(fig.axes[0]))
+
+
 def test_f13_el_pie_dice_el_traslape_solo_si_los_datos_lo_muestran(falsos, tmp_path, capturar):
     fig, _ = _figura("peores_pronosticos", falsos, tmp_path, capturar)
     assert "se traslapan" in _todo(fig) and "23 días" in _todo(fig)  # orígenes semanales de la misma ruta, horizonte 30
@@ -769,7 +918,7 @@ def test_f12_solo_las_rutas_con_dias_activos_dibujan_el_escenario(falsos, tmp_pa
     assert len(fig.axes) == 2
     leyenda0 = " ".join(t.get_text() for t in fig.axes[0].get_legend().get_texts())
     leyenda1 = " ".join(t.get_text() for t in fig.axes[1].get_legend().get_texts())
-    assert "sin festivos" in leyenda0 and "-123" in leyenda0
+    assert "sin festivos" in leyenda0 and "−123" in leyenda0 and "-123" not in leyenda0
     assert "sin festivos" not in leyenda1
     assert "sin fin de año" not in leyenda0 + leyenda1
 
@@ -785,11 +934,20 @@ def test_f12_pie_nombra_los_inactivos_y_dice_que_no_es_causal(falsos, tmp_path, 
 def test_f12_la_diferencia_sale_del_json(falsos, tmp_path, capturar):
     res, _ = falsos
     datos = _sensibilidad()
-    datos["diferencia_total_punto"][RUTAS[0]]["sin_festivo"] = 4567.0
+    datos["diferencia_total_punto"][RUTAS[0]]["sin_festivo"] = 4567.4
     _json(res / "sensibilidad_red.json", datos)
     fig, _ = _figura("sensibilidad_calendario", falsos, tmp_path, capturar)
     leyenda0 = " ".join(t.get_text() for t in fig.axes[0].get_legend().get_texts())
     assert "+4 567" in leyenda0
+    datos["diferencia_total_punto"][RUTAS[0]]["sin_festivo"] = -4567.5   # la mitad se aleja de cero
+    _json(res / "sensibilidad_red.json", datos)
+    fig, _ = _figura("sensibilidad_calendario", falsos, tmp_path, capturar)
+    assert "−4 568" in " ".join(t.get_text() for t in fig.axes[0].get_legend().get_texts())
+
+
+def test_formatos_numericos():
+    assert f._con_signo(-15835.46) == "−15 835" and f._con_signo(1479.1) == "+1 479" and f._con_signo(0.2) == "+0"
+    assert f._n_miles(1228.56, 1) == "1 228,6" and f._n_miles(63.04, 1) == "63,0"
 
 
 # ------------------------------------------------------------------------------------------------ archivos reales
@@ -894,3 +1052,20 @@ def test_real_f1b_los_origenes_son_semanales_y_los_bloques_no_se_traslapan(tmp_p
         assert fechas.is_unique and len(fechas) == 280
         assert set(fechas.diff().dropna().dt.days) == {1}, ruta
     f.fig_prueba_completa(REAL, tmp_path)
+
+
+@pytestmark_real
+def test_real_con_29_de_30_semillas_es_valueerror(tmp_path):
+    """Copia de lo real sin la semilla 29 de la GRU: ni F6 ni F2 ni F7 dibujan con una semilla de menos."""
+    import shutil
+
+    copia = tmp_path / "res"
+    shutil.copytree(REAL / "semillas", copia / "semillas", ignore=shutil.ignore_patterns("pred"))
+    for nombre in ("summary.json", "mejor_red.json"):
+        shutil.copy(REAL / nombre, copia / nombre)
+    shutil.copytree(REAL / "evaluacion", copia / "evaluacion")
+    assert len(list((copia / "semillas").glob("red_gru_seed*.json"))) == 30
+    (copia / "semillas" / "red_gru_seed29.json").unlink()
+    for funcion in (f.fig_cajas_semillas, f.fig_error_horizonte, f.fig_mase_por_ruta):
+        with pytest.raises(ValueError, match="29|Faltan 1 de 30"):
+            funcion(copia, tmp_path / "fig")
