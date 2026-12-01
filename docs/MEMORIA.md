@@ -84,6 +84,7 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-11-30 · Daniel · DA-10: video individual editado en Remotion (composición `Individual-Daniel`, 2:59,7; toma a cámara sin silencios largos + evidencia real: commit, código de `codigo.json` generado con `video/scripts/codigo_individual.py`, app, pruebas, H-01); T1 y T2 del promocional en las escenas 2 y 3 (P1 = captura del inicio). Los .mp4 de tomas no se versionan (`video/.gitignore`); renders en `Videos/editados/` fuera del repo.
 - 2026-11-30 · Andrés · AN-5 ✅: 30 semillas por red (0 fallidas) y 40 orígenes de prueba de M1; GRU (elegida por validación) 1,057 ± 0,045 y MLP 1,056 ± 0,048 de MASE de prueba frente a regresión 1,099; pinball de P90 y P95 peor que la regresión, sin recalibrar (declarado); `pred_test` de la semilla 0 (GRU y MLP); candidatos de AN-5 en la cacería.
 - 2026-11-30 · Andrés · AN-4 ✅: búsqueda de M1 (`run.py m1-hpo`, 25 + 25 ensayos TPE, 5 semillas; MLP 1,104 y GRU 1,065 de MASE de validación); configs ganadoras y pruebas contra fuga; 3 candidatos.
 - 2026-11-30 · Daniel · PR #21 (Camila) fusionado. DA-9 🟨: blog 00 «Resumen» (cifras de M2 y M3; M1 pendiente de AN-5), 01 y 08 revisados (M3 real en la app; 49,9 % del top-5 en Taj Mahal), 13 con los comandos de los tres módulos.

@@ -9,11 +9,20 @@ import { E7Confianza } from "./escenas/E7Confianza";
 import { E8Equipo } from "./escenas/E8Equipo";
 import { E9Cierre } from "./escenas/E9Cierre";
 import { Promocional } from "./Promocional";
+import { DURACION_INDIVIDUAL_S, Individual } from "./individual/Individual";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
       <Composition id="Promocional" component={Promocional} durationInFrames={4500} fps={30} width={1920} height={1080} />
+      <Composition
+        id="Individual-Daniel"
+        component={Individual}
+        durationInFrames={Math.round(DURACION_INDIVIDUAL_S * 30)}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
       <Folder name="Escenas">
         <Composition id="E1-Gancho" component={E1Gancho} durationInFrames={300} fps={30} width={1920} height={1080} />
         <Composition id="E2-Retos" component={E2Retos} durationInFrames={450} fps={30} width={1920} height={1080} />
