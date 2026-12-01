@@ -1,0 +1,40 @@
+# M2 — evaluación en prueba, galerías y Grad-CAM de los modelos finales (JO-7; docs/spec/partes/jose.md §3.4, D1-D6; §3.0).
+# Uso: .venv/bin/python run.py m2 --config configs/m2/interpretabilidad.yaml   (CPU; sin reentrenar; ~1 min)
+#      Figuras: .venv/bin/python run.py figures   (src/viz/figs_m2.py → blog/docs/figures/m2/)
+# Escribe SOLO en salida.carpeta (no toca summary.json ni otros archivos de results/data/m2/). Para una prueba en vivo con otra
+# semilla, redirigir: --set semilla=7 --set salida.carpeta=results/data/m2_demo/interpretabilidad
+# Todo parámetro vive aquí; src/m2_conduccion/interpretabilidad.py no fija ninguno.
+
+etapa: interpretabilidad         # D6: experimento.main despacha por esta clave
+device: cpu                      # D1: todo en CPU
+semilla: 2026                    # D3: sorteo de la galería (seeds.make_rng(semilla, 0)); la misma de la partición y de M3
+
+summary: results/data/m2/summary.json     # solo lectura: comprueba que mejor_modelo es el de mayor media de F1 macro
+mejor_modelo: ajuste_fino        # D1
+criterio_mejor: "media de F1 macro de prueba sobre las 30 semillas (summary.json), no la semilla 0 (D1)"
+
+modelos:                         # D1: modelos finales (run_id 0) de JO-6; se verifican SHA-256 e hiperparámetros contra su registro
+  ajuste_fino:
+    config: configs/m2/semillas_ajuste_fino.yaml       # hiperparámetros, entrada y preprocesado (hereda de ajuste_fino.yaml)
+    pesos: models/m2/ajuste_fino.pt
+    predicciones: results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv
+    registro_semilla: results/data/m2/semillas/ajuste_fino_seed0.json
+  cnn_propia:
+    config: configs/m2/semillas_cnn_propia.yaml
+    pesos: models/m2/cnn_propia.pt
+    predicciones: results/data/m2/semillas/cnn_propia_predicciones_prueba.csv
+    registro_semilla: results/data/m2/semillas/cnn_propia_seed0.json
+
+galeria:                         # D3 (regla completa en el docstring de interpretabilidad.py y en resumen.json)
+  aciertos_por_clase: 2          # 10 aciertos = 2 × 5 clases
+  n_errores: 10
+  errores_por_par: 2             # [PROPUESTO, pendiente de José] reparto entre los pares más frecuentes: 2 por par → 5 pares
+
+verificacion:
+  atol_probabilidad: 0.01        # [PROPUESTO] |p_cpu − p_JO-6| máximo admitido (JO-6 corrió en GPU con AMP fp16; medido ≈ 4e-3)
+  exigir_misma_clase: false      # [PROPUESTO] false: un cambio de clase en un casi empate (margen ≤ 2·atol) se lista en resumen.json;
+                                 # true: cualquier cambio detiene la etapa
+  rtol_cam: 1.0e-5               # D4: tolerancia de H·W·Grad-CAM = ReLU(CAM) (float64)
+
+salida:
+  carpeta: results/data/m2/interpretabilidad   # metricas_prueba.json, galeria.csv, mapas.npz, resumen.json

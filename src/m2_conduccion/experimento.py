@@ -2,14 +2,14 @@
 
 Etapas: ``referencia`` (JO-4: características de ResNet-18 congelada + regresión logística) y ``busqueda`` (JO-5: búsqueda
 Optuna de la CNN propia y del ajuste fino, según ``familia``) y ``semillas`` (JO-6: 30 semillas de cada red, sobre este mismo
-despacho y sin tocar ``run.py``).
+despacho y sin tocar ``run.py``) e ``interpretabilidad`` (JO-7: métricas de prueba, galerías y Grad-CAM de los modelos finales).
 """
 from __future__ import annotations
 
 import importlib
 
 ETAPAS = {"referencia": "src.m2_conduccion.referencia", "busqueda": "src.m2_conduccion.busqueda",
-          "semillas": "src.m2_conduccion.semillas"}
+          "semillas": "src.m2_conduccion.semillas", "interpretabilidad": "src.m2_conduccion.interpretabilidad"}
 
 
 def main(cfg: dict) -> int:
