@@ -74,7 +74,8 @@ for (const { etiqueta, leer, ruta } of fuentes) {
         const propio = redimensionarBilineal(png, alto, ancho);
         const esperado = entradaDe(c);
         const dif = Array.from(propio, (v, i) => Math.abs(v - esperado[i]));
-        expect(Math.max(...dif), `${c.id}: píxel más lejano`).toBeLessThanOrEqual(NIVEL_MAX_PIXEL);
+        // reduce y no Math.max(...dif): con 224×224×3 valores el spread desborda la pila.
+        expect(dif.reduce((a, b) => Math.max(a, b), 0), `${c.id}: píxel más lejano`).toBeLessThanOrEqual(NIVEL_MAX_PIXEL);
         const { logits } = await correr(propio);
         softmax(logits).forEach((p, i) => expect(Math.abs(p - c.probabilidades[i]), `${c.id} prob ${i}`).toBeLessThan(TOL_PROB_ARCHIVO));
         expect(indiceMaximo(logits), c.id).toBe(c.clase_predicha);

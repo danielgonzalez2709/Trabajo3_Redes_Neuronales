@@ -1,0 +1,44 @@
+# M2 — política de alertas: agrupación, umbral por costo relativo y falsas alarmas / no detectadas por 1.000 imágenes
+# (JO-8; docs/spec/partes/jose.md §3.4, D8-D11; Anexo M2, «Preguntas de negocio» 1).
+# Uso: .venv/bin/python run.py m2 --config configs/m2/alertas.yaml        (CPU; sin reentrenar)
+#      Figura: .venv/bin/python run.py figures   (src/viz/figs_m2.py → blog/docs/figures/m2/alertas_umbral.png)
+# Escribe SOLO en salida.carpeta (no toca summary.json ni otros archivos de results/data/m2/). Para una prueba en vivo:
+#   --set salida.carpeta=results/data/m2_demo/alertas
+# Todo parámetro vive aquí; src/m2_conduccion/alertas.py no fija constantes de decisión.
+#
+# Fuga (§6): el umbral de cada costo se elige SOLO con las predicciones de VALIDACIÓN (que esta etapa calcula en CPU con el modelo
+# final y el mismo preprocesado de JO-6/JO-7). La prueba (CSV oficial de JO-6) se evalúa una vez con el umbral ya elegido; su curva
+# completa solo alimenta la tabla del blog.
+
+etapa: alertas                   # experimento.main despacha por esta clave
+device: cpu                      # D10: todo en CPU
+
+modelo:                          # D10: el mejor modelo (ajuste fino, semilla 0 = run_id_final de JO-6), sin reentrenar
+  nombre: ajuste_fino
+  config: configs/m2/semillas_ajuste_fino.yaml      # hiperparámetros, entrada y preprocesado (hereda de ajuste_fino.yaml)
+  pesos: models/m2/ajuste_fino.pt                   # se verifica su SHA-256 frente a results/data/m2/semillas/ajuste_fino_seed0.json
+  predicciones: results/data/m2/semillas/ajuste_fino_predicciones_prueba.csv   # prueba, oficial de JO-6 (id, clase, prediccion, p_<clase>)
+  registro_semilla: results/data/m2/semillas/ajuste_fino_seed0.json
+  mejor_modelo_desde: results/data/m2/interpretabilidad/resumen.json   # solo lectura: `mejor_modelo` debe ser `nombre` (JO-7 D1)
+
+agrupacion:                      # D8: «sin alerta» frente a «con alerta»; toda clase en exactamente un grupo
+  sin_alerta: [safe_driving, turning]
+  con_alerta: [texting_phone, talking_phone, other_activities]
+
+umbrales:                        # D9: hay alerta si P(con alerta) >= umbral (contrato app/lib/contratos.ts)
+  minimo: 0.01
+  maximo: 0.99
+  paso: 0.01
+  tabla_blog: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]   # filas de la tabla del blog (deben estar en la rejilla)
+
+costo:                           # D11: costo = FA + c · ND por 1.000 imágenes (FA = falsas alarmas, ND = distracciones no detectadas)
+  principal: 5                   # una distracción no detectada cuesta 5 falsas alarmas; fijado antes de ver resultados
+  sensibilidad: [1, 2, 10]       # el umbral que elegiría cada c
+  desempate: umbral_mayor        # ante empate de costo, el umbral MAYOR (da menos alertas); umbral_menor también se acepta
+
+verificacion:
+  atol_f1_validacion: 0.01       # [DECIDIDO, José, 30-nov, D12(b)] |F1 macro de validación en CPU − el de JO-6 (GPU, AMP fp16)| máximo admitido
+  atol_exactitud_validacion: 0.01
+
+salida:
+  carpeta: results/data/m2/alertas   # predicciones_validacion.csv, curva_validacion.csv, curva_prueba.csv, resumen.json
