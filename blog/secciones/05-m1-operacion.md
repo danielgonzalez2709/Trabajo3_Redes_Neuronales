@@ -335,6 +335,12 @@ AN-5. La variante principal es la **demanda q0,9** (`operacion.cuantil`); el pro
 la demanda q0,9 de cada día» significa que cada día se dimensiona con el cuantil 0,9 de su demanda: **no** es una flota con 90 % de
 confianza, porque los cuantiles de días distintos no se suman y el máximo de muchos días tiene otra probabilidad de excedencia.
 
+Esta sección mira **un solo plan**, el del origen 2023-12-01. La pregunta de negocio 3 (`docs/aportes/valor_pronostico_m1.md`,
+`results/data/m1/valor_pronostico/`) mide el valor del pronóstico sobre los **40 planes semanales** de la prueba y compara el puntual con
+el P90: el P90 de la GRU cuesta menos que el puntual cuando un pasajero sin atender vale más de 0,095 vehículos-día sobrantes
+(r > 0,095, con r = 1 como supuesto sin cifra oficial). Elegir q0,9 aquí es coherente con ese resultado, pero no lo prueba: en un solo
+plan, como el de diciembre, el faltante de Bogotá–Sogamoso (sección de limitaciones) muestra que el P90 puede quedarse corto.
+
 
 **Pregunta 1. Dimensionamiento de flota.** ¿Cuántos despachos y cuántos vehículos se necesitan por ruta y por día en los próximos
 30 días? La fórmula y la justificación de cada término están en las ecuaciones (1) a (4): capacidad efectiva por clase, ocupación
@@ -565,7 +571,9 @@ Fuente: `results/data/m1/negocio/resumen.json` (`contraste_observado`; evaluaci�
   arriba: el pronóstico aprende de un historial con otro nivel. (La demanda limitada por la oferta no explica este faltante: haría
   que lo observado se quedara corto, no el pronóstico.) La cobertura empírica del cuantil 0,9 de la GRU en 11001-15759, en los 40 orígenes de prueba, es 0,723
   con la semilla 0 que usa este dimensionamiento (cálculo propio sobre `pred_test_red_gru.parquet`) y 0,887 en la media de 30
-  semillas (`results/data/m1/summary.json`, `modelos.red_gru.por_ruta`): por debajo del 0,90 nominal en los dos casos. Es consistente con el faltante, pero este
+  semillas (`results/data/m1/summary.json`, `modelos.red_gru.por_ruta`): por debajo del 0,90 nominal en los dos casos. La semilla 0 es además la de menor cobertura de las 30 (la siguiente, la 1, tiene 0,803; cálculo propio sobre
+  `results/data/m1/semillas/pred/red_gru_seed*.parquet`): el dimensionamiento de diciembre usa el peor caso de la red en esa ruta,
+  de modo que el faltante de 24 vehículos no es el que cabría esperar de una semilla típica. Es consistente con el faltante, pero este
   texto no la mide día a día. Atribuir el faltante al cambio de régimen es una interpretación nuestra, no una medición.
 - La flota es una **cota inferior** también por los pasajeros que suben en la vía, que ni la serie ni el contraste observan, y el regreso
   se trata con el sentido más cargado ([[tab:m1-limitaciones]]).

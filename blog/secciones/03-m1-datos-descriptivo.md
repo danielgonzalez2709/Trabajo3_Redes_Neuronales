@@ -1,6 +1,5 @@
 ## M1 — Demanda de pasajeros: datos y análisis descriptivo
 
-<!-- pendiente: Daniel y Camila (DA-4, CA-4) -->
 
 ### Análisis descriptivo
 

@@ -84,7 +84,8 @@ m1.mostrar_tabla(m1.tabla_implicaciones(carpeta_eda))
 
 # %% [markdown]
 # ## 7. Veredicto de las hipótesis
-# `pendiente` hasta modelar (núcleo §5.12); se cierra con los resultados de M1.
+# Cerrados tras modelar (núcleo §5.12) con `python -m src.m1_demanda.veredictos --config configs/m1/veredictos.yaml`: 6 confirmadas,
+# 1 refutada y 3 no concluyentes (`results/data/m1/eda/veredictos.json`, tabla de la sección 7 del blog).
 
 # %%
 m1.mostrar_tabla(m1.tabla_hipotesis(carpeta_eda)[["id", "veredicto"]])

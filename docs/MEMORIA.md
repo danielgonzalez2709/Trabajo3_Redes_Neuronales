@@ -113,8 +113,7 @@
 
 ## Bitácora (más reciente arriba)
 - 2026-12-01 · Andrés · AN-7 ✅: valor del pronóstico de M1 (`valor_pronostico`, G1–G12; punto vs. P90 y red vs. regresión; curva de costo y r*); `docs/aportes/valor_pronostico_m1.md` para AN-9; 3 candidatos.
-- 2026-12-01 · Camila · CA-10: veredictos H-M1 (regla [DECIDIDO] en `veredictos.yaml`, verificada por cazador-alucinaciones), ética M1 con datos de CA-6; notebook 03 con negocio.
-- 2026-12-01 · Camila · CA-6 ✅ (negocio 1, 2, 4 con la GRU; revisor-spec y verificador-matematico OK) y CA-7 ✅ (figuras reales); blog 05 con resultados de negocio.
+- 2026-12-01 · Camila · CA-6 ✅ (negocio 1, 2, 4 con la GRU; revisor-spec y verificador-matematico OK), CA-7 ✅ (figuras reales) y CA-8 ✅ (con AN-8); CA-10: blog 05 y ética M1 con resultados, veredictos H-M1 (regla [DECIDIDO] en `veredictos.yaml`, verificada por cazador-alucinaciones), notebook 03 con negocio.
 - 2026-12-01 · Daniel · PR #33 (José, JO-10/JO-11): merge de `main` en `dev/jose` (MEMORIA y PLAN) y pesos ImageNet de ResNet-18 versionados (`data/raw/m2/pesos/`, SHA-256 verificado, `data/fuentes.md`): sin ellos la demo de M2 fallaba en un clon limpio.
 - 2026-12-01 · José · JO-11 ✅: blog 06 de M2 completo (modelos, 30 semillas, Grad-CAM, negocio, fundamentación) y anexo D; 13 referencias verificadas; D1–D9; 4 candidatos.
 - 2026-12-01 · José · JO-10 ✅: demo de M2 en CPU (55–65 s), notebook 04 y 6 figuras comunes (arquitectura, curvas, búsqueda, cajas); D1–D9; 1 candidato.
@@ -138,9 +137,7 @@
 - 2026-11-29 · Daniel · DA-12 ✅: blog 11 «Uso de IA» con los prompts principales por módulo (enlazados) e impacto: 36 candidatos, 25 detectados por verificadores en Opus; errores que nacen en el prompt; lo que ningún revisor atrapó.
 - 2026-11-29 · Camila · CA-5 y CA-9 ✅; CA-7/CA-8 aprobadas (🟨); CA-10 blog verificado (H-CA10-1); ⚠️ imágenes de M2 en repo público vs. acuerdo de Zenodo (José, Daniel, JO-11).
 - 2026-11-29 · Daniel · DA-8 ✅: página de M3 con los JSON reales (buscador de los 999 usuarios, avisos de los datos sin repetir el texto del modelo; paridad de los 14 casos). DA-11: celda M3 en vivo (≈ 21 s, salida temporal; la ruta temporal no se imprime), M1 «Pendiente» hasta AN-5.
-- 2026-11-29 · Daniel · PR #16 (AN-3) fusionado; `test_no_network` redirige `export` a una carpeta temporal y falla si algún comando sin config escribe en `app/public/model/`, `blog/docs/figures/` o `results/` (quien agregue un `exportar.py` de M1/M2 lo redirige en `exportes_a_temporal`).
-- 2026-11-29 · Daniel · PR #15 (JJ-6) fusionado; merge de `main` en `dev/andres` (PR #16).
-- 2026-11-29 · Daniel · PR #11 (JJ-7), #12 y #13 (Andrés) y #14 (José: JO-2 + JO-4) fusionados; merge de `main` en `dev/juanjose`.
+- 2026-11-29 · Daniel · PR #11 (JJ-7), #12 y #13 (Andrés), #14 (José: JO-2 + JO-4), #15 (JJ-6) y #16 (AN-3) fusionados; merges de `main` en las ramas de Andrés y Juan José. `test_no_network` redirige `export` a una carpeta temporal y falla si algún comando sin config escribe en `app/public/model/`, `blog/docs/figures/` o `results/` (quien agregue un `exportar.py` de M1/M2 lo redirige en `exportes_a_temporal`).
 - 2026-11-29 · José · JO-4 ✅: logística sobre ResNet-18 congelada (F1 macro 0,521 en prueba), D1–D6; 1 candidato.
 - 2026-11-29 · Andrés · AN-1 y AN-2 ✅ (suite 2055 en verde); núcleo v0.8 (`modelo.fin`); candidatos en el registro; AN-3 ✅ (redes y pruebas contra fuga).
 - 2026-11-29 · Juan José · JJ-6 ✅: evaluación de negocio de M3 (usuarios nuevos, concentración, campaña, 5 usuarios, H-M3-7..9), etapa de `run.py m3`, 5 figuras y blog 07; D26–D30; 5 candidatos. Memoria condensada.
