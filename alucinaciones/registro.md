@@ -962,6 +962,22 @@ evidencia no cuenta.
 - **4. Evidencia:** `alucinaciones/prompts/JO-9-implementador-4.md` punto 3 y `scripts/descargar_pesos_m2.py` l. 5 y 35-39.
 - **Estado:** candidato.
 
+### H-?? (JO-10) — «el conjunto de M2 se llama “Driver Distraction (Mendeley)”»
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos**, menor / `implementador` (Sonnet) lo escribió en JO-10 (parte 3);
+  lo detectaron la sesión principal y `revisor-spec`. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-10-implementador-5.md` (no menciona el nombre del conjunto).
+- **2. Respuesta relevante de la IA:** `src/viz/figs_m2.py` (commit 86366a1 previo a la corrección) definía
+  `PIE_FUENTE = "Datos: Driver Distraction (Mendeley), …"` en el pie de las figuras de curvas, búsqueda y cajas; el reporte
+  dijo que el nombre venía de MEMORIA.
+- **3. Cómo se sospechó:** la sesión principal buscó el rótulo en el código y lo contrastó con la ficha; `revisor-spec` lo
+  marcó como bloqueante por su cuenta.
+- **4. Evidencia:** `results/data/m2/eda/ficha.json`, campo `fuente`: «Multi-Class Driver Behavior Image Dataset (Mendeley
+  Data), versión 1»; «Driver Distraction» no aparece en MEMORIA ni en la ficha.
+- **5. Corrección:** `pie_fuente()` lee el nombre de la ficha; prueba en `tests/test_figuras_modelos_m2.py` que lo fija y
+  prohíbe «Driver Distraction».
+- **6. Lección aprendida:** todo rótulo de fuente en una figura se lee de la ficha, no se escribe a mano.
+- **Estado:** candidato.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**

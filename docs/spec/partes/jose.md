@@ -312,6 +312,21 @@ nueva; semilla `base_seed + run_id`).
   revisor-calidad (CAMBIOS → aplicados) y auditor-reproducibilidad (APROBADO). Para Daniel: añadir
   `salida_temporal: salida.carpeta` a la entrada `m2` de `configs/notebooks/00_sustentacion.yaml`.
 
+**[DECIDIDO, José, 1-dic] (JO-10, partes 2 y 3: notebook 04 y figuras comunes).**
+- D6. `notebooks/04_m2.py` (+ `.ipynb`, 435 KB, ≈ 56 s) solo lee `results/` vía `src/m2_conduccion/notebook.py` (sin torch) y
+  corre la demo con `correr_demo` en carpeta temporal; figuras embebidas como JPEG de 600 px, calidad 80.
+- D7. El notebook recorre las secciones 1, 3, 4 y 7 de la plantilla común; las 2, 5 y 6 remiten al blog 06.
+- D8. La demo imprime `RESUMEN_DEMO=<ruta>` (constante en `src/m2_conduccion/marca_demo.py`, sin torch) y el notebook la busca
+  por esa marca.
+- D9. Figuras comunes (`src/viz/figs_m2.py`, `python -m src.viz.figs_m2`; también `run.py figures`) en `blog/docs/figures/m2/`:
+  `arquitectura_{cnn_propia,ajuste_fino}`, `curvas_{cnn_propia,ajuste_fino}` (semilla 0), `busqueda_hpo`,
+  `cajas_f1_semillas`. Mejor época = `epoca_parada` contada desde 1 (CNN 8, ajuste fino 10; fin = mejor + paciencia 5);
+  ResNet-18 por bloques (tallo, layer1–4, cabeza) sin tamaños de kernel ni número de bloques (no están en el JSON); búsqueda de
+  la CNN con las dos rondas en secuencia (1–15, 16–30) y color distinto; logística como rombo sin caja; desviación con
+  ddof = 1; nombre del conjunto leído de `eda/ficha.json`.
+- Revisado por revisor-spec (2 APROBADO) y revisor-calidad (2 × CAMBIOS → aplicados). En la 2.ª vuelta de figuras las pruebas
+  nuevas se escribieron después del código (declarado). 1 candidato de cacería (nombre del conjunto inventado).
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
@@ -324,7 +339,7 @@ nueva; semilla `base_seed + run_id`).
 | JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ✅ 30-nov |
 | JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ✅ 30-nov |
 | JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ✅ 1-dic |
-| JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | 🟨 demo 1-dic |
+| JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | ✅ 1-dic |
 | JO-11 | Blog M2 + fundamentación de M2 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Figuras mínimas numeradas y citadas | ⬜ |
 
 ## 5. Puntos calientes de alucinación
