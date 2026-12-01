@@ -62,13 +62,14 @@ def correr_demo(cfg: dict, nombre: str, cambios: dict | None = None, timeout_s: 
     demo en la sustentación nunca sobrescribe los resultados versionados que usan las demás partes.
 
     Devuelve siempre un dict con `estado`: `ok`/`error` (con `codigo`, `segundos`, `salida`), `pendiente` (falta la config
-    o un requisito) o `timeout` (superó `timeout_s`; con `mensaje`). Nunca lanza por tiempo agotado.
+    o un requisito) o `timeout` (superó `timeout_s`, o el `timeout_s` de la demo en la config; con `mensaje`). Nunca lanza por tiempo agotado.
     """
     import subprocess
     import sys
     import tempfile
 
     demo = cfg["demos"][nombre]
+    timeout_s = int(demo.get("timeout_s", timeout_s))  # la config de la demo puede fijar su propio límite
     if _faltantes(demo):
         print("Pendiente: todavía no existe " + ", ".join(_faltantes(demo)))
         return {"estado": "pendiente"}
