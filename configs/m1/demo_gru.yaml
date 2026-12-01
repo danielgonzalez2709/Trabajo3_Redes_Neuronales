@@ -1,0 +1,30 @@
+# M1 — demo en vivo con la GRU ganadora de AN-4 (red_secuencial.yaml). Único cambio por tiempo: entrenamiento.max_epocas.
+# 19: elegido solo por tiempo (80–85 s; alucinaciones/evidencias/AN-8/tiempos_demo.txt).
+# Más corta que la oficial; no reproduce su resultado.
+# Uso: python run.py m1 --config configs/m1/demo_gru.yaml [--set modelo.unidades=16 …]
+# Fijos en la demo: fechas de la partición, cuantiles, horizonte, hilos y device.
+
+hereda: red_secuencial.yaml
+
+entrenamiento:
+  max_epocas: 19               # más corta que la oficial; no reproduce su resultado
+
+salida:
+  carpeta: results/data/m1_demo/redes
+
+semillas:
+  n: 1
+
+experimento:
+  redes: null
+  referencias:
+    - results/data/m1/pred_test_ingenuo_estacional.parquet
+    - results/data/m1/pred_test_regresion_calendario.parquet
+  presupuesto_referencias: results/data/m1/referencia/presupuesto.json
+  hpo: results/data/m1/hpo_ensayos.json  # no se usa en vivo
+  n_semillas: null                       # null = semillas.n
+  run_ids: null
+  solo_resumen: false
+  solo_mejor_red: false
+  carpeta: results/data/m1_demo
+  modelos: models/m1_demo

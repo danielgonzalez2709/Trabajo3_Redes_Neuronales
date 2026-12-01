@@ -1,4 +1,5 @@
 // Formato de lo que se muestra (no cambia ningún cálculo). Español de Colombia: coma decimal y punto de miles. Dominio puro.
+import type { Parametro } from "./contratos";
 
 /** Número con `decimales` decimales: 1234.5 → "1.234,5". */
 export function formatearNumero(x: number, decimales = 0): string {
@@ -40,4 +41,13 @@ export function formatearCuantil(q: number): string {
 export function frasesNuevas(aviso: string, yaDicho: string): string {
   const frases = aviso.split(/(?<=\.)\s+/).map((f) => f.trim()).filter((f) => f !== "");
   return frases.filter((f) => !yaDicho.includes(f)).join(" ");
+}
+
+/**
+ * Texto del globo de ayuda de un supuesto: qué es y de dónde sale (la cita de la fuente, o que es un supuesto). La `nota` del
+ * parámetro no se muestra aquí: trae el registro interno de decisiones y la calibración; está en «Todos los parámetros».
+ */
+export function textoAyudaParametro(ayuda: string, par: Parametro): string {
+  const origen = par.fuente !== undefined ? `Fuente: ${par.fuente}` : "Es un supuesto, sin fuente.";
+  return [ayuda, origen].filter(Boolean).join(" ");
 }

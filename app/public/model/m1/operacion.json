@@ -1,148 +1,470 @@
 {
  "version": 2,
- "juguete": true,
- "aviso": "Función de dimensionamiento PROVISIONAL de juguete: todos sus supuestos son parámetros visibles. La real es la de Camila (núcleo §5.4), en DA-6.",
- "funcion": "dimensionar_juguete",
+ "juguete": false,
+ "aviso": "Parámetros de configs/m1/operacion.yaml y lo calibrado con train (composición por clase, fracción de pasajeros en origen y multiplicador de ocupación). Los casos de paridad son de la dimensionar() de Python; el regreso del corredor va en `parametros` con el prefijo `regreso.`.",
+ "funcion": "dimensionar",
  "parametros": {
   "globales": {
    "ocupacion_objetivo": {
-    "valor": 0.8,
+    "valor": 0.61,
     "unidad": "fracción de la capacidad",
     "supuesto": true,
-    "nota": "Supuesto de juguete: no viene de ninguna norma ni dato."
+    "nota": "Sin norma hallada (CA-2). [DECIDIDO, Camila, 26-nov, CA-3c] Calibrada con train en la MISMA ventana que f (últimos calibracion.meses_fraccion meses de train, 2022-11-01..2022-12-31, días con registro): ρ* = Σ f·D/cap_ef ÷ Σ despachos ORIGEN observados = 0,6063 → 0,61 (con todo el train sería 0,5396); tests/test_operacion_m1.py la recalcula con los datos. Es UN escalar (control de la app y --set). [DECIDIDO, Camila, 26-nov, CA-3d] Cada ruta usa ρ_r = min(1, ρ · m) (tope 1 [DECIDIDO, Camila, 27-nov]: no se planea por encima de la capacidad; con ρ = 0,8 se activa en Pasto–Ipiales), con m calibrado al ejecutar en la misma ventana (resumen.json). [DECIDIDO, Camila, 27-nov, CA-3e] Se calculan dos variantes y calibracion.multiplicador elige la usada: m por ruta (defecto; m_r = ρ_r observada / ρ*) y m por corredor (m_c = Σ_{r∈c} cargas llenas / Σ_{r∈c} despachos ORIGEN ÷ ρ*, igual en los dos sentidos), que se reporta como sensibilidad. En la ventana, con ρ global los despachos ORIGEN por ruta quedan en 46,5–135,0 % (total 100,4 %); con m por ruta, cada ruta en 100–101 %; con m por corredor, 85–118 %. Fuera de ventana (calibrar sep–oct 2022, probar nov–dic 2022), (i) despachos ORIGEN, total: ρ global 108,0 %, m por ruta 115,8 %, m por corredor 112,6 %; por ruta, m por ruta da 102–108 % en 5 de 6 rutas y 171,9 % en 11001-15759 (el tránsito sube desde el 8-nov-2022), m por corredor 101–108 % en Bogotá–Cali y Pasto–Ipiales y 128,1 % / 132,9 % en Bogotá–Sogamoso, ρ global 67–142 %. (ii) Σ_d max(desp, desp') / Σ_d max(obs, obs') por corredor, la cantidad que fija vehículos y conductores: Bogotá–Sogamoso 70,3 % (ρ global), 171,4 % (m por ruta), 135,2 % (m por corredor); Bogotá–Cali 106,7 / 106,1 / 106,2 %; Pasto–Ipiales 143,4 / 104,1 / 104,0 %. Ninguna variante domina fuera de ventana: m por ruta reproduce mejor cada sentido de las rutas estables, m por corredor sobredimensiona menos el corredor con cambio de régimen y ρ global da el mejor total. Se mantiene m por ruta por defecto; resumen.json reporta las tres. LIMITACIONES: (i) ρ* y m incluyen el pico de diciembre (fin de año) de la ventana, así que describen la ocupación de temporada alta más que la de una semana normal; (ii) la demanda observada está censurada por la oferta (solo se registran los pasajeros que consiguieron silla), así que ρ observada mide la carga media de los despachos que salieron, no la ocupación que habría con más oferta; (iii) m supone que la relación entre rutas (o corredores) se mantiene en el periodo que se planea. Se analiza por sensibilidad."
    },
    "cuantil": {
     "valor": 0.9,
     "unidad": "cuantil del pronóstico",
     "supuesto": true,
-    "nota": "Supuesto de juguete: no viene de ninguna norma ni dato."
+    "nota": "Decisión de negocio, no norma. Debe ser uno de los cuantiles del arnés (núcleo §5.3: 0.5, 0.75, 0.9, 0.95); otro valor da error. Se compara contra el punto en negocio 3 (Andrés)."
    },
-   "viajes_por_vehiculo_dia": {
-    "valor": 2,
-    "unidad": "viajes por vehículo y día",
+   "horas_operacion_h": {
+    "valor": 18,
+    "unidad": "horas por día",
     "supuesto": true,
-    "nota": "Supuesto de juguete: tope de viajes que hace un vehículo en el día (ida y regreso cuentan como dos)."
+    "nota": "Sin fuente oficial (CA-2 §4). Horas al día en que un vehículo puede estar operando; solo entra en las vueltas (ec. (3)), no en los conductores. TODO(dato-faltante): horario real de despachos de las terminales."
    },
-   "conductores_por_vehiculo": {
-    "valor": 1.5,
-    "unidad": "conductores por vehículo",
+   "jornada_efectiva_h": {
+    "valor": 7,
+    "unidad": "horas de conducción por conductor y día",
     "supuesto": true,
-    "nota": "Supuesto de juguete: relevos; conductores = ceil(vehículos · este valor)."
+    "nota": "No hay norma colombiana de horas de conducción ni de pausas (CA-2 verificación §5); la Res. 315/2013 art. 6 solo pide «garantizar los descansos necesarios». Supuesto: 7 h de conducción dentro de la jornada máxima diaria de 8 h; la hora restante cubre pausas y tareas en terminal (el alistamiento no se cuenta como conducción). Con s = 1: 7 · 6 = 42 h ≤ jornada_max_semanal_h. LIMITACIÓN: eso cumple la jornada semanal solo si la hora de pausa NO es tiempo a disposición del empleador; si lo fuera, serían 8 · 6 = 48 h > 42 h. [DECIDIDO, Camila, 29-nov] Se mantiene el supuesto (sin fuente que lo resuelva); si la pausa contara, la jornada efectiva debería bajar (p. ej. 6 h de conducción + 1 h de pausa = 7 h × 6 = 42 h): se trata como sensibilidad en CA-6. SUPUESTO de la ec. (5a) [DECIDIDO, Camila, 26-nov, CA-3c]: con k conductores a bordo cada uno maneja t / k horas por pierna y el relevo que descansa a bordo no consume jornada. [DECIDIDO, Camila, 26-nov, CA-3d] k = max(k_norma, ⌈t / J_ef⌉), así que t / k ≤ J_ef siempre (con t = 7,5 h y k = 1 un conductor manejaría 7,5 · 6 = 45 h/semana > 42). Las piernas son indivisibles: piernas por conductor y día = ⌊J_ef / (t / k)⌋ ≥ 1. SUPUESTO [DECIDIDO, Camila, 27-nov]: con t > 2 · J_ef = 14 h la regla da k ≥ 3; extiende el relevo a bordo y no viene de una norma (no se activa con los corredores actuales). [DECIDIDO, Camila, 26-nov, CA-3c] Los conductores se cuentan por piernas del corredor, 2 · max(desp, desp'), incluidas las vacías de reposición del sentido menos cargado."
    },
-   "horas_operacion_dia": {
-    "valor": 16,
-    "unidad": "horas",
+   "jornada_max_diaria_h": {
+    "valor": 8,
+    "unidad": "horas por día",
+    "fuente": "Congreso de la República de Colombia (2025). Ley 2466 de 2025, art. 11 (art. 161 CST): «La duración máxima de la jornada ordinaria de trabajo es de ocho (8) horas al día…». Diario Oficial No. 53.160, 25-jun-2025. http://www.secretariasenado.gov.co/senado/basedoc/ley_2466_2025.html",
+    "nota": "Rige desde el 25-jun-2025; entre el 15-jul-2021 y el 24-jun-2025 el art. 161 vigente (Ley 2101, art. 2) no fija tope diario; no citar la Ley 50/1990 (CA-2 verificación §7)."
+   },
+   "jornada_max_semanal_h": {
+    "valor": 42,
+    "unidad": "horas por semana",
+    "fuente": "Congreso de la República de Colombia (2021). Ley 2101 de 2021, art. 3 (reducción gradual hasta «cuarenta y dos (42) horas semanales»), y Ley 2466 de 2025, art. 11 (art. 161 CST): «…una jornada máxima de cuarenta y dos (42) horas a la semana». Ministerio del Trabajo, comunicado del 15-jul-2026: «Desde hoy entra en vigor la última etapa de la Ley 2101 de 2021, con la cual la jornada laboral máxima semanal en Colombia se reduce de 44 a 42 horas.»",
+    "nota": "42 h desde el 15-jul-2026 (la operación que se planea es posterior). En el periodo de los datos regían 48 h (hasta el 14-jul-2023) y 47 h (MinTrabajo, concepto 08SE20231203000000048585). Se exige jornada_efectiva_h · (7 − dias_descanso_semana) ≤ este valor."
+   },
+   "ausentismo": {
+    "valor": 0.09,
+    "unidad": "fracción de los conductores",
     "supuesto": true,
-    "nota": "Supuesto de juguete: horas al día en que opera la ruta."
+    "nota": "Sin cifra oficial para conductores (CA-2 §5). Orden de magnitud del único dato hallado (9,18 %, Secretaría Distrital de la Mujer 2025, no representativo según CA-2 §5). TODO(cita) opcional: encuesta ANDI-Cestla."
+   },
+   "umbral_segundo_conductor_h": {
+    "valor": 8,
+    "unidad": "horas de recorrido entre origen y destino",
+    "fuente": "Ministerio de Transporte (2013). Resolución 315 de 2013, art. 6: «…para la realización de operaciones de transporte con una duración superior a ocho (8) horas de recorrido entre el lugar de origen y el lugar de destino, deberán contar con un segundo conductor». Diario Oficial No. 48.697, 7-feb-2013.",
+    "nota": "Vigente: no derogada por la Res. 20223040045295/2022 (art. 9.2.1) ni afectada por el Decreto 1079/2015 (art. 3.1.1) (CA-2 verificación §3). Se aplica siempre: k_norma = 2 si tiempo_recorrido_h > 8. La tripulación usada es k = max(k_norma, ⌈t / jornada_efectiva_h⌉) (ec. (5a)): la norma es el mínimo, no el máximo."
+   },
+   "dias_descanso_semana": {
+    "valor": 1,
+    "unidad": "días por conductor y semana",
+    "fuente": "Congreso de la República de Colombia (2025). Ley 2466 de 2025, art. 11 (art. 161 CST): «La jornada máxima semanal podrá ser distribuida … de cinco (5) a seis (6) días a la semana, garantizando siempre el día de descanso…» (igual en la Ley 2101 de 2021, art. 2).",
+    "nota": "Factor 7/(7 − s) de la nómina diaria (5b) y divisor (7 − s) de la nómina semanal N* (5b) [DECIDIDO, Camila, 26-nov, CA-3d]. Debe ser ≥ 1."
+   },
+   "costo_pasajero_sin_atender": {
+    "valor": 1.0,
+    "unidad": "unidades relativas por pasajero",
+    "supuesto": true,
+    "nota": "Decisión de negocio sin cifra oficial (CA-2 §5); núcleo §5.4 lo exige y lo usa negocio 3 (CA-6). dimensionar no los usa. Solo importa la razón con el costo de sobrar."
+   },
+   "costo_vehiculo_dia_sobrante": {
+    "valor": 1.0,
+    "unidad": "unidades relativas por vehículo-día",
+    "supuesto": true,
+    "nota": "Decisión de negocio sin cifra oficial (CA-2 §5); núcleo §5.4 lo exige y lo usa negocio 3 (CA-6). dimensionar no los usa. Solo importa la razón con el costo de quedarse corto."
    }
   },
   "por_ruta": {
-   "00001-00002": {
+   "11001-76001": {
     "tiempo_ciclo_h": {
-     "valor": 6.0,
-     "unidad": "horas",
+     "valor": 22,
+     "unidad": "horas (ida + regreso + alistamiento)",
      "supuesto": true,
-     "nota": "Supuesto de juguete: ida, regreso y esperas."
+     "nota": "Sin fuente oficial (CA-2 §4); TODO(dato-faltante). Bogotá–Cali 2 × 10 h + 2 h de alistamiento = 22 h (más que las horas de operación: v = 18/22 < 1 vuelta por día); Bogotá–Sogamoso 2 × 4 h + 1 h = 9 h; Pasto–Ipiales 2 × 1,5 h + 0,5 h = 3,5 h. Igual en los dos sentidos del corredor."
+    },
+    "tiempo_recorrido_h": {
+     "valor": 10,
+     "unidad": "horas por sentido",
+     "supuesto": true,
+     "nota": "Sin fuente oficial (CA-2 §4: INVÍAS no se pudo abrir); TODO(dato-faltante). Bogotá–Cali 10 h (medios y blogs citados en CA-2 §4 dan 9,5 a 13,5 h, NO citables; > 8 h → segundo conductor por la Res. 315/2013 art. 6, y cada conductor maneja t / k = 5 h por pierna, supuesto en la nota de jornada_efectiva_h); Bogotá–Sogamoso 4 h y Pasto–Ipiales 1,5 h sin fuente ni secundaria."
+    },
+    "fraccion_demanda_en_origen": {
+     "valor": 0.40916045984455957,
+     "unidad": "fracción de los pasajeros",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); pasajeros ORIGEN / (ORIGEN + TRANSITO) entre 2022-11-01 y 2022-12-31 (últimos 2 meses de train)"
+    },
+    "multiplicador_ocupacion": {
+     "valor": 1.0583331307478208,
+     "unidad": "múltiplo de ocupacion_objetivo",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); m = ρ observada / ρ* por ruta entre 2022-11-01 y 2022-12-31 (misma ventana que fraccion_demanda_en_origen)",
+     "nota": "ρ_r = min(1, ocupacion_objetivo · m) (ec. (2))."
     }
    },
-   "00001-00003": {
+   "76001-11001": {
     "tiempo_ciclo_h": {
-     "valor": 6.0,
-     "unidad": "horas",
+     "valor": 22,
+     "unidad": "horas (ida + regreso + alistamiento)",
      "supuesto": true,
-     "nota": "Supuesto de juguete: ida, regreso y esperas."
+     "nota": "Sin fuente oficial (CA-2 §4); TODO(dato-faltante). Bogotá–Cali 2 × 10 h + 2 h de alistamiento = 22 h (más que las horas de operación: v = 18/22 < 1 vuelta por día); Bogotá–Sogamoso 2 × 4 h + 1 h = 9 h; Pasto–Ipiales 2 × 1,5 h + 0,5 h = 3,5 h. Igual en los dos sentidos del corredor."
+    },
+    "tiempo_recorrido_h": {
+     "valor": 10,
+     "unidad": "horas por sentido",
+     "supuesto": true,
+     "nota": "Sin fuente oficial (CA-2 §4: INVÍAS no se pudo abrir); TODO(dato-faltante). Bogotá–Cali 10 h (medios y blogs citados en CA-2 §4 dan 9,5 a 13,5 h, NO citables; > 8 h → segundo conductor por la Res. 315/2013 art. 6, y cada conductor maneja t / k = 5 h por pierna, supuesto en la nota de jornada_efectiva_h); Bogotá–Sogamoso 4 h y Pasto–Ipiales 1,5 h sin fuente ni secundaria."
+    },
+    "fraccion_demanda_en_origen": {
+     "valor": 0.48215144618161443,
+     "unidad": "fracción de los pasajeros",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); pasajeros ORIGEN / (ORIGEN + TRANSITO) entre 2022-11-01 y 2022-12-31 (últimos 2 meses de train)"
+    },
+    "multiplicador_ocupacion": {
+     "valor": 1.0381955901231648,
+     "unidad": "múltiplo de ocupacion_objetivo",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); m = ρ observada / ρ* por ruta entre 2022-11-01 y 2022-12-31 (misma ventana que fraccion_demanda_en_origen)",
+     "nota": "ρ_r = min(1, ocupacion_objetivo · m) (ec. (2))."
     }
    },
-   "00002-00001": {
+   "11001-15759": {
     "tiempo_ciclo_h": {
-     "valor": 9.0,
-     "unidad": "horas",
+     "valor": 9,
+     "unidad": "horas (ida + regreso + alistamiento)",
      "supuesto": true,
-     "nota": "Supuesto de juguete: ida, regreso y esperas."
+     "nota": "Sin fuente oficial (CA-2 §4); TODO(dato-faltante). Bogotá–Cali 2 × 10 h + 2 h de alistamiento = 22 h (más que las horas de operación: v = 18/22 < 1 vuelta por día); Bogotá–Sogamoso 2 × 4 h + 1 h = 9 h; Pasto–Ipiales 2 × 1,5 h + 0,5 h = 3,5 h. Igual en los dos sentidos del corredor."
+    },
+    "tiempo_recorrido_h": {
+     "valor": 4,
+     "unidad": "horas por sentido",
+     "supuesto": true,
+     "nota": "Sin fuente oficial (CA-2 §4: INVÍAS no se pudo abrir); TODO(dato-faltante). Bogotá–Cali 10 h (medios y blogs citados en CA-2 §4 dan 9,5 a 13,5 h, NO citables; > 8 h → segundo conductor por la Res. 315/2013 art. 6, y cada conductor maneja t / k = 5 h por pierna, supuesto en la nota de jornada_efectiva_h); Bogotá–Sogamoso 4 h y Pasto–Ipiales 1,5 h sin fuente ni secundaria."
+    },
+    "fraccion_demanda_en_origen": {
+     "valor": 0.31669036016862107,
+     "unidad": "fracción de los pasajeros",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); pasajeros ORIGEN / (ORIGEN + TRANSITO) entre 2022-11-01 y 2022-12-31 (últimos 2 meses de train)"
+    },
+    "multiplicador_ocupacion": {
+     "valor": 0.46092810166796677,
+     "unidad": "múltiplo de ocupacion_objetivo",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); m = ρ observada / ρ* por ruta entre 2022-11-01 y 2022-12-31 (misma ventana que fraccion_demanda_en_origen)",
+     "nota": "ρ_r = min(1, ocupacion_objetivo · m) (ec. (2))."
     }
    },
-   "00003-00001": {
+   "15759-11001": {
     "tiempo_ciclo_h": {
-     "valor": 9.0,
-     "unidad": "horas",
+     "valor": 9,
+     "unidad": "horas (ida + regreso + alistamiento)",
      "supuesto": true,
-     "nota": "Supuesto de juguete: ida, regreso y esperas."
+     "nota": "Sin fuente oficial (CA-2 §4); TODO(dato-faltante). Bogotá–Cali 2 × 10 h + 2 h de alistamiento = 22 h (más que las horas de operación: v = 18/22 < 1 vuelta por día); Bogotá–Sogamoso 2 × 4 h + 1 h = 9 h; Pasto–Ipiales 2 × 1,5 h + 0,5 h = 3,5 h. Igual en los dos sentidos del corredor."
+    },
+    "tiempo_recorrido_h": {
+     "valor": 4,
+     "unidad": "horas por sentido",
+     "supuesto": true,
+     "nota": "Sin fuente oficial (CA-2 §4: INVÍAS no se pudo abrir); TODO(dato-faltante). Bogotá–Cali 10 h (medios y blogs citados en CA-2 §4 dan 9,5 a 13,5 h, NO citables; > 8 h → segundo conductor por la Res. 315/2013 art. 6, y cada conductor maneja t / k = 5 h por pierna, supuesto en la nota de jornada_efectiva_h); Bogotá–Sogamoso 4 h y Pasto–Ipiales 1,5 h sin fuente ni secundaria."
+    },
+    "fraccion_demanda_en_origen": {
+     "valor": 0.4249153428231357,
+     "unidad": "fracción de los pasajeros",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); pasajeros ORIGEN / (ORIGEN + TRANSITO) entre 2022-11-01 y 2022-12-31 (últimos 2 meses de train)"
+    },
+    "multiplicador_ocupacion": {
+     "valor": 0.639780165631985,
+     "unidad": "múltiplo de ocupacion_objetivo",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); m = ρ observada / ρ* por ruta entre 2022-11-01 y 2022-12-31 (misma ventana que fraccion_demanda_en_origen)",
+     "nota": "ρ_r = min(1, ocupacion_objetivo · m) (ec. (2))."
+    }
+   },
+   "52001-52356": {
+    "tiempo_ciclo_h": {
+     "valor": 3.5,
+     "unidad": "horas (ida + regreso + alistamiento)",
+     "supuesto": true,
+     "nota": "Sin fuente oficial (CA-2 §4); TODO(dato-faltante). Bogotá–Cali 2 × 10 h + 2 h de alistamiento = 22 h (más que las horas de operación: v = 18/22 < 1 vuelta por día); Bogotá–Sogamoso 2 × 4 h + 1 h = 9 h; Pasto–Ipiales 2 × 1,5 h + 0,5 h = 3,5 h. Igual en los dos sentidos del corredor."
+    },
+    "tiempo_recorrido_h": {
+     "valor": 1.5,
+     "unidad": "horas por sentido",
+     "supuesto": true,
+     "nota": "Sin fuente oficial (CA-2 §4: INVÍAS no se pudo abrir); TODO(dato-faltante). Bogotá–Cali 10 h (medios y blogs citados en CA-2 §4 dan 9,5 a 13,5 h, NO citables; > 8 h → segundo conductor por la Res. 315/2013 art. 6, y cada conductor maneja t / k = 5 h por pierna, supuesto en la nota de jornada_efectiva_h); Bogotá–Sogamoso 4 h y Pasto–Ipiales 1,5 h sin fuente ni secundaria."
+    },
+    "fraccion_demanda_en_origen": {
+     "valor": 1.0,
+     "unidad": "fracción de los pasajeros",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); pasajeros ORIGEN / (ORIGEN + TRANSITO) entre 2022-11-01 y 2022-12-31 (últimos 2 meses de train)"
+    },
+    "multiplicador_ocupacion": {
+     "valor": 1.3462726918752836,
+     "unidad": "múltiplo de ocupacion_objetivo",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); m = ρ observada / ρ* por ruta entre 2022-11-01 y 2022-12-31 (misma ventana que fraccion_demanda_en_origen)",
+     "nota": "ρ_r = min(1, ocupacion_objetivo · m) (ec. (2))."
+    }
+   },
+   "52356-52001": {
+    "tiempo_ciclo_h": {
+     "valor": 3.5,
+     "unidad": "horas (ida + regreso + alistamiento)",
+     "supuesto": true,
+     "nota": "Sin fuente oficial (CA-2 §4); TODO(dato-faltante). Bogotá–Cali 2 × 10 h + 2 h de alistamiento = 22 h (más que las horas de operación: v = 18/22 < 1 vuelta por día); Bogotá–Sogamoso 2 × 4 h + 1 h = 9 h; Pasto–Ipiales 2 × 1,5 h + 0,5 h = 3,5 h. Igual en los dos sentidos del corredor."
+    },
+    "tiempo_recorrido_h": {
+     "valor": 1.5,
+     "unidad": "horas por sentido",
+     "supuesto": true,
+     "nota": "Sin fuente oficial (CA-2 §4: INVÍAS no se pudo abrir); TODO(dato-faltante). Bogotá–Cali 10 h (medios y blogs citados en CA-2 §4 dan 9,5 a 13,5 h, NO citables; > 8 h → segundo conductor por la Res. 315/2013 art. 6, y cada conductor maneja t / k = 5 h por pierna, supuesto en la nota de jornada_efectiva_h); Bogotá–Sogamoso 4 h y Pasto–Ipiales 1,5 h sin fuente ni secundaria."
+    },
+    "fraccion_demanda_en_origen": {
+     "valor": 0.9891208620421696,
+     "unidad": "fracción de los pasajeros",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); pasajeros ORIGEN / (ORIGEN + TRANSITO) entre 2022-11-01 y 2022-12-31 (últimos 2 meses de train)"
+    },
+    "multiplicador_ocupacion": {
+     "valor": 1.323507685095346,
+     "unidad": "múltiplo de ocupacion_objetivo",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); m = ρ observada / ρ* por ruta entre 2022-11-01 y 2022-12-31 (misma ventana que fraccion_demanda_en_origen)",
+     "nota": "ρ_r = min(1, ocupacion_objetivo · m) (ec. (2))."
     }
    }
   },
   "por_clase": {
-   "bus": {
+   "AUTOMOVIL": {
     "capacidad_pasajeros": {
-     "valor": 40,
-     "unidad": "pasajeros",
+     "valor": 5,
+     "unidad": "pasajeros por vehículo",
      "supuesto": true,
-     "nota": "Supuesto de juguete: no viene de ninguna norma ni dato."
+     "nota": "Grupo A, «4 a 9 pasajeros» (Decreto 1079 de 2015, arts. 2.2.1.4.7.3–2.2.1.4.7.4, que compilan el Decreto 171/2001, arts. 50–51; la norma da rangos, no capacidades, y no dice si incluye al conductor). Máximo observado 5,00 (1.035 días) → 5. LIMITACIÓN: el máximo de promedios diarios por despacho es una cota baja de la capacidad física y es sensible a datos atípicos."
     }
    },
-   "buseta": {
+   "BUS": {
     "capacidad_pasajeros": {
-     "valor": 24,
-     "unidad": "pasajeros",
+     "valor": 40,
+     "unidad": "pasajeros por vehículo",
      "supuesto": true,
-     "nota": "Supuesto de juguete: no viene de ninguna norma ni dato."
+     "nota": "Grupo C, «más de 19 pasajeros» (Decreto 1079 de 2015, arts. 2.2.1.4.7.3–2.2.1.4.7.4; sin tope). Máximo observado 40,00 (3.382 días) → 40. LIMITACIÓN: el máximo de promedios diarios por despacho es una cota baja de la capacidad física y es sensible a datos atípicos (un solo día alto lo fija; 40 puede serlo)."
+    }
+   },
+   "BUSETA": {
+    "capacidad_pasajeros": {
+     "valor": 30,
+     "unidad": "pasajeros por vehículo",
+     "supuesto": true,
+     "nota": "Grupo C, «más de 19 pasajeros» (Decreto 1079 de 2015, arts. 2.2.1.4.7.3–2.2.1.4.7.4; sin tope). Máximo observado 30,00 (solo 166 días) → 30. LIMITACIÓN: máximo de promedios diarios = cota baja de la capacidad física, sensible a atípicos, y con pocos días."
+    }
+   },
+   "CAMIONETA": {
+    "capacidad_pasajeros": {
+     "valor": 9,
+     "unidad": "pasajeros por vehículo",
+     "supuesto": true,
+     "nota": "Grupo A, «4 a 9 pasajeros» (Decreto 1079 de 2015, arts. 2.2.1.4.7.3–2.2.1.4.7.4; la norma no dice si incluye al conductor: con conductor incluido serían 8). Máximo observado 9,00 (585 días) → 9. LIMITACIÓN: máximo de promedios diarios = cota baja de la capacidad física, sensible a atípicos."
+    }
+   },
+   "CAMPERO": {
+    "capacidad_pasajeros": {
+     "valor": 9,
+     "unidad": "pasajeros por vehículo",
+     "supuesto": true,
+     "nota": "Grupo A, «4 a 9 pasajeros» (Decreto 1079 de 2015, arts. 2.2.1.4.7.3–2.2.1.4.7.4; la norma no dice si incluye al conductor: con conductor incluido serían 8). Máximo observado 8,15 (579 días) → 9. LIMITACIÓN: máximo de promedios diarios = cota baja de la capacidad física, sensible a atípicos."
+    }
+   },
+   "MICROBUS": {
+    "capacidad_pasajeros": {
+     "valor": 19,
+     "unidad": "pasajeros por vehículo",
+     "supuesto": true,
+     "nota": "Grupo B, «10 a 19 pasajeros» (Decreto 1079 de 2015, arts. 2.2.1.4.7.3–2.2.1.4.7.4). Máximo observado 18,66 (2.315 días) → 19. LIMITACIÓN: máximo de promedios diarios = cota baja de la capacidad física, sensible a atípicos."
     }
    }
   },
   "composicion_clases": {
-   "00001-00002": {
-    "bus": {
-     "valor": 0.7,
-     "unidad": "fracción de los despachos",
-     "supuesto": true,
-     "nota": "Supuesto de juguete (la real se estima con train)."
+   "11001-15759": {
+    "AUTOMOVIL": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
     },
-    "buseta": {
-     "valor": 0.3,
-     "unidad": "fracción de los despachos",
-     "supuesto": true,
-     "nota": "Supuesto de juguete (la real se estima con train)."
+    "BUS": {
+     "valor": 0.7513103049812224,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "BUSETA": {
+     "valor": 0.0033703382719106377,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMIONETA": {
+     "valor": 1.37564827424924e-05,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMPERO": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "MICROBUS": {
+     "valor": 0.24530560026412446,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
     }
    },
-   "00001-00003": {
-    "bus": {
-     "valor": 0.7,
-     "unidad": "fracción de los despachos",
-     "supuesto": true,
-     "nota": "Supuesto de juguete (la real se estima con train)."
+   "11001-76001": {
+    "AUTOMOVIL": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
     },
-    "buseta": {
-     "valor": 0.3,
-     "unidad": "fracción de los despachos",
-     "supuesto": true,
-     "nota": "Supuesto de juguete (la real se estima con train)."
+    "BUS": {
+     "valor": 1.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "BUSETA": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMIONETA": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMPERO": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "MICROBUS": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
     }
    },
-   "00002-00001": {
-    "bus": {
-     "valor": 0.5,
-     "unidad": "fracción de los despachos",
-     "supuesto": true,
-     "nota": "Supuesto de juguete (la real se estima con train)."
+   "15759-11001": {
+    "AUTOMOVIL": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
     },
-    "buseta": {
-     "valor": 0.5,
-     "unidad": "fracción de los despachos",
-     "supuesto": true,
-     "nota": "Supuesto de juguete (la real se estima con train)."
+    "BUS": {
+     "valor": 0.7930831448139081,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "BUSETA": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMIONETA": {
+     "valor": 4.6484241842015554e-05,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMPERO": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "MICROBUS": {
+     "valor": 0.2068703709442499,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
     }
    },
-   "00003-00001": {
-    "bus": {
-     "valor": 0.5,
-     "unidad": "fracción de los despachos",
-     "supuesto": true,
-     "nota": "Supuesto de juguete (la real se estima con train)."
+   "52001-52356": {
+    "AUTOMOVIL": {
+     "valor": 0.014101172081628107,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
     },
-    "buseta": {
-     "valor": 0.5,
-     "unidad": "fracción de los despachos",
-     "supuesto": true,
-     "nota": "Supuesto de juguete (la real se estima con train)."
+    "BUS": {
+     "valor": 0.01804059133049361,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "BUSETA": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMIONETA": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMPERO": {
+     "valor": 0.4634455302207745,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "MICROBUS": {
+     "valor": 0.5044127063671038,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    }
+   },
+   "52356-52001": {
+    "AUTOMOVIL": {
+     "valor": 0.0714032122924862,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "BUS": {
+     "valor": 0.04244713634491671,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "BUSETA": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMIONETA": {
+     "valor": 0.40135194626297627,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMPERO": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "MICROBUS": {
+     "valor": 0.48479770509962083,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    }
+   },
+   "76001-11001": {
+    "AUTOMOVIL": {
+     "valor": 3.006433768264085e-05,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "BUS": {
+     "valor": 0.9999098069869521,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "BUSETA": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMIONETA": {
+     "valor": 6.01286753652817e-05,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "CAMPERO": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
+    },
+    "MICROBUS": {
+     "valor": 0.0,
+     "unidad": "fracción de los despachos de ORIGEN",
+     "fuente": "Superintendencia de Transporte (2026), Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera, datos.gov.co eh75-8ah6 (data/processed/m1/demanda_detalle.parquet); despachos de ORIGEN entre 2021-06-01 y 2022-12-31 (train)"
     }
    }
   }
@@ -152,95 +474,445 @@
    "ref": "globales.ocupacion_objetivo",
    "tipo": "numero",
    "etiqueta": "Ocupación objetivo",
-   "minimo": 0.5,
+   "minimo": 0.3,
    "maximo": 1.0,
-   "paso": 0.05,
-   "ayuda": "Fracción de los asientos que se busca ocupar por despacho. Más alta: menos despachos, menos holgura."
+   "paso": 0.01,
+   "ayuda": "Fracción de las sillas de cada despacho que se busca llenar. Más alta: menos despachos, vehículos y conductores, pero menos holgura si la demanda sube."
   },
   {
    "ref": "globales.cuantil",
    "tipo": "opciones",
-   "etiqueta": "Cuantil usado",
+   "etiqueta": "Cuantil del pronóstico",
    "opciones": [
     0.5,
     0.75,
     0.9,
     0.95
    ],
-   "ayuda": "Cuantil del pronóstico que se usa como demanda. Más alto: más prudente (más flota)."
+   "ayuda": "Qué tan prudente es la demanda con que se planea: con 0,5 se usa la mediana; con 0,95 se cubre casi todo el rango probable, a costa de más flota."
   },
   {
-   "ref": "globales.viajes_por_vehiculo_dia",
+   "ref": "globales.ausentismo",
    "tipo": "numero",
-   "etiqueta": "Viajes por vehículo al día",
+   "etiqueta": "Ausentismo de conductores",
+   "minimo": 0.0,
+   "maximo": 0.3,
+   "paso": 0.01,
+   "ayuda": "Fracción de los conductores que no se presenta un día cualquiera. Más alto: hay que tener más conductores en nómina para cubrir el mismo servicio."
+  },
+  {
+   "ref": "globales.dias_descanso_semana",
+   "tipo": "numero",
+   "etiqueta": "Días de descanso por semana",
    "minimo": 1,
-   "maximo": 4,
+   "maximo": 2,
    "paso": 1,
-   "ayuda": "Tope de viajes que hace un vehículo en el día. Más viajes: menos vehículos para los mismos despachos."
+   "ayuda": "Días a la semana que descansa cada conductor (Ley 2466 de 2025, art. 11: la jornada se distribuye en cinco a seis días, «garantizando siempre el día de descanso»). Más días: hacen falta más conductores en nómina."
   },
   {
-   "ref": "globales.conductores_por_vehiculo",
+   "ref": "globales.jornada_efectiva_h",
    "tipo": "numero",
-   "etiqueta": "Conductores por vehículo",
-   "minimo": 1,
-   "maximo": 3,
-   "paso": 0.1,
-   "ayuda": "Cuántos conductores hacen falta por vehículo para cubrir relevos."
+   "etiqueta": "Horas de conducción por conductor y día",
+   "minimo": 4,
+   "maximo": 7,
+   "paso": 0.5,
+   "ayuda": "Horas al volante que se le asignan a cada conductor por día, dentro de su jornada máxima. Menos horas: más conductores (y más tripulantes a bordo en las rutas largas)."
   },
   {
-   "ref": "globales.horas_operacion_dia",
+   "ref": "globales.horas_operacion_h",
    "tipo": "numero",
    "etiqueta": "Horas de operación al día",
    "minimo": 8,
    "maximo": 24,
    "paso": 1,
-   "ayuda": "Horas al día en que opera la ruta; limita cuántos viajes completos caben."
-  },
-  {
-   "ref": "por_ruta.tiempo_ciclo_h",
-   "tipo": "numero",
-   "etiqueta": "Tiempo de ciclo de la ruta",
-   "minimo": 2,
-   "maximo": 14,
-   "paso": 0.5,
-   "ayuda": "Horas que tarda un viaje completo (ida, regreso y esperas) en la ruta elegida."
-  },
-  {
-   "ref": "por_clase.bus.capacidad_pasajeros",
-   "tipo": "numero",
-   "etiqueta": "Capacidad del bus",
-   "minimo": 20,
-   "maximo": 60,
-   "paso": 1,
-   "ayuda": "Pasajeros que caben en un bus."
-  },
-  {
-   "ref": "por_clase.buseta.capacidad_pasajeros",
-   "tipo": "numero",
-   "etiqueta": "Capacidad de la buseta",
-   "minimo": 10,
-   "maximo": 40,
-   "paso": 1,
-   "ayuda": "Pasajeros que caben en una buseta."
+   "ayuda": "Horas al día en que un vehículo puede estar saliendo. Menos horas: caben menos vueltas por vehículo y se necesitan más vehículos."
   }
  ],
  "casos_paridad": [
   {
    "entrada": {
-    "ruta_id": "00001-00002",
-    "fecha": "2025-01-01",
+    "ruta_id": "11001-76001",
+    "fecha": "2022-12-23",
+    "demanda": 5720.0,
+    "parametros": {
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 22,
+     "por_ruta.tiempo_recorrido_h": 10,
+     "por_ruta.fraccion_demanda_en_origen": 0.40916045984455957,
+     "por_ruta.multiplicador_ocupacion": 1.0583331307478208,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 1.0,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.0,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.0,
+     "regreso.demanda": 4185.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.48215144618161443,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.0381955901231648,
+     "regreso.composicion_clases.AUTOMOVIL": 3.006433768264085e-05,
+     "regreso.composicion_clases.BUS": 0.9999098069869521,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 6.01286753652817e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.0
+    }
+   },
+   "salida": {
+    "despachos": 91,
+    "vehiculos": 112,
+    "conductores": 467,
+    "pasos": {
+     "despachos_regreso": 80,
+     "vueltas": 0.8181818181818182,
+     "capacidad_efectiva": 40.0,
+     "fraccion_origen": 0.40916045984455957,
+     "conductores_servicio": 364
+    }
+   }
+  },
+  {
+   "entrada": {
+    "ruta_id": "76001-11001",
+    "fecha": "2022-12-23",
+    "demanda": 4185.0,
+    "parametros": {
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 22,
+     "por_ruta.tiempo_recorrido_h": 10,
+     "por_ruta.fraccion_demanda_en_origen": 0.48215144618161443,
+     "por_ruta.multiplicador_ocupacion": 1.0381955901231648,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 3.006433768264085e-05,
+     "composicion_clases.BUS": 0.9999098069869521,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 6.01286753652817e-05,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.0,
+     "regreso.demanda": 5720.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.40916045984455957,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.0583331307478208,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0,
+     "regreso.composicion_clases.BUS": 1.0,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 0.0,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.0
+    }
+   },
+   "salida": {
+    "despachos": 80,
+    "vehiculos": 112,
+    "conductores": 467,
+    "pasos": {
+     "despachos_regreso": 91,
+     "vueltas": 0.8181818181818182,
+     "capacidad_efectiva": 39.99708375924479,
+     "fraccion_origen": 0.48215144618161443,
+     "conductores_servicio": 364
+    }
+   }
+  },
+  {
+   "entrada": {
+    "ruta_id": "11001-15759",
+    "fecha": "2022-12-23",
+    "demanda": 6184.0,
+    "parametros": {
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 9,
+     "por_ruta.tiempo_recorrido_h": 4,
+     "por_ruta.fraccion_demanda_en_origen": 0.31669036016862107,
+     "por_ruta.multiplicador_ocupacion": 0.46092810166796677,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 0.7513103049812224,
+     "composicion_clases.BUSETA": 0.0033703382719106377,
+     "composicion_clases.CAMIONETA": 1.37564827424924e-05,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.24530560026412446,
+     "regreso.demanda": 4673.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.4249153428231357,
+     "regreso.por_ruta.multiplicador_ocupacion": 0.639780165631985,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0,
+     "regreso.composicion_clases.BUS": 0.7930831448139081,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 4.6484241842015554e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.2068703709442499
+    }
+   },
+   "salida": {
+    "despachos": 201,
+    "vehiculos": 101,
+    "conductores": 516,
+    "pasos": {
+     "despachos_regreso": 143,
+     "vueltas": 2.0,
+     "capacidad_efectiva": 34.81445256076926,
+     "fraccion_origen": 0.31669036016862107,
+     "conductores_servicio": 402
+    }
+   }
+  },
+  {
+   "entrada": {
+    "ruta_id": "15759-11001",
+    "fecha": "2022-12-23",
+    "demanda": 4673.0,
+    "parametros": {
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 9,
+     "por_ruta.tiempo_recorrido_h": 4,
+     "por_ruta.fraccion_demanda_en_origen": 0.4249153428231357,
+     "por_ruta.multiplicador_ocupacion": 0.639780165631985,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 0.7930831448139081,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 4.6484241842015554e-05,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.2068703709442499,
+     "regreso.demanda": 6184.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.31669036016862107,
+     "regreso.por_ruta.multiplicador_ocupacion": 0.46092810166796677,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0,
+     "regreso.composicion_clases.BUS": 0.7513103049812224,
+     "regreso.composicion_clases.BUSETA": 0.0033703382719106377,
+     "regreso.composicion_clases.CAMIONETA": 1.37564827424924e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.24530560026412446
+    }
+   },
+   "salida": {
+    "despachos": 143,
+    "vehiculos": 101,
+    "conductores": 516,
+    "pasos": {
+     "despachos_regreso": 201,
+     "vueltas": 2.0,
+     "capacidad_efectiva": 35.65428119867365,
+     "fraccion_origen": 0.4249153428231357,
+     "conductores_servicio": 402
+    }
+   }
+  },
+  {
+   "entrada": {
+    "ruta_id": "52001-52356",
+    "fecha": "2022-12-23",
+    "demanda": 2142.0,
+    "parametros": {
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 3.5,
+     "por_ruta.tiempo_recorrido_h": 1.5,
+     "por_ruta.fraccion_demanda_en_origen": 1.0,
+     "por_ruta.multiplicador_ocupacion": 1.3462726918752836,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.014101172081628107,
+     "composicion_clases.BUS": 0.01804059133049361,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.0,
+     "composicion_clases.CAMPERO": 0.4634455302207745,
+     "composicion_clases.MICROBUS": 0.5044127063671038,
+     "regreso.demanda": 2115.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.9891208620421696,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.323507685095346,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0714032122924862,
+     "regreso.composicion_clases.BUS": 0.04244713634491671,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 0.40135194626297627,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.48479770509962083
+    }
+   },
+   "salida": {
+    "despachos": 180,
+    "vehiculos": 35,
+    "conductores": 116,
+    "pasos": {
+     "despachos_regreso": 175,
+     "vueltas": 5.142857142857143,
+     "capacidad_efectiva": 14.546980706589826,
+     "fraccion_origen": 1.0,
+     "conductores_servicio": 90
+    }
+   }
+  },
+  {
+   "entrada": {
+    "ruta_id": "52356-52001",
+    "fecha": "2022-12-23",
+    "demanda": 2115.0,
+    "parametros": {
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 3.5,
+     "por_ruta.tiempo_recorrido_h": 1.5,
+     "por_ruta.fraccion_demanda_en_origen": 0.9891208620421696,
+     "por_ruta.multiplicador_ocupacion": 1.323507685095346,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0714032122924862,
+     "composicion_clases.BUS": 0.04244713634491671,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.40135194626297627,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.48479770509962083,
+     "regreso.demanda": 2142.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 1.0,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.3462726918752836,
+     "regreso.composicion_clases.AUTOMOVIL": 0.014101172081628107,
+     "regreso.composicion_clases.BUS": 0.01804059133049361,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 0.0,
+     "regreso.composicion_clases.CAMPERO": 0.4634455302207745,
+     "regreso.composicion_clases.MICROBUS": 0.5044127063671038
+    }
+   },
+   "salida": {
+    "despachos": 175,
+    "vehiculos": 35,
+    "conductores": 116,
+    "pasos": {
+     "despachos_regreso": 180,
+     "vueltas": 5.142857142857143,
+     "capacidad_efectiva": 14.878225428518682,
+     "fraccion_origen": 0.9891208620421696,
+     "conductores_servicio": 90
+    }
+   }
+  },
+  {
+   "entrada": {
+    "ruta_id": "11001-76001",
+    "fecha": "2022-12-23",
     "demanda": 0.0,
     "parametros": {
-     "globales.ocupacion_objetivo": 0.8,
+     "globales.ocupacion_objetivo": 0.61,
      "globales.cuantil": 0.9,
-     "globales.viajes_por_vehiculo_dia": 2,
-     "globales.conductores_por_vehiculo": 1.5,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 6.0,
-     "por_clase.bus.capacidad_pasajeros": 40,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 22,
+     "por_ruta.tiempo_recorrido_h": 10,
+     "por_ruta.fraccion_demanda_en_origen": 0.40916045984455957,
+     "por_ruta.multiplicador_ocupacion": 1.0583331307478208,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 1.0,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.0,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.0,
+     "regreso.demanda": 0.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.48215144618161443,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.0381955901231648,
+     "regreso.composicion_clases.AUTOMOVIL": 3.006433768264085e-05,
+     "regreso.composicion_clases.BUS": 0.9999098069869521,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 6.01286753652817e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.0
     }
    },
    "salida": {
@@ -248,386 +920,638 @@
     "vehiculos": 0,
     "conductores": 0,
     "pasos": {
-     "capacidad_media": 35.2,
-     "asientos_utiles": 28.160000000000004,
-     "viajes_efectivos": 2
+     "despachos_regreso": 0,
+     "vueltas": 0.8181818181818182,
+     "capacidad_efectiva": 40.0,
+     "fraccion_origen": 0.40916045984455957,
+     "conductores_servicio": 0
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00001-00002",
-    "fecha": "2025-01-02",
-    "demanda": 1.0,
+    "ruta_id": "11001-15759",
+    "fecha": "2022-12-23",
+    "demanda": 6184.0,
+    "parametros": {
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 9,
+     "por_ruta.tiempo_recorrido_h": 4,
+     "por_ruta.fraccion_demanda_en_origen": 0.31669036016862107,
+     "por_ruta.multiplicador_ocupacion": 0.46092810166796677,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 0.7513103049812224,
+     "composicion_clases.BUSETA": 0.0033703382719106377,
+     "composicion_clases.CAMIONETA": 1.37564827424924e-05,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.24530560026412446,
+     "regreso.demanda": 0.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.4249153428231357,
+     "regreso.por_ruta.multiplicador_ocupacion": 0.639780165631985,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0,
+     "regreso.composicion_clases.BUS": 0.7930831448139081,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 4.6484241842015554e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.2068703709442499
+    }
+   },
+   "salida": {
+    "despachos": 201,
+    "vehiculos": 101,
+    "conductores": 516,
+    "pasos": {
+     "despachos_regreso": 0,
+     "vueltas": 2.0,
+     "capacidad_efectiva": 34.81445256076926,
+     "fraccion_origen": 0.31669036016862107,
+     "conductores_servicio": 402
+    }
+   }
+  },
+  {
+   "entrada": {
+    "ruta_id": "11001-15759",
+    "fecha": "2022-12-23",
+    "demanda": 0.0,
+    "parametros": {
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 9,
+     "por_ruta.tiempo_recorrido_h": 4,
+     "por_ruta.fraccion_demanda_en_origen": 0.31669036016862107,
+     "por_ruta.multiplicador_ocupacion": 0.46092810166796677,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 0.7513103049812224,
+     "composicion_clases.BUSETA": 0.0033703382719106377,
+     "composicion_clases.CAMIONETA": 1.37564827424924e-05,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.24530560026412446,
+     "regreso.demanda": 4673.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.4249153428231357,
+     "regreso.por_ruta.multiplicador_ocupacion": 0.639780165631985,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0,
+     "regreso.composicion_clases.BUS": 0.7930831448139081,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 4.6484241842015554e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.2068703709442499
+    }
+   },
+   "salida": {
+    "despachos": 0,
+    "vehiculos": 72,
+    "conductores": 367,
+    "pasos": {
+     "despachos_regreso": 143,
+     "vueltas": 2.0,
+     "capacidad_efectiva": 34.81445256076926,
+     "fraccion_origen": 0.31669036016862107,
+     "conductores_servicio": 286
+    }
+   }
+  },
+  {
+   "entrada": {
+    "ruta_id": "52001-52356",
+    "fecha": "2022-12-23",
+    "demanda": 2142.0,
     "parametros": {
      "globales.ocupacion_objetivo": 0.8,
      "globales.cuantil": 0.9,
-     "globales.viajes_por_vehiculo_dia": 2,
-     "globales.conductores_por_vehiculo": 1.5,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 6.0,
-     "por_clase.bus.capacidad_pasajeros": 40,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 3.5,
+     "por_ruta.tiempo_recorrido_h": 1.5,
+     "por_ruta.fraccion_demanda_en_origen": 1.0,
+     "por_ruta.multiplicador_ocupacion": 1.3462726918752836,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.014101172081628107,
+     "composicion_clases.BUS": 0.01804059133049361,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.0,
+     "composicion_clases.CAMPERO": 0.4634455302207745,
+     "composicion_clases.MICROBUS": 0.5044127063671038,
+     "regreso.demanda": 2115.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.9891208620421696,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.323507685095346,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0714032122924862,
+     "regreso.composicion_clases.BUS": 0.04244713634491671,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 0.40135194626297627,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.48479770509962083
     }
    },
    "salida": {
-    "despachos": 1,
-    "vehiculos": 1,
-    "conductores": 2,
+    "despachos": 148,
+    "vehiculos": 29,
+    "conductores": 95,
     "pasos": {
-     "capacidad_media": 35.2,
-     "asientos_utiles": 28.160000000000004,
-     "viajes_efectivos": 2
+     "despachos_regreso": 141,
+     "vueltas": 5.142857142857143,
+     "capacidad_efectiva": 14.546980706589826,
+     "fraccion_origen": 1.0,
+     "conductores_servicio": 74
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00001-00003",
-    "fecha": "2025-01-03",
-    "demanda": 41.6,
+    "ruta_id": "52356-52001",
+    "fecha": "2022-12-23",
+    "demanda": 2115.0,
     "parametros": {
      "globales.ocupacion_objetivo": 0.8,
      "globales.cuantil": 0.9,
-     "globales.viajes_por_vehiculo_dia": 2,
-     "globales.conductores_por_vehiculo": 1.5,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 6.0,
-     "por_clase.bus.capacidad_pasajeros": 40,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 3.5,
+     "por_ruta.tiempo_recorrido_h": 1.5,
+     "por_ruta.fraccion_demanda_en_origen": 0.9891208620421696,
+     "por_ruta.multiplicador_ocupacion": 1.323507685095346,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0714032122924862,
+     "composicion_clases.BUS": 0.04244713634491671,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.40135194626297627,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.48479770509962083,
+     "regreso.demanda": 2142.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 1.0,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.3462726918752836,
+     "regreso.composicion_clases.AUTOMOVIL": 0.014101172081628107,
+     "regreso.composicion_clases.BUS": 0.01804059133049361,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 0.0,
+     "regreso.composicion_clases.CAMPERO": 0.4634455302207745,
+     "regreso.composicion_clases.MICROBUS": 0.5044127063671038
     }
    },
    "salida": {
-    "despachos": 2,
-    "vehiculos": 1,
-    "conductores": 2,
+    "despachos": 141,
+    "vehiculos": 29,
+    "conductores": 95,
     "pasos": {
-     "capacidad_media": 35.2,
-     "asientos_utiles": 28.160000000000004,
-     "viajes_efectivos": 2
+     "despachos_regreso": 148,
+     "vueltas": 5.142857142857143,
+     "capacidad_efectiva": 14.878225428518682,
+     "fraccion_origen": 0.9891208620421696,
+     "conductores_servicio": 74
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00002-00001",
-    "fecha": "2025-01-04",
-    "demanda": 32.0,
+    "ruta_id": "11001-76001",
+    "fecha": "2022-12-23",
+    "demanda": 5720.0,
     "parametros": {
-     "globales.ocupacion_objetivo": 1.0,
-     "globales.cuantil": 0.95,
-     "globales.viajes_por_vehiculo_dia": 2,
-     "globales.conductores_por_vehiculo": 1.5,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 9.0,
-     "por_clase.bus.capacidad_pasajeros": 40,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.5,
-     "composicion_clases.buseta": 0.5
-    }
-   },
-   "salida": {
-    "despachos": 1,
-    "vehiculos": 1,
-    "conductores": 2,
-    "pasos": {
-     "capacidad_media": 32.0,
-     "asientos_utiles": 32.0,
-     "viajes_efectivos": 1
-    }
-   }
-  },
-  {
-   "entrada": {
-    "ruta_id": "00001-00003",
-    "fecha": "2025-01-11",
-    "demanda": 518.2,
-    "parametros": {
-     "globales.ocupacion_objetivo": 0.5,
-     "globales.cuantil": 0.5,
-     "globales.viajes_por_vehiculo_dia": 4.0,
-     "globales.conductores_por_vehiculo": 1.2,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 8.0,
-     "por_clase.bus.capacidad_pasajeros": 33.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
-    }
-   },
-   "salida": {
-    "despachos": 35,
-    "vehiculos": 18,
-    "conductores": 22,
-    "pasos": {
-     "capacidad_media": 30.299999999999997,
-     "asientos_utiles": 15.149999999999999,
-     "viajes_efectivos": 2
-    }
-   }
-  },
-  {
-   "entrada": {
-    "ruta_id": "00001-00002",
-    "fecha": "2025-01-07",
-    "demanda": 741.5,
-    "parametros": {
-     "globales.ocupacion_objetivo": 0.5,
-     "globales.cuantil": 0.5,
-     "globales.viajes_por_vehiculo_dia": 2.0,
-     "globales.conductores_por_vehiculo": 1.5,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 8.0,
-     "por_clase.bus.capacidad_pasajeros": 41.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
-    }
-   },
-   "salida": {
-    "despachos": 42,
-    "vehiculos": 21,
-    "conductores": 32,
-    "pasos": {
-     "capacidad_media": 35.9,
-     "asientos_utiles": 17.95,
-     "viajes_efectivos": 2
-    }
-   }
-  },
-  {
-   "entrada": {
-    "ruta_id": "00001-00003",
-    "fecha": "2025-01-24",
-    "demanda": 716.8,
-    "parametros": {
-     "globales.ocupacion_objetivo": 0.6,
+     "globales.ocupacion_objetivo": 0.61,
      "globales.cuantil": 0.9,
-     "globales.viajes_por_vehiculo_dia": 2.0,
-     "globales.conductores_por_vehiculo": 1.0,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 8.0,
-     "por_clase.bus.capacidad_pasajeros": 40.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.2,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 2,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 22,
+     "por_ruta.tiempo_recorrido_h": 10,
+     "por_ruta.fraccion_demanda_en_origen": 0.40916045984455957,
+     "por_ruta.multiplicador_ocupacion": 1.0583331307478208,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 1.0,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.0,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.0,
+     "regreso.demanda": 4185.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.48215144618161443,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.0381955901231648,
+     "regreso.composicion_clases.AUTOMOVIL": 3.006433768264085e-05,
+     "regreso.composicion_clases.BUS": 0.9999098069869521,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 6.01286753652817e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.0
     }
    },
    "salida": {
-    "despachos": 34,
-    "vehiculos": 17,
-    "conductores": 17,
+    "despachos": 91,
+    "vehiculos": 112,
+    "conductores": 637,
     "pasos": {
-     "capacidad_media": 35.2,
-     "asientos_utiles": 21.12,
-     "viajes_efectivos": 2
+     "despachos_regreso": 80,
+     "vueltas": 0.8181818181818182,
+     "capacidad_efectiva": 40.0,
+     "fraccion_origen": 0.40916045984455957,
+     "conductores_servicio": 364
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00001-00002",
-    "fecha": "2025-01-24",
-    "demanda": 1464.6,
+    "ruta_id": "11001-76001",
+    "fecha": "2022-12-23",
+    "demanda": 5720.0,
     "parametros": {
-     "globales.ocupacion_objetivo": 0.5,
-     "globales.cuantil": 0.95,
-     "globales.viajes_por_vehiculo_dia": 2.0,
-     "globales.conductores_por_vehiculo": 1.5,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 4.0,
-     "por_clase.bus.capacidad_pasajeros": 33.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 4.5,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 22,
+     "por_ruta.tiempo_recorrido_h": 10,
+     "por_ruta.fraccion_demanda_en_origen": 0.40916045984455957,
+     "por_ruta.multiplicador_ocupacion": 1.0583331307478208,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 1.0,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.0,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.0,
+     "regreso.demanda": 4185.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.48215144618161443,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.0381955901231648,
+     "regreso.composicion_clases.AUTOMOVIL": 3.006433768264085e-05,
+     "regreso.composicion_clases.BUS": 0.9999098069869521,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 6.01286753652817e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.0
     }
    },
    "salida": {
-    "despachos": 97,
-    "vehiculos": 49,
-    "conductores": 74,
+    "despachos": 91,
+    "vehiculos": 112,
+    "conductores": 700,
     "pasos": {
-     "capacidad_media": 30.299999999999997,
-     "asientos_utiles": 15.149999999999999,
-     "viajes_efectivos": 2
+     "despachos_regreso": 80,
+     "vueltas": 0.8181818181818182,
+     "capacidad_efectiva": 40.0,
+     "fraccion_origen": 0.40916045984455957,
+     "conductores_servicio": 546
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00001-00003",
-    "fecha": "2025-01-23",
-    "demanda": 468.1,
+    "ruta_id": "11001-15759",
+    "fecha": "2022-12-23",
+    "demanda": 154.54599419681455,
     "parametros": {
-     "globales.ocupacion_objetivo": 0.5,
-     "globales.cuantil": 0.75,
-     "globales.viajes_por_vehiculo_dia": 1.0,
-     "globales.conductores_por_vehiculo": 1.0,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 5.5,
-     "por_clase.bus.capacidad_pasajeros": 50.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 9,
+     "por_ruta.tiempo_recorrido_h": 4,
+     "por_ruta.fraccion_demanda_en_origen": 0.31669036016862107,
+     "por_ruta.multiplicador_ocupacion": 0.46092810166796677,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 0.7513103049812224,
+     "composicion_clases.BUSETA": 0.0033703382719106377,
+     "composicion_clases.CAMIONETA": 1.37564827424924e-05,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.24530560026412446,
+     "regreso.demanda": 0.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.4249153428231357,
+     "regreso.por_ruta.multiplicador_ocupacion": 0.639780165631985,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0,
+     "regreso.composicion_clases.BUS": 0.7930831448139081,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 4.6484241842015554e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.2068703709442499
     }
    },
    "salida": {
-    "despachos": 23,
-    "vehiculos": 23,
-    "conductores": 23,
+    "despachos": 5,
+    "vehiculos": 3,
+    "conductores": 13,
     "pasos": {
-     "capacidad_media": 42.2,
-     "asientos_utiles": 21.1,
-     "viajes_efectivos": 1
+     "despachos_regreso": 0,
+     "vueltas": 2.0,
+     "capacidad_efectiva": 34.81445256076926,
+     "fraccion_origen": 0.31669036016862107,
+     "conductores_servicio": 10
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00001-00002",
-    "fecha": "2025-01-30",
-    "demanda": 794.0,
+    "ruta_id": "11001-15759",
+    "fecha": "2022-12-23",
+    "demanda": 154.54599421226914,
     "parametros": {
-     "globales.ocupacion_objetivo": 0.9,
-     "globales.cuantil": 0.5,
-     "globales.viajes_por_vehiculo_dia": 4.0,
-     "globales.conductores_por_vehiculo": 1.2,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 6.0,
-     "por_clase.bus.capacidad_pasajeros": 44.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 9,
+     "por_ruta.tiempo_recorrido_h": 4,
+     "por_ruta.fraccion_demanda_en_origen": 0.31669036016862107,
+     "por_ruta.multiplicador_ocupacion": 0.46092810166796677,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 0.7513103049812224,
+     "composicion_clases.BUSETA": 0.0033703382719106377,
+     "composicion_clases.CAMIONETA": 1.37564827424924e-05,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.24530560026412446,
+     "regreso.demanda": 0.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.4249153428231357,
+     "regreso.por_ruta.multiplicador_ocupacion": 0.639780165631985,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0,
+     "regreso.composicion_clases.BUS": 0.7930831448139081,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 4.6484241842015554e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.2068703709442499
     }
    },
    "salida": {
-    "despachos": 24,
-    "vehiculos": 12,
-    "conductores": 15,
+    "despachos": 5,
+    "vehiculos": 3,
+    "conductores": 13,
     "pasos": {
-     "capacidad_media": 38.0,
-     "asientos_utiles": 34.2,
-     "viajes_efectivos": 2
+     "despachos_regreso": 0,
+     "vueltas": 2.0,
+     "capacidad_efectiva": 34.81445256076926,
+     "fraccion_origen": 0.31669036016862107,
+     "conductores_servicio": 10
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00001-00003",
-    "fecha": "2025-01-12",
-    "demanda": 783.9,
+    "ruta_id": "11001-15759",
+    "fecha": "2022-12-23",
+    "demanda": 154.54614874280873,
     "parametros": {
-     "globales.ocupacion_objetivo": 0.8,
-     "globales.cuantil": 0.95,
-     "globales.viajes_por_vehiculo_dia": 3.0,
-     "globales.conductores_por_vehiculo": 1.2,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 12.0,
-     "por_clase.bus.capacidad_pasajeros": 45.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.7,
-     "composicion_clases.buseta": 0.3
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 9,
+     "por_ruta.tiempo_recorrido_h": 4,
+     "por_ruta.fraccion_demanda_en_origen": 0.31669036016862107,
+     "por_ruta.multiplicador_ocupacion": 0.46092810166796677,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 0.7513103049812224,
+     "composicion_clases.BUSETA": 0.0033703382719106377,
+     "composicion_clases.CAMIONETA": 1.37564827424924e-05,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.24530560026412446,
+     "regreso.demanda": 0.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.4249153428231357,
+     "regreso.por_ruta.multiplicador_ocupacion": 0.639780165631985,
+     "regreso.composicion_clases.AUTOMOVIL": 0.0,
+     "regreso.composicion_clases.BUS": 0.7930831448139081,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 4.6484241842015554e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.2068703709442499
     }
    },
    "salida": {
-    "despachos": 26,
-    "vehiculos": 26,
-    "conductores": 32,
+    "despachos": 6,
+    "vehiculos": 3,
+    "conductores": 16,
     "pasos": {
-     "capacidad_media": 38.699999999999996,
-     "asientos_utiles": 30.959999999999997,
-     "viajes_efectivos": 1
+     "despachos_regreso": 0,
+     "vueltas": 2.0,
+     "capacidad_efectiva": 34.81445256076926,
+     "fraccion_origen": 0.31669036016862107,
+     "conductores_servicio": 12
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00002-00001",
-    "fecha": "2025-01-09",
-    "demanda": 754.2,
+    "ruta_id": "11001-76001",
+    "fecha": "2022-12-23",
+    "demanda": 568.0166543964541,
     "parametros": {
-     "globales.ocupacion_objetivo": 1.0,
-     "globales.cuantil": 0.75,
-     "globales.viajes_por_vehiculo_dia": 4.0,
-     "globales.conductores_por_vehiculo": 1.5,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 4.0,
-     "por_clase.bus.capacidad_pasajeros": 40.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.5,
-     "composicion_clases.buseta": 0.5
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 22,
+     "por_ruta.tiempo_recorrido_h": 10,
+     "por_ruta.fraccion_demanda_en_origen": 0.40916045984455957,
+     "por_ruta.multiplicador_ocupacion": 1.0583331307478208,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 1.0,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.0,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.0,
+     "regreso.demanda": 0.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.48215144618161443,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.0381955901231648,
+     "regreso.composicion_clases.AUTOMOVIL": 3.006433768264085e-05,
+     "regreso.composicion_clases.BUS": 0.9999098069869521,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 6.01286753652817e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.0
     }
    },
    "salida": {
-    "despachos": 24,
-    "vehiculos": 6,
-    "conductores": 9,
+    "despachos": 9,
+    "vehiculos": 11,
+    "conductores": 47,
     "pasos": {
-     "capacidad_media": 32.0,
-     "asientos_utiles": 32.0,
-     "viajes_efectivos": 4
+     "despachos_regreso": 0,
+     "vueltas": 0.8181818181818182,
+     "capacidad_efectiva": 40.0,
+     "fraccion_origen": 0.40916045984455957,
+     "conductores_servicio": 36
     }
    }
   },
   {
    "entrada": {
-    "ruta_id": "00003-00001",
-    "fecha": "2025-01-21",
-    "demanda": 374.2,
+    "ruta_id": "11001-76001",
+    "fecha": "2022-12-23",
+    "demanda": 568.0166544532558,
     "parametros": {
-     "globales.ocupacion_objetivo": 0.6,
-     "globales.cuantil": 0.75,
-     "globales.viajes_por_vehiculo_dia": 3.0,
-     "globales.conductores_por_vehiculo": 1.2,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 6.0,
-     "por_clase.bus.capacidad_pasajeros": 52.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.5,
-     "composicion_clases.buseta": 0.5
+     "globales.ocupacion_objetivo": 0.61,
+     "globales.cuantil": 0.9,
+     "globales.horas_operacion_h": 18,
+     "globales.jornada_efectiva_h": 7,
+     "globales.jornada_max_diaria_h": 8,
+     "globales.jornada_max_semanal_h": 42,
+     "globales.ausentismo": 0.09,
+     "globales.umbral_segundo_conductor_h": 8,
+     "globales.dias_descanso_semana": 1,
+     "globales.costo_pasajero_sin_atender": 1.0,
+     "globales.costo_vehiculo_dia_sobrante": 1.0,
+     "por_ruta.tiempo_ciclo_h": 22,
+     "por_ruta.tiempo_recorrido_h": 10,
+     "por_ruta.fraccion_demanda_en_origen": 0.40916045984455957,
+     "por_ruta.multiplicador_ocupacion": 1.0583331307478208,
+     "por_clase.AUTOMOVIL.capacidad_pasajeros": 5,
+     "por_clase.BUS.capacidad_pasajeros": 40,
+     "por_clase.BUSETA.capacidad_pasajeros": 30,
+     "por_clase.CAMIONETA.capacidad_pasajeros": 9,
+     "por_clase.CAMPERO.capacidad_pasajeros": 9,
+     "por_clase.MICROBUS.capacidad_pasajeros": 19,
+     "composicion_clases.AUTOMOVIL": 0.0,
+     "composicion_clases.BUS": 1.0,
+     "composicion_clases.BUSETA": 0.0,
+     "composicion_clases.CAMIONETA": 0.0,
+     "composicion_clases.CAMPERO": 0.0,
+     "composicion_clases.MICROBUS": 0.0,
+     "regreso.demanda": 0.0,
+     "regreso.por_ruta.fraccion_demanda_en_origen": 0.48215144618161443,
+     "regreso.por_ruta.multiplicador_ocupacion": 1.0381955901231648,
+     "regreso.composicion_clases.AUTOMOVIL": 3.006433768264085e-05,
+     "regreso.composicion_clases.BUS": 0.9999098069869521,
+     "regreso.composicion_clases.BUSETA": 0.0,
+     "regreso.composicion_clases.CAMIONETA": 6.01286753652817e-05,
+     "regreso.composicion_clases.CAMPERO": 0.0,
+     "regreso.composicion_clases.MICROBUS": 0.0
     }
    },
    "salida": {
-    "despachos": 17,
-    "vehiculos": 9,
-    "conductores": 11,
+    "despachos": 9,
+    "vehiculos": 11,
+    "conductores": 47,
     "pasos": {
-     "capacidad_media": 38.0,
-     "asientos_utiles": 22.8,
-     "viajes_efectivos": 2
-    }
-   }
-  },
-  {
-   "entrada": {
-    "ruta_id": "00002-00001",
-    "fecha": "2025-01-18",
-    "demanda": 841.5,
-    "parametros": {
-     "globales.ocupacion_objetivo": 1.0,
-     "globales.cuantil": 0.5,
-     "globales.viajes_por_vehiculo_dia": 1.0,
-     "globales.conductores_por_vehiculo": 1.5,
-     "globales.horas_operacion_dia": 16,
-     "por_ruta.tiempo_ciclo_h": 12.0,
-     "por_clase.bus.capacidad_pasajeros": 38.0,
-     "por_clase.buseta.capacidad_pasajeros": 24,
-     "composicion_clases.bus": 0.5,
-     "composicion_clases.buseta": 0.5
-    }
-   },
-   "salida": {
-    "despachos": 28,
-    "vehiculos": 28,
-    "conductores": 42,
-    "pasos": {
-     "capacidad_media": 31.0,
-     "asientos_utiles": 31.0,
-     "viajes_efectivos": 1
+     "despachos_regreso": 0,
+     "vueltas": 0.8181818181818182,
+     "capacidad_efectiva": 40.0,
+     "fraccion_origen": 0.40916045984455957,
+     "conductores_servicio": 36
     }
    }
   }

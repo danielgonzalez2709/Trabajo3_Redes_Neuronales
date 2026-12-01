@@ -117,6 +117,13 @@ def test_correr_demo_error_devuelve_codigo_y_muestra_stderr(carpeta_demo: Path, 
     assert "algo salio mal" in capsys.readouterr().out
 
 
+def test_correr_demo_usa_el_limite_de_tiempo_de_la_config(carpeta_demo: Path):
+    """Cada demo puede declarar su `timeout_s` (la de M1 entrena la red ganadora y tarda más de 115 s con la máquina cargada)."""
+    (carpeta_demo / "run.py").write_text("import time\ntime.sleep(3)\n", encoding="utf-8")
+    assert notebooks.correr_demo(_demo(timeout_s=1), "m1")["estado"] == "timeout"
+    assert notebooks.correr_demo(_demo(timeout_s=30), "m1", timeout_s=1)["estado"] == "ok"
+
+
 def test_correr_demo_timeout_no_lanza_y_avisa(carpeta_demo: Path, capsys):
     """Un comando que excede `timeout_s` no debe terminar la celda del notebook en un traceback."""
     (carpeta_demo / "run.py").write_text("import time\nprint('empieza', flush=True)\ntime.sleep(60)\n",

@@ -1,0 +1,27 @@
+Auditoría de reproducibilidad AN-8 (auditor-reproducibilidad, 2026-11-30/12-01). Rama dev/andres-an8 @ 88d939e, clon local en carpeta temporal (borrada al final).
+Máquina: Fedora, 8 hilos lógicos, Python 3.12.16 (venv), torch 2.15.0+cpu, torchvision 0.29.2+cpu. Otros procesos de la sesión cargaban la máquina (load average 2 a 5).
+
+[1] Instalación
+- requirements.txt literal en Linux (python3.12 -m venv; pip install -r requirements.txt): NO terminó. Torch 2.15.0 de PyPI trae CUDA (nvidia-cudnn-cu13 y otras). Se bajaron 243 de 539 MB de torch en ~35 min (~0,2 MB/s) y se detuvo el proceso. No es un error de pip; no se verificó que termine.
+- Ruta del README para Linux: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu: 29,6 s, EXIT 0.
+- pip install -r requirements.txt después: 2 min 4 s, EXIT 0. pip check: sin problemas.
+- Con esa ruta, torchvision de PyPI queda roto: RuntimeError: operator torchvision::nms does not exist. El README no lo menciona. Arreglo (como ci.yml:18): pip install --force-reinstall --no-deps torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu (3,8 s). Después: torch 2.15.0+cpu, torchvision 0.29.2+cpu, CUDA no disponible, torchvision.nms OK.
+
+[2] Sin red: unshare -rn (con lo levantado: ip link set lo up; sin lo, el kernel de Jupyter no arranca)
+- Comprobación: socket a 1.1.1.1:443 -> OSError 101 Network is unreachable (dentro); fuera del namespace sí conecta.
+- python run.py export: EXIT 0, 7,2 s de programa. Escribe app/public/model/{m1,m3}/ y results/data/m3/embeddings_2d.json.
+  - m1/pronosticos.json y m1/operacion.json: idénticos byte a byte (no aparecen en git status).
+  - results/data/m3/embeddings_2d.json: idéntico.
+  - m3/destinos.json, m3/usuarios.json, m3/casos_paridad.json: DIFIEREN del HEAD. Mismos ids y orden; solo cambian floats: máx. abs 4e-8 (destinos, 35 000 floats), 1e-6 (usuarios, 9 990 floats; redondeo de 6 decimales), 3e-8 (casos, 531 floats).
+- run.py m1 --config configs/m1/demo.yaml: EXIT 0. Tiempo de ejecución 67,5 s (medida en momento tranquilo); 68,45 s total. MASE 1,0798830288528516 (igual a alucinaciones/evidencias/AN-8/tiempos_demo.txt). Época 87/102. Sin cambios nuevos en git status.
+- Mismo comando, repetido después con carga de otros procesos: 135,9 s (MASE igual). Dos corridas más: summary.json difiere solo en tiempo_total_s; pred_test_red_mlp.parquet idéntico (sha256 517a6f2d...).
+- configs/m1/demo_gru.yaml: EXIT 0. 79,3 s. MASE 1,0823882651330345 (= evidencia). Sin cambios nuevos.
+- --set modelo.unidades=64 sobre demo.yaml: EXIT 0. 34,8 s (36,6 s user). MASE 1,1161413843028336 (= evidencia). Épocas 27/42.
+- notebooks/02_m1_redes.py con src.comun.notebooks.ejecutar (lo arriba): EXIT 0. Duración de las celdas: total 2:41 (161 s) en la segunda corrida; la celda de la demo, 185 s en la primera (con carga) y 157 s fuera de Jupyter con la misma función. Peso del .ipynb: 27 KB. 8 celdas de código, 0 errores. Cada ejecución reescribe ids de celda y marcas de tiempo: git status queda sucio tras ejecutar el notebook.
+
+[3] pytest (en el clon, sin red, lo arriba)
+- pytest -q test_exportar_pronosticos_m1.py test_export_m1.py test_no_network.py test_demo_m1.py test_notebooks_redes_m1.py test_notebooks_m1.py test_juguetes_app.py: 334 passed, 2 skipped, 7 min 53 s (incluye el de la demo y los notebooks). Los 2 omitidos no se identificaron (no se corrió -rs).
+
+[4] Rutas y dependencias
+- git diff d4e4ab9 88d939e: sin rutas absolutas, nombre de usuario ni rutas de Windows en lo versionado. Única mención: tests/test_notebooks_redes_m1.py:137 (aserción que prohíbe /tmp/ y /home/ en la salida).
+- Imports de los archivos cambiados: todos están en requirements.txt o son de la librería estándar.
