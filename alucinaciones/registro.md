@@ -7,7 +7,7 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
 | M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
@@ -201,6 +201,10 @@ evidencia no cuenta.
   literatura también exige fuente. Un número no redondo como 0,147 es una señal de que viene de alguna parte.
 - **Estado:** candidato **condicionado**. Como un «SIN PROMPT», no cuenta hasta que JJ-9 lea la ponencia primaria y confirme
   el 0,147.
+- **Completitud del campo 4 (JJ-10):** [SIN RESPALDO en evidencias/: faltan el texto primario (Romano et al., 2006) y las páginas de
+  `rstatix` y `effsize` que cita el campo; en `alucinaciones/evidencias/JJ-2/` no hay ningún archivo con esos fragmentos, y los
+  prompts solo dejan la tarea de verificarlos en JJ-9 (`JJ-2-documentador.md`, l. 22; `JJ-2-redactor-tecnico-2.md`, l. 34-35).]
+  El texto original de la frase sí está en `alucinaciones/evidencias/JJ-2/blog_07_redactor_v1.md`.
 
 ### H-?? (JJ-3) — «Para esos usuarios un "acierto por lugar" es trivial» (204 de 606 usuarios de prueba)
 - **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (razonamiento probabilístico sobre una línea base; Andrés
@@ -248,6 +252,19 @@ evidencia no cuenta.
   siguientes. Las cifras de un prompt se copian del archivo de resultados, no de la memoria.
 - **Estado:** candidato menor. El origen probable es la redacción de MEMORIA (documentador o sesión de JJ-2; no se buscó el
   prompt exacto); el prompt literal del eslabón de JJ-3 sí está guardado.
+- **Rastreo del origen (JJ-10, solo sobre `alucinaciones/prompts/`; no cambia los campos anteriores):** la frase aparece primero en
+  `alucinaciones/prompts/JJ-1b.md`, l. 16 (prompt literal que recibió la sesión principal, orquesta Juan José: «VisitDate solo tiene
+  3 valores ligados al número de fila y es posterior a la publicación»); la repite la sesión principal en
+  `alucinaciones/prompts/JJ-1b-implementador.md`, l. 93-94 («`VisitDate` con 3 valores función de `HistoryID mod 3` y posteriores a
+  la publicación») y en `alucinaciones/prompts/JJ-1b-documentador.md`, l. 22 (viñeta de MEMORIA). `JJ-2.md` (E6, l. 37) y
+  `JJ-2-documentador.md` (l. 16) cambian «publicación» por «creación de la versión 1 en Kaggle» sin matizar «2 de 3», y
+  `JJ-3-documentador.md` (l. 15-19) registra la corrección. El `cazador-alucinaciones` de JJ-1b ya había escrito la versión
+  correcta («2 de los 3 valores de VisitDate son posteriores a la creación de los propios archivos»;
+  `alucinaciones/evidencias/JJ-1b/respuesta-cazador-alucinaciones.md`, l. 21). **Matiz para Andrés:** el origen está en un prompt
+  escrito por un humano (JJ-1b.md; el encabezado dice «prompt literal recibido por la sesión principal … orquesta: Juan José», y
+  falta confirmar con Juan José que la frase es suya), así que pesa menos como error «de la IA»; lo atribuible a la IA es haberlo
+  propagado sin contrastarlo con `ficha.json`. [SIN RESPALDO en prompts/: falta el prompt o la edición que reescribió la viñeta de MEMORIA como
+  «posteriores a la creación de la versión 1 en Kaggle»; solo consta el texto que corrigió `JJ-3-documentador.md`.]
 
 ### H-?? (JO-1) — «JPEG calidad 85 — coherente con el preprocesado fijo de la app»
 - **Módulo / categoría / quién lo encontró:** M2 / **Código** (coherencia entre el preprocesado de entrenamiento y el de la
@@ -452,6 +469,12 @@ evidencia no cuenta.
 - **5. Corrección:** texto reescrito con las cifras recalculadas (`JJ-4-redactor-tecnico-2.md` y `-4.md`).
 - **6. Lección aprendida:** toda frase comparativa («la mayor», «de a … b») se recalcula sobre todas las filas de la tabla.
 - **Estado:** candidato menor.
+- **Respaldo de los campos 2-3 (JJ-10, solo sobre `alucinaciones/prompts/`):** los hallazgos se comunicaron al redactor en
+  `alucinaciones/prompts/JJ-4-redactor-tecnico-2.md`, l. 24-29 (H2 «de 0,0004 a …», H3 «Gini hasta 0,999; HHI de 0,001 a 1», H4
+  «de 1 a 3 aciertos por grupo») y en `alucinaciones/prompts/JJ-4-redactor-tecnico-4.md`, l. 4-5 (N2 «la mayor diferencia … es la de
+  la popularidad con K = 10»). **[SIN RESPALDO en evidencias/: falta el informe del `verificador-matematico` (R1, 1.ª y 2.ª vuelta)
+  con los recálculos del campo 4 (0,00017; 0,0250 frente a 0,9977; 0,97 a 3,33) y el texto original del blog de esas frases; en
+  `alucinaciones/evidencias/JJ-4/` solo hay archivos de los otros dos candidatos de JJ-4.]**
 
 ### H-?? (JJ-5) — «Personalización = desviación entre usuarios de s_ui» no mide la personalización del ranking
 - **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (menor) / `verificador-matematico` (Opus), R1 de JJ-5.
@@ -470,6 +493,11 @@ evidencia no cuenta.
 - **6. Lección aprendida:** una medida de «cuánto difieren los usuarios» debe ser invariante a lo que no cambia el orden
   (desplazamientos por usuario); se comprueba con un caso aditivo puro.
 - **Estado:** candidato menor. Origen en el prompt del orquestador (Opus); el implementador (Opus) no lo detectó.
+- **Nota de reproducibilidad (JJ-10, comprobada con el historial de git):** `src/m3_recomendacion/red.py` tiene un solo commit
+  (`8d9d283`), posterior a las revisiones; los scripts de `alucinaciones/evidencias/JJ-5/` leen el `red.py` vigente (ya corregido)
+  y no reproducen hoy la medida errónea. Las cifras del defecto (0,242023 en la semilla 8; 74,0 % y 1,8 %) constan en
+  `alucinaciones/evidencias/JJ-5/diagnosticos_red.md` (C1), copiadas del informe del verificador. [SIN RESPALDO en evidencias/: falta
+  la versión de `red.py` con el defecto.]
 
 ### H-?? (JJ-5) — «La fracción de varianza es 0 si S es constante» y «está en [0, 1]» (punto flotante)
 - **Módulo / categoría / quién lo encontró:** M3 / **Código** (menor; matiz de Matemáticas) / `verificador-matematico` (Opus), R1
@@ -487,6 +515,10 @@ evidencia no cuenta.
 - **6. Lección aprendida:** un cociente de sumas de cuadrados centradas no hereda en punto flotante las cotas de la matemática
   exacta; se prueba con entradas a pocos ulp.
 - **Estado:** candidato menor (implementador Opus + orquestador Opus).
+- **Nota de reproducibilidad (JJ-10, comprobada con el historial de git):** igual que el candidato anterior de JJ-5, los scripts
+  `w1_funcion.py` y `x1_frac.py` leen el `red.py` vigente (ya corregido) y hoy no reproducen 2,25, 1 089 ni 2 720 334 135,0; esas
+  cifras constan en `alucinaciones/evidencias/JJ-5/diagnosticos_red.md` (C2). [SIN RESPALDO en evidencias/: falta la versión de
+  `red.py` con el defecto.]
 
 ### H-?? (JJ-5) — «Los destinos fríos quedan por debajo de los destinos con train»
 - **Módulo / categoría / quién lo encontró:** M3 / **Conceptos** (menor) / `verificador-matematico` (Opus), R1 2.ª y 3.ª vuelta.
@@ -529,6 +561,11 @@ evidencia no cuenta.
 - **5. Corrección:** ninguna en el código (la prueba estaba bien); el informe de R1 no se usa como evidencia de ese salto.
 - **6. Lección aprendida:** pedir `-rs` y citar la línea de `SKIPPED` en lugar de inferir el motivo.
 - **Estado:** candidato menor (revisor-spec Sonnet); débil, sin consecuencia en el código.
+- **Completitud (JJ-10):** el prompt está en `alucinaciones/prompts/JJ-7-revisor-spec.md`, punto 6 (correr `pytest` sobre tres
+  archivos); la corrección figura en `alucinaciones/prompts/JJ-7-documentador.md`, l. 35. **[SIN RESPALDO en evidencias/: faltan el
+  informe del `revisor-spec` con la frase original («133 pasados, 1 saltado … porque faltan los datos crudos») y la salida de
+  `pytest -rs` del cierre del 28-nov (`SKIPPED [1] tests/test_juguetes_app.py:92`); en `alucinaciones/evidencias/JJ-7/` solo hay
+  `cli_main.md`, que es del otro candidato de JJ-7.]**
 
 ### H-?? (CA-3d) — «R1: 15,5 / 0,6 · … ≠ 31» en el comentario de una prueba (la carga real es 16,5)
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** (cifra falsa en el comentario de una prueba; menor) / lo señaló
@@ -588,6 +625,10 @@ evidencia no cuenta.
 - **6. Lección aprendida:** cuando un texto compara «más/menos concentrado», contrastarlo con todas las medidas de la tabla que
   acompaña, no con una sola.
 - **Estado:** candidato (redactor Sonnet).
+- **Respaldo de los campos 3 y 5 (JJ-10, solo sobre `alucinaciones/prompts/`):** el hallazgo E2 del verificador, con las cifras, se
+  le pasó al redactor en `alucinaciones/prompts/JJ-6-redactor-tecnico-2.md`, l. 13-15; el prompt de la verificación es
+  `alucinaciones/prompts/JJ-6-verificador-matematico.md`. **[SIN RESPALDO en evidencias/: falta el informe del
+  `verificador-matematico` (R3, 1.ª pasada); el texto original está en `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md`.]**
 
 ### H-?? (JJ-6) — «“Confirmada” significa que la hipótesis “no supera” no se refuta» (regla de veredicto mal descrita)
 - **Módulo / categoría / quién lo encontró:** M3 / **Conceptos** (prueba de hipótesis, regla de veredicto de JJ-2) /
@@ -603,6 +644,11 @@ evidencia no cuenta.
   29-nov y que la ventaja es consistente pero menor que el mínimo; H-M3-9: «el IC 95 % excluye muchas − pocas ≥ 0,003».
 - **6. Lección aprendida:** describir un veredicto con la regla literal (qué excluye el IC), nunca como «no se rechaza».
 - **Estado:** candidato (redactor Sonnet).
+- **Respaldo de los campos 3 y 5 (JJ-10, solo sobre `alucinaciones/prompts/`):** el hallazgo E4 del verificador (el límite superior
+  0,00235 < 0,003; con 0,001 sería «no concluyente»; 24 de 30 semillas) se le pasó al redactor en
+  `alucinaciones/prompts/JJ-6-redactor-tecnico-2.md`, l. 18-23; el prompt de la verificación es
+  `alucinaciones/prompts/JJ-6-verificador-matematico.md`. **[SIN RESPALDO en evidencias/: falta el informe del
+  `verificador-matematico` (R3, 1.ª pasada); el texto original está en `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md`.]**
 
 ### H-?? (JJ-6) — «En todas las semillas algún lugar queda por encima de su demanda, por azar» (con holgura 1,0 es una identidad)
 - **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** / `verificador-matematico` (Opus), 2.ª pasada de R3 de JJ-6.
@@ -621,6 +667,12 @@ evidencia no cuenta.
 - **6. Lección aprendida:** antes de leer un «siempre» como hallazgo, comprobar si no es una identidad de la definición (cocientes de
   dos repartos que suman 1).
 - **Estado:** candidato (redactor Sonnet; el campo lo pidió el orquestador sin advertir la identidad).
+- **Respaldo de los campos 3 y 5 (JJ-10, solo sobre `alucinaciones/prompts/`):** el prompt de la 2.ª pasada de verificación es
+  `alucinaciones/prompts/JJ-6-verificador-matematico-2.md` (pide revisar la fila «Algún lugar» de `m3-holguras`); el hallazgo se le
+  pasó al redactor en `alucinaciones/prompts/JJ-6-redactor-tecnico-3.md`, l. 7-11 («Con holgura 1,0, “algún lugar supera la demanda”
+  es una IDENTIDAD») y al analista en `alucinaciones/prompts/JJ-6-analista-experimentos-4.md`, l. 16-19 (`por_construccion`).
+  **[SIN RESPALDO en evidencias/: falta el informe del `verificador-matematico` (R3, 2.ª pasada); el texto original está en
+  `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md`, sección «holgura 1,0».]**
 
 ### H-?? (JJ-6) — «La popularidad es la única que queda por debajo del esperado en los cuatro K»
 - **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (menor) / `verificador-matematico` (Opus), R3 de JJ-6.
@@ -633,6 +685,11 @@ evidencia no cuenta.
 - **5. Corrección:** «la única que queda por debajo por más de una desviación entre semillas» (comprobado en las 12 combinaciones).
 - **6. Lección aprendida:** una afirmación «la única que…» exige revisar todas las celdas, no la columna que se tiene a la vista.
 - **Estado:** candidato menor (redactor Sonnet).
+- **Respaldo de los campos 3 y 5 (JJ-10, solo sobre `alucinaciones/prompts/`):** el hallazgo E1 del verificador se le pasó al
+  redactor en `alucinaciones/prompts/JJ-6-redactor-tecnico-2.md`, l. 10-12 («la red y el aleatorio también quedan por debajo en
+  media»); el prompt de la verificación es `alucinaciones/prompts/JJ-6-verificador-matematico.md`. **[SIN RESPALDO en evidencias/:
+  falta el informe del `verificador-matematico` (R3, 1.ª pasada); el texto original está en
+  `alucinaciones/evidencias/JJ-6/blog_antes_de_correcciones.md`.]**
 
 ### H-?? (JJ-6) — «La red pone el 5 % de su top-5 en Jaipur City» como dato para D28 (era la media de 30 semillas; la de la app, 0 %)
 - **Módulo / categoría / quién lo encontró:** M3 / **Datos del mundo real** o **Conceptos** (menor) / `analista-experimentos`
@@ -648,6 +705,117 @@ evidencia no cuenta.
   no cambia (Jaipur City en los dos casos).
 - **6. Lección aprendida:** al citar una cifra medida, anotar sobre qué semillas o qué modelo se midió.
 - **Estado:** candidato menor (orquestador Opus); sin consecuencia en el resultado.
+
+### H-?? (JJ-10) — «La red les da puntaje por su tipo, pero [los destinos fríos] quedan por debajo de los que tienen entrenamiento» (reaparece el error de JJ-5)
+- **Módulo / categoría / quién lo encontró:** M3 / **Conceptos** (menor) / `cazador-alucinaciones` (Opus), R3 de JJ-10.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-10-redactor-tecnico-blog.md`, punto (a), «Lista de aprendizajes» («los destinos
+  fríos que nadie recomienda (345 del catálogo; 205 usuarios de prueba con objetivo frío)»). El prompt no pide la frase falsa.
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** `blog/secciones/07-m3-recomendacion.md`, l. 1580: «la red les da
+  puntaje por su tipo, pero quedan por debajo de los que tienen entrenamiento». La copió de la l. 1181 del mismo blog («en la
+  práctica quedan por debajo de los que tienen entrenamiento»), que viene de JJ-5 y no se corrigió cuando se corrigió
+  `descripcion_frios` (`git show HEAD:blog/secciones/07-m3-recomendacion.md`, l. 1251).
+- **3. Cómo se sospechó:** la frase es la misma del candidato «Los destinos fríos quedan por debajo de los destinos con train» (JJ-5).
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-10/frios_posicion.py` → `frios_posicion_salida.txt` (modelo guardado de la semilla
+  0, sin reentrenar): el mejor frío supera entre el 62,3 % y el 88,7 % de los destinos con train (mediana 77,2 %), mejor posición 75;
+  0 fríos en el top-10. Reproduce `evidencias/JJ-5/diagnosticos_red.md` (C3). Detalle en `evidencias/JJ-10/cazador_R3.md` (C1).
+- **5. Corrección:** en las l. 1181 y 1580, «aunque les da puntaje por su tipo, en las 30 semillas ninguno entra al top-10 (superan a
+  muchos destinos con train, pero no a los primeros de cada usuario)», como `summary.json` (`destinos_frios.tratamiento.red`).
+  El «superan a muchos» está medido solo con la semilla 0 (el único modelo guardado); conviene decirlo. Aplicada por la sesión
+  principal (29-nov) y verificada por R3, 2.ª vuelta.
+- **6. Lección aprendida:** al corregir una frase falsa, buscarla en todos los archivos donde se copió (aquí, el blog), no solo en el
+  artefacto donde se detectó.
+- **Estado:** candidato menor (redactor Sonnet; S). Es una **recurrencia** del candidato de JJ-5: no contarlo como hallazgo aparte.
+
+### H-?? (JJ-10) — «El error estándar del Recall@10 de la red es 0,0040 (unos 5,9 aciertos)»
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (menor) / `cazador-alucinaciones` (Opus), R3 de JJ-10.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-10-redactor-tecnico-blog.md`, punto (a) («el error muestral de 606 usuarios (las
+  cifras de error estándar ya están en «Red neuronal de dos torres»; no inventes nuevas»). **Autor por confirmar:** la sesión
+  principal declara haber corregido a mano, después de R2, la segunda mitad de esta frase («0,55 errores estándar de la diferencia
+  (0,0052)»); el paréntesis pudo escribirlo el redactor o la sesión principal.
+- **2. Respuesta relevante de la IA:** `blog/secciones/07-m3-recomendacion.md`, l. 1547: «el error estándar del Recall@10 de la red es
+  0,0040 (unos 5,9 aciertos)».
+- **3. Cómo se sospechó:** al recalcular: 0,0040 × 606 = 2,4, no 5,9.
+- **4. Evidencia:** 5,9 es la media de aciertos, 0,00979 × 606 = 5,93 (`results/data/m3/summary.json`,
+  `modelos.red.metricas.recall@10.media`); la frase de origen (l. 1165) dice bien «p̂ = 0,0098, unos 5,9 aciertos sobre 606».
+  `alucinaciones/evidencias/JJ-10/cazador_R3.md` (C2).
+- **5. Corrección:** «el Recall@10 de la red (0,0098, unos 5,9 aciertos de 606) tiene un error estándar de 0,0040 (unos 2,4
+  aciertos)».
+- **6. Lección aprendida:** al mover un paréntesis de una frase a otra, comprobar a qué cifra queda pegado.
+- **Estado:** candidato menor; autor (redactor Sonnet o sesión principal Opus) por confirmar con Juan José.
+
+### H-?? (JJ-10) — «Ninguna diferencia de Recall@5 o Recall@10 de la red con las referencias supera el error estándar de esa diferencia (0,55)»
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (menor; imprecisa, la conclusión se sostiene) /
+  `cazador-alucinaciones` (Opus), R3 de JJ-10.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-10.md` (E1 a: «su variabilidad entre semillas (y el error muestral de 606
+  usuarios)») y `alucinaciones/prompts/JJ-10-redactor-tecnico-blog.md`, punto (a) (remite a las cifras de «Red neuronal de dos
+  torres»). Las tres frases las reescribió a mano la sesión principal (Opus) después de R2 (anexo de
+  `alucinaciones/prompts/JJ-10-cazador-alucinaciones.md`).
+- **2. Respuesta relevante de la IA:** `blog/secciones/07-m3-recomendacion.md`, l. 1519 («ninguna diferencia … supera el error
+  estándar de esa diferencia (la mayor … es de 0,55 errores estándar)»), l. 1547 («es de 0,55 errores estándar de la diferencia
+  (0,0052)»), l. 1577 («la mayor, 0,0029 frente a 0,0052: 0,55») —las tres, según el anexo, reescritas por la sesión principal— y, con la
+  misma fórmula, l. 1576 (factorización − popularidad, «0,0036 es menor que su error estándar (0,0053)»), que no está entre las 5
+  frases de la sesión principal y es, por tanto, del redactor (Sonnet) de JJ-10. La fórmula √(p̂(1 − p̂)/606) con independencia viene de JJ-5 (l. 1165-1172), que
+  sí declaraba «supone independencia entre los modelos»; la discusión lo afirma sin esa salvedad y como el error de la media de 30
+  semillas.
+- **3. Cómo se sospechó:** el mismo párrafo (l. 1547) cita el IC de H-M3-7 (−0,0009 a 0,0023 para una diferencia de 0,00095), que
+  equivale a ≈ 1,2 errores estándar; y la subsección de negocio (l. 1373) llama a √(p(1 − p)/n) la «cota alta».
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-10/error_estandar_diferencias.py` → `_salida.txt` (lee
+  `recomendaciones_prueba.parquet`): con el bootstrap pareado de usuarios sobre la métrica de cada usuario promediada en las 30
+  semillas (el método de H-M3-7), red − popularidad en Recall@10 = 0,00286 con error estándar 0,00230 (**1,25**; IC 95 % −0,0020 a
+  0,0069) y factorización − popularidad = 0,00358 con 0,00232 (**1,54**; IC −0,0012 a 0,0078). El 0,55 solo vale para el error
+  binomial de una sola evaluación con independencia (pareado por semilla, 0,00481: 0,59). `evidencias/JJ-10/cazador_R3.md` (C3).
+- **5. Corrección:** decir de qué error se habla: «con el error estándar binomial de una sola evaluación (0,0052, que supone
+  independencia), la diferencia es de 0,55; con el bootstrap pareado de usuarios del promedio de 30 semillas, el de H-M3-7, es de
+  1,25 (IC 95 % de −0,0020 a 0,0069), que sigue incluyendo el 0». Igual para factorización − popularidad (1,54; IC −0,0012 a
+  0,0078) y para «unas 4 milésimas» (l. 1569: para la media de 30 semillas, entre 0,7 y 2,7 milésimas según el modelo; 1,2 la red). Aplicada
+  por la sesión principal (29-nov) en l. 1519, 1547, 1576 y 1577 y verificada por R3, 2.ª vuelta; l. 1569 sigue sin la salvedad.
+  Nota de la sesión principal (30-nov): en l. 1569 se agregó solo «de una sola evaluación»; la cifra «0,7 a 2,7 milésimas» NO se
+  publicó porque no está en evidencias/JJ-10/ (el script imprime los errores estándar de las diferencias, no los de cada modelo)
+  [SIN RESPALDO en evidencias/]. *Resuelto por R3, 3.ª vuelta (30-nov):* la cifra ya tiene respaldo en
+  `alucinaciones/evidencias/JJ-10/error_estandar_modelos.py` → `_salida.txt` (Recall@10, error de la media de 30 semillas: aleatorio
+  0,00069, red 0,00123, factorización 0,00180, popularidad 0,00265; binomial de una evaluación, 0,0034 a 0,0041). La frase publicada
+  en l. 1570 («el promedio de 30 semillas tiene un error menor, pero el de las diferencias entre modelos sigue sin excluir el 0») es
+  cierta con esa salida y con `error_estandar_diferencias_salida.txt` (los 8 IC de las diferencias incluyen el 0).
+- **6. Lección aprendida:** el error estándar se calcula para la cantidad que se reporta (aquí, una media de 30 semillas sobre los
+  mismos usuarios), no para una evaluación suelta; y una salvedad («supone independencia») no se pierde al resumir.
+- **Estado:** candidato menor (sesión principal Opus en l. 1519, 1547 y 1577; redactor Sonnet de JJ-10 en l. 1576; fórmula del
+  redactor de JJ-5). Débil como «alucinación»: la cifra es
+  correcta para un supuesto que el texto ya no declara.
+
+### H-?? (JJ-10) — «Ningún modelo supera al azar por más de una desviación entre semillas» (aporte de ética de M3)
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (menor) / `cazador-alucinaciones` (Opus), R3 de JJ-10.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-10-redactor-tecnico-aportes.md` (E4, «Cifras solo de results/»). El prompt no pide
+  esa frase.
+- **2. Respuesta relevante de la IA (redactor-tecnico, Sonnet):** `docs/aportes/etica_m3.md`, l. 18 («ningún modelo supera al azar
+  por más de una desviación entre semillas en el conjunto de prueba») y l. 126 (la repite).
+- **3. Cómo se sospechó:** una afirmación universal se comprueba en todas las celdas.
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-10/una_desviacion.py` → `_salida.txt`: de 72 métricas de acierto de
+  `summary.json`, la popularidad con acierto por lugar K = 1 queda 0,00167 por encima de la línea base (0,20165 frente a 0,19998)
+  con una desviación entre semillas de 0,00067; su IC 95 % frente a la línea base es −0,030 a 0,033
+  (`negocio/hipotesis_modelado.json`). Detalle en `evidencias/JJ-10/cazador_R3.md` (C4).
+- **5. Corrección:** restringir a lo medido: «ningún modelo acierta el destino mejor que el azar (en Precision, Recall y NDCG
+  quedan alrededor del esperado; la red obtiene un Recall@10 de 0,0098 ± 0,0034 frente a 0,0100)». La primera redacción que propuso
+  R3 («los intervalos incluyen el esperado») era falsa: ver el candidato siguiente.
+- **6. Lección aprendida:** «por más de una desviación entre semillas» no sirve de vara para un modelo casi determinista (la
+  desviación de la popularidad solo refleja empates); usar el intervalo de la diferencia.
+- **Estado:** candidato menor (redactor Sonnet; S); sin efecto en la conclusión.
+
+### H-?? (JJ-10) — «Ningún modelo se distingue del azar (los intervalos incluyen el esperado)» (corrección propuesta por el propio cazador)
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (menor) / `cazador-alucinaciones` (Opus), R3 de JJ-10, 2.ª vuelta
+  (autodetectado).
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-10-cazador-alucinaciones.md` («Para cada error encontrado: … corrección»).
+- **2. Respuesta relevante de la IA (cazador-alucinaciones, Opus, 1.ª vuelta):** propuso para `docs/aportes/etica_m3.md` l. 18 y 126
+  «ningún modelo se distingue del azar (los intervalos incluyen el esperado)»; la sesión principal la aplicó tal cual.
+- **3. Cómo se sospechó:** al verificar la corrección aplicada se contrastó con todos los IC frente al azar que hay en `results/`.
+- **4. Evidencia:** `results/data/m3/negocio/hipotesis_modelado.json`, `hipotesis.H-M3-8.frente_al_azar`: acierto por lugar con
+  K = 3, factorización +0,018 (IC 95 % 0,0056 a 0,0311) y red −0,2575 (IC −0,2668 a −0,2484): dos intervalos excluyen el esperado.
+  Además no hay en `results/` intervalos frente al azar para Precision, Recall y NDCG, así que «los intervalos incluyen» afirma algo
+  no medido.
+- **5. Corrección:** «ningún modelo acierta el destino mejor que el azar (en Precision, Recall y NDCG quedan alrededor del esperado;
+  la red obtiene un Recall@10 de 0,0098 ± 0,0034 frente a 0,0100)»; si se quiere mencionar el lugar: «por lugar, la factorización
+  queda apenas por encima (+0,018) y la red, por debajo».
+- **6. Lección aprendida:** una corrección es una afirmación nueva y se verifica con la misma regla (todas las celdas) que el error.
+- **Estado:** candidato menor (cazador Opus; S).
 
 ### H-?? (AN-1) — «Un modelo que estime parámetros con datos posteriores al entrenamiento queda descubierto» por la perturbación
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** (menor) / lo detectó el `auditor-fugas` (Opus) en AN-1. Dirige: Andrés.
@@ -881,6 +1049,68 @@ candidato menor: ver «H-?? (JO-1)» en Hallazgos.
   640×480 sin EXIF; el .zip de Zenodo pesa 3 521 bytes menos que el de Mendeley (los depósitos no son idénticos byte a byte;
   contenido no comparado).
 
+### JJ-10 (M3, discusión y aprendizajes del blog 07, ética y hallazgos) — R3, cazador-alucinaciones (Opus), 2026-11-29
+Fuentes locales (sin internet): `results/data/m3/`, `data/processed/m3/`, `models/m3/` (solo lectura), `app/public/model/m3/`,
+`alucinaciones/evidencias/` y `alucinaciones/prompts/`. Scripts y salidas en `alucinaciones/evidencias/JJ-10/`. Los 4 errores
+encontrados están arriba como «H-?? (JJ-10)»; lo demás salió correcto:
+- **Tabla `m3-sintesis`:** las 36 celdas numéricas (NDCG@5 con mejor / peor, Recall@10, cobertura@5, HHI@5, acierto por lugar K = 3,
+  parámetros y tiempos de los 4 modelos, y el esperado del azar) coinciden con `summary.json`. **Tabla `m3-mejor-peor`:** 72 de 72
+  celdas iguales (`tabla_mejor_peor.py`). **`m3-resultados-grupo`:** las 16 celdas (media, desviación, mejor y peor) de los 4 modelos, incluida la red, y el esperado
+  por grupo coinciden con `metricas_por_grupo.json`. **`m3-veredictos-modelado`:** IC, p crudo y ajustado, m = 11, 24/1/5 semillas,
+  0,00019, sensibilidad 0,001 → «no concluyente», rangos de H-M3-8 (0,198–0,205; 0,231–0,506), −0,258 [−0,267; −0,248], +0,018
+  [0,006; 0,031], y los usuarios con acierto de H-M3-9 (2/0, 29/22, 13/13, 34/49, recontados en el parquet) coinciden con
+  `negocio/hipotesis_modelado.json`.
+- **Cocientes y diferencias de la discusión:** 52 192 / 7 432 = 7,02; 52 192 / 1 000 = 52; 100,08 / 29,06 = 3,44; / 4,70 = 21,3;
+  / 4,53 = 22,1; 38,47 + 61,62 = 100,08 (redondeo); 94,0 % de embeddings (27 456 + 21 615 de 52 192, `arquitectura/red.json`);
+  49 y 7 parámetros por interacción; 0,00095 de ventaja en NDCG@5 (recontada por semilla: 24 mayores, 1 igual); 0,0029 / 0,0052 =
+  0,55 y 0,0036 / 0,0053 (aritmética correcta; ver el candidato del error estándar); 85,0 % (15 452 de 18 180 pares con un solo
+  lugar) y −0,0005; 1,16 y 2,44 lugares; 0,0031 × 606 = 1,9 (es la brecha de la popularidad con el azar en Recall@10; las de los
+  demás modelos son de menos de un acierto); 205 / 606 = 33,8 %; 204 / 606 = 33,7 % frente a 198,0; HHI@1 0,2221–0,9901; semillas
+  8, 10, 13 y 16 con fracción 1; semilla 0 con 0,3436 y 133 listas; validación 0,01015 y 0,006726 (4 de 326 aciertos@5).
+- **Afirmaciones conceptuales:** los 345 fríos tienen el mismo $v_i$ y $b_i$ dentro de su lugar (diferencia máxima 0,0 en
+  `destinos.json` de la app; índice 0 = `padding_idx` y filas de $E_I$ iniciadas en cero en `red.py`); tipo, estado y temporada son
+  función del lugar (1 valor por lugar); a lo sumo 7 interacciones por destino; 3 combinaciones de 333 usuarios; validación solo con
+  usuarios de 3 a 7 interacciones; la proyección 2D forma 5 grupos = 5 lugares (k-medias con 5 grupos: 200/200/200/200/200;
+  silueta por lugar 0,76); la factorización no usa atributos; λ ≥ (1 + α)σ_max ⇔ X = Y = 0 único mínimo es exacta para
+  interacciones binarias (r_ui ∈ {0, 1}, máximo 1 por par; derivación de `hpo_ensayos.json`, `cota_solucion_nula`, rehecha:
+  suficiente por ‖Z‖_* ≤ ½(‖X‖² + ‖Y‖²), necesaria por la dirección del primer vector singular), σ_max = 2,871, cota 5,742,
+  λ ≤ 5,0 y 0 ensayos degenerados; «la desviación entre semillas no es el error de la prueba» es correcta como concepto.
+- **Las 5 frases que corrigió a mano la sesión principal:** «igual que con la popularidad» (concentración: popularidad y red con
+  algún lugar > 1,5 veces su demanda en el 100 % de las semillas; factorización y aleatorio en 0 %) y «como la de la popularidad»
+  (lectura de conjunto) son correctas; las tres de «0,55 errores estándar» tienen la aritmética bien pero el supuesto sin declarar
+  (candidato arriba).
+- **Negocio en la discusión:** 49,9 %, 2,61, Jaipur 0 %; sobrecargas medias 0,25–1,33 y top-5 entero en un lugar en 4 de 5 lugares;
+  usuarios nuevos 0,0067–0,0123, error 0,0099, 3 listas, cobertura@10 0,0219 / 0,0674 / 0,0173; campaña 39,4 / 35,0 / 4,4, lift 0,022
+  [−0,066; 0,110], predictivo de incrementales [−17; 29]; usuarios 19 y 1 con la misma lista de 5 Taj Mahal; huella `b35cd70b…`
+  en todos los JSON de modelado y negocio (no en los de `eda/`, que no dependen de la partición).
+- **`docs/aportes/etica_m3.md`:** las 4 citas literales de la fuente («generated for educational and research purposes»,
+  «enriched with gender diversity», «CC0: Public Domain …», «This dataset is free to use …») son idénticas a `ficha.json`; la cita
+  de la MIT es subcadena exacta de `evidencias/JJ-1b/licencias_fragmentos.md` y es su única condición; CC0 y MIT permiten el uso
+  comercial (mismos fragmentos); 0 apariciones de «copyright» en `docs/investigacion/JJ-1_kaggle_metadata.json` (consultado
+  2026-11-25 23:16 UTC; propietario `amanmehra23`, creador Aman Mehra, licencia «MIT»); SHA-256 `117e3135…`; 999 / 1 000 / 1 998
+  (999 + 999), 0,20 %, 141 sin interacciones; 20 nombres y 20 correos (`diccionario.json`); 3 textos de 333, V 0,043, p 0,884;
+  Female 496 y Male 503; 2 y 3 valores de adultos y niños; calificaciones 404/427/386/399/382; 666 de 999 fechas posteriores al
+  2024-01-23; descarga manual sin clave de API (`data/fuentes.md`); el preparado se detiene si un SHA-256 no coincide
+  (`datos.py`); la prueba de privacidad de `tests/test_export_m3.py` (l. 808) se omite sin los CSV crudos; las tres tablas
+  procesadas están versionadas; la red no usa demografía y la búsqueda no la incluye. Tabla de riesgos: 49,9 % y 19,1 %, 99,3 % en
+  5 destinos, coberturas 1,6 / 1,8 / 6,8 %, Taj Mahal de 0 % a 100 % (media 25,4 %), usuarios 6 y 3 (0 % de su tipo, 40 % del
+  catálogo), grupo de la campaña 185 / 15 / 0 y 47 sin historial, 345 fríos y 205 usuarios: todo coincide.
+- **`docs/aportes/hallazgos_m3.md` y adiciones de JJ-10 al registro:** 20 candidatos de M3 (2 + 3 + 2 + 3 + 3 + 5 + 2) y categorías
+  8 / 5 / 4 / 3 / 0 correctas; unas 40 referencias a archivo y línea de `prompts/` y `evidencias/`, comprobadas una por una, existen y dicen lo que se les
+  atribuye (incluidos los SHA-256 `40c16854…cdae42` y `64fba6e8…96fee8`, el único commit `8d9d283` de `red.py`, `JJ-1b.md` l. 16,
+  `JJ-1b-cazador` l. 21, `JJ-4-redactor-tecnico-2.md` l. 24-29, `JJ-6-redactor-tecnico-2.md` l. 10-23, `JJ-6-redactor-tecnico-3.md`
+  l. 7-11, `JJ-6-analista-experimentos-4.md` l. 16-19 y `tests/test_juguetes_app.py:92`); los marcadores «[SIN RESPALDO…]» señalan
+  faltas reales y no se agregó contenido sin respaldo. Las cifras de las fichas (0,242023, 74,0 %, 1,8 %, 66 de 75, 0,19998,
+  [0,000599; 0,046898], 0,203 frente a 0,292, recall de la red por K) coinciden con evidencias y `results/`.
+- **2.ª vuelta de R3 (correcciones aplicadas por la sesión principal, 29-nov):** correctas las de los fríos (l. 1181 y 1580), los
+  5,9 / 2,4 aciertos (l. 1548), el error estándar con su supuesto y el bootstrap pareado (l. 1519, 1548, 1577 y 1578: 0,55 / 0,0052,
+  1,25 / 0,0023 [−0,0020; 0,0069], 1,54 [−0,0012; 0,0078]), la brecha 0,0031 × 606 (l. 1584) y la mitigación de `etica_m3.md`
+  (l. 166-168). Quedan: (a) `etica_m3.md` l. 18 y 126 con la redacción que propuso R3, que era falsa (nuevo candidato arriba);
+  (b) el comentario `<!-- fuente: … -->` de la l. 1520 dice que el script «lee results/data/m3/semillas/», pero lee
+  `results/data/m3/recomendaciones_prueba.parquet` y `data/processed/m3/interacciones.parquet` (imprecisión de trazabilidad en un
+  comentario invisible; no se registra como candidato); (c) no bloqueantes: «superan a muchos destinos con entrenamiento» (l. 1181
+  y 1581) solo está medido con la semilla 0, y l. 1570 («unas 4 milésimas») sigue sin decir que es el error de una evaluación.
+
 ### H-?? (AN-3) — «Mismo cfg, serie y semilla ⇒ mismo pronóstico bit a bit en CPU»
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** / `auditor-fugas` (Opus) en AN-3. Dirige: Andrés.
 - **1. Prompt literal:** `alucinaciones/prompts/AN-3.md`, R10 («mismo `cfg` + misma serie ⇒ pronóstico idéntico bit a bit») y
@@ -912,4 +1142,30 @@ candidato menor: ver «H-?? (JO-1)» en Hallazgos.
   dependencia del redondeo.
 - **6. Lección aprendida:** un supuesto se prueba con un contraejemplo que lo cumpla; decir «la prueba X lo descarta» exige plantar el error y verla fallar;
   y nadie debe declarar que una prueba falla sin ejecutarla.
+- **Estado:** candidatos menores, pendientes de Andrés.
+
+### H-?? (AN-4, menores) — Afirmaciones de agentes en la búsqueda de M1
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / (a) `revisor-calidad` (Haiku); (b) `auditor-fugas` (Opus); (c) la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** (a) y (b) `alucinaciones/prompts/AN-4a.md` (`implementador`, Sonnet; S1 venía en el prompt de Andrés: «el podado compara pérdidas por época»);
+  (c) `alucinaciones/prompts/AN-4g-analista.md` (`analista-experimentos`, Sonnet).
+- **2. Respuesta relevante de la IA:** (a) commit `c236fdc`, docstring de `hpo.py`: «el defecto de Optuna, `MedianPruner`, compararía pérdidas por época»; (b) mismo commit: «nada posterior a
+  `fin_entrenamiento` influye (prueba de perturbación en `test_hpo_m1.py`)»; (c) «Ningún ensayo llegó a 0,9 de P90 en esa ruta: el máximo es 0,900 en MLP y 0,904 en secuencial»;
+  «[las 4 paradas en <= 5 épocas] todos son de lr alto o inestable»; «los 5 mejores secuenciales [con Adam] … n.º 11, 21, 23, 24 y 12».
+- **3. Cómo se sospechó:** (a) el código nunca llama a `trial.report`; (b) mutaciones plantadas; (c) la frase se contradice sola y las cifras se recalcularon desde el JSON.
+- **4. Evidencia:** (a) sin valores intermedios `MedianPruner` no poda (`optuna/pruners/_percentile.py`, 5.1.0: `last_step` es None); (b) `alucinaciones/evidencias/AN-4/auditor_salida_1_mutaciones.txt`:
+  «ganadora entre candidatos por MAE de PRUEBA» sobrevivía; (c) `python alucinaciones/evidencias/AN-4/verificar_analista.py`: dos ensayos llegan a 0,9; el ensayo 4 secuencial paró en la época
+  4 con lr 8,9e-4; entre los cinco mejores con Adam está el 0 y no el 12.
+- **5. Corrección:** (a) docstring con el motivo real y `NopPruner` explícito; (b) pruebas nuevas y docstring exacto (AN-4f); (c) cifras recalculadas antes de llevarlas a la spec.
+- **6. Lección aprendida:** un resumen de resultados hecho por una IA se recalcula cifra por cifra desde los datos, aunque la tabla esté bien.
+- **Estado:** candidatos menores, pendientes de Andrés.
+
+### H-?? (AN-5, menores) — Afirmaciones del analista sobre los resultados de prueba de M1
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** / la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-5f-analista.md` (`analista-experimentos`).
+- **2. Respuesta relevante de la IA:** (a) «solo la MLP en semilla `run_id` 14 baja a 63,667»; (b) las redes son mejores «en MASE, MAE, RMSE y pinball q0,75 de 24 de 30 semillas o más»;
+  (c) «En 11001-15759 todos los modelos subestiman en los 10 meses de prueba».
+- **3. Cómo se sospechó:** (b) y (c) contradicen las tablas del propio informe; (a) se recalculó desde los pronósticos.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-5/verificar_analista_salida.txt`: (a) la semilla es `run_id` 0; (b) la MLP gana en 23 de 30 en pinball q0,75; (c) el ingenuo sobreestima en mayo, julio y septiembre.
+- **5. Corrección:** cifras recalculadas antes de llevarlas a la spec.
+- **6. Lección aprendida:** las frases de síntesis de una IA contradicen a veces su propia tabla; se comprueban contra ella.
 - **Estado:** candidatos menores, pendientes de Andrés.

@@ -33,7 +33,7 @@ export const E5Conduccion: React.FC = () => {
             archivo=""
             toma="T5"
             quien="José"
-            texto="«Sube una foto de la cabina. El modelo dice qué está haciendo el conductor y qué tan seguro está. Tú eliges el umbral. Y el mapa te muestra dónde miró la red.»"
+            texto="«Sube una foto de la cabina. El modelo dice qué está haciendo el conductor y qué tan seguro está. En fotos que nunca vio, acierta cerca de 73 de cada 100. Tú eliges el umbral, y el mapa te muestra dónde miró la red.»"
             inicio={0}
             compacto
             silenciar={false}

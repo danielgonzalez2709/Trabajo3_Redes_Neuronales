@@ -1,0 +1,18 @@
+{
+  "modelo": "red_gru",
+  "familia": "secuencial",
+  "criterio": "menor MASE media de validación («TODAS», 9 orígenes) en la reevaluación de AN-4 (hpo_ensayos.json: ganadora.mase_media); se escribe antes de evaluar la prueba y la prueba no la cambia (T5, E2)",
+  "mase_validacion": {
+    "mlp": {
+      "modelo": "red_mlp",
+      "media": 1.1038592702091363,
+      "desviacion": 0.01287406613762054
+    },
+    "secuencial": {
+      "modelo": "red_gru",
+      "media": 1.0645946034289568,
+      "desviacion": 0.021471094277461324
+    }
+  },
+  "hpo_ensayos_sha256": "9bc85f8c0b2fa5e7a578fc71e03de7fd138cef18c84192fd557784f8c5b7867b"
+}

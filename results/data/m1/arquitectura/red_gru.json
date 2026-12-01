@@ -1,0 +1,123 @@
+{
+  "nombre": "red_gru",
+  "n_parametros": 10931,
+  "n_rutas": 6,
+  "capas": [
+    {
+      "nombre": "codificador.recurrente",
+      "tipo": "GRU",
+      "forma_salida": [
+        "lote",
+        56,
+        32
+      ],
+      "parametros": 9984
+    },
+    {
+      "nombre": "embedding",
+      "tipo": "Embedding",
+      "forma_salida": [
+        "lote",
+        4
+      ],
+      "parametros": 24
+    },
+    {
+      "nombre": "decodificador.oculta",
+      "tipo": "Linear",
+      "forma_salida": [
+        "lote",
+        30,
+        16
+      ],
+      "parametros": 832
+    },
+    {
+      "nombre": "decodificador.activacion",
+      "tipo": "ReLU",
+      "forma_salida": [
+        "lote",
+        30,
+        16
+      ],
+      "parametros": 0
+    },
+    {
+      "nombre": "decodificador.dropout",
+      "tipo": "Dropout",
+      "forma_salida": [
+        "lote",
+        30,
+        16
+      ],
+      "parametros": 0
+    },
+    {
+      "nombre": "decodificador.salida",
+      "tipo": "Linear",
+      "forma_salida": [
+        "lote",
+        30,
+        5
+      ],
+      "parametros": 85
+    },
+    {
+      "nombre": "theta_ruta",
+      "tipo": "Parameter",
+      "forma_salida": [
+        "lote"
+      ],
+      "parametros": 6
+    }
+  ],
+  "formas": {
+    "entrada": {
+      "pasado": [
+        "lote",
+        56,
+        4
+      ],
+      "calendario": [
+        "lote",
+        30,
+        13
+      ],
+      "ruta": [
+        "lote"
+      ],
+      "escala": [
+        "lote"
+      ]
+    },
+    "salida": {
+      "mu": [
+        "lote",
+        30
+      ],
+      "k": [
+        "lote"
+      ],
+      "cuantiles": [
+        "lote",
+        30,
+        4
+      ]
+    }
+  },
+  "activaciones": {
+    "codificador": "tanh y sigmoide (internas de la celda)",
+    "decodificador": "ReLU",
+    "salida": "softplus en μ, k e incrementos de cuantiles; base lineal"
+  },
+  "config_modelo": {
+    "tipo": "gru",
+    "ventana": 56,
+    "capas": 2,
+    "unidades": 32,
+    "dim_embedding": 4,
+    "unidades_decodificador": 16,
+    "k_inicial_maximo": 1000
+  },
+  "dropout": 0.2881838064083227
+}

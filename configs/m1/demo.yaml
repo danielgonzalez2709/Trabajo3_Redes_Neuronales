@@ -1,4 +1,4 @@
-# M1 — demo de las redes (< 2 min en CPU): datos reales, red diminuta y 3 épocas. No es un resultado del blog.
+# M1 — demo de las redes (< 2 min en CPU): datos reales, red diminuta y a lo sumo 3 épocas. No es un resultado del blog.
 # Uso: python -m src.m1_demanda.redes --config configs/m1/demo.yaml
 
 hereda: base.yaml
@@ -7,8 +7,27 @@ modelo:
   unidades: 8
 
 entrenamiento:
-  epocas: 3
+  epocas: null                 # la decide la curva; max_epocas la mantiene corta
   max_epocas: 3
 
 salida:
   carpeta: results/data/m1_demo/redes
+
+# Uso (AN-5): python run.py m1 --config configs/m1/demo.yaml [--set modelo.unidades=16 …]
+# Modo en vivo (E1): entrena la red de ESTA config y la evalúa; no es una corrida oficial. Cada demo reemplaza a la anterior.
+semillas:
+  n: 2
+
+experimento:
+  redes: null
+  referencias:
+    - results/data/m1/pred_test_ingenuo_estacional.parquet
+    - results/data/m1/pred_test_regresion_calendario.parquet
+  presupuesto_referencias: results/data/m1/referencia/presupuesto.json
+  hpo: results/data/m1/hpo_ensayos.json  # no se usa en vivo
+  n_semillas: null                       # null = semillas.n
+  run_ids: null
+  solo_resumen: false
+  solo_mejor_red: false
+  carpeta: results/data/m1_demo
+  modelos: models/m1_demo

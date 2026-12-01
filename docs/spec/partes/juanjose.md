@@ -257,6 +257,32 @@ red pone el 5 % de su top-5 en Jaipur City (media de las 30 semillas; la semilla
   construcción» (las cuotas suman 1); `negocio.validar_config`, que `experimento.main` llama antes del arnés.
   Estrategia candidata para usuarios nuevos «contenido + popularidad» en el blog: criterio no medido (interpretabilidad, costo,
   cobertura), es decisión de negocio de Juan José.
+- **[DECIDIDO, Juan José, 29-nov] (cierra el [PROPUESTO] anterior, en JJ-10):**
+  - Todo lo [PROPUESTO] del párrafo anterior queda decidido tal cual: regla de contenido (1[tipo emparejado]·(máx. popularidad + 1)
+    + popularidad de train); generadoras, comprobaciones de consistencia, grupos de popularidad, holguras, desempates, bootstrap
+    del lift, IC de la razón, intervalo predictivo y bootstrap de observado − esperado; `run_id` de azar 100–105; efecto mínimo
+    0,003 también para el acierto (H-M3-8); MF y aleatorio complementarios en H-M3-9.
+  - **Comprobación de la campaña en prueba: solo chequeo secundario.** La cifra principal es la de validación (D28); la de prueba
+    se rotula aparte y no entra en ninguna estimación ni decisión.
+  - **Quinto usuario de relleno** («dos interacciones con prueba no fría»): se conserva; el blog dice qué criterio de D29 no se pudo
+    cumplir con cuatro roles y por qué se agregó.
+  - **Usuarios nuevos: «contenido + popularidad» como DECISIÓN DE DISEÑO**, no como resultado medido: ninguna estrategia supera al
+    azar en acierto; se elige por coherencia con lo que el cliente declara y porque reparte la demanda (más cobertura que la
+    popularidad sola). El blog lo dice así.
+  - **`en_el_limite` no se aplica a H-M3-7..9:** la tolerancia de JJ-2 (0,005) supera el efecto mínimo (0,003) y la marca no
+    informa. En su lugar se reporta la sensibilidad ya medida (con mínimo 0,001, H-M3-7 pasa de «confirmada» a «no concluyente»).
+    `hipotesis.json`, `hipotesis_modelado.json` y `eda.yaml` lo reflejan de forma coherente y se regeneran con `run.py m3-eda` +
+    `run.py m3 --config configs/m3/negocio.yaml`. La marca sigue vigente para H-M3-1..6 (familia confirmatoria de JJ-2).
+  - **Acierto por lugar de la factorización con K = 3:** se citan las dos cifras (0,9 errores estándar con una semilla; IC
+    bootstrap del promedio de 30 semillas por usuario que excluye el 0), aclarando que son unidades distintas.
+- **[DECIDIDO, Juan José, 30-nov] (cierre de JJ-10):**
+  - Los 3 comentarios `revisar` que quedaban en el blog 07 (canal y momento del caso de uso; efectos mínimos y criterio de
+    veredicto de JJ-2; diagnósticos de la partición y semilla 2026 de JJ-3) y los 5 de `docs/aportes/etica_m3.md` se aceptan tal
+    como están escritos: se eliminan los comentarios sin cambiar el texto.
+  - Se acepta describir la forma de los correos (`<nombre>@example.com`, dominio reservado para ejemplos): no revela datos
+    personales y muestra que son ficticios (D6 sigue: ni nombres ni correos pasan a procesados ni a resultados).
+  - El blog no publica las cifras del bootstrap pareado de R3 (1,25 y 1,54 errores estándar), que no salen de `results/`; queda la
+    conclusión que sí está en `results/` (IC de la diferencia red − popularidad en NDCG@5 de H-M3-7, que incluye el 0).
 
 ### 3.3b Exportación a la app (JJ-7)
 `run.py export` → `src/m3_recomendacion/exportar.py::main(None)` (sin `--config`, núcleo §4.1): carga `models/m3/red.{pt,json}`
@@ -299,7 +325,7 @@ Lista cerrada el vie 27 a partir de las configs finales de todos. Cada ecuación
 | JJ-7 | Exportación para la app + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Top-K igual en Python y en los casos de paridad | ✅ 28-nov |
 | JJ-8 | Fundamentación matemática común | mié 25–dom 29 | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Cubre todo lo usado por los tres módulos | ⬜ |
 | JJ-9 | Bibliografía APA 7 verificada | continuo–dom 29 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Toda entrada con DOI o URL que resuelve y citada en el texto | ⬜ |
-| JJ-10 | Demo < 2 min, notebook 05, blog M3 | dom 29 | implementador (Sonnet) + redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Corre en CPU < 2 min | ⬜ |
+| JJ-10 | Demo < 2 min, notebook 05, blog M3 | dom 29 | implementador (Sonnet) + redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Corre en CPU < 2 min | ✅ 30-nov |
 | JJ-11 | Clon limpio en otra máquina | lun 30 | auditor-reproducibilidad (Haiku) | — | Tabla requisito / resultado / evidencia | ⬜ |
 
 ## 5. Puntos calientes de alucinación

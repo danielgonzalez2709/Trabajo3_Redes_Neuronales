@@ -1,0 +1,3 @@
+popularidad acierto_por_lugar@1: media 0.20165, azar 0.19998, diferencia 0.00167 > desviación 0.00067
+métricas revisadas: 72
+IC 95 % de esa diferencia (bootstrap de usuarios, hipotesis_modelado.json): [-0.03, 0.0334]
