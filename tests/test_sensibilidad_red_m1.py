@@ -236,8 +236,9 @@ def test_dias_fuera_de_train_en_el_entorno_falso(doc):
             assert 0 <= e["dias_fuera_de_train"][ruta] <= e["dias_activos"][ruta]
 
 
-def test_el_resto_del_json_no_cambia_por_dias_fuera_de_train(doc):
-    assert list(doc["escenarios"][0]) == ["id", "etiqueta", "columnas", "dias_activos", "dias_fuera_de_train"]
+def test_las_claves_de_cada_escenario_son_las_previstas(doc):
+    for escenario in doc["escenarios"]:
+        assert list(escenario) == ["id", "etiqueta", "columnas", "dias_activos", "dias_fuera_de_train"]
 
 
 def _calendario_chico() -> pd.DataFrame:
@@ -260,6 +261,7 @@ def test_combinaciones_de_train_usa_solo_el_rango_y_cuenta_el_nulo_como_cero():
     solo_inicio = sr.combinaciones_de_train(cal, "00001", date(2022, 1, 1), date(2022, 1, 3))
     assert (True, True, False, False, False, False) not in solo_inicio       # 01-04 queda fuera del rango
     assert (False, False, False, False, False, True) in solo_inicio           # 01-02 (vacaciones) sí
+    assert sr.combinaciones_de_train(cal, "00001", date(2022, 1, 1), date(2022, 1, 1)) == {(False,) * 6}   # 01-01: el nulo
 
 
 def _tensor(*dias: list[int]) -> dict:
@@ -277,12 +279,11 @@ def test_dias_fuera_de_train_cuenta_solo_dias_cambiados_con_combinacion_nueva():
     # festivo apagado: día 1 -> (0,1,0,...) nueva; día 2 -> ceros, vista; día 3 no cambia (no estaba encendido)
     assert sr.dias_fuera_de_train(base, festivo, ["00001-00002"], {"00001": vistas}) == {"00001-00002": 1}
     mas_vistas = {"00001": vistas | {(False, True, False, False, False, False)}}
-    assert sr.dias_fuera_de_train(base, festivo, ["00001-00002"], mas_vistas) \
-        == {"00001-00002": 0}
+    assert sr.dias_fuera_de_train(base, festivo, ["00001-00002"], mas_vistas) == {"00001-00002": 0}
 
 
-def test_todo_el_calendario_como_train_da_cero_y_cambia_el_resultado_honesto(modelo_base):
-    """Mutación: si «train» fuera todo el calendario, ninguna combinación sería nueva; el resultado honesto no es ese."""
+def test_si_train_fuera_todo_el_calendario_no_habria_combinaciones_nuevas(modelo_base):
+    """Si «train» fuera todo el calendario, ninguna combinación sería nueva; el resultado honesto no es ese."""
     entradas = sr.leer_entradas(_cfg_experimento(), modelo_base)
     cal = entradas.calendario
     honesto = sr.combinaciones_de_train(cal, "00001", date(2021, 6, 1), date(2022, 12, 31))
@@ -551,7 +552,9 @@ def test_real_el_base_reproduce_pred_test_y_el_origen_es_el_ultimo_de_prueba():
 
 @pytest.mark.skipif(not all(p.exists() for p in REALES), reason="faltan los modelos o resultados reales de M1")
 def test_real_dias_fuera_de_train_son_los_de_la_evidencia_de_an_6():
-    """Evidencia: `alucinaciones/evidencias/AN-6/combinaciones_calendario_salida.txt` (script independiente, sin la red)."""
+    """Evidencia: `alucinaciones/evidencias/AN-6/combinaciones_calendario_salida.txt` (script independiente, sin la red).
+
+    Las cifras de abajo son copias de ese archivo (líneas «sin vac»): 22 en los cinco municipios salvo Cali (76001), 5."""
     doc = json.loads(VERSIONADO.read_text(encoding="utf-8"))
     fuera = {e["id"]: e["dias_fuera_de_train"] for e in doc["escenarios"]}
     for id_escenario, por_ruta in fuera.items():

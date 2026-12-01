@@ -12,7 +12,8 @@ semilla 0 y se repite el pronóstico apagando, de a una, cada entrada binaria de
   ya aplicada). Un escenario con 0 días activos se conserva y da diferencia 0 exacta.
 * ``dias_fuera_de_train[ruta]`` (AN-6g) = días cambiados por el escenario cuya combinación de las seis binarias (sin el día de la
   semana), ya con la entrada apagada, no aparece ningún día de ``inicio_entrenamiento … fin_entrenamiento`` para ese
-  municipio: ahí la red extrapola (apagar UNA entrada crea combinaciones que no existen en train, p. ej. fin de año sin vacaciones).
+  municipio: ahí la red extrapola (apagar UNA entrada crea combinaciones que no existen en train, p. ej. fin de año sin
+  vacaciones).
 * La serie es la del arnés (``ruta_id, fecha, pasajeros``, NaN en ``sin_registro``) truncada en ``fecha <= origen``.
 
 Guardas (``ValueError`` y no se escribe nada): las huellas del ``.pt``, de ``pred_test`` (de ``semillas/<modelo>_seed0.json``)
@@ -243,7 +244,7 @@ def combinaciones_de_train(calendario: pd.DataFrame, municipio: str, inicio: dat
     Los nulos de vacaciones valen 0, como en `ventanas.py`. El día de la semana no entra.
     """
     desde, hasta = pd.Timestamp(inicio), pd.Timestamp(fin)
-    cal = calendario[(pd.to_datetime(calendario["fecha"]) >= desde) & (pd.to_datetime(calendario["fecha"]) <= hasta)]
+    cal = calendario[pd.to_datetime(calendario["fecha"]).between(desde, hasta)]
     vacaciones = cal[f"{PREFIJO_VACACIONES}{municipio}"].fillna(False).astype(bool).to_numpy()
     comunes = cal[list(COLUMNAS_CALENDARIO)].astype(bool).to_numpy()
     return {tuple(bool(v) for v in fila) for fila in np.column_stack([comunes, vacaciones])}
