@@ -23,7 +23,8 @@ Pérdidas (D16), sobre un minilote de B positivos (u, i) ∈ train con m negativ
   BPR  (modelo: P(i ≻_u j) = σ(s_ui − s_uj), pares independientes; −log verosimilitud media):
         L = −1/(B·m) Σ_{b,j} log σ(s⁺_b − s⁻_bj)
   Ambas sobre logits y estables: −log σ(x) = softplus(−x) y −log(1 − σ(x)) = softplus(x).
-  BPR: Rendle, Freudenthaler, Gantner y Schmidt-Thieme (2009) [VERIFICAR en JJ-9; sin DOI hasta entonces].
+  BPR: Rendle, Freudenthaler, Gantner y Schmidt-Thieme (2009), UAI, pp. 460–469 (reedición PMLR R7,
+  https://proceedings.mlr.press/r7/rendle09a.html; sin DOI); clave ``rendle2009`` de ``blog/references.bib``, verificada en JJ-9.
 
 Optimizador (D19): Adam con ``weight_decay`` λ (L2 acoplado al gradiente: g ← ∇L + λθ, luego los momentos de Adam), dropout
 en las capas ocultas y «dropout de id»: en entrenamiento, cada índice de id (de usuario y de destino, por separado) se

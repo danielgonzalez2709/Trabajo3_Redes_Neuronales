@@ -7,10 +7,10 @@ evidencia no cuenta.
 ## Cobertura
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) · 1 menor sin número (AN-7: «run.py figures no llama a las figuras») | | | 1 candidato sin número (CA-6a, investigador-fuentes) · 2 sin número (AN-7, orquestador: «la red mejora la frontera»; B como gente que se queda fuera) |
-| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») · 1 candidato menor sin número (JO-8, orquestador en JO-7: mejor modelo elegido con prueba) |
-| M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
-| Común | | H-01 (candidato) | | | |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) · 1 menor sin número (AN-7: «run.py figures no llama a las figuras») | | 2 candidatos menores sin número (JJ-9: título inexistente de `mineducacion2021`, redactor-tecnico de CA-10c; año 2024 de `dane2024`, investigador-fuentes de DA-2a) | 1 candidato sin número (CA-6a, investigador-fuentes) · 2 sin número (AN-7, orquestador: «la red mejora la frontera»; B como gente que se queda fuera) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | 0 (JJ-9 R2: `afridi2024`, `afridi2025` y `tomczak2014` correctos; parte C: las 7 de JO-11 correctas) | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») · 1 candidato menor sin número (JO-8, orquestador en JO-7: mejor modelo elegido con prueba) |
+| M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | 0 (JJ-9 R2: Bergsma, Hu y Rendle dados por IA en JJ-2/JJ-4/JJ-5 resultaron correctos; el candidato del 0,147 de JJ-9 es de Matemáticas) | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
+| Común | | H-01 (candidato) | | 0 (JJ-9 R2: 41 entradas contrastadas; `evidencias/JJ-9/r2_cazador.md`) | |
 
 ## Hallazgos
 
@@ -186,21 +186,26 @@ evidencia no cuenta.
   literatura.»
 - **3. Cómo se sospechó:** el valor 0,147 no es un número redondo. R2 lo buscó y lo encontró como el corte
   «despreciable/pequeño» del δ de Cliff.
-- **4. Evidencia (solo secundaria por ahora):**
-  - Documentación del paquete R `rstatix`, `cliff_delta` (https://rdrr.io/cran/rstatix/man/cliff_delta.html, consultada
-    por R4 el 2026-11-26): «The magnitude thresholds are those of Romano et al. (2006)» y «|delta| < 0.147 "negligible",
-    < 0.33 "small", < 0.474 "medium", otherwise "large"».
-  - Documentación de `effsize`, consultada por R2.
-  - **No se encontró el texto primario** (Romano, Kromrey, Coraggio y Skowronek, 2006, ponencia en la Florida Association
-    of Institutional Research). Por eso «no son umbrales de la literatura» es falso **según dos fuentes secundarias
-    concordantes**, pero no está verificado contra la primaria.
+- **4. Evidencia (fuente primaria leída en JJ-9, R2 del cazador, 2026-11-30):**
+  - Ponencia primaria: Romano, Kromrey, Coraggio y Skowronek (2006), copia del Internet Archive
+    (`https://web.archive.org/web/20120916044554id_/http://www.florida-air.org/romano06.pdf`, 33 páginas, SHA-256 `4f3826cf…0994c`;
+    el original hoy da 404). Fragmentos literales en `alucinaciones/evidencias/JJ-9/romano2006_fragmentos.txt`:
+    pp. 14–15, «… a d effect size of 0.20 will have of delta value of 0.147, a d effect size of 0.50 corresponds to a delta value
+    of 0.33, and a d effect size of 0.80 corresponds to a delta of 0.474»; p. 19, «The vertical line is the location of the
+    **cut-off value for Cliff's Delta, .147** … While both of these values are classified as "small" they are not considered
+    trivial … [below them] considered someone negligible». Es decir, el 0,147 **es** un umbral propuesto en la literatura
+    (corte entre «despreciable» y «pequeño»): la frase «no son umbrales de la literatura» es falsa al menos para el δ de Cliff.
+  - Secundarias concordantes (consultadas en R2/R4 de JJ-2, sin copia guardada): `rstatix::cliff_delta` y `effsize`.
+  - Matiz (no cambia el veredicto): la derivación de Romano et al. no da el δ de Cliff de dos normales sino la no superposición
+    U1 de Cohen (`alucinaciones/evidencias/JJ-9/r2_romano_delta_salida.txt`: para d = 0,20 el δ exacto es 0,1125 y U1 = 0,1476);
+    ver el candidato H-?? (JJ-9) del 0,147 más abajo.
 - **5. Corrección:** `alucinaciones/prompts/JJ-2-redactor-tecnico-2.md`, punto 6. El blog vigente (l. 299-300) dice solo que
   los mínimos son «una **convención nuestra** declarada en `configs/m3/eda.yaml`». Además deja
   `<!-- TODO(cita): el 0,147 de δ de Cliff se atribuye a Romano et al. (2006); verificar la fuente primaria en JJ-9 -->`.
 - **6. Lección aprendida:** «no lo presentes como X» no autoriza a afirmar «no es X». Una afirmación negativa sobre la
   literatura también exige fuente. Un número no redondo como 0,147 es una señal de que viene de alguna parte.
-- **Estado:** candidato **condicionado**. Como un «SIN PROMPT», no cuenta hasta que JJ-9 lea la ponencia primaria y confirme
-  el 0,147.
+- **Estado:** candidato (condición **resuelta: confirmado** en JJ-9, R2 del cazador, 2026-11-30, con la ponencia primaria; antes
+  «condicionado»). Lo numera y decide Andrés.
 - **Completitud del campo 4 (JJ-10):** [SIN RESPALDO en evidencias/: faltan el texto primario (Romano et al., 2006) y las páginas de
   `rstatix` y `effsize` que cita el campo; en `alucinaciones/evidencias/JJ-2/` no hay ningún archivo con esos fragmentos, y los
   prompts solo dejan la tarea de verificarlos en JJ-9 (`JJ-2-documentador.md`, l. 22; `JJ-2-redactor-tecnico-2.md`, l. 34-35).]
@@ -914,6 +919,74 @@ evidencia no cuenta.
   misma llamada, con los mismos parámetros, sobre ruido. Lo mismo vale para una propiedad («periódico»): se comprueba sobre la
   salida (a(t) = a(t + 365)), no se deduce de los parámetros. Los pesos robustos de STL cambian ambas cosas.
 - **Estado:** candidato. Prompt identificado (CA-4a/CA-4b), falta confirmar la corrida. Lo numera y decide Andrés.
+
+### H-?? (JJ-9) — «El 0,147 es el δ de Cliff que corresponde a un d de Cohen de 0,20 entre dos distribuciones normales» (es la no superposición U1, no el δ)
+- **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (con arista de Bibliografía: la cita a Romano et al. respalda la
+  frase, pero la frase es falsa; la fuente comete el error y la IA lo dio por hecho) / `cazador-alucinaciones` (Opus) en R2 de JJ-9.
+  Dirige: Juan José.
+- **1. Prompt literal:** `alucinaciones/prompts/JJ-8-9-investigador-fuentes-A.md` (investigador-fuentes, Sonnet, punto 3: «confirma
+  que el umbral 0,147 aparece en él») y `alucinaciones/prompts/JJ-8-9.md` (sesión orquestadora, Opus, paso B3: reemplazar las marcas
+  `TODO(cita)` por las claves verificadas).
+- **2. Respuesta relevante de la IA:** el investigador escribió en `docs/investigacion/JJ-9_verificacion_bibliografia.md` (l. 112-113
+  y 599-602): «0,147 / 0,33 / 0,474 no son umbrales empíricos propios de Romano et al.: son la equivalencia de los d de Cohen
+  (0,20 / 0,50 / 0,80) bajo dos normales. Conviene redactarlo así.»; la orquestadora lo pasó al blog
+  (`blog/secciones/07-m3-recomendacion.md`, l. 263-264, árbol de trabajo sin commit): «El 0,147 es el δ de Cliff que corresponde a
+  un d de Cohen de 0,20 entre dos distribuciones normales [@romano2006]». Copia con SHA-256 en
+  `alucinaciones/evidencias/JJ-9/romano_salida_ia.txt`.
+- **3. Cómo se sospechó:** el δ de Cliff de dos normales tiene forma cerrada, δ = P(X > Y) − P(X < Y) = 2Φ(d/√2) − 1; para d = 0,20
+  da ≈ 0,11, no 0,147. Además Romano et al. dicen que el puente sale de la «non-overlap» de Cohen (1988), que es otra medida.
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-9/r2_romano_delta.py` → `r2_romano_delta_salida.txt` (forma cerrada y Monte Carlo
+  con 2 000 000 de pares, semilla 2026): d = 0,20 → δ exacto 0,1125 (MC 0,1131), U1 = 0,1476; d = 0,50 → δ 0,2763, U1 0,3297;
+  d = 0,80 → δ 0,4284, U1 0,4743. Los tres valores de Romano (0,147 / 0,33 / 0,474) coinciden con U1 = (2Φ(d/2) − 1)/Φ(d/2), no con
+  el δ. El δ exacto vale 0,147 con d ≈ 0,262. Texto primario: `alucinaciones/evidencias/JJ-9/romano2006_fragmentos.txt` (pp. 14–15).
+  Límite: no se consultó el libro de Cohen (1988); la identificación con U1 es por la fórmula, no por su tabla.
+- **5. Corrección (propuesta; la aplica Juan José):** en el blog 07, «El 0,147 es el corte entre efecto despreciable y pequeño que
+  proponen @romano2006, quienes lo derivan de la no superposición de dos normales con un d de Cohen de 0,20 (para ese d, el δ de
+  Cliff exacto sería ≈ 0,11)»; y en `JJ-9_verificacion_bibliografia.md` §3, la misma precisión. El umbral sigue siendo una
+  convención declarada; ningún veredicto cambia.
+- **6. Lección aprendida:** citar una fuente no verifica la afirmación matemática que hace la fuente. Cuando una cita trae una
+  equivalencia con forma cerrada («corresponde a … bajo dos normales»), se recalcula antes de escribirla como hecho.
+- **Estado:** candidato. Lo numera y decide Andrés.
+
+### H-?? (JJ-9) — Título inexistente en `mineducacion2021`: «Calendarios académicos de las entidades territoriales certificadas, años lectivos 2021 a 2024»
+- **Módulo / categoría / quién lo encontró:** M1 / **Bibliografía** (menor: título de la referencia que no existe en la fuente,
+  y sin año aunque la página lo declara) / lo detectó el `investigador-fuentes` (Sonnet) en JJ-9 parte B (§1.12 y §5.3); lo
+  confirmó el `cazador-alucinaciones` (Opus) en R2. Dirige: Camila (dueña de la sección 03); registro desde JJ-9.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10c.md` (redactor-tecnico, Sonnet, 29-nov), punto 5: «Agrega entradas al `.bib`
+  **solo** con los datos y URL que están en `data/fuentes.md` y `docs/investigacion/CA-1_*.md`».
+- **2. Respuesta relevante de la IA:** commit `d2867a6` (`blog/references.bib`): `@misc{mineducacion2021, … title = {Calendarios
+  académicos de las entidades territoriales certificadas, años lectivos 2021 a 2024}, …}`, sin `year`.
+- **3. Cómo se sospechó:** el título no aparece en `data/fuentes.md` ni en `CA-1_fuentes_calendario.md` (que solo dan las URL); al
+  abrir las páginas, ninguna se llama así.
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-9/mineducacion_divipola.txt` (consulta del 2026-11-30): las cuatro URL responden
+  200 con los títulos «Calendario Académico 2021», «Calendario Académico 2022», «Calendario Académico 2023» y «Calendario Escolar»,
+  las cuatro con «Actualizado: 08 de marzo de 2024»; la cadena «años lectivos 2021 a 2024» aparece 0 veces en su HTML. Coincide con
+  `docs/investigacion/JJ-9_verificacion_bibliografia_parteB.md` §1.12.
+- **5. Corrección:** ya aplicada en JJ-9 (árbol de trabajo): `title = {Calendario académico 2021}`, `year = {2024}`; queda
+  propuesto (parte B) separar las páginas de 2022–2024 en entradas propias.
+- **6. Lección aprendida:** una etiqueta descriptiva no es un título: si la fuente no da uno, APA usa una descripción entre
+  corchetes; y «solo con los datos de X» obliga a que cada campo se pueda señalar en X.
+- **Estado:** candidato menor. Lo numera y decide Andrés.
+
+### H-?? (JJ-9) — Año 2024 en la cita APA del DIVIPOLA (`dane2024`): el conjunto se publicó el 24-ene-2025
+- **Módulo / categoría / quién lo encontró:** M1 / **Bibliografía** (menor y discutible: año de la referencia) / lo detectó el
+  `investigador-fuentes` (Sonnet) en JJ-9 parte B (§1.2 y §5.1); lo confirmó el `cazador-alucinaciones` (Opus) en R2. Dirige: Daniel.
+- **1. Prompt literal:** `alucinaciones/prompts/DA-2a.md` (investigador-fuentes, Sonnet, 24-nov): «Nada de memoria: todo dato con
+  URL abierta por ti … y citas APA 7».
+- **2. Respuesta relevante de la IA:** `docs/investigacion/DA-2_fuentes_m1.md` §6 (commit `8ceed418`): «Departamento Administrativo
+  Nacional de Estadística. (2024). *DIVIPOLA- Códigos municipios* [Conjunto de datos; actualización a corte 30 de diciembre de
+  2024]…», mientras la tabla del mismo informe (§ DIVIPOLA) dice «Publicado / filas actualizadas | 2025-01-24 / 2025-01-24». DA-5
+  (commit `53d1360e`) copió `year = {2024}` al `.bib`.
+- **3. Cómo se sospechó:** contradicción interna del informe y criterio distinto al de `supertransporte2026` (año de la
+  actualización de las filas, 2026).
+- **4. Evidencia:** `alucinaciones/evidencias/JJ-9/mineducacion_divipola.txt`, API `https://www.datos.gov.co/api/views/gdxc-w37w.json`
+  (2026-11-30): `publicationDate` = 2025-01-24T20:13:44Z, `rowsUpdatedAt` = 2025-01-24T20:44:32Z, `description` «Actualización a
+  corte 30 diciembre 2024». Límite: es una elección entre el año del corte y el de la publicación; el error es usar el corte
+  contra el criterio de la otra entrada y contra el propio dato de publicación.
+- **5. Corrección:** ya aplicada en JJ-9: `year = {2025}` con el corte en `note`; la clave se conserva.
+- **6. Lección aprendida:** el año de una referencia es el de la publicación de la versión consultada, no el periodo que
+  cubren los datos; y un mismo criterio para todas las entradas de un tipo.
+- **Estado:** candidato menor (discutible). Lo numera y decide Andrés.
 
 ### H-?? (CA-6b) — «ocupación, horas de operación y capacidad entran como un solo cociente en (2)–(4)» (sensibilidad de M1)
 - **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menor) / verificador-matematico (Opus), verificación de

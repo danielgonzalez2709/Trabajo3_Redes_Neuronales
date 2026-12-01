@@ -216,7 +216,7 @@ versión corregida del informe en `docs/investigacion/CA-2_normativa_operacion.m
 - **Jornada semanal.** La Ley 2101 de 2021 redujo la jornada máxima semanal de forma gradual hasta 42 horas: 47 horas al
   cumplirse dos años de su vigencia, 46 al tercero y, desde el cuarto, dos horas menos por año hasta llegar a 42 [@congreso2021, art. 3]. Las fechas de corte (15 de julio de 2023, 2024, 2025 y 2026) y la entrada en vigor de las 42 horas el 15-jul-2026
   salen del concepto 08SE20231203000000048585 y del comunicado del 15-jul-2026 del Ministerio del Trabajo
-  <!-- TODO(cita): agregar a references.bib el concepto 08SE20231203000000048585 y el comunicado de MinTrabajo del 15-jul-2026 (CA-2_verificacion.md §1) -->.
+  [@mintrabajo2023; @mintrabajo2026].
   La operación que se planea es posterior a esa fecha; en el periodo de los datos regían 48 horas hasta el 14-jul-2023.
 - **Jornada diaria y descanso.** La Ley 2466 de 2025, art. 11, que sustituye el art. 161 del Código Sustantivo del Trabajo, fija
   «ocho (8) horas al día» y 42 horas a la semana, distribuibles «de cinco (5) a seis (6) días a la semana, garantizando siempre el

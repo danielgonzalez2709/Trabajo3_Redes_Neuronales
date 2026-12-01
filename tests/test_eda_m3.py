@@ -736,9 +736,10 @@ def test_pie_de_lorenz_dice_que_la_banda_es_puntual():
     assert "puntual" in figs_m3.PIE_LORENZ and "no simultánea" in figs_m3.PIE_LORENZ
 
 
-def test_todo_de_cita_de_la_v_corregida_nombra_a_bergsma():
+def test_cita_de_la_v_corregida_nombra_a_bergsma_verificada():
     fuente = (RAIZ / "src" / "m3_recomendacion" / "eda_estadistica.py").read_text(encoding="utf-8")
-    assert "TODO(cita): Bergsma (2013), doi 10.1016/j.jkss.2012.10.002 — verificar con la fuente primaria en JJ-9" in fuente
+    assert "Bergsma (2013), doi 10.1016/j.jkss.2012.10.002; clave ``bergsma2013``" in fuente
+    assert "TODO(cita): Bergsma" not in fuente
 
 
 # --------------------------------------------------------------------------- 4.ª vuelta (R3 y M1 de R2)

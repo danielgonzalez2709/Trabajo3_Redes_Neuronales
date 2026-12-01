@@ -1,0 +1,20 @@
+# Paginas del MEN citadas por mineducacion2021 y API de datos.gov.co de DIVIPOLA - consulta 2026-11-30, cazador R2
+## w3-article-402903 -> 200 https://www.mineducacion.gov.co/portal/micrositios-preescolar-basica-y-media/Jornada-Escolar-2021/Calendario-Academico-2021/402903:Calendario-Academico-2021
+   <title> = Calendario Académico 2021 | Ministerio de Educación Nacional
+   Actualizado:  08 de marzo de 2024
+## w3-article-408776 -> 200 https://www.mineducacion.gov.co/portal/micrositios-preescolar-basica-y-media/Jornada-Escolar-2022/408776:Calendario-Academico-2022
+   <title> = Calendario Académico 2022 | Ministerio de Educación Nacional
+   Actualizado:  08 de marzo de 2024
+## w3-article-413526 -> 200 https://www.mineducacion.gov.co/portal/micrositios-preescolar-basica-y-media/Matriculas-2023/413526:Calendario-Academico-2023
+   <title> = Calendario Académico 2023 | Ministerio de Educación Nacional
+   Actualizado:  08 de marzo de 2024
+## w3-article-419296 -> 200 https://www.mineducacion.gov.co/portal/micrositios-preescolar-basica-y-media/Matriculas-2024/419296:Calendario-Escolar
+   <title> = Calendario Escolar | Ministerio de Educación Nacional
+   Actualizado:  08 de marzo de 2024
+Busqueda literal de 'años lectivos 2021 a 2024' en las cuatro paginas descargadas (HTML completo): 0 apariciones.
+
+## API https://www.datos.gov.co/api/views/gdxc-w37w.json
+   name = 'DIVIPOLA- Códigos municipios'
+   attribution = 'Departamento Administrativo Nacional de Estadística - DANE'
+   description = 'Código de la división Político Administrativa del país, Actualización a corte 30 diciembre 2024.'
+   createdAt = 2016-07-14T02:37:52+00:00 | publicationDate = 2025-01-24T20:13:44+00:00 | rowsUpdatedAt = 2025-01-24T20:44:32+00:00 | viewLastModified = 2026-09-24T23:53:50+00:00

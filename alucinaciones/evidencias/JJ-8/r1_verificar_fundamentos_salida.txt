@@ -1,0 +1,88 @@
+torch 2.15.0+cpu python 3.12.6
+
+== 1. Activaciones
+OK    ReLU' (torch.relu) en [-2,-1e-3,0,1e-3,3] = [0.0, 0.0, 0.0, 1.0, 1.0] (en 0 vale 0)
+OK    ReLU' (nn.ReLU) en 0 = 0.0
+OK    derivada de sigmoide = formula del blog; error max 0.00e+00
+OK    derivada de tanh = formula del blog; error max 0.00e+00
+OK    derivada de softplus = formula del blog; error max 1.11e-16
+OK    sigmoide = 1/(1+e^-z)
+OK    tanh = (e^z-e^-z)/(e^z+e^-z)
+OK    softplus = ln(1+e^z)
+OK    jacobiano de softmax = p_i(d_ij - p_j); error 0.0e+00
+OK    dL/dz de CrossEntropyLoss (media de B=4) = (p - y)/B
+OK    dL/ds de BCE con logits (suma) = sigma(s) - y
+OK    BCE con logits = -[y ln sigma + (1-y) ln(1-sigma)]
+
+== 2. Retropropagacion (red densa 6-8-7-4, ReLU; salida softmax+CE y salida lineal+MSE)
+OK    salida ce: delta^(L), delta^(l) = (W^T delta) * ReLU'(z), dL/dW = delta a^T, dL/db = delta (promedio del minilote) = backward(); error max 2.2e-16
+OK    salida mse: delta^(L), delta^(l) = (W^T delta) * ReLU'(z), dL/dW = delta a^T, dL/db = delta (promedio del minilote) = backward(); error max 2.8e-14
+
+== 3. Ejemplo numerico (aritmetica exacta con fracciones)
+   yhat=7/2, L=49/4, dL/dyhat=-7, dL/dw=-14, dL/db=-7, w1=11/5, b1=17/20, y1=21/4, L1=49/16
+OK    yhat 3,5; L 12,25; dL/dw -14; dL/db -7
+OK    w 2,2; b 0,85; yhat 5,25; L 3,0625 (= 49/16)
+OK    fragmento de codigo del blog: autograd da -14.0 -7.0
+
+== 4. Optimizadores (5 pasos, float64; tolerancia 1e-7; se reporta el error real)
+OK    SGD momento 0,9 + L2 (foreach=False): error 0.0e+00
+OK    Adam + L2 acoplado (foreach=False): error 0.0e+00
+OK    AdamW desacoplado (foreach=False): error 0.0e+00
+OK    SGD momento 0,9 + L2 (foreach=True): error 0.0e+00
+OK    Adam + L2 acoplado (foreach=True): error 0.0e+00
+OK    AdamW desacoplado (foreach=True): error 0.0e+00
+OK    control: con eps=0,5, eps DENTRO de la raiz difiere de torch (2.3e-03); FUERA coincide (0.0e+00)
+OK    control: AdamW y Adam+L2 dan trayectorias distintas (dif 1.5e-03)
+OK    SGD: buffer tras el paso 1 = g_1 (equivale a v_0 = 0 con dampening 0)
+
+== 4b. AdamW con dos grupos (M2 ajuste fino: lr cuerpo 1,890e-4, cabeza x4,602; lambda 6,172e-5)
+   lr cabeza = 8.696118e-04
+OK    lr de la cabeza redondeado = 8,696e-4 (tabla del blog)
+   cuerpo: theta = 1 - 1.166331e-08; cabeza: theta = 1 - 5.367544e-08; razon 4.6021
+OK    el encogimiento de la cabeza es 4,602 veces el del cuerpo: (1 - eta*lambda) depende del eta de cada grupo
+OK    el mismo lambda en los dos grupos (default del constructor)
+
+== 4c. Adam + L2 frente a AdamW: encogimiento debido a lambda con gradiente de la perdida chico o grande (mismo theta)
+   Adam: encogimiento por lambda con |g|~1e-3: 4.573e-02; con |g|~10: 6.119e-05
+OK    Adam+L2: con gradientes grandes el decaimiento efectivo es mucho menor (se regulariza menos)
+   AdamW: encogimiento por lambda con |g|~1e-3: 4.980e-04; con |g|~10: 4.980e-04
+OK    AdamW: el encogimiento por lambda casi no depende del tamano del gradiente
+
+== 4d. SGD sin momento: L2 == (1 - eta*lambda) theta - eta grad
+OK    SGD (momento 0) con weight_decay = encogimiento (1 - eta*lambda) + paso de gradiente
+   firmas: (self, params: collections.abc.Iterable[torch.Tensor] | collections.abc.Iterable[dict[str, typing.Any]] | collections.abc.Iterable[tuple[str, torch.Tensor]], lr: float | torch.Tensor = 0.001, betas: tuple[float | torch.Tensor, float | torch.Tensor] = (0.9, 0.999), eps: float = 1e-08, weight_decay: float = 0, amsgrad: bool = False, *, foreach: bool | None = None, maximize: bool = False, capturable: bool = False, differentiable: bool = False, fused: bool | None = None, decoupled_weight_decay: bool = False) -> None
+           (self, params: collections.abc.Iterable[torch.Tensor] | collections.abc.Iterable[dict[str, typing.Any]] | collections.abc.Iterable[tuple[str, torch.Tensor]], lr: float | torch.Tensor = 0.001, betas: tuple[float | torch.Tensor, float | torch.Tensor] = (0.9, 0.999), eps: float = 1e-08, weight_decay: float = 0.01, amsgrad: bool = False, *, maximize: bool = False, foreach: bool | None = None, capturable: bool = False, differentiable: bool = False, fused: bool | None = None) -> None
+           (self, params: collections.abc.Iterable[torch.Tensor] | collections.abc.Iterable[dict[str, typing.Any]] | collections.abc.Iterable[tuple[str, torch.Tensor]], lr: float | torch.Tensor = 0.001, momentum: float = 0, dampening: float = 0, weight_decay: float | torch.Tensor = 0, nesterov: bool = False, *, maximize: bool = False, foreach: bool | None = None, differentiable: bool = False, fused: bool | None = None) -> None
+OK    Adam y AdamW: betas (0,9; 0,999) y eps 1e-8 por defecto
+OK    SGD: dampening 0 y nesterov False por defecto
+
+== 5. Regularizacion
+OK    grad de (lambda/2)||theta||^2 = lambda theta
+OK    nn.Dropout(p=0,25) en entrenamiento: valores [0.0, 1.333333] (1/(1-p) = 1,333333)
+OK    fraccion apagada 0.2508, media 0.9990 (esperanza conservada)
+OK    nn.Dropout en evaluacion = identidad
+OK    BN en entrenamiento = gamma (x - mu_B)/sqrt(sigma_B^2 + eps) + beta (varianza sesgada; eps=1e-05, momento=0.1)
+OK    estadisticas moviles: r <- 0,9 r + 0,1 estadistico del lote (la varianza movil usa la insesgada)
+OK    BN en evaluacion usa las estadisticas moviles
+   ||g|| = 1.54 -> norma tras recortar 0.9999993505; |torch - formula del blog| = 5.1e-07
+OK    clip_grad_norm_ = g min(1, c/||g||) salvo el 1e-6 del denominador (||g|| = 1.54)
+OK    clip_grad_norm_ devuelve la norma 2 total ANTES de recortar
+   ||g|| = 25.66 -> norma tras recortar 0.9999999610; |torch - formula del blog| = 3.0e-08
+OK    clip_grad_norm_ = g min(1, c/||g||) salvo el 1e-6 del denominador (||g|| = 25.7)
+OK    clip_grad_norm_ devuelve la norma 2 total ANTES de recortar
+   ||g|| = 5.132e-07 -> norma tras recortar 0.0000005132; |torch - formula del blog| = 0.0e+00
+OK    clip_grad_norm_ = g min(1, c/||g||) salvo el 1e-6 del denominador (||g|| = 5.13e-07)
+OK    clip_grad_norm_ devuelve la norma 2 total ANTES de recortar
+
+== 5b. Parada temprana (reglas copiadas del codigo de M1, M2 y M3 sobre una serie sintetica)
+   P=3: M1 (e*, epoca de parada) = (5, 8); M2/M3 = (5, 8)
+OK    e* = 5 (el empate 0,20 de la epoca 8 no mejora); para en la epoca 8 = e* + P
+
+== 6. Aumento fuerte de M2: rangos muestreados con src/m2_conduccion/aumentos.parametros_afines
+   area s^2 en [0.6000, 1.0000]; volteo 0.4994; rotacion en [-20.00, 20.00] grados; brillo en [0.6000, 1.4000]; contraste en [0.6000, 1.4000]
+OK    fraccion de area del recorte en [0,6; 1]
+OK    volteo horizontal con probabilidad 0,5
+OK    rotacion dentro de +-20 grados
+OK    brillo y contraste: FACTORES multiplicativos en [0,6; 1,4] (no sumandos de +-0,4)
+
+RESUMEN: TODO OK

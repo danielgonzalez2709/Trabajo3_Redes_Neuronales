@@ -58,8 +58,8 @@ La conclusión es: **datos generados, no observados** (decisión D4). Lo que imp
 conclusiones valen para comparar **métodos de recomendación** sobre este conjunto, pero no dicen cómo se comportarían turistas
 reales; y que, si los datos se generaron sin estructura, es esperable que ningún modelo supere por mucho a la línea base de azar. <!-- fuente: ficha.json, real_o_sintetico (citas_literales, palabra_synthetic_en_la_fuente, senales_medidas, periodicidad_con_el_id y conclusion) -->
 
-**Licencia.** El campo formal de licencia de Kaggle es **MIT**, pero la descripción del conjunto dice en su sección «License»:
-«CC0: Public Domain - The dataset is in the public domain and can be used without restrictions.» y, en «Usage», «This dataset is
+**Licencia.** El campo formal de licencia de Kaggle es **MIT** [@osi0000], pero la descripción del conjunto dice en su sección «License»:
+«CC0: Public Domain - The dataset is in the public domain and can be used without restrictions.» [@creativecommons0000] y, en «Usage», «This dataset is
 free to use for non-commercial purposes. For commercial use, please contact the dataset provider. Remember to cite the source when using this dataset in your projects.» Las declaraciones son distintas entre sí. Aquí se cita la fuente, como pide
 la sección «Usage» de la descripción, y la contradicción queda documentada para la sección de ética (decisión D5). <!-- fuente: ficha.json, licencia -->
 
@@ -254,17 +254,16 @@ Fuente: `results/data/m3/eda/hipotesis.json` (campos `enunciado`, `justificacion
 :::
 
 **Criterio de veredicto (convención nuestra).** Se aplica a las 10 pruebas confirmatorias de
-H-M3-1 a H-M3-6, con ajuste de Holm sobre esa familia (m = 10) y $\alpha = 0{,}05$. Una prueba **cumple** si el p ajustado es menor que $\alpha$ y el efecto alcanza el mínimo
+H-M3-1 a H-M3-6, con ajuste de Holm [@holm1979] sobre esa familia (m = 10) y $\alpha = 0{,}05$. Una prueba **cumple** si el p ajustado es menor que $\alpha$ y el efecto alcanza el mínimo
 declarado; **refuta** si el p ajustado es mayor o igual que $\alpha$ y el IC 95 % del efecto contiene el 0 y queda por completo
 dentro de (−mínimo, +mínimo) (en las pruebas «mayor», empieza en 0 o antes y termina por debajo del mínimo); en cualquier otro
 caso, p. ej. un efecto detectable pero menor que el mínimo, queda **indeterminada**. Una hipótesis
 con varias pruebas es confirmada si alguna cumple, refutada si todas refutan y, en otro caso, no concluyente; un efecto detectable
 pero menor que el mínimo nunca confirma. Los efectos mínimos (0,05 de diferencia de tasa, V de Cramér 0,10, delta de Cliff 0,147,
-ρ de Spearman 0,10 y exceso de Gini 0,05) son una **convención nuestra** declarada en la configuración del análisis. La marca «en el límite» indica que un límite del IC 95 % está a menos de 0,005 del mínimo (tolerancia): con esa cercanía el veredicto depende del ruido de Monte Carlo y no debe leerse como hallazgo; no mueve ningún veredicto. La marca vale para H-M3-1 a H-M3-6 y **no se aplica a H-M3-7 a H-M3-9**: su efecto mínimo (0,003) es menor que la tolerancia (0,005) y la marca no informaría.
-
-<!-- TODO(cita): el 0,147 de δ de Cliff se atribuye a Romano et al. (2006); verificar la fuente primaria en JJ-9 -->
-<!-- TODO(cita): Bergsma (2013), doi 10.1016/j.jkss.2012.10.002 — verificar en JJ-9 (V de Cramér con corrección de sesgo) -->
-<!-- TODO(cita): Gini, HHI y el ajuste de Holm necesitan referencia verificada en blog/references.bib; no se citan de memoria. -->
+ρ de Spearman 0,10 y exceso de Gini 0,05) son una **convención nuestra** declarada en la configuración del análisis. El 0,147 es el
+corte entre efecto despreciable y pequeño que proponen @romano2006, quienes lo presentan como el δ de Cliff de un d de Cohen de
+0,20 entre dos normales; con dos normales el δ exacto de ese d es $2\Phi(0{,}2/\sqrt{2}) - 1 \approx 0{,}112$, y 0,147 coincide en
+cambio con la medida de no superposición U1 de Cohen para d = 0,20 (U1 = 0,1476). La V de Cramér se corrige por sesgo como propone @bergsma2013. La marca «en el límite» indica que un límite del IC 95 % está a menos de 0,005 del mínimo (tolerancia): con esa cercanía el veredicto depende del ruido de Monte Carlo y no debe leerse como hallazgo; no mueve ningún veredicto. La marca vale para H-M3-1 a H-M3-6 y **no se aplica a H-M3-7 a H-M3-9**: su efecto mínimo (0,003) es menor que la tolerancia (0,005) y la marca no informaría.
 
 En la [[tab:m3-pruebas]], las pruebas `H1_permutacion_tasa` y `H4_n_adultos` llevan la marca «en el límite».
 
@@ -525,7 +524,7 @@ $$
 \text{Recall@}K(u) = \frac{|L_u^K \cap R_u|}{|R_u|},
 $$
 
-donde Precision@$K$ divide por el $K$ nominal. NDCG@$K$ binario es el cociente entre la ganancia descontada de la lista y la de una
+donde Precision@$K$ divide por el $K$ nominal. NDCG@$K$ binario [@jarvelin2002] es el cociente entre la ganancia descontada de la lista y la de una
 lista ideal:
 
 $$
@@ -551,7 +550,7 @@ $$
 y en cada una de las 30 semillas se calcula una vez ese promedio; las tablas dan la media y la desviación de esos 30 valores
 (desviación muestral, con $n-1$ en el denominador).
 
-**Cobertura, exposiciones y concentración.** La **cobertura** es la fracción del catálogo que aparece en alguna lista, y la
+**Cobertura, exposiciones y concentración.** La **cobertura** es la fracción del catálogo que aparece en alguna lista [@ge2010], y la
 **exposición** $e_i$ de un destino es en cuántas listas entra:
 
 $$
@@ -627,8 +626,6 @@ aplicación) y $K = 10$ es el máximo del contrato.
 validación y prueba): «pocas» es 1 a 2 y «muchas» es 3 o más (véase «Partición»). Se reporta cada métrica por grupo, con los
 usuarios de prueba de cada uno (280 y 326), **solo para estratificar**: el grupo no es entrada de ningún modelo. La cobertura por grupo no se reporta: se calcula solo con las listas de ese grupo y no es comparable con la global. La validación solo tiene usuarios de «muchas», así que los hiperparámetros de la factorización y de la red se eligieron con ese grupo.
 
-<!-- TODO(cita): NDCG, el acierto/recall@K y la cobertura/diversidad del catálogo necesitan referencia verificada en blog/references.bib (JJ-9); no se citan de memoria. -->
-
 ### Modelos de referencia
 
 El enunciado pide comparar la red con al menos dos modelos de referencia bajo el mismo preprocesamiento y la misma partición. Los tres
@@ -648,8 +645,8 @@ la corrida (se permutan los candidatos de forma uniforme y se ordena de forma es
 se relaciona con ellas (H-M3-3, ρ de Spearman = −0,011). No tiene hiperparámetros, pero estima un conteo por destino, así que
 reporta 1 000 parámetros.
 
-**Factorización de matrices implícita por ALS (D11 b).** Sigue la formulación de Hu, Koren y Volinsky (2008) para retroalimentación
-implícita. <!-- TODO(cita): Hu, Koren y Volinsky (2008) [VERIFICAR en JJ-9]; pasar a [@clave] cuando esté en references.bib -->
+**Factorización de matrices implícita por ALS (D11 b).** Sigue la formulación de @hu2008 para retroalimentación
+implícita.
 Con $r_{ui} = 1$ si el par $(u, i)$ es una interacción de entrenamiento y 0 si no (la calificación no se usa), se define la
 preferencia $p_{ui} = r_{ui}$ y la confianza $c_{ui} = 1 + \alpha\, r_{ui}$. Cada usuario con al menos una interacción de
 entrenamiento tiene un factor $x_u \in \mathbb{R}^f$ y cada destino del catálogo un factor $y_i \in \mathbb{R}^f$ (las sumas sobre
@@ -697,15 +694,13 @@ el top-$K$ entre los candidatos es un subconjunto uniforme sin reemplazo. No est
 analítico (ecuaciones de «Métricas de evaluación»). Las 30 semillas del aleatorio sirven para comprobar que el código de las
 métricas coincide con ese esperado y para mostrar cuánto varían las métricas solo por azar.
 
-**Búsqueda declarada (comparación justa).** Solo la factorización tiene hiperparámetros que buscar. Se usa Optuna con el muestreador
-TPE (semilla 2026), **20 ensayos** (el mismo presupuesto de la red, núcleo §6) y por objetivo el **NDCG@5 medio en
+**Búsqueda declarada (comparación justa).** Solo la factorización tiene hiperparámetros que buscar. Se usa Optuna [@akiba2019] con el muestreador
+TPE [@bergstra2011] (semilla 2026), **20 ensayos** (el mismo presupuesto de la red, núcleo §6) y por objetivo el **NDCG@5 medio en
 validación** (326 usuarios, candidatos = catálogo menos entrenamiento). Cada ensayo ajusta el modelo solo con entrenamiento, y en
 todos el modelo y el desempate usan la misma semilla de corrida (la semilla 0), así que solo cambian los hiperparámetros. La
 búsqueda no lee prueba. El espacio es elección del equipo, no de la literatura ([[tab:m3-hpo-espacio]]). Popularidad y aleatorio
 tienen 0 hiperparámetros y 1 configuración. Recuérdese el sesgo anotado en «Partición»: como la
 validación solo contiene usuarios de «muchas», la configuración elegida optimiza para ese grupo.
-
-<!-- TODO(cita): Optuna y el muestreador TPE necesitan referencia verificada en blog/references.bib (JJ-9). -->
 
 **Por qué se acota λ: la solución nula.** Con $\lambda$ grande, el único mínimo global de $L$ es $X = Y = 0$. Sea $P$ la matriz de
 preferencias de entrenamiento ($p_{ui}$) y $\sigma_{\max}$ su mayor valor singular. En $(X, Y) = (0, 0)$ solo contribuyen los pares
@@ -1007,7 +1002,7 @@ $$
 
 **Signo.** Con $\delta = s^{+}_{b} - s^{-}_{bj}$ (positivo menos negativo), $\partial\bigl(-\log\sigma(\delta)\bigr)/\partial\delta = -\bigl(1-\sigma(\delta)\bigr) < 0$: subir el puntaje del positivo, o bajar el del negativo, reduce la pérdida. Con la diferencia invertida ($s^{-} - s^{+}$) la pérdida premiaría lo contrario.
 
-Esta formulación es la de Rendle, Freudenthaler, Gantner y Schmidt-Thieme (2009). <!-- TODO(cita): Rendle et al. (2009) para BPR no está en blog/references.bib; pasar a [@clave] cuando JJ-9 la verifique (el código la marca [VERIFICAR en JJ-9]) -->
+Esta formulación es la de @rendle2009.
 
 **No son equivalentes.** La BPR solo mira **diferencias** entre puntajes: sumar una misma constante $c$ a todos los puntajes deja
 $s^{+}_{b} - s^{-}_{bj}$ y, por tanto, $\mathcal{L}_{\text{BPR}}$ sin cambio. La BCE sí cambia, porque $\sigma(s + c) \neq \sigma(s)$:
@@ -1327,7 +1322,7 @@ En los tres usuarios con destino de prueba ninguna lista acierta el destino exac
 
 **Proyección 2D de los embeddings de destinos.**
 
-La [[fig:m3-embeddings-2d]] proyecta a dos dimensiones los vectores $v_i$ de la torre de destino de la red de la aplicación (semilla 0; 32 dimensiones, sin el sesgo $b_i$). Son las mismas coordenadas que dibuja la aplicación: t-SNE de scikit-learn 1.9.1 con perplexity 30, inicialización PCA, tasa de aprendizaje `auto`, 1 000 iteraciones, distancia euclídea, método Barnes–Hut (ángulo 0,5) y `random_state` 2026.
+La [[fig:m3-embeddings-2d]] proyecta a dos dimensiones los vectores $v_i$ de la torre de destino de la red de la aplicación (semilla 0; 32 dimensiones, sin el sesgo $b_i$). Son las mismas coordenadas que dibuja la aplicación: t-SNE [@vandermaaten2008] de scikit-learn 1.9.1 con perplexity 30, inicialización PCA, tasa de aprendizaje `auto`, 1 000 iteraciones, distancia euclídea, método Barnes–Hut (ángulo 0,5) y `random_state` 2026. Las coordenadas t-SNE del mapa 2D pueden variar entre sistemas operativos porque t-SNE depende de la biblioteca numérica; los embeddings, los puntajes y las recomendaciones son idénticos (medido en un clon limpio en Linux: diferencia 0,0 en los embeddings).
 
 ::: figura m3-embeddings-2d
 Título: Proyección t-SNE de los embeddings v_i de los 1 000 destinos, por lugar y según tengan o no interacciones de entrenamiento
@@ -1445,7 +1440,7 @@ $$
 \hat p = \frac{x}{n}, \qquad \text{IC}_{95\,\%} = \frac{\hat p + \dfrac{z^2}{2n} \pm z\sqrt{\dfrac{\hat p(1-\hat p)}{n} + \dfrac{z^2}{4n^2}}}{1 + \dfrac{z^2}{n}}, \qquad z = \Phi^{-1}(0{,}975),
 $$
 
-las conversiones esperadas entre los $N = 200$ usuarios del grupo objetivo son $E = \hat p\,N$, con los límites de Wilson multiplicados por $N$ (el **IC 95 % del valor esperado**, que refleja solo la incertidumbre de la tasa), y el lift es la diferencia entre la tasa del grupo y la tasa base de todos los usuarios de validación, $\Delta = \hat p_{\text{grupo}} - \hat p_{\text{base}}$, con un IC 95 % por *bootstrap* de usuarios de validación (2 000 réplicas, volviendo a elegir en cada una el 20 % superior). El «grupo al azar» es un grupo del mismo tamaño con la tasa base. Además se da el **intervalo predictivo 95 %** de las conversiones *reales* de un grupo de $N$ usuarios: beta-binomial con la posterior de Jeffreys $\text{Beta}(x + \tfrac12,\, n - x + \tfrac12)$ de cada grupo (100 000 simulaciones), que suma la variación binomial de $N$ usuarios a la incertidumbre de la tasa; el de las conversiones incrementales modela los grupos **anidados**: los 66 usuarios del grupo objetivo están dentro de los 326 de la tasa base (sus 13 aciertos están entre los 57). Con $n = 66$, $x = 13$, $n_0 = 326$ y $x_0 = 57$, la tasa del grupo es $p_1 \sim \text{Beta}(x + \tfrac12,\, n - x + \tfrac12)$, la del resto de usuarios de validación es $p_{\text{resto}} \sim \text{Beta}((x_0 - x) + \tfrac12,\, (n_0 - n) - (x_0 - x) + \tfrac12)$ (independientes, Jeffreys) y la tasa de la base, que es la del grupo al azar, es
+las conversiones esperadas entre los $N = 200$ usuarios del grupo objetivo son $E = \hat p\,N$, con los límites de Wilson [@wilson1927] multiplicados por $N$ (el **IC 95 % del valor esperado**, que refleja solo la incertidumbre de la tasa), y el lift es la diferencia entre la tasa del grupo y la tasa base de todos los usuarios de validación, $\Delta = \hat p_{\text{grupo}} - \hat p_{\text{base}}$, con un IC 95 % por *bootstrap* de usuarios de validación (2 000 réplicas, volviendo a elegir en cada una el 20 % superior). El «grupo al azar» es un grupo del mismo tamaño con la tasa base. Además se da el **intervalo predictivo 95 %** de las conversiones *reales* de un grupo de $N$ usuarios: beta-binomial con la posterior de Jeffreys $\text{Beta}(x + \tfrac12,\, n - x + \tfrac12)$ de cada grupo (100 000 simulaciones), que suma la variación binomial de $N$ usuarios a la incertidumbre de la tasa; el de las conversiones incrementales modela los grupos **anidados**: los 66 usuarios del grupo objetivo están dentro de los 326 de la tasa base (sus 13 aciertos están entre los 57). Con $n = 66$, $x = 13$, $n_0 = 326$ y $x_0 = 57$, la tasa del grupo es $p_1 \sim \text{Beta}(x + \tfrac12,\, n - x + \tfrac12)$, la del resto de usuarios de validación es $p_{\text{resto}} \sim \text{Beta}((x_0 - x) + \tfrac12,\, (n_0 - n) - (x_0 - x) + \tfrac12)$ (independientes, Jeffreys) y la tasa de la base, que es la del grupo al azar, es
 
 $$
 p_0 = \frac{n\,p_1 + (n_0 - n)\,p_{\text{resto}}}{n_0}, \qquad X_1 \sim \text{Bin}(N, p_1), \quad X_0 \sim \text{Bin}(N, p_0), \quad \Delta X = X_1 - X_0,

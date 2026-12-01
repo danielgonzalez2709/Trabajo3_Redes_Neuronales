@@ -1,0 +1,8 @@
+# parteC_zhou2016
+Consulta: 2026-12-01 (investigador-fuentes, JJ-9 parte C). Fragmentos copiados de los archivos descargados; los saltos de línea del PDF/HTML se normalizaron a un espacio.
+
+HTTP: Crossref 200; doi.org BibTeX 200; https://openaccess.thecvf.com/content_cvpr_2016/html/Zhou_Learning_Deep_Features_CVPR_2016_paper.html 200; PDF CVF 200
+Crossref: title=['Learning Deep Features for Discriminative Localization'] container=['2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)'] page=2921-2929 issued={'date-parts': [[2016, 6]]} authors=[('Bolei', 'Zhou'), ('Aditya', 'Khosla'), ('Agata', 'Lapedriza'), ('Aude', 'Oliva'), ('Antonio', 'Torralba')]
+CVF (página oficial): "Bolei Zhou, Aditya Khosla, Agata Lapedriza, Aude Oliva, Antonio Torralba ; Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), 2016, pp. 2921-2929"; BibTeX CVF: month = June, year = 2016.
+PDF (fragmentos literales): we revisit the global average pooling layer proposed in [13], and shed light on how it explicitly enables the convolutional neural network (CNN) to have remarkable localization ability despite being trained on imagelevel labels. While this technique was previously proposed as a means for regu
+A class activation map for a particular cat- egory indicates the discriminative image regions used by the CNN to identify that category (e.g., Fig. 3). The procedure for generating these maps is illustrated in Fig. 2. We use a network architecture similar to Network in Net- work [13] and GoogLeNet [25] - the network largely con- sists of

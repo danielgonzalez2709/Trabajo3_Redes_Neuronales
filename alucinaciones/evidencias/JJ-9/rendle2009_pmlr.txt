@@ -1,0 +1,24 @@
+# Rendle et al. (2009) - BibTeX oficial de PMLR (https://proceedings.mlr.press/r7/rendle09a.html, HTTP 200), consulta 2026-11-30, cazador R2
+    @InProceedings{pmlr-vR7-rendle09a,
+  title = 	 {{BPR}: {B}ayesian Personalized Ranking from Implicit Feedback},
+  author =       {Rendle, Steffen and Freudenthaler, Christoph and Gantner, Zeno and Schmidt-Thieme, Lars},
+  booktitle = 	 {Proceedings of the 25th Conference on Uncertainty in Artificial Intelligence},
+  pages = 	 {460--469},
+  year = 	 {2009},
+  editor = 	 {Bilmes, Jeff and Ng, Andrew Y.},
+  volume = 	 {R7},
+  series = 	 {Proceedings of Machine Learning Research},
+  month = 	 {18--21 Jun},
+  publisher =    {PMLR},
+  pdf = 	 {https://raw.githubusercontent.com/mlresearch/r7/main/assets/rendle09a/rendle09a.pdf},
+  url = 	 {https://proceedings.mlr.press/r7/rendle09a.html},
+  note =         {Reissued by PMLR on 04 October 2026.}
+}
+
+Linea de la pagina: 'Uncertainty in Artificial Intelligence, PMLR R7:460-469, 2009.'
+dblp (https://dblp.org/search/publ/api?...): HTTP 202 con desafio anti-bots (Anubis): no se pudo leer la paginacion de AUAI (452-461 queda NO VERIFICADA).
+PDF de PMLR (raw.githubusercontent.com/mlresearch/r7/main/assets/rendle09a/rendle09a.pdf): sin numeracion impresa en la primera pagina:
+BPR: Bayesian Personalized Ranking from Implicit Feedback
+
+Steffen Rendle, Christoph Freudenthaler, Zeno Gantner and Lars Schmidt-Thieme
+                       {srendle, freudenthaler, gantner, schmidt-thieme}@ismll.de
