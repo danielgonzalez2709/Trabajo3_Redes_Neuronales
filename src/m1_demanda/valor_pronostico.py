@@ -45,6 +45,7 @@ import hashlib
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -304,60 +305,84 @@ def resumir(ev: Evaluacion, tramos) -> Resultado:
     return Resultado(total, por_tramo, len(origenes), pd.DataFrame(filas), por_ruta, por_corredor, ev.recortes)
 
 
+def _media_dicts(dicts: list[dict]) -> dict:
+    return {k: float(sum(d[k] for d in dicts) / len(dicts)) for k in dicts[0]}
+
+
 def promediar(resultados: list[Resultado]) -> Resultado:
     """Promedio de varias semillas: totales, tramos, tablas por origen, ruta y corredor, y recortes."""
     n = len(resultados)
     primero = resultados[0]
-    media = lambda ds: {k: float(sum(d[k] for d in ds) / n) for k in ds[0]}  # noqa: E731
     por_origen = pd.concat([r.por_origen for r in resultados]).groupby("origen", sort=True, as_index=False).mean()
     por_ruta = pd.concat([r.por_ruta.drop(columns="corredor") for r in resultados]).groupby(level=0, sort=True).mean()
     por_ruta.insert(0, "corredor", primero.por_ruta["corredor"])
     por_corredor = pd.concat([r.por_corredor for r in resultados]).groupby(level=0, sort=True).mean()
-    return Resultado(media([r.total for r in resultados]), {t: media([r.tramos[t] for r in resultados]) for t in primero.tramos},
+    return Resultado(_media_dicts([r.total for r in resultados]),
+                     {t: _media_dicts([r.tramos[t] for r in resultados]) for t in primero.tramos},
                      primero.n_planes, por_origen, por_ruta, por_corredor, float(np.mean([r.recortes for r in resultados])))
 
 
 # --------------------------------------------------------------------------------------------- costo, cruces, frontera
 
-def costo(r: float, sin_atender: float, sobrantes: float) -> float:
-    """costo(r) = r · sin atender B + sobrantes (vehículos-día). Los faltantes NO entran."""
+class Punto(NamedTuple):
+    """Una opción de pronóstico en el plano del costo: vehículos-día sobrantes y pasajeros sin atender (B)."""
+    sobrantes: float
+    sin_atender_B: float
+
+
+def costo(r, sin_atender: float, sobrantes: float):
+    """costo(r) = r · sin atender B + sobrantes (vehículos-día). Los faltantes NO entran. `r` puede ser un arreglo."""
     return r * sin_atender + sobrantes
 
 
-def cruce(a: tuple[float, float], b: tuple[float, float], nombre_a: str = "a", nombre_b: str = "b") -> dict:
-    """Cruce exacto de costo_a(r) = sobr_a + r·sin_a con costo_b(r) = sobr_b + r·sin_b; a y b son (sobrantes, sin atender).
-    Si una opción domina (≤ en ambas y < en alguna) no hay cruce; un empate exacto se declara."""
-    sa, ia = a
-    sb, ib = b
-    menos_sobrantes = nombre_a if sa < sb else nombre_b if sb < sa else None
-    menos_sin = nombre_a if ia < ib else nombre_b if ib < ia else None
+def costo_de(r, punto) -> float:
+    """Costo de un `Punto` (o de una tupla (sobrantes, sin atender B)) en `r`."""
+    p = Punto(*punto)
+    return costo(r, p.sin_atender_B, p.sobrantes)
+
+
+def punto_de(res: Resultado) -> Punto:
+    return Punto(float(res.total["sobrantes"]), float(res.total["sin_atender_B"]))
+
+
+def costo_resultado(r, res: Resultado) -> float:
+    """Costo de un `Resultado` (totales de los 40 planes) en `r`: el único helper que lo calcula."""
+    return costo_de(r, punto_de(res))
+
+
+def cruce(a, b, nombre_a: str = "a", nombre_b: str = "b") -> dict:
+    """Cruce exacto de costo_a(r) = sobr_a + r·sin_a con costo_b(r) = sobr_b + r·sin_b; a y b son `Punto` (o tuplas
+    (sobrantes, sin atender)). Si una opción domina (≤ en ambas y < en alguna) no hay cruce; un empate exacto se declara."""
+    a, b = Punto(*a), Punto(*b)
+    menos_sobrantes = nombre_a if a.sobrantes < b.sobrantes else nombre_b if b.sobrantes < a.sobrantes else None
+    menos_sin = nombre_a if a.sin_atender_B < b.sin_atender_B else nombre_b if b.sin_atender_B < a.sin_atender_B else None
     base = {"opcion_menos_sobrantes": menos_sobrantes, "opcion_menos_sin_atender": menos_sin}
-    if sa == sb and ia == ib:
+    if a == b:
         return {"relacion": "empate", "r_estrella": None, "domina": None, **base}
-    if sa <= sb and ia <= ib:
+    if a.sobrantes <= b.sobrantes and a.sin_atender_B <= b.sin_atender_B:
         return {"relacion": "domina", "r_estrella": None, "domina": nombre_a, **base}
-    if sb <= sa and ib <= ia:
+    if b.sobrantes <= a.sobrantes and b.sin_atender_B <= a.sin_atender_B:
         return {"relacion": "domina", "r_estrella": None, "domina": nombre_b, **base}
-    # órdenes estrictamente opuestos: el cruce existe
-    if sa < sb:
-        r = (sb - sa) / (ia - ib)
-    else:
-        r = (sa - sb) / (ib - ia)
+    # órdenes estrictamente opuestos: el cruce existe; `menor` es el de menos sobrantes
+    menor, mayor = (a, b) if a.sobrantes < b.sobrantes else (b, a)
+    r = (mayor.sobrantes - menor.sobrantes) / (menor.sin_atender_B - mayor.sin_atender_B)
     return {"relacion": "cruce", "r_estrella": float(r), "domina": None, **base}
 
 
-def envolvente(puntos: dict[str, tuple[float, float]]) -> list[dict]:
+def envolvente(puntos: dict[str, Punto]) -> list[dict]:
     """Opciones óptimas al crecer r (envolvente inferior de las rectas sobr + r·sin), con r → 0⁺ empezando por la de menos
     sobrantes (y, a igual sobrantes, la de menos sin atender). Cada tramo: {opcion, desde_r, hasta_r, empates}; `hasta_r` es None en
     el último y `empates` lista las opciones idénticas (mismos sobrantes y sin atender) a la elegida."""
-    unicos: dict[tuple[float, float], list[str]] = {}
+    unicos: dict[Punto, list[str]] = {}
     for nombre, p in puntos.items():
-        unicos.setdefault((float(p[0]), float(p[1])), []).append(nombre)
-    actual = min(unicos, key=lambda p: (p[0], p[1]))
+        q = Punto(float(p[0]), float(p[1]))
+        unicos.setdefault(q, []).append(nombre)
+    actual = min(unicos, key=lambda p: (p.sobrantes, p.sin_atender_B))
     desde = 0.0
     out = []
     while True:
-        candidatos = [(((p[0] - actual[0]) / (actual[1] - p[1])), p[1], p) for p in unicos if p[1] < actual[1]]
+        candidatos = [((p.sobrantes - actual.sobrantes) / (actual.sin_atender_B - p.sin_atender_B), p.sin_atender_B, p)
+                      for p in unicos if p.sin_atender_B < actual.sin_atender_B]
         nombres = unicos[actual]
         if not candidatos:
             out.append({"opcion": nombres[0], "desde_r": desde, "hasta_r": None, "empates": nombres[1:]})
@@ -367,7 +392,7 @@ def envolvente(puntos: dict[str, tuple[float, float]]) -> list[dict]:
         actual, desde = siguiente, float(r)
 
 
-def frontera_ordenada(puntos: dict[str, tuple[float, float]]) -> list[tuple[float, float]]:
+def frontera_ordenada(puntos: dict[str, Punto]) -> list[tuple[float, float]]:
     """Puntos (sobrantes, sin atender) por sobrantes crecientes; con el mismo x queda el de menor y."""
     mejor: dict[float, float] = {}
     for x, y in puntos.values():
@@ -385,26 +410,26 @@ def interpolar(frontera: list[tuple[float, float]], x: float) -> float | None:
     return frontera[0][1]    # una sola abscisa
 
 
-def por_debajo(frontera: list[tuple[float, float]], puntos: list[tuple[float, float]]) -> tuple[int, int]:
+def por_debajo(frontera: list[tuple[float, float]], puntos: list) -> tuple[int, int]:
     """(puntos dentro del rango de la frontera, de ellos cuántos quedan estrictamente por debajo)."""
     dentro = debajo = 0
-    for x, y in puntos:
-        yi = interpolar(frontera, x)
+    for q in puntos:
+        p = Punto(*q)
+        yi = interpolar(frontera, p.sobrantes)
         if yi is None:
             continue
         dentro += 1
-        debajo += int(y < yi)
+        debajo += int(p.sin_atender_B < yi)
     return dentro, debajo
 
 
 def comparar_con_referencia(puntos_red: list[dict], puntos_ref: dict, r: float) -> dict:
     """En cuántas semillas la red cuesta ESTRICTAMENTE menos que la referencia en `r`: (i) con la misma opción en ambas y
     (ii) cada una con su opción de menor costo en la prueba (optimista: la prueba elige y mide)."""
-    costo_de = lambda p: costo(r, p[1], p[0])  # noqa: E731
-    misma = {o: int(sum(costo_de(red[o]) < costo_de(ref) for red in puntos_red)) for o, ref in puntos_ref.items()}
-    mejor_ref = min(puntos_ref, key=lambda o: costo_de(puntos_ref[o]))
-    c_ref = costo_de(puntos_ref[mejor_ref])
-    n_menor = sum(min(costo_de(p) for p in red.values()) < c_ref for red in puntos_red)
+    misma = {o: int(sum(costo_de(r, red[o]) < costo_de(r, ref) for red in puntos_red)) for o, ref in puntos_ref.items()}
+    mejor_ref = min(puntos_ref, key=lambda o: costo_de(r, puntos_ref[o]))
+    c_ref = costo_de(r, puntos_ref[mejor_ref])
+    n_menor = sum(min(costo_de(r, p) for p in red.values()) < c_ref for red in puntos_red)
     return {"r": float(r), "n_semillas": len(puntos_red), "misma_opcion": misma,
             "mejor_opcion_de_cada_una": {"n_menor": int(n_menor), "opcion_referencia": mejor_ref, "optimista": True}}
 
@@ -419,10 +444,6 @@ def estadisticos(valores) -> dict:
 def opcion_cobertura_mas_cercana(coberturas: dict[str, float], objetivo: float) -> str:
     """Opción con la cobertura más cercana a `objetivo` (a igual distancia, la primera)."""
     return min(coberturas, key=lambda o: abs(coberturas[o] - objetivo))
-
-
-def _punto(res: Resultado) -> tuple[float, float]:
-    return (float(res.total["sobrantes"]), float(res.total["sin_atender_B"]))
 
 
 # ---------------------------------------------------------------------------------------------------------- salidas
@@ -484,8 +505,7 @@ def _curva(modelos: list[str], series: dict, opciones: list[str], rejilla: np.nd
     partes = []
     for m in modelos:
         for fuente, por_opcion in series[m].items():
-            costos = np.vstack([costo(rejilla, por_opcion[o].total["sin_atender_B"], por_opcion[o].total["sobrantes"])
-                                for o in opciones])
+            costos = np.vstack([costo_resultado(rejilla, por_opcion[o]) for o in opciones])
             minimo = np.argmin(costos, axis=0)
             for i, o in enumerate(opciones):
                 tot = por_opcion[o].total
@@ -502,7 +522,7 @@ def _semillas_csv(redes: list[str], semillas: dict, opciones: list[str], r_def: 
             for o in opciones:
                 res = por_opcion[o]
                 fila = {"modelo": red, "run_id": k, "opcion": o, "n_planes": res.n_planes, "recortes": res.recortes,
-                        **res.total, "costo_r_defecto": costo(r_def, res.total["sin_atender_B"], res.total["sobrantes"])}
+                        **res.total, "costo_r_defecto": costo_resultado(r_def, res)}
                 for t, valores in res.tramos.items():
                     fila.update({f"tramo_{t}_{m}": valores[m] for m in METRICAS_TRAMO})
                 filas.append(fila)
@@ -579,43 +599,79 @@ def _imprimir(resumen: dict, tiempo: float) -> None:
     print(f"Tiempo total: {tiempo:.1f} s")
 
 
-# -------------------------------------------------------------------------------------------------------------- main
+# ------------------------------------------------------------------------------------------------------ entradas
 
-def main(cfg: dict) -> int:
-    """Calcula plan y necesidad con los pronósticos de AN-5 y escribe las salidas en `salida.carpeta` (solo `valor_pronostico/`)."""
-    inicio = time.perf_counter()
-    carpeta = Path(cfg["salida"]["carpeta"])
-    validar_carpeta_salida(carpeta)
-    datos, mod = cfg["datos"], cfg["modelos"]
+@dataclass
+class Entradas:
+    """Todo lo que se lee y se valida antes de calcular (nada se calcula con una entrada sin validar)."""
+    cfg: dict
+    cfg_op: dict
+    summary: dict
+    presupuesto: dict
+    opciones: list[str]
+    o_punto: str
+    o_alta: str
+    referencia: str
+    otras_refs: list[str]
+    redes: list[str]          # en el orden de la config
+    redes_orden: list[str]    # la mejor red primero (orden de cálculo y de las salidas por red)
+    mejor: str
+    modelos: list[str]
+    roles: dict[str, str]
+    n: int
+    run_app: int
+    fuente_app: str
+    fuente_media: str
+    tramos: list[tuple[int, int]]
+    origenes: list[str]
+    params: dict
+    r_def: float
+    rejilla: np.ndarray
+    preds: dict[str, pd.DataFrame]
+    necesidad: dict[str, Necesidad]
+
+
+@dataclass
+class Series:
+    series: dict[str, dict[str, dict[str, Resultado]]]   # modelo → fuente → opción → Resultado
+    semillas: dict[str, list[dict[str, Resultado]]]      # red → una por run_id → opción → Resultado
+
+
+def _leer_opciones(cfg: dict) -> tuple[list[str], str, str]:
     opciones = list(cfg["opciones"])
     o_punto, o_alta = cfg["opcion_punto"], cfg["opcion_alta"]
     if o_punto not in opciones or o_alta not in opciones:
         raise ValueError(f"opcion_punto ({o_punto}) y opcion_alta ({o_alta}) deben estar en opciones {opciones}")
-    cfg_op = load_config(datos["operacion"])
-    cfg_ev = load_config(datos["evaluacion"])
-    summary = load_json(datos["summary"])
-    presupuesto = load_json(datos["presupuesto"])
+    return opciones, o_punto, o_alta
+
+
+def _leer_modelos(cfg: dict) -> tuple[str, list[str], list[str], str, list[str], dict[str, str]]:
+    """(referencia, otras referencias, redes de la config, mejor red, todos los modelos con la mejor primero entre las redes,
+    roles)."""
+    mod = cfg["modelos"]
     redes = list(mod["redes"])
-    mejor = leer_mejor_red(datos["mejor_red"])
+    mejor = leer_mejor_red(cfg["datos"]["mejor_red"])
     if mejor not in redes:
         raise ValueError(f"la mejor red de mejor_red.json ({mejor}) no está en modelos.redes {redes}")
-    referencia = mod["referencia_principal"]
-    otras_refs = list(mod["otras_referencias"])
-    modelos = [referencia, *otras_refs, mejor, *[r for r in redes if r != mejor]]
-    roles = {referencia: "referencia_principal", **{m: "otra_referencia" for m in otras_refs}, mejor: "mejor_red",
-             **{r: "otra_red" for r in redes if r != mejor}}
+    referencia, otras = mod["referencia_principal"], list(mod["otras_referencias"])
+    otras_redes = [r for r in redes if r != mejor]
+    roles = {referencia: "referencia_principal", **{m: "otra_referencia" for m in otras}, mejor: "mejor_red",
+             **{r: "otra_red" for r in otras_redes}}
+    return referencia, otras, redes, mejor, [referencia, *otras, mejor, *otras_redes], roles
+
+
+def _leer_semillas(cfg: dict, summary: dict) -> tuple[int, int]:
     n = int(cfg["semillas"]["n"] if cfg["semillas"]["n"] is not None else summary["n_semillas"])
     run_app = int(cfg["semillas"]["run_id_app"])
     if not 0 <= run_app < n:
         raise ValueError(f"semillas.run_id_app = {run_app} debe estar en 0 … {n - 1}")
-    tramos = [tuple(t) for t in cfg_ev["horizontes"]["tramos"]]
-    prueba = cfg_ev["particion"]["prueba"]
-    fuente_app, fuente_media = f"semilla_{run_app}", f"media_{n}"
+    return n, run_app
 
-    params = parametros_operacion(cfg_op)
-    r_def = r_defecto(params["globales"])
-    rejilla = rejilla_r(cfg["costo"])
 
+def _leer_predicciones(cfg: dict, modelos: list[str], opciones: list[str], referencia: str,
+                       prueba: dict) -> tuple[dict[str, pd.DataFrame], list[str]]:
+    """Pronósticos de la prueba de cada modelo (misma y) y los orígenes, que deben ser los de la partición."""
+    datos = cfg["datos"]
     preds = {m: normalizar_pred(pd.read_parquet(str(datos["pred_test"]).format(modelo=m)), opciones) for m in modelos}
     verificar_y_comun(preds)
     origenes = sorted(preds[referencia]["origen"].unique())
@@ -624,133 +680,237 @@ def main(cfg: dict) -> int:
                          f"{prueba['n_origenes']}")
     if origenes[-1] != str(prueba["ultimo_origen"]):
         raise ValueError(f"el último origen de los pronósticos es {origenes[-1]} y el de la partición {prueba['ultimo_origen']}")
-    necesidad = calcular_necesidad(preds[referencia], params)
+    return preds, origenes
 
-    def evaluar_todo(pred: pd.DataFrame) -> dict[str, Resultado]:
-        return {o: resumir(evaluar_opcion(pred, o, params, necesidad), tramos) for o in opciones}
 
+def cargar_entradas(cfg: dict) -> Entradas:
+    """Lee y valida todas las entradas: configs, summary, presupuesto, mejor red, parámetros de operación y pronósticos."""
+    datos = cfg["datos"]
+    cfg_op, cfg_ev = load_config(datos["operacion"]), load_config(datos["evaluacion"])
+    summary, presupuesto = load_json(datos["summary"]), load_json(datos["presupuesto"])
+    opciones, o_punto, o_alta = _leer_opciones(cfg)
+    referencia, otras, redes, mejor, modelos, roles = _leer_modelos(cfg)
+    n, run_app = _leer_semillas(cfg, summary)
+    params = parametros_operacion(cfg_op)
+    preds, origenes = _leer_predicciones(cfg, modelos, opciones, referencia, cfg_ev["particion"]["prueba"])
+    return Entradas(
+        cfg=cfg, cfg_op=cfg_op, summary=summary, presupuesto=presupuesto, opciones=opciones, o_punto=o_punto, o_alta=o_alta,
+        referencia=referencia, otras_refs=otras, redes=redes, redes_orden=[mejor, *[r for r in redes if r != mejor]], mejor=mejor, modelos=modelos, roles=roles, n=n, run_app=run_app,
+        fuente_app=f"semilla_{run_app}", fuente_media=f"media_{n}", tramos=[tuple(t) for t in cfg_ev["horizontes"]["tramos"]],
+        origenes=origenes, params=params, r_def=r_defecto(params["globales"]), rejilla=rejilla_r(cfg["costo"]), preds=preds,
+        necesidad=calcular_necesidad(preds[referencia], params))
+
+
+# ------------------------------------------------------------------------------------------------------- series
+
+def _evaluar_todo(e: Entradas, pred: pd.DataFrame) -> dict[str, Resultado]:
+    return {o: resumir(evaluar_opcion(pred, o, e.params, e.necesidad), e.tramos) for o in e.opciones}
+
+
+def _evaluar_semillas(e: Entradas, red: str) -> list[dict[str, Resultado]]:
+    """Una evaluación por run_id con SU archivo; la semilla de la app debe ser idéntica a pred_test_<red>."""
+    lista = []
+    for k in range(e.n):
+        pred = normalizar_pred(pd.read_parquet(str(e.cfg["datos"]["pred_semilla"]).format(modelo=red, run_id=k)), e.opciones)
+        verificar_y_comun({e.referencia: e.preds[e.referencia], f"{red}_semilla_{k}": pred})
+        if k == e.run_app:
+            verificar_semilla(e.preds[red], pred, red)
+        lista.append(_evaluar_todo(e, pred))
+    return lista
+
+
+def calcular_series(e: Entradas, inicio: float) -> Series:
+    """Resultados de cada modelo: determinista (referencias) o semilla de la app y media de las semillas (redes)."""
     series: dict[str, dict[str, dict[str, Resultado]]] = {}
     semillas: dict[str, list[dict[str, Resultado]]] = {}
-    for m in [referencia, *otras_refs]:
-        series[m] = {"determinista": evaluar_todo(preds[m])}
+    for m in [e.referencia, *e.otras_refs]:
+        series[m] = {"determinista": _evaluar_todo(e, e.preds[m])}
         print(f"{m}: listo ({time.perf_counter() - inicio:.0f} s)", flush=True)
-    for red in [mejor, *[r for r in redes if r != mejor]]:
-        lista = []
-        for k in range(n):
-            pred = normalizar_pred(pd.read_parquet(str(datos["pred_semilla"]).format(modelo=red, run_id=k)), opciones)
-            verificar_y_comun({referencia: preds[referencia], f"{red}_semilla_{k}": pred})
-            if k == run_app:
-                verificar_semilla(preds[red], pred, red)
-            lista.append(evaluar_todo(pred))
+    for red in e.redes_orden:
+        lista = _evaluar_semillas(e, red)
         semillas[red] = lista
-        series[red] = {fuente_app: lista[run_app],
-                       fuente_media: {o: promediar([s[o] for s in lista]) for o in opciones}}
-        print(f"{red}: {n} semillas listas ({time.perf_counter() - inicio:.0f} s)", flush=True)
+        series[red] = {e.fuente_app: lista[e.run_app],
+                       e.fuente_media: {o: promediar([s[o] for s in lista]) for o in e.opciones}}
+        print(f"{red}: {e.n} semillas listas ({time.perf_counter() - inicio:.0f} s)", flush=True)
+    return Series(series, semillas)
 
-    puntos = {m: {f: {o: _punto(res) for o, res in po.items()} for f, po in series[m].items()} for m in modelos}
-    ref_pts = puntos[referencia]["determinista"]
-    clave_cruce = f"{o_punto}_a_{o_alta}"
-    cruces = {m: {f: {clave_cruce: cruce(pts[o_punto], pts[o_alta], o_punto, o_alta), "envolvente": envolvente(pts)}
-                  for f, pts in por_fuente.items()} for m, por_fuente in puntos.items()}
-    r_ref = cruces[referencia]["determinista"][clave_cruce]["r_estrella"]
-    frontera_ref = frontera_ordenada(ref_pts)
-    cov_ref = {o: summary["modelos"][referencia]["TODAS"][f"cobertura_{o}"]["media"] for o in opciones if o != "punto"}
 
-    resumen_semillas, comparacion, igual_sobrantes, cobertura = {}, {}, {}, {}
-    for red in semillas:
-        lista = semillas[red]
-        opciones_est = {o: {m: estadisticos(
-            [(costo(r_def, s[o].total["sin_atender_B"], s[o].total["sobrantes"]) if m == "costo_r_defecto" else s[o].total[m])
-             for s in lista]) for m in METRICAS_SEMILLA} for o in opciones}
-        cr = [cruce(_punto(s[o_punto]), _punto(s[o_alta]), o_punto, o_alta) for s in lista]
-        validos = [c["r_estrella"] for c in cr if c["r_estrella"] is not None]
-        resumen_semillas[red] = {
-            "n_semillas": n,
-            "opciones": opciones_est,
-            f"r_estrella_{o_punto}_{o_alta}": {
-                "n_semillas": n, "n_con_cruce": len(validos), "n_sin_cruce": n - len(validos),
-                "relaciones": {k: sum(c["relacion"] == k for c in cr) for k in ("cruce", "domina", "empate")},
-                "media": float(np.mean(validos)) if validos else None,
-                "desviacion": float(np.std(validos, ddof=1)) if len(validos) > 1 else None, "valores": [c["r_estrella"] for c in cr]}}
-        pts_semillas = [{o: _punto(s[o]) for o in opciones} for s in lista]
-        rs = ([("r_estrella_regresion", r_ref)] if r_ref is not None else []) + [(f"r_{r:g}", float(r)) for r in cfg["costo"]["r_comparacion"]]
-        comparacion[red] = {k: comparar_con_referencia(pts_semillas, ref_pts, r) for k, r in rs}
-        if r_ref is None:
-            comparacion[red]["r_estrella_regresion"] = None
-        cmp_sem = {}
-        for o in opciones:
-            dentro, debajo = por_debajo(frontera_ref, [p[o] for p in pts_semillas])
-            cmp_sem[o] = {"n_semillas": n, "n_dentro_de_rango": dentro, "n_por_debajo": debajo}
-        cmp_pts = {}
-        for f in (fuente_app, fuente_media):
-            cmp_pts[f] = {}
-            for o in opciones:
-                x, y = puntos[red][f][o]
-                yi = interpolar(frontera_ref, x)
-                cmp_pts[f][o] = {"sobrantes": x, "sin_atender_B_red": y, "sin_atender_B_referencia_interpolada": yi,
-                                 "diferencia": None if yi is None else y - yi}
-        igual_sobrantes[red] = {
-            "nota": f"interpolación lineal descriptiva de la frontera de {referencia} (determinista) en los sobrantes de cada punto "
-                    "de la red; fuera del rango de la frontera no se extrapola (null). Diferencia < 0: la red deja menos "
-                    "pasajeros sin atender con los mismos sobrantes. No es un modelo ni una garantía.",
-            "referencia": referencia, "puntos": cmp_pts, "semillas": cmp_sem}
-        gv = summary["modelos"][red]["TODAS"][f"cobertura_{o_alta}"]["media"]
-        o_cerca = opcion_cobertura_mas_cercana(cov_ref, gv)
-        r_cmp = {}
-        for k, r in rs:
-            r_cmp[k] = {"r": r, **{f: {"red": costo(r, puntos[red][f][o_alta][1], puntos[red][f][o_alta][0]),
-                                      "referencia": costo(r, ref_pts[o_cerca][1], ref_pts[o_cerca][0])}
-                                   for f in (fuente_app, fuente_media)}}
-        cobertura[red] = {
-            f"cobertura_red_{o_alta}": gv, "opcion_referencia": o_cerca, "cobertura_referencia": cov_ref[o_cerca],
+def puntos_de(s: Series) -> dict[str, dict[str, dict[str, Punto]]]:
+    """modelo → fuente → opción → `Punto`."""
+    return {m: {f: {o: punto_de(res) for o, res in po.items()} for f, po in por_fuente.items()}
+            for m, por_fuente in s.series.items()}
+
+
+def calcular_cruces(e: Entradas, puntos: dict) -> dict:
+    """r* punto → opción alta y envolvente de cada modelo y fuente."""
+    clave = f"{e.o_punto}_a_{e.o_alta}"
+    return {m: {f: {clave: cruce(pts[e.o_punto], pts[e.o_alta], e.o_punto, e.o_alta), "envolvente": envolvente(pts)}
+                for f, pts in por_fuente.items()} for m, por_fuente in puntos.items()}
+
+
+# ----------------------------------------------------------------------------------------- comparación de las redes
+
+def _estadisticas_semillas(e: Entradas, lista: list[dict[str, Resultado]]) -> dict:
+    def valor(res: Resultado, metrica: str) -> float:
+        return costo_resultado(e.r_def, res) if metrica == "costo_r_defecto" else res.total[metrica]
+
+    return {o: {m: estadisticos([valor(s[o], m) for s in lista]) for m in METRICAS_SEMILLA} for o in e.opciones}
+
+
+def _r_estrella_semillas(e: Entradas, lista: list[dict[str, Resultado]]) -> dict:
+    cr = [cruce(punto_de(s[e.o_punto]), punto_de(s[e.o_alta]), e.o_punto, e.o_alta) for s in lista]
+    validos = [c["r_estrella"] for c in cr if c["r_estrella"] is not None]
+    return {"n_semillas": e.n, "n_con_cruce": len(validos), "n_sin_cruce": e.n - len(validos),
+            "relaciones": {k: sum(c["relacion"] == k for c in cr) for k in ("cruce", "domina", "empate")},
+            "media": float(np.mean(validos)) if validos else None,
+            "desviacion": float(np.std(validos, ddof=1)) if len(validos) > 1 else None,
+            "valores": [c["r_estrella"] for c in cr]}
+
+
+def _valores_r(e: Entradas, r_ref: float | None) -> list[tuple[str, float]]:
+    """r de comparación: el r* de la regresión (si existe) y los de la config."""
+    return ([("r_estrella_regresion", r_ref)] if r_ref is not None else []) + \
+        [(f"r_{r:g}", float(r)) for r in e.cfg["costo"]["r_comparacion"]]
+
+
+def _comparar_costos(e: Entradas, pts_semillas: list[dict], ref_pts: dict, r_ref: float | None) -> dict:
+    out = {k: comparar_con_referencia(pts_semillas, ref_pts, r) for k, r in _valores_r(e, r_ref)}
+    if r_ref is None:
+        out["r_estrella_regresion"] = None
+    return out
+
+
+def _igual_sobrantes(e: Entradas, puntos_red: dict, pts_semillas: list[dict], frontera_ref: list) -> dict:
+    """Comparación a igual sobrantes con la frontera de la referencia (interpolación lineal descriptiva)."""
+    por_semilla = {}
+    for o in e.opciones:
+        dentro, debajo = por_debajo(frontera_ref, [p[o] for p in pts_semillas])
+        por_semilla[o] = {"n_semillas": e.n, "n_dentro_de_rango": dentro, "n_por_debajo": debajo}
+    puntos = {}
+    for f in (e.fuente_app, e.fuente_media):
+        puntos[f] = {}
+        for o in e.opciones:
+            p = puntos_red[f][o]
+            yi = interpolar(frontera_ref, p.sobrantes)
+            puntos[f][o] = {"sobrantes": p.sobrantes, "sin_atender_B_red": p.sin_atender_B,
+                            "sin_atender_B_referencia_interpolada": yi,
+                            "diferencia": None if yi is None else p.sin_atender_B - yi}
+    nota = (f"interpolación lineal descriptiva de la frontera de {e.referencia} (determinista) en los sobrantes de cada punto "
+            "de la red; fuera del rango de la frontera no se extrapola (null). Diferencia < 0: la red deja menos "
+            "pasajeros sin atender con los mismos sobrantes. No es un modelo ni una garantía.")
+    return {"nota": nota, "referencia": e.referencia, "puntos": puntos, "semillas": por_semilla}
+
+
+def _cobertura_mas_cercana(e: Entradas, red: str, puntos_red: dict, ref_pts: dict, r_ref: float | None) -> dict:
+    """Red P90 frente a la opción de la referencia con la cobertura más cercana (cobertura leída de summary.json)."""
+    cov_ref = {o: e.summary["modelos"][e.referencia]["TODAS"][f"cobertura_{o}"]["media"] for o in e.opciones if o != "punto"}
+    cob_red = e.summary["modelos"][red]["TODAS"][f"cobertura_{e.o_alta}"]["media"]
+    o_cerca = opcion_cobertura_mas_cercana(cov_ref, cob_red)
+    fuentes = (e.fuente_app, e.fuente_media)
+    ref = ref_pts[o_cerca]
+    costos = {k: {"r": r, **{f: {"red": costo_de(r, puntos_red[f][e.o_alta]), "referencia": costo_de(r, ref)} for f in fuentes}}
+              for k, r in _valores_r(e, r_ref)}
+    puntos = {f: {"red": puntos_red[f][e.o_alta]._asdict(), "referencia": ref._asdict(),
+                  "diferencia_sobrantes": puntos_red[f][e.o_alta].sobrantes - ref.sobrantes,
+                  "diferencia_sin_atender_B": puntos_red[f][e.o_alta].sin_atender_B - ref.sin_atender_B} for f in fuentes}
+    return {f"cobertura_red_{e.o_alta}": cob_red, "opcion_referencia": o_cerca, "cobertura_referencia": cov_ref[o_cerca],
             "coberturas_referencia": cov_ref, "fuente_cobertura": "summary.json, TODAS, media de las semillas (no recalculada)",
-            "puntos": {f: {"red": dict(zip(("sobrantes", "sin_atender_B"), puntos[red][f][o_alta], strict=True)),
-                           "referencia": dict(zip(("sobrantes", "sin_atender_B"), ref_pts[o_cerca], strict=True)),
-                           "diferencia_sobrantes": puntos[red][f][o_alta][0] - ref_pts[o_cerca][0],
-                           "diferencia_sin_atender_B": puntos[red][f][o_alta][1] - ref_pts[o_cerca][1]}
-                       for f in (fuente_app, fuente_media)},
-            "costos": r_cmp}
+            "puntos": puntos, "costos": costos}
 
-    ultimo = origenes[-1]
-    def fila_ultimo(res: Resultado) -> dict:
-        fila = res.por_origen.set_index("origen").loc[ultimo]
-        return {m: (int(fila[m]) if m in ENTERAS and float(fila[m]).is_integer() else float(fila[m])) for m in METRICAS}
 
-    tabla = _tabla(modelos, roles, series, opciones)
-    resumen = {
-        "version": 1, "definiciones": DEFINICIONES, "mejor_red": mejor, "referencia_principal": referencia, "roles": roles,
-        "modelos": modelos, "opciones": opciones, "opcion_punto": o_punto, "opcion_alta": o_alta, "n_semillas": n,
-        "fuentes": {"app": fuente_app, "media": fuente_media, "referencias": "determinista"},
-        "origenes": origenes, "ultimo_origen": ultimo, "n_planes": len(origenes),
-        "tramos": [nombre_tramo(*t) for t in tramos],
-        "r_defecto": {"valor": r_def, "nota": "supuesto, sin cifra oficial: costo_pasajero_sin_atender / costo_vehiculo_dia_sobrante "
-                                              "de operacion.yaml (TODO(dato-faltante): costos reales)"},
-        "rejilla_r": {"r_min": float(rejilla[0]), "r_max": float(rejilla[-1]), "n_puntos": int(len(rejilla))},
-        "necesidad": {k: series[referencia]["determinista"][o_punto].total[k]
-                      for k in ("vehiculos_dia_necesarios", "pasajeros_origen_real", "demanda_real")},
-        "totales": {m: {f: {o: {"total": res.total, "promedio_por_plan": _fila_metricas(res, "promedio_por_plan"),
-                                "tramos": res.tramos, "recortes": res.recortes}
-                            for o, res in po.items()} for f, po in series[m].items()} for m in modelos},
-        "recortes": {m: {o: {f: series[m][f][o].recortes for f in series[m]} | (
-            {f"maximo_{n}_semillas": max(s[o].recortes for s in semillas[m])} if m in semillas else {}) for o in opciones}
-            for m in modelos},
-        "cruces": cruces, "frontera": {m: {f: {o: {"sobrantes": p[0], "sin_atender_B": p[1]} for o, p in pts.items()}
-                                           for f, pts in por_f.items()} for m, por_f in puntos.items()},
-        "semillas": resumen_semillas, "comparacion_con_referencia": comparacion,
-        "comparacion_igual_sobrantes": igual_sobrantes, "comparacion_cobertura_mas_cercana": cobertura,
-        "ultimo_origen_plan": _por_fuente(modelos, series, opciones, fila_ultimo),
-        "sin_registro_prueba": _sin_registro(cfg_op["datos"]["diaria"], preds[referencia]),
-        "g9": _tabla_g9(modelos, redes, summary, presupuesto),
-        "huellas": _huellas(cfg, cfg_op, modelos, redes, n),
+def comparar_redes(e: Entradas, s: Series, puntos: dict, cruces: dict) -> dict:
+    """Semillas de cada red frente a la referencia principal: estadísticos, r*, costo, frontera y cobertura."""
+    ref_pts = puntos[e.referencia]["determinista"]
+    r_ref = cruces[e.referencia]["determinista"][f"{e.o_punto}_a_{e.o_alta}"]["r_estrella"]
+    frontera_ref = frontera_ordenada(ref_pts)
+    out = {"semillas": {}, "comparacion_con_referencia": {}, "comparacion_igual_sobrantes": {},
+           "comparacion_cobertura_mas_cercana": {}}
+    for red, lista in s.semillas.items():
+        pts_semillas = [{o: punto_de(res[o]) for o in e.opciones} for res in lista]
+        out["semillas"][red] = {"n_semillas": e.n, "opciones": _estadisticas_semillas(e, lista),
+                                f"r_estrella_{e.o_punto}_{e.o_alta}": _r_estrella_semillas(e, lista)}
+        out["comparacion_con_referencia"][red] = _comparar_costos(e, pts_semillas, ref_pts, r_ref)
+        out["comparacion_igual_sobrantes"][red] = _igual_sobrantes(e, puntos[red], pts_semillas, frontera_ref)
+        out["comparacion_cobertura_mas_cercana"][red] = _cobertura_mas_cercana(e, red, puntos[red], ref_pts, r_ref)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------- resumen
+
+def _cabecera(e: Entradas) -> dict:
+    return {
+        "version": 1, "definiciones": DEFINICIONES, "mejor_red": e.mejor, "referencia_principal": e.referencia, "roles": e.roles,
+        "modelos": e.modelos, "opciones": e.opciones, "opcion_punto": e.o_punto, "opcion_alta": e.o_alta, "n_semillas": e.n,
+        "fuentes": {"app": e.fuente_app, "media": e.fuente_media, "referencias": "determinista"},
+        "origenes": e.origenes, "ultimo_origen": e.origenes[-1], "n_planes": len(e.origenes),
+        "tramos": [nombre_tramo(*t) for t in e.tramos],
+        "r_defecto": {"valor": e.r_def, "nota": "supuesto, sin cifra oficial: costo_pasajero_sin_atender / costo_vehiculo_dia_sobrante "
+                                                "de operacion.yaml (TODO(dato-faltante): costos reales)"},
+        "rejilla_r": {"r_min": float(e.rejilla[0]), "r_max": float(e.rejilla[-1]), "n_puntos": int(len(e.rejilla))},
     }
 
+
+def _recortes(e: Entradas, s: Series) -> dict:
+    out = {}
+    for m in e.modelos:
+        out[m] = {}
+        for o in e.opciones:
+            por_fuente = {f: s.series[m][f][o].recortes for f in s.series[m]}
+            if m in s.semillas:
+                por_fuente[f"maximo_{e.n}_semillas"] = max(x[o].recortes for x in s.semillas[m])
+            out[m][o] = por_fuente
+    return out
+
+
+def _fila_ultimo(e: Entradas, res: Resultado) -> dict:
+    fila = res.por_origen.set_index("origen").loc[e.origenes[-1]]
+    return {m: (int(fila[m]) if m in ENTERAS and float(fila[m]).is_integer() else float(fila[m])) for m in METRICAS}
+
+
+def armar_resumen(e: Entradas, s: Series, puntos: dict, cruces: dict, comparaciones: dict) -> dict:
+    """`resumen.json`: todo lo calculado más las huellas; sin tiempos ni fechas (determinista)."""
+    totales = {m: {f: {o: {"total": res.total, "promedio_por_plan": _fila_metricas(res, "promedio_por_plan"),
+                           "tramos": res.tramos, "recortes": res.recortes} for o, res in po.items()}
+                   for f, po in s.series[m].items()} for m in e.modelos}
+    frontera = {m: {f: {o: {"sobrantes": p.sobrantes, "sin_atender_B": p.sin_atender_B} for o, p in pts.items()}
+                    for f, pts in por_f.items()} for m, por_f in puntos.items()}
+    return {
+        **_cabecera(e),
+        "necesidad": {k: s.series[e.referencia]["determinista"][e.o_punto].total[k]
+                      for k in ("vehiculos_dia_necesarios", "pasajeros_origen_real", "demanda_real")},
+        "totales": totales, "recortes": _recortes(e, s), "cruces": cruces, "frontera": frontera, **comparaciones,
+        "ultimo_origen_plan": _por_fuente(e.modelos, s.series, e.opciones, lambda res: _fila_ultimo(e, res)),
+        "sin_registro_prueba": _sin_registro(e.cfg_op["datos"]["diaria"], e.preds[e.referencia]),
+        "g9": _tabla_g9(e.modelos, e.redes, e.summary, e.presupuesto),
+        "huellas": _huellas(e.cfg, e.cfg_op, e.modelos, e.redes, e.n),
+    }
+
+
+def escribir_salidas(e: Entradas, s: Series, resumen: dict, carpeta: Path) -> None:
+    """Los seis archivos de `valor_pronostico/` (la carpeta ya está validada)."""
     carpeta.mkdir(parents=True, exist_ok=True)
-    tabla.to_csv(carpeta / "tabla.csv", index=False)
-    _por_origen(modelos, series, opciones).to_csv(carpeta / "por_origen.csv", index=False)
-    _por_ruta(modelos, series, opciones).to_csv(carpeta / "por_ruta.csv", index=False)
-    _curva(modelos, series, opciones, rejilla).to_csv(carpeta / "curva_costo.csv", index=False)
-    _semillas_csv(list(semillas), semillas, opciones, r_def).to_csv(carpeta / "semillas.csv", index=False)
+    _tabla(e.modelos, e.roles, s.series, e.opciones).to_csv(carpeta / "tabla.csv", index=False)
+    _por_origen(e.modelos, s.series, e.opciones).to_csv(carpeta / "por_origen.csv", index=False)
+    _por_ruta(e.modelos, s.series, e.opciones).to_csv(carpeta / "por_ruta.csv", index=False)
+    _curva(e.modelos, s.series, e.opciones, e.rejilla).to_csv(carpeta / "curva_costo.csv", index=False)
+    _semillas_csv(list(s.semillas), s.semillas, e.opciones, e.r_def).to_csv(carpeta / "semillas.csv", index=False)
     save_json(carpeta / "resumen.json", resumen)
+
+
+# -------------------------------------------------------------------------------------------------------------- main
+
+def main(cfg: dict) -> int:
+    """Calcula plan y necesidad con los pronósticos de AN-5 y escribe las salidas en `salida.carpeta` (solo `valor_pronostico/`)."""
+    inicio = time.perf_counter()
+    carpeta = Path(cfg["salida"]["carpeta"])
+    validar_carpeta_salida(carpeta)
+    e = cargar_entradas(cfg)
+    s = calcular_series(e, inicio)
+    puntos = puntos_de(s)
+    cruces = calcular_cruces(e, puntos)
+    comparaciones = comparar_redes(e, s, puntos, cruces)
+    resumen = armar_resumen(e, s, puntos, cruces, comparaciones)
+    escribir_salidas(e, s, resumen, carpeta)
     _imprimir(resumen, time.perf_counter() - inicio)
     print(f"Escrito en {carpeta.as_posix()}")
     return 0

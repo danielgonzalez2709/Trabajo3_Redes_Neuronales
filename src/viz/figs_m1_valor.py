@@ -33,6 +33,8 @@ ETIQUETA_MODELO = {"regresion_calendario": "Regresión con calendario", "red_gru
                    "ingenuo_estacional": "Ingenuo estacional"}
 ETIQUETA_OPCION = {"punto": "puntual", "q0.5": "P50", "q0.75": "P75", "q0.9": "P90", "q0.95": "P95"}
 MARCADOR_OPCION = {"punto": "o", "q0.5": "s", "q0.75": "^", "q0.9": "D", "q0.95": "v"}
+ANCHO_PRINCIPAL, ANCHO_APP = 2.0, 0.9
+FACTOR_MARGEN_SUPERIOR = 4.0   # holgura (en escala log) sobre la curva más alta para que los rótulos de r* no toquen el borde
 ESTILO_OPCION = {"punto": "-", "q0.9": "--"}
 FUENTE = ("Fuente: pronósticos de la prueba de AN-5 (40 planes de 30 días), dimensionamiento de src/m1_demanda/operacion.py; "
           "cálculo propio. Los costos no tienen fuente oficial: r es una razón que varía.")
@@ -86,6 +88,7 @@ def fig_curva_costo(resumen: dict, curva: pd.DataFrame, salida: Path) -> Path:
     ax.set_xscale("log")
     ax.set_yscale("log")
     ymin, ymax = ax.get_ylim()
+    ax.set_ylim(ymin, ymax * FACTOR_MARGEN_SUPERIOR)
     for modelo in (ref, mejor):
         c = resumen["cruces"][modelo][_fuente_de(modelo, roles, resumen)][f"{o_punto}_a_{o_alta}"]
         if c["r_estrella"] is None:
@@ -118,20 +121,22 @@ def fig_frontera(resumen: dict, salida: Path) -> Path:
     for modelo in resumen["modelos"]:
         color = color_modelo(modelo)
         es_red = roles[modelo] in ("mejor_red", "otra_red")
-        fuentes = [(resumen["fuentes"]["media"], 2.0)] if es_red else [(resumen["fuentes"]["referencias"], 2.0)]
+        # (fuente, es_la_principal): la media de las semillas (o el determinista) va en trazo grueso; la semilla de la app, de punto
+        fuentes = [(resumen["fuentes"]["media"] if es_red else resumen["fuentes"]["referencias"], True)]
         if roles[modelo] == "mejor_red":
-            fuentes.append((resumen["fuentes"]["app"], 0.9))      # solo la mejor red está en la app
-        for fuente, ancho in fuentes:
+            fuentes.append((resumen["fuentes"]["app"], False))      # solo la mejor red está en la app
+        for fuente, principal in fuentes:
             pts = f[modelo][fuente]
             orden = sorted(opciones, key=lambda o, pts=pts: pts[o]["sobrantes"])     # frontera: de menos a más sobrantes
             xs, ys = [pts[o]["sobrantes"] for o in orden], [pts[o]["sin_atender_B"] for o in orden]
-            if ancho == 2.0:
+            if principal:
                 etiqueta = _etiqueta(modelo, roles) + (f", media de {resumen['n_semillas']} semillas" if es_red else "")
             else:
                 etiqueta = f"{ETIQUETA_MODELO.get(modelo, modelo)}, {fuente.replace('_', ' ')} (la de la app)"
-            ax.plot(xs, ys, color=color, lw=ancho, ls="-" if ancho == 2.0 else ":", label=etiqueta)
+            ax.plot(xs, ys, color=color, lw=ANCHO_PRINCIPAL if principal else ANCHO_APP, ls="-" if principal else ":",
+                    label=etiqueta)
             for o, x, y in zip(orden, xs, ys, strict=True):
-                ax.plot(x, y, marker=MARCADOR_OPCION.get(o, "o"), ms=7 if ancho == 2.0 else 4, color=color, ls="none")
+                ax.plot(x, y, marker=MARCADOR_OPCION.get(o, "o"), ms=7 if principal else 4, color=color, ls="none")
     ax.set_xscale("log")
     ax.set_yscale("log")
     leyenda = ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=8, title="Modelo", title_fontsize=8, alignment="left")

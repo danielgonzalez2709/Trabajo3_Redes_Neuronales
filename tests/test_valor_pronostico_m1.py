@@ -745,10 +745,34 @@ def test_recortes_y_sin_registro_estan_en_el_resumen(corrida):
     assert r["sin_registro_prueba"]["dias_ruta_sin_registro"] == 0
 
 
+CLAVES_PROHIBIDAS = {"perf_counter", "generado", "timestamp", "fecha_corrida", "fecha_generacion", "tiempo_corrida",
+                     "duracion_s", "segundos_corrida", "hora"}
+
+
+def _claves(obj) -> set[str]:
+    if isinstance(obj, dict):
+        return set(obj) | {c for v in obj.values() for c in _claves(v)}
+    if isinstance(obj, list):
+        return {c for v in obj for c in _claves(v)}
+    return set()
+
+
 def test_no_se_escriben_tiempos_ni_fechas_de_corrida(corrida):
-    for nombre in ("resumen.json", "tabla.csv", "semillas.csv"):
-        texto = (corrida["carpeta"] / nombre).read_text("utf-8")
-        assert "perf_counter" not in texto and "generado" not in texto and "timestamp" not in texto
+    """Ni el resumen ni las columnas de los CSV traen claves de tiempo o fecha de corrida (el tiempo solo se imprime)."""
+    assert not (_claves(corrida["resumen"]) & CLAVES_PROHIBIDAS)
+    for nombre in ("tabla.csv", "por_origen.csv", "por_ruta.csv", "curva_costo.csv", "semillas.csv"):
+        columnas = set(pd.read_csv(corrida["carpeta"] / nombre, nrows=0).columns)
+        assert not (columnas & CLAVES_PROHIBIDAS), nombre
+
+
+def test_punto_y_costo_de_un_resultado():
+    p = vp.Punto(sobrantes=5.0, sin_atender_B=37.6)
+    assert (p.sobrantes, p.sin_atender_B) == (5.0, 37.6) and tuple(p) == (5.0, 37.6)
+    assert vp.costo_de(2.0, p) == pytest.approx(2 * 37.6 + 5)
+    assert vp.costo_de(2.0, (5.0, 37.6)) == pytest.approx(vp.costo_de(2.0, p))       # una tupla (sobrantes, sin atender) vale igual
+    res = vp.resumir(_evaluar(_pred(), "punto"), TRAMOS)
+    assert vp.punto_de(res) == vp.Punto(5.0, pytest.approx(37.6))
+    assert vp.costo_resultado(0.5, res) == pytest.approx(0.5 * 37.6 + 5)
 
 
 def test_dos_corridas_dan_los_mismos_bytes(corrida, tmp_path, capsys):
@@ -811,12 +835,71 @@ def test_figuras_sin_resultados_devuelven_lista_vacia(tmp_path):
     assert not (tmp_path / "fig").exists()
 
 
-def test_figuras_se_dibujan_desde_los_resultados(corrida, tmp_path):
+def _textos_de_las_figuras(monkeypatch) -> dict[str, list[str]]:
+    """Intercepta `guardar_figura` y devuelve, por nombre de archivo, todos los textos de la figura (títulos, ejes, leyendas,
+    anotaciones)."""
+    import matplotlib.text
+
     from src.viz import figs_m1_valor as fv
 
+    textos: dict[str, list[str]] = {}
+    original = fv.guardar_figura
+
+    def espia(fig, ruta, *args, **kwargs):
+        textos[Path(ruta).name] = [t.get_text() for t in fig.findobj(matplotlib.text.Text) if t.get_text()]
+        return original(fig, ruta, *args, **kwargs)
+
+    monkeypatch.setattr(fv, "guardar_figura", espia)
+    return textos
+
+
+def test_figuras_se_dibujan_desde_los_resultados(corrida, tmp_path, monkeypatch):
+    from PIL import Image
+
+    from src.viz import figs_m1_valor as fv
+
+    textos = _textos_de_las_figuras(monkeypatch)
     rutas = fv.generar(corrida["carpeta"], tmp_path / "fig")
     assert [p.name for p in rutas] == ["m1_valor_curva_costo.png", "m1_valor_frontera.png"]
-    assert all(p.is_file() and p.stat().st_size > 5000 for p in rutas)
+    for p in rutas:
+        assert p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"                       # firma PNG
+        with Image.open(p) as im:
+            im.verify()                                                          # el archivo se decodifica
+        with Image.open(p) as im:
+            assert im.width > 400 and im.height > 300
+    resumen = corrida["resumen"]
+    curva = textos["m1_valor_curva_costo.png"]
+    todo = "\n".join(curva)
+    assert "Costo de planear con el pronóstico puntual o con el P90 según el valor de r" in curva
+    assert "supuesto, sin cifra oficial" in todo                                  # r por defecto marcado
+    for modelo in (resumen["referencia_principal"], resumen["mejor_red"]):
+        fuente = fv._fuente_de(modelo, resumen["roles"], resumen)
+        r = resumen["cruces"][modelo][fuente]["punto_a_q0.9"]["r_estrella"]
+        assert f"r* {f'{r:.3f}'.replace('.', ',')}" in todo                     # cada r* con coma decimal, leído de resumen.json
+    assert any("r = costo de un pasajero sin atender" in t for t in curva)
+    frontera = textos["m1_valor_frontera.png"]
+    assert "Frontera entre vehículos-día sobrantes y pasajeros sin atender" in frontera
+    assert {"puntual", "P50", "P75", "P90", "P95"} <= set(frontera)               # leyenda de opciones
+    assert any("pasajeros sin atender en los 40 planes" in t or "pasajeros sin atender en los" in t for t in frontera)
+
+
+def test_la_curva_deja_margen_arriba_para_los_rotulos_de_r_estrella(corrida, tmp_path, monkeypatch):
+    """El techo del eje y queda por encima de la curva más alta (FACTOR_MARGEN_SUPERIOR) para que «r* …» no toque el borde."""
+    from src.viz import figs_m1_valor as fv
+
+    limites = {}
+    original = fv.guardar_figura
+
+    def espia(fig, ruta, *args, **kwargs):
+        limites[Path(ruta).name] = fig.axes[0].get_ylim()
+        return original(fig, ruta, *args, **kwargs)
+
+    monkeypatch.setattr(fv, "guardar_figura", espia)
+    fv.generar(corrida["carpeta"], tmp_path / "fig")
+    curva = pd.read_csv(corrida["carpeta"] / "curva_costo.csv")
+    maximo = curva.loc[curva["modelo"].isin([corrida["resumen"]["referencia_principal"], corrida["resumen"]["mejor_red"]]), "costo"].max()
+    techo = limites["m1_valor_curva_costo.png"][1]
+    assert techo >= maximo * fv.FACTOR_MARGEN_SUPERIOR / 2
 
 
 def test_main_rechaza_modelos_con_distinta_y(tmp_path):
