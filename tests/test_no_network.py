@@ -11,14 +11,15 @@ import urllib.request
 from pathlib import Path
 
 import pytest
+import yaml
 
 from src.comun import cli
 
 RAIZ = Path(__file__).resolve().parents[1]
 MODULOS_DE_RED = {"socket", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib", "smtplib"}
 # Comandos que no necesitan config (los de módulo se agregan al conectarse). Sus salidas se redirigen a una carpeta
-# temporal: las figuras de `figures` con `figuras_a_temporal` y las de `export` con `exportes_a_temporal` (hoy solo M3;
-# quien agregue un `exportar.py` de M1 o M2 lo redirige ahí). `test_los_comandos_no_escriben_en_el_repositorio` falla
+# temporal: las figuras de `figures` con `figuras_a_temporal` y las de `export` con `exportes_a_temporal` (M2 y M3;
+# quien agregue un `exportar.py` de M1 lo redirige ahí). `test_los_comandos_no_escriben_en_el_repositorio` falla
 # si alguno escribe en las carpetas versionadas.
 COMANDOS = [["export"], ["figures"]]
 CARPETAS_VERSIONADAS = ("app/public/model", "blog/docs/figures", "results")
@@ -80,7 +81,20 @@ def exportes_a_temporal(monkeypatch, tmp_path):
     app_m3 = tmp_path / "app" / "public" / "model" / "m3"
     monkeypatch.setattr(exportar_m3, "APP_DIR", app_m3)
     monkeypatch.setattr(exportar_m3, "EMBEDDINGS_2D", tmp_path / "results" / "data" / "m3" / "embeddings_2d.json")
-    return {"m3": app_m3}
+    # M2 (JO-9): `main(None)` lee `CONFIG_POR_DEFECTO`; se apunta a una copia con la salida (app y resumen) en `tmp_path`.
+    from src.comun import config
+    from src.m2_conduccion import exportar as exportar_m2
+
+    cfg_m2 = config.load_config(RAIZ / exportar_m2.CONFIG_POR_DEFECTO)
+    app_m2 = tmp_path / "app" / "public" / "model" / "m2"
+    cfg_m2["salida"] = {"carpeta_app": str(app_m2), "resumen": str(tmp_path / "results" / "data" / "m2" / "exportar" / "resumen.json")}
+    ruta_cfg = tmp_path / "exportar_m2.yaml"
+    ruta_cfg.write_text(yaml.safe_dump(cfg_m2, allow_unicode=True), encoding="utf-8")
+    monkeypatch.setattr(exportar_m2, "CONFIG_POR_DEFECTO", ruta_cfg)
+    # Sin el zip crudo de M2 (no versionado: clon limpio y CI), `export` conserva lo servido y no escribe nada de M2.
+    if not (RAIZ / cfg_m2["originales"]["zip"]).is_file():
+        return {"m3": app_m3}
+    return {"m2": app_m2, "m3": app_m3}
 
 
 @pytest.mark.parametrize("argv", COMANDOS, ids=lambda a: a[0])

@@ -44,3 +44,17 @@
   ensayos, mejor ensayo 7 con 0,826 (sin bordes), 1 002 s. Con `ancho_base` 64 la VRAM de 4 GB se desborda (aviso en la config).
 - **Pruebas:** `tests/test_redes_m2.py` (CPU, imágenes sintéticas de 32×32; no necesita GPU ni los pesos de ImageNet).
 
+
+## Evaluación, galerías y Grad-CAM (JO-7; `docs/spec/partes/jose.md` §3.4, D1–D6)
+- **Comando:** `.venv/bin/python run.py m2 --config configs/m2/interpretabilidad.yaml` (`etapa: interpretabilidad`; CPU, sin
+  reentrenar; medido ≈ 50 s, 48–55 s). Figuras: `.venv/bin/python run.py figures` (≈ 17 s; reescribe también los PNG de
+  M1 y M3 con diferencias de renderizado: restaurarlos con `git checkout -- blog/docs/figures/m1 blog/docs/figures/m3`).
+- **Qué hace:** reconstruye los modelos finales de JO-6 (semilla 0; SHA-256 e hiperparámetros contra su registro), comprueba en CPU
+  que reproducen las probabilidades de JO-6 (`verificacion.atol_probabilidad`), calcula las métricas de prueba desde las
+  predicciones oficiales (deben coincidir con `semillas/<modelo>_seed0.json`), elige la galería del mejor modelo (regla en el
+  docstring de `interpretabilidad.py`) y calcula Grad-CAM (autograd, logit de la clase predicha, ReLU final) y CAM en float64.
+- **Salidas:** `results/data/m2/interpretabilidad/{metricas_prueba.json, galeria.csv, mapas.npz, resumen.json}` (no toca otros
+  archivos) y `blog/docs/figures/m2/{matriz_confusion_ajuste_fino, galeria_aciertos, galeria_errores, gradcam_aciertos,
+  gradcam_errores}.png`. Demo con otra semilla: redirigir `--set salida.carpeta=results/data/m2_demo/interpretabilidad`.
+- **Pruebas:** `tests/test_interpretabilidad_m2.py` (CAM ≡ Grad-CAM con los modelos reales en float64, Grad-CAM a mano y contra
+  diferencias finitas, métricas contra sklearn, selección e invariantes de las salidas; medido ≈ 12–14 s).
