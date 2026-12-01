@@ -243,13 +243,18 @@ def test_factores_de_borde_derivan_de_eps():
     assert ex.FACTOR_BORDE == op.EPS / 10 and ex.FACTOR_SOBRE_BORDE == op.EPS * 1000
 
 
-def test_exportar_no_llama_exportar_pronosticos(monkeypatch, tmp_path):
-    def no(*a, **k):
-        raise AssertionError("exportar no debe llamar exportar_pronosticos (AN-8)")
-
-    monkeypatch.setattr(ex, "exportar_pronosticos", no)
-    ex.exportar(load_config(ex.CONFIG), tmp_path)
-    assert (tmp_path / "operacion.json").exists() and not (tmp_path / "pronosticos.json").exists()
+def test_main_llama_exportar_pronosticos_antes_que_exportar_y_exportar_no_la_llama(monkeypatch, tmp_path):
+    """AN-8: `main` escribe primero `pronosticos.json` y después `operacion.json`; `exportar` sigue sin llamarla."""
+    orden = []
+    real = ex.exportar
+    monkeypatch.setattr(ex, "exportar_pronosticos", lambda cfg, carpeta: orden.append("pronosticos"))
+    monkeypatch.setattr(ex, "exportar", lambda cfg, carpeta: (orden.append("operacion"), real(cfg, carpeta))[1])
+    ex.main(["--app", str(tmp_path)])
+    assert orden == ["pronosticos", "operacion"]
+    solo = tmp_path / "solo_exportar"
+    orden.clear()
+    real(load_config(ex.CONFIG), solo)
+    assert orden == [] and (solo / "operacion.json").exists() and not (solo / "pronosticos.json").exists()
 
 
 def _es_juguete(archivo: Path) -> bool:
@@ -273,11 +278,13 @@ def test_main_none_corre_sin_red(monkeypatch, tmp_path):
     monkeypatch.setattr(ex, "APP_DIR", tmp_path)
     assert ex.main(None) == 0
     assert (tmp_path / "operacion.json").exists()
-    assert not (tmp_path / "pronosticos.json").exists()      # lo exporta Andrés (AN-8)
+    assert json.loads((tmp_path / "pronosticos.json").read_text(encoding="utf-8"))["juguete"] is False   # AN-8 (Andrés)
 
 
-def test_no_sobrescribe_si_pronosticos_servido_es_juguete(tmp_path):
-    # Con pronosticos.json de juguete en la carpeta, escribir el operacion.json real mezclaría juguete y real en M1.
+def test_no_sobrescribe_si_pronosticos_servido_es_juguete(monkeypatch, tmp_path):
+    # Con pronosticos.json de juguete en la carpeta, escribir el operacion.json real mezclaría juguete y real en M1. Desde AN-8
+    # `main` reemplaza ese juguete por el real, así que aquí `exportar_pronosticos` no hace nada para que el juguete siga.
+    monkeypatch.setattr(ex, "exportar_pronosticos", lambda cfg, carpeta: None)
     (tmp_path / "pronosticos.json").write_text('{"juguete": true}', encoding="utf-8")
     (tmp_path / "operacion.json").write_text('{"juguete": true}', encoding="utf-8")
     assert ex.main(["--app", str(tmp_path)]) == 0

@@ -1,0 +1,28 @@
+Tiempos de las demos de M1 (AN-8, X11e), máquina de Andrés: AMD Ryzen 5 3500U, CPU, 1 hilo, sin otra carga, 2026-11-30.
+Formato: código de salida, segundos de reloj de `python run.py m1 --config <argumentos>`, MASE de la demo y (mejor época, época de parada).
+max_epocas de demo_gru.yaml se eligió SOLO por tiempo. Una semilla por demo: las MASE no sirven para decir que un cambio mejora o empeora.
+
+ 20:36:55 up 3 days,  9:27,  1 user,  load average: 0,70, 1,38, 1,53
+cod 0 71.778267504 s :: configs/m1/demo.yaml :: {'red_mlp': 1.0798830288528516} [(87, 102)]
+cod 0 71.820052695 s :: configs/m1/demo.yaml :: {'red_mlp': 1.0798830288528516} [(87, 102)]
+cod 0 77.489950795 s :: configs/m1/demo.yaml :: {'red_mlp': 1.0798830288528516} [(87, 102)]
+cod 0 30.477670552 s :: configs/m1/demo.yaml --set modelo.unidades=64 :: {'red_mlp': 1.1161413843028336} [(27, 42)]
+cod 0 37.948717441 s :: configs/m1/demo.yaml --set modelo.unidades=64 :: {'red_mlp': 1.1161413843028336} [(27, 42)]
+cod 0 38.488371424 s :: configs/m1/demo.yaml --set modelo.unidades=64 :: {'red_mlp': 1.1161413843028336} [(27, 42)]
+cod 0 82.246081287 s :: configs/m1/demo_gru.yaml :: {'red_gru': 1.0823882651330345} [(16, 19)]
+cod 0 79.811900041 s :: configs/m1/demo_gru.yaml :: {'red_gru': 1.0823882651330345} [(16, 19)]
+cod 0 84.788193259 s :: configs/m1/demo_gru.yaml :: {'red_gru': 1.0823882651330345} [(16, 19)]
+cod 0 296.713824043 s :: configs/m1/demo.yaml --set modelo.tipo=gru :: {'red_gru': 1.1097314697741119} [(58, 73)]
+cod 0 34.604830978 s :: configs/m1/demo.yaml --set modelo.capas=3 :: {'red_mlp': 1.0724898853086766} [(26, 41)]
+cod 0 36.681398270 s :: configs/m1/demo.yaml --set modelo.ventana=28 :: {'red_mlp': 1.0254891985085857} [(26, 41)]
+cod 0 95.342243826 s :: configs/m1/demo.yaml --set entrenamiento.lr=0.001 :: {'red_mlp': 0.9996099325064688} [(113, 128)]
+cod 0 20.190840368 s :: configs/m1/demo.yaml --set entrenamiento.lr=0.02 :: {'red_mlp': 1.0755188835420273} [(12, 27)]
+cod 0 48.933305923 s :: configs/m1/demo.yaml --set regularizacion.dropout=0.5 :: {'red_mlp': 1.1014426088535174} [(49, 64)]
+cod 0 16.178798777 s :: configs/m1/demo.yaml --set perdida.familia=poisson :: {'red_mlp': 1.0806717700951214} [(9, 24)]
+cod 0 16.262777380 s :: configs/m1/demo.yaml --set entrenamiento.optimizador=adam :: {'red_mlp': 1.0231874766496931} [(5, 20)]
+cod 0 24.863060885 s :: configs/m1/demo.yaml --set entrenamiento.max_epocas=20 :: {'red_mlp': 1.0689809293734274} [(19, 20)]
+cod 0 101.065178961 s :: configs/m1/demo.yaml --set semillas.n=2 :: {'red_mlp': 1.0425062357909771} [(87, 102), (23, 38)]
+
+Tope de épocas de la GRU (solo tiempo): 20 -> 85 s (una primera medida de 864 s incluye 13 min de suspensión del equipo, 20:59:04 a 21:11:56); 21 -> 88, 90, 91 s; 22 -> 103 s.
+demo.yaml --set modelo.tipo=gru --set entrenamiento.max_epocas=19 -> 89 s; demo_gru.yaml --set modelo.tipo=lstm -> 51 s.
+Notebook 02 completo: 77 y 76 s.
