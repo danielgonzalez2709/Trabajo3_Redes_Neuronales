@@ -62,7 +62,11 @@ Controles y resultados (`app/app/demanda/page.tsx`):
   fuente citada o la etiqueta de supuesto), y hay un detalle desplegable con el cálculo del día de mayor demanda y otro con todos
   los parámetros.
 
-<!-- pendiente: captura y cifras con el pronóstico real (AN-8). La app ya trae la dimensionar real de Camila (DA-6) y la usa cuando operacion.json la declara. -->
+Con los archivos reales, la página usa la función de dimensionamiento de M1 (`funcion: "dimensionar"`), que necesita los dos
+sentidos del corredor: toma la demanda del regreso del pronóstico de la ruta contraria, el mismo día y al mismo cuantil. Muestra
+debajo del gráfico el aviso del pronóstico.
+
+<!-- pendiente: captura con el pronóstico real. -->
 
 #### Página «Conducción distractiva»
 
@@ -84,7 +88,10 @@ La página pinta el mapa sobre la imagen que ve la red: se aplica ReLU, se divid
 relativa a cada imagen, solo para pintar), se amplía con interpolación bilineal y se colorea con viridis, con opacidad
 ajustable y un selector para ver el mapa de otra clase.
 
-<!-- pendiente: captura y cifras con el modelo real; el umbral por defecto y la agrupación de las cinco clases vienen de José (meta.json). -->
+Con el modelo real, el umbral por defecto es 0,20 y «Conducción segura» y «Giro» no disparan alerta; los dos vienen de
+`meta.json`, que exporta M2.
+
+<!-- pendiente: captura con el modelo real. -->
 
 #### Página «Recomendación de destinos»
 
@@ -110,7 +117,7 @@ deben coincidir en 9 decimales (`app/tests/servido.test.ts`).
 
 - **M2 corre en la CPU del navegador.** El modelo se ejecuta con el proveedor WebAssembly y un solo hilo, que se eligió para no
   exigir cabeceras de aislamiento de origen cruzado (`app/lib/onnx.ts`). El tiempo de respuesta depende del equipo de quien la
-  use y del tamaño de la red exportada. <!-- pendiente: medir el tiempo por imagen con el modelo real -->
+  use. El modelo real pesa unos 45 MB (float32), así que la primera carga de la página tarda. <!-- pendiente: medir el tiempo por imagen con el modelo real -->
 - **El top-K de los usuarios existentes viene precalculado.** La app lee `top_k` de `usuarios.json`; solo el perfil nuevo se
   recalcula en el navegador. Cambiar K en un usuario existente solo recorta una lista ya calculada.
 - **El pronóstico de M1 no se recalcula en la app.** Se exporta una vez desde Python con una fecha de origen fija; la app solo
