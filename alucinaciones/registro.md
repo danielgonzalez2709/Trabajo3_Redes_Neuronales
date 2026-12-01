@@ -1024,6 +1024,15 @@ evidencia no cuenta.
 ## Verificaciones que salieron correctas
 <!-- El enunciado permite documentarlas si faltan hallazgos. -->
 
+### CA-10g (M1, atribución de la regla de N* a McNaughton, 1959) — cazador-alucinaciones (Opus), 2026-12-01
+- Prompt: `alucinaciones/prompts/CA-10g-mcnaughton.md`. Afirmación del blog 05: N* = ⌈max(max C_d, ΣC_d/(7 − s))⌉ por la regla envolvente
+  de McNaughton (1959), Management Science 6(1):1–12, DOI 10.1287/mnsc.6.1.1.
+- Resultado: **atribución correcta.** Crossref confirma los metadatos; arXiv 2210.05543 y 2309.12031 atribuyen a [McNaughton 1959] el
+  algoritmo envolvente con T = max{p_max, W/m} (consultados el 1-dic-2026). El texto completo no se pudo leer (INFORMS 403).
+- Fórmula: `alucinaciones/evidencias/CA-10g/mcn.py` (200 000 semanas al azar, semilla 0): N* factible y N* − 1 no, 0 fallos.
+- Precisión: la correspondencia correcta es día ↔ trabajo, conductor ↔ instante, 7 − s ↔ máquinas (no conductores ↔ máquinas, como
+  sugería el prompt de la orquestadora, que lo planteaba como hipótesis). El blog la enuncia así desde el 1-dic.
+
 ### JJ-1 (M3, datos de Kaggle) — fase A (A3) y fase B (R3), cazador-alucinaciones (Opus), 2026-11-25
 - **Fase A (A3):** 63 afirmaciones numeradas de A1 (curador-datos) y A2 (investigador-fuentes), con código propio:
   59 correctas, 3 imprecisas (redondeos o cotas), 1 inferencia no respaldada, 0 incorrectas. 140 comprobaciones automáticas

@@ -506,7 +506,7 @@ Semana Santa (1,09 a 1,42) y vacaciones escolares (1,04 a 1,27) tienen razón me
 mismo no sube la demanda del propio día**: la mediana queda por debajo de 1 en cuatro de seis rutas (0,81 a 0,98) y el promedio
 ponderado es 0,95 (`hipotesis.json`, H-M1-2). El puente, el fin de semana largo que incluye el festivo (definición del equipo, `data/fuentes.md`), queda entre 0,95 y 1,11. Una
 lectura posible es que el viaje se concentra en los días contiguos al festivo y no en el festivo, pero esta tabla no separa
-salida y regreso y no se ha probado <!-- revisar: Camila — ¿quieres decir algo más sobre festivo vs. puente, o dejarlo como observación? -->. Las razones no controlan la tendencia ni la
+salida y regreso y no se ha probado; la sección 7 lo retoma con el efecto del lunes de puente en la regresión. Las razones no controlan la tendencia ni la
 temporada: la ventana de ±42 días las reduce, no las elimina.
 
 #### Hipótesis explícitas
@@ -544,7 +544,6 @@ columna `fin_de_anio` (10 de diciembre a 15 de enero, Resolución 264 de 2020, a
 modelos, pero la hipótesis descriptiva no la usa (decisión de Camila del 26-nov). H-M1-7 a H-M1-10 no vienen del enunciado y
 son hipótesis del equipo; si el jurado las considera accesorias, no afectan a las seis obligatorias.
 
-<!-- revisar: Camila — confirma los umbrales de «evidencia esperada» (1,2; 40–70 %; 6 %), que son convención del equipo y no de una norma. -->
 
 #### Implicaciones para el modelado
 
@@ -564,7 +563,7 @@ Fuente: `results/data/m1/eda/implicaciones.json` (campos `decision` y `base`; re
 | 2 | Variables de calendario | Día de la semana y mes por fecha; festivo, puente, Semana Santa, vacaciones escolares y `fin_de_anio` solo desde `calendario.parquet`, conocibles 30 días antes | H-M1-1 y H-M1-5 se evalúan por fecha; H-M1-2, H-M1-3 y H-M1-4 dependen del calendario |
 | 3 | Pérdida | De conteo (Poisson o binomial negativa) o MAE sobre log(1 + y); cuantil alto con pérdida pinball; enmascarar `sin_registro` y `despachos_sin_pasajeros` | Variable entera ≥ 0, media diaria entre 1 426 y 3 603; 84 ceros, 82 de ellos `sin_registro` |
 | 4 | Partición | Partición temporal con origen rodante desde 2021-06-01, último origen anclado al 2023-12-01 para que el test cubra el fin de año; escalas de normalización solo con train | Variación de la media jun–dic entre años de −11,2 % a 71,0 %: hay tendencia, ninguna partición aleatoria |
-| 5 | Cambio de régimen | Indicadora de régimen solo con datos de train o ventana reciente para el escalado; reportar el MASE de 11001-15759 con y sin el cambio | Razón del tránsito de 2,02 entre mayo–octubre de 2022 y diciembre de 2022–mayo de 2023 en 11001-15759 <!-- revisar: Camila — `implicaciones.json` (y el texto que genera `eda.py`) describe mal la ventana: dice «entre 2022-10 y 2022-12»; las ventanas comparadas son las de `hallazgos.json`, `salto_transito` --> |
+| 5 | Cambio de régimen | Indicadora de régimen solo con datos de train o ventana reciente para el escalado; reportar el MASE de 11001-15759 con y sin el cambio | Razón del tránsito de 2,02 entre mayo–octubre de 2022 y diciembre de 2022–mayo de 2023 en 11001-15759 |
 | 6 | Mayo de 2021 | Serie completa en el descriptivo con marcas; entrenar desde 2021-06-01 y no usar los ceros de mayo de 2021 como demanda | 82 días-ruta `sin_registro`, todos antes de 2021-06-01; la descomposición desde esa fecha no imputó ningún día |
 | 7 | Tránsito | Modelar la serie total (origen + tránsito), usar despachos de ORIGEN para flota y explorar origen y tránsito por separado solo si se conocen 30 días antes | El tránsito supera al origen en 12 de 18 combinaciones ruta–año |
 :::

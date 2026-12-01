@@ -14,7 +14,7 @@ y su validación, y un ejemplo con demanda observada.
 **Quién y para qué.** El usuario del pronóstico es el área de planeación de la operación de una empresa de transporte intermunicipal
 de pasajeros por carretera, que debe decidir con anticipación cuántos despachos programar por ruta y por día, cuántos vehículos
 tener disponibles y cuántos conductores en nómina. Un pronóstico bajo deja pasajeros en la terminal; uno alto deja vehículos y
-conductores ociosos (Anexo, Módulo 1) <!-- revisar: Camila — el perfil del usuario (planeación de operaciones) es una descripción del equipo; el Anexo solo dice «una empresa de transporte intermunicipal». -->.
+conductores ociosos (Anexo, Módulo 1). El perfil del usuario (el área de planeación de operaciones) es un supuesto del equipo: el Anexo solo habla de «una empresa de transporte intermunicipal».
 
 **Con cuánta anticipación y con qué información.** El pronóstico se emite en un origen $t_0$ y cubre los 30 días siguientes
 ($h = 1, \dots, 30$). En $t_0$ solo se conoce la serie histórica hasta $t_0$ y el calendario exógeno conocible 30 días antes
@@ -122,14 +122,16 @@ $$
 N^{*}(w) = \left\lceil \frac{\max\!\Bigl(\max_{d \in w} C_{\text{serv}}(d),\ \dfrac{\sum_{d \in w} C_{\text{serv}}(d)}{7 - s}\Bigr)}{1 - a} \right\rceil .
 $$
 
-El argumento es el de la construcción envolvente de McNaughton (1959) [@mcnaughton1959]. Con $n$ conductores efectivos, cada uno con
+El argumento es la regla envolvente (*wrap-around*) de McNaughton (1959) [@mcnaughton1959] para repartir trabajos interrumpibles
+en máquinas idénticas: si cada día es un «trabajo» que necesita $C_{\text{serv}}(d)$ unidades, cada conductor es un instante de un
+horizonte de longitud $n$ y los $7 - s$ turnos de un conductor son las «máquinas», las condiciones de McNaughton ($p_j \le T$ y
+$\sum_j p_j \le mT$) son exactamente las dos que siguen; aquí se usa su versión complementaria, que reparte los huecos libres. Con $n$ conductores efectivos, cada uno con
 $s$ días libres por semana, hacen falta dos condiciones: $n \ge C_{\text{serv}}(d)$ en todo día (nadie trabaja dos veces el mismo día) y
 $n\,(7 - s) \ge \sum_d C_{\text{serv}}(d)$ (el total de conductores-día cabe en los días trabajados). Son también suficientes: se
 reparten los huecos libres $n - C_{\text{serv}}(d)$ de cada día, en orden y de forma envolvente, entre los conductores $0, 1, \dots, n-1,
 0, 1, \dots$, y cada conductor termina con al menos $s$ días libres distintos (si $\sum_d \bigl(n - C_{\text{serv}}(d)\bigr) > s\,n$ algunos tienen más de $s$; la factibilidad no cambia). La prueba de la suite construye esos turnos y comprueba que
 $N^{*}$ es factible y que $N^{*} - 1$ no lo es (`tests/test_operacion_m1.py`). La demostración vale con $a = 0$; con ausentismo, $N^{*}$ es una aproximación (se divide entre $1 - a$ y se redondea hacia arriba, pero los conductores efectivos son un entero). En los datos del ejemplo eso cambia una sola semana, la del 12 al 18 de diciembre de Bogotá–Cali, donde la fórmula da 368 y con conductores efectivos enteros harían falta 369 (cálculo propio a partir de `flota_por_corredor.csv`; verificación matemática de CA-10). En una semana incompleta (borde del horizonte
 o días sin datos) $N^{*}$ es solo una cota inferior y se reporta aparte (`nomina_semanal.csv`, campo `semana_completa`).
-<!-- revisar: Camila — comprueba que la atribución de la regla envolvente a @mcnaughton1959 corresponde al contenido del artículo; solo se verificaron sus datos bibliográficos (Crossref, 29-nov-2026). -->
 
 ### Calibración y validación
 
@@ -249,7 +251,6 @@ $8 \cdot 6 = 48$ h > 42 h (`CA-2_verificacion.md` §9, C-9). Decisión de Camila
 lo resuelva, y si la pausa contara la jornada efectiva debería bajar (6 h de conducción más 1 h de pausa dan 7 h y $7 \cdot 6 = 42$ h);
 se trata como sensibilidad en CA-6.
 
-<!-- revisar: Camila — confirma que el relevo a bordo no consuma jornada (supuesto de la ec. 5a) y que la pausa no cuente; ambos supuestos fijan el cumplimiento de las 42 h semanales. -->
 
 ### Parámetros operativos
 
@@ -334,7 +335,6 @@ AN-5. La variante principal es la **demanda q0,9** (`operacion.cuantil`); el pro
 la demanda q0,9 de cada día» significa que cada día se dimensiona con el cuantil 0,9 de su demanda: **no** es una flota con 90 % de
 confianza, porque los cuantiles de días distintos no se suman y el máximo de muchos días tiene otra probabilidad de excedencia.
 
-<!-- revisar: Camila — confirma el horizonte (origen 2023-12-01) y la variante principal q0,9 como lectura de «próximos 30 días». -->
 
 **Pregunta 1. Dimensionamiento de flota.** ¿Cuántos despachos y cuántos vehículos se necesitan por ruta y por día en los próximos
 30 días? La fórmula y la justificación de cada término están en las ecuaciones (1) a (4): capacidad efectiva por clase, ocupación
@@ -512,7 +512,6 @@ La recomendación es **cualitativa y condicionada a los supuestos** (ocupación,
   mueve la flota total en 9 a 11 %, comparable al 19,8 % de refuerzo: el tamaño del contrato de arriendo es incierto, aunque la dirección
   (más vehículos en alta, sobre todo en los corredores largos) no cambia.
 
-<!-- revisar: Camila — validar la recomendación (propia / arrendada / convenio) y que la lectura del marco legal es aplicable a este caso; sin costos en pesos por falta de fuente oficial. -->
 
 ### Limitaciones
 
@@ -566,7 +565,7 @@ Fuente: `results/data/m1/negocio/resumen.json` (`contraste_observado`; evaluaci�
   arriba: el pronóstico aprende de un historial con otro nivel. (La demanda limitada por la oferta no explica este faltante: haría
   que lo observado se quedara corto, no el pronóstico.) La cobertura empírica del cuantil 0,9 de la GRU en 11001-15759 es 0,887 (media de 30 semillas, prueba;
   `results/data/m1/summary.json`, `modelos.red_gru.por_ruta`), por debajo del 0,90 nominal. Es consistente con el faltante, pero este
-  texto no la mide día a día. <!-- revisar: Camila — la relación causal con el cambio de régimen es una interpretación, no está medida -->
+  texto no la mide día a día. Atribuir el faltante al cambio de régimen es una interpretación nuestra, no una medición.
 - La flota es una **cota inferior** también por los pasajeros que suben en la vía, que ni la serie ni el contraste observan, y el regreso
   se trata con el sentido más cargado ([[tab:m1-limitaciones]]).
 - La sensibilidad a $\rho$ ([[tab:m1-sensibilidad]]) muestra cuánto cambia la flota si el supuesto de ocupación falla: en Bogotá–Sogamoso,

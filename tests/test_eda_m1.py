@@ -459,3 +459,15 @@ def test_implicaciones_cubren_los_temas(res_sin_calendario):
     assert set(imp) >= {"ventana", "variables_calendario", "perdida_conteo", "particion", "cambio_de_regimen", "mayo_2021", "transito"}
     for k, v in imp.items():
         assert isinstance(v, dict) and v.get("decision") and v.get("base"), k
+
+
+def test_implicacion_de_regimen_cita_las_dos_ventanas_comparadas(res_sin_calendario):
+    """La razón compara meses_antes[0]–meses_antes[1] con meses_despues[0]–meses_despues[1] (hallazgos.salto_transito)."""
+    import copy
+    res = copy.deepcopy(res_sin_calendario)
+    s = {"disponible": True, "ruta_id": "11001-15759", "razon_transito": 2.02,
+         "meses_antes": ["2022-05", "2022-10"], "meses_despues": ["2022-12", "2023-05"]}
+    res["hallazgos"]["salto_transito"] = s
+    base = eda_hipotesis.construir_implicaciones(res)["cambio_de_regimen"]["base"]
+    for mes in (*s["meses_antes"], *s["meses_despues"]):
+        assert mes in base
