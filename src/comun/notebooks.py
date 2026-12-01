@@ -43,8 +43,13 @@ def _faltantes(demo: dict) -> list[str]:
 def _argumentos(demo: dict, cambios: dict, salida_temporal: str | None) -> list[str]:
     args = [demo["subcomando"], "--config", demo["config"]]
     sets = dict(cambios)
-    if demo.get("salida_temporal") and salida_temporal:
-        sets.setdefault(demo["salida_temporal"], salida_temporal)
+    destino = demo.get("salida_temporal")
+    if destino and salida_temporal:
+        # Una clave (texto) va a la carpeta temporal; un dict {clave: subcarpeta} manda cada clave a su subcarpeta (M1
+        # exige que resultados y modelos terminen en `_demo`). Un cambio del usuario sobre la misma clave gana.
+        claves = destino.items() if isinstance(destino, dict) else [(destino, None)]
+        for clave, sub in claves:
+            sets.setdefault(clave, str(Path(salida_temporal) / sub) if sub else salida_temporal)
     for clave, valor in sets.items():
         args += ["--set", f"{clave}={_valor_set(valor)}"]
     return args
