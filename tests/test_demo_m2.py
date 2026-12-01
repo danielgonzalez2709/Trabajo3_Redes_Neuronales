@@ -14,7 +14,7 @@ import yaml
 from _m2_sintetico import cfg_sintetico
 
 from src.comun import config
-from src.m2_conduccion import demo, experimento
+from src.m2_conduccion import demo, experimento, marca_demo
 
 RAIZ = Path(__file__).resolve().parents[1]
 CONFIG_DEMO = RAIZ / "configs" / "m2" / "demo.yaml"
@@ -147,6 +147,8 @@ def test_corrida_completa_escribe_solo_en_su_carpeta_y_compara_con_la_referencia
     assert "búsqueda" not in salida                                           # el tiempo heredado de la búsqueda real no se muestra
     assert "tiempo:" not in salida and "corridas en cpu" not in salida       # solo el avance por corrida (marca de ``_imprimir``)
     assert ref.read_bytes() == antes_ref                                                   # la referencia solo se lee
+    lineas_marca = [x for x in salida.splitlines() if x.startswith(marca_demo.MARCA_RESUMEN)]
+    assert lineas_marca == [marca_demo.linea_resumen(carpeta / "resumen_demo.json")]       # una sola línea con la ruta del resumen
     assert {q for q in tmp_path.rglob('*') if q.is_file() and carpeta not in q.parents} == antes       # nada fuera de su carpeta
 
 

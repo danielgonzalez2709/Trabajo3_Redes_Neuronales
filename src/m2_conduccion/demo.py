@@ -27,6 +27,7 @@ from pathlib import Path
 
 from src.comun import config, results, seeds
 from src.m2_conduccion import semillas
+from src.m2_conduccion.marca_demo import linea_resumen
 
 NOTA = ("La demo usa un submuestreo y pocas épocas: no reemplaza ni se compara en igualdad con los resultados reales "
         "(30 semillas, todas las imágenes, GPU).")
@@ -177,5 +178,5 @@ def main(cfg: dict) -> int:
     tabla = construir_tabla(cfg, subconfigs, tiempos)
     results.save_json(rutas["tabla"], tabla)
     imprimir(tabla)
-    print(f"  {rutas['tabla'].as_posix()}")
+    print(linea_resumen(rutas["tabla"]))                               # marca fija: el notebook la busca por prefijo
     return 0
