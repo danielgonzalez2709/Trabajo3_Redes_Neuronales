@@ -25,11 +25,13 @@ Cada página responde una pregunta de negocio:
 - **Recomendación de destinos (M3):** «¿A dónde le sugiero viajar?». Se busca uno de los 999 usuarios o se arma un perfil nuevo
   y se ven sus K destinos recomendados. Sus 14 casos de paridad coinciden con Python hasta 9 decimales.
 
-**Estado al 30 de noviembre de 2026.** La página de recomendación ya sirve el modelo real de M3. Las de demanda y conducción
-todavía sirven archivos de juguete (`"juguete": true`) y lo avisan en pantalla; se reemplazan cuando M1 y M2 exportan sus modelos
-finales.
+**Estado a la entrega.** Las tres páginas sirven los modelos reales (`"juguete": false`), exportados sin reentrenar: en demanda,
+el pronóstico de la GRU (semilla 0) desde el 1 de diciembre de 2023 y la función de dimensionamiento de M1; en conducción, el
+ajuste fino de ResNet-18 (semilla 0) en ONNX, con el umbral de alerta por defecto de 0,20 elegido con validación; en
+recomendación, la red de dos torres (semilla 0). Cada página muestra el aviso de su modelo, por ejemplo que en demanda esa
+semilla se equivoca más que la regresión.
 
-<!-- pendiente: M1 real (AN-8 exporta el pronóstico; la dimensionar real ya está en la app, DA-6) y M2 real (JO-9 exporta el ONNX, DA-7). -->
+<!-- pendiente: capturas de las tres páginas con los modelos reales. -->
 
 **Lo que la app no garantiza.** Muestra lo que cada modelo predice, no que acierte: en M3 la red no se distingue del azar y pone
 el 49,9 % de su top-5 en Taj Mahal (sección «M3 — Recomendación de destinos»). El resultado de flota es tan bueno como los

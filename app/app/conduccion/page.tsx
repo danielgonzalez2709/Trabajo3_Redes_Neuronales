@@ -203,6 +203,11 @@ function Contenido({ meta }: { meta: MetaM2 }) {
             Sin alerta: {meta.clases.filter((c) => meta.grupo_alerta[c.id] === "sin_alerta").map((c) => c.nombre).join(", ")}. Con
             alerta: {meta.clases.filter((c) => meta.grupo_alerta[c.id] === "con_alerta").map((c) => c.nombre).join(", ")}.
           </p>
+          {!meta.juguete && meta.aviso && (
+            <p className={estilos.nota} role="note">
+              <strong>Sobre el modelo.</strong> {meta.aviso}
+            </p>
+          )}
         </section>
       </div>
     </>
