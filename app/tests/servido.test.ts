@@ -55,12 +55,10 @@ describe("M1 servido: contrato y coherencia", () => {
 describe("M2 servido: contrato, archivos y casos de paridad", () => {
   const meta = validarMetaM2(leerModelo("m2/meta.json"));
 
-  it("meta.json cumple su contrato y trae las 5 clases del enunciado con su grupo de alerta", () => {
-    expect(meta.clases.map((c) => c.nombre)).toEqual([
-      "Conducción segura", "Giro", "Escribir en el teléfono", "Hablar por teléfono", "Otros comportamientos riesgosos",
-    ]);
-    expect(meta.grupo_alerta.conduccion_segura).toBe("sin_alerta");
-    expect(Object.values(meta.grupo_alerta).filter((g) => g === "con_alerta")).toHaveLength(4);
+  it("meta.json cumple su contrato y trae 5 clases (las del enunciado) y la cabeza con esas dimensiones", () => {
+    // validarMetaM2 ya exige ids únicos y un grupo de alerta válido por clase, con ambos grupos presentes. Aquí no se fijan
+    // ids ni nombres: el juguete y el modelo real (ids del conjunto) usan otros.
+    expect(meta.clases).toHaveLength(5);
     expect(meta.pesos_cabeza).toHaveLength(meta.clases.length);
     expect(meta.sesgo_cabeza).toHaveLength(meta.clases.length);
     expect(meta.salidas_onnx).toEqual({ logits: "logits", mapas: "mapas" });

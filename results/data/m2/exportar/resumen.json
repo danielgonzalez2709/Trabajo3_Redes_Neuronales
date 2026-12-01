@@ -1,0 +1,195 @@
+{
+  "tarea": "JO-9",
+  "modelo": "ajuste_fino",
+  "modelo_semilla": "run_id_final de JO-6 (semilla 0), sin reentrenar",
+  "precision": "float32",
+  "device": "cpu",
+  "semilla_casos": 2026,
+  "sha256_pesos": "c27cad1da6663544f64a3aaf33d99a6ea02e2f8afbef0b39bc93cf2605571ebc",
+  "sha256_onnx": "a60077aeb5cccccc6c21a9d70b44ed6900d810deb60dba9696eaa029baedec72",
+  "sha256_meta": "d2cb2338320a457eaf9144ba65bf8326ef68e989e279826400387c1e1fbfa996",
+  "opset": 17,
+  "opset_declarado_en_el_archivo": 17,
+  "operadores": [
+    "Add",
+    "Conv",
+    "Gemm",
+    "MaxPool",
+    "ReduceMean",
+    "Relu"
+  ],
+  "onnx_bytes": 44706723,
+  "meta_bytes": 497438,
+  "casos_bytes": {
+    "caso_1": 473040,
+    "caso_2": 495920,
+    "caso_3": 488935
+  },
+  "ejemplos_bytes": {
+    "ejemplo_1.png": 395566,
+    "ejemplo_2.png": 318089,
+    "ejemplo_3.png": 408152,
+    "ejemplo_4.png": 475670,
+    "ejemplo_5.png": 428434
+  },
+  "forma_entrada": [
+    1,
+    3,
+    224,
+    224
+  ],
+  "forma_logits": [
+    1,
+    5
+  ],
+  "forma_mapas": [
+    1,
+    512,
+    7,
+    7
+  ],
+  "umbral_por_defecto": 0.2,
+  "c": 5.0,
+  "umbral_desde": "results/data/m2/alertas/resumen.json",
+  "tolerancias": {
+    "atol_probabilidad": 0.0001,
+    "atol_mapas": 0.0001,
+    "atol_logits_cabeza": 0.0001
+  },
+  "paridad": {
+    "caso_1": {
+      "max_dif_probabilidad": 3.027617528073012e-07,
+      "max_dif_mapas": 1.0013580322265625e-05,
+      "max_dif_logits": 3.337860107421875e-06,
+      "max_dif_logits_cabeza": 3.0597195754822337e-07
+    },
+    "caso_2": {
+      "max_dif_probabilidad": 3.0182372934284274e-08,
+      "max_dif_mapas": 1.9073486328125e-05,
+      "max_dif_logits": 6.67572021484375e-06,
+      "max_dif_logits_cabeza": 6.517618800216951e-07
+    },
+    "caso_3": {
+      "max_dif_probabilidad": 8.204334289718673e-08,
+      "max_dif_mapas": 1.71661376953125e-05,
+      "max_dif_logits": 5.7220458984375e-06,
+      "max_dif_logits_cabeza": 7.577007732351149e-07
+    }
+  },
+  "casos": {
+    "caso_1": {
+      "id_imagen": "m2_01850",
+      "clase_real": "safe_driving",
+      "clase_predicha": "other_activities",
+      "imagen": "ejemplo_2.png",
+      "archivo_procesado": "imagenes/safe_driving/m2_01850.jpg"
+    },
+    "caso_2": {
+      "id_imagen": "m2_06908",
+      "clase_real": "turning",
+      "clase_predicha": "turning",
+      "imagen": "ejemplo_5.png",
+      "archivo_procesado": "imagenes/turning/m2_06908.jpg"
+    },
+    "caso_3": {
+      "id_imagen": "m2_03607",
+      "clase_real": "talking_phone",
+      "clase_predicha": "talking_phone",
+      "imagen": "ejemplo_3.png",
+      "archivo_procesado": "imagenes/talking_phone/m2_03607.jpg"
+    }
+  },
+  "ejemplos": {
+    "ejemplo_1.png": {
+      "id_imagen": "m2_00612",
+      "clase_real": "other_activities",
+      "archivo_original": "Multi-Class Driver Behavior Image Dataset/other_activities/img_17715.jpg",
+      "sha256_original": "86be94a02b3d27fc363353eb4775869418e18405a54c2e46430560a2b0e6bfb3",
+      "tamano_original": [
+        640,
+        480
+      ],
+      "bytes": 395566
+    },
+    "ejemplo_2.png": {
+      "id_imagen": "m2_01850",
+      "clase_real": "safe_driving",
+      "archivo_original": "Multi-Class Driver Behavior Image Dataset/safe_driving/img_47528.jpg",
+      "sha256_original": "a1d6c12ad6ffb7956fbee6db02ab1a0530fbf80e38dce91297ae4ca309d7985a",
+      "tamano_original": [
+        640,
+        480
+      ],
+      "bytes": 318089
+    },
+    "ejemplo_3.png": {
+      "id_imagen": "m2_03607",
+      "clase_real": "talking_phone",
+      "archivo_original": "Multi-Class Driver Behavior Image Dataset/talking_phone/img_30305.jpg",
+      "sha256_original": "5232aff798528a16b11403de8fc99d9eceffbc41a72c7d718d70c2628de66732",
+      "tamano_original": [
+        640,
+        480
+      ],
+      "bytes": 408152
+    },
+    "ejemplo_4.png": {
+      "id_imagen": "m2_04869",
+      "clase_real": "texting_phone",
+      "archivo_original": "Multi-Class Driver Behavior Image Dataset/texting_phone/img_24667.jpg",
+      "sha256_original": "c7c30ea0e57c63252d2dfbe29c42ece123303e701a46e1fb2e9f1df9086e36d1",
+      "tamano_original": [
+        640,
+        480
+      ],
+      "bytes": 475670
+    },
+    "ejemplo_5.png": {
+      "id_imagen": "m2_06908",
+      "clase_real": "turning",
+      "archivo_original": "Multi-Class Driver Behavior Image Dataset/turning/img_81.jpg",
+      "sha256_original": "f75c1f1ea838f8f152f3afb38371c80292216fa1d28f29aa3238a68da4519d3d",
+      "tamano_original": [
+        640,
+        480
+      ],
+      "bytes": 428434
+    }
+  },
+  "originales": {
+    "zip": "data/raw/m2/Multi-Class Driver Behavior Image Dataset.zip",
+    "origen": "data/processed/m2/origen.csv",
+    "nota": "ejemplos y casos con `imagen` salen de la imagen ORIGINAL del zip crudo (tras EXIF, en RGB, sin redimensionar)"
+  },
+  "borrados": [],
+  "evidencia": {
+    "huella_particion": "e0a6b55a0ac2f80964a4dc71a1b0df747c5073d78eb3907454c0f28487747370",
+    "sha256_indice": "7d5fe2cf4c8741b431012f2b1cc84288cca85a1309ff896cecd2e562352e639e",
+    "preprocesado": {
+      "tamano": 224,
+      "media": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "desviacion": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "sha256_registro_semilla": "f4b1ca24f6df911f7aba8095ff1ff6f27eddf480f90b631948bda7a8493c0d4b",
+    "sha256_config": "670d75609e4ebbf39b8c3066ee893c3a7fb61d295950812d0db3f0144b7d2f29"
+  },
+  "versiones": {
+    "torch": "2.15.0+cu132",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0"
+  },
+  "tiempo_s": {
+    "exportacion_onnx": 0.43392193800536916,
+    "paridad": 2.598002799000824,
+    "total": 5.261884210995049
+  },
+  "tiempo_total_s": 5.261884210995049
+}
