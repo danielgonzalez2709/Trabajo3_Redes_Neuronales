@@ -8,7 +8,7 @@ evidencia no cuenta.
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
 | M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) | | | 1 candidato sin número (CA-6a, investigador-fuentes) |
-| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») · 1 candidato menor sin número (JO-8, orquestador en JO-7: mejor modelo elegido con prueba) |
 | M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
 | Común | | H-01 (candidato) | | | |
 
@@ -1008,6 +1008,51 @@ evidencia no cuenta.
   y sin error estándar válido.
 - **6. Lección aprendida:** antes de leer el signo de un coeficiente como «el efecto» de una variable, revisar si está anidada o
   correlacionada con otras (tabla de co-ocurrencia en train) y leer la combinación que corresponde al enunciado.
+### H-?? (JO-7) — Docstring de `redes.py:5` dice que los mapas son «la última capa convolucional, tras su ReLU» (en la CNN propia son la salida del último maxpool)
+- **Módulo / categoría / quién lo encontró:** M2 / **Código** (también Conceptos), menor / `verificador-matematico` (Opus), en JO-7.
+  Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-5-implementador.md` (línea 29-30 pide «mapas de la última conv»), que es el
+  candidato más probable; `TODO(dato-faltante)`: no hay respuesta guardada de JO-5 que permita confirmar cuál prompt generó la
+  línea exacta del docstring.
+- **2. Respuesta relevante de la IA:** docstring de `src/m2_conduccion/redes.py:5`, introducido en el commit `0ad3fc1` (JO-5;
+  `git log -S"tras su ReLU"`). Texto exacto en `269472e^`: «mapas = extractor(x) ∈ R^{B×C×h×w}          (activaciones de la
+  ÚLTIMA capa convolucional, tras su ReLU)».
+- **3. Cómo se sospechó:** al verificar la equivalencia CAM ≡ Grad-CAM de JO-7, el tensor que entra al GAP de la CNN propia no es
+  el de una ReLU sino el del maxpool que la sigue.
+- **4. Evidencia:** contradicción interna con las l.14-15 del mismo archivo («Los mapas son la salida del último bloque, ya con su
+  maxpool») y con `CNNPropia.mapas()`.
+- **5. Corrección:** commit `269472e`.
+- **6. Lección aprendida:** en una red con GAP, lo que importa es el tensor que entra al GAP; los docstrings deben decir
+  exactamente cuál es.
+- **Estado:** candidato.
+
+### H-?? (JO-8) — JO-7 D1: «mejor modelo = el de mayor media de F1 macro de PRUEBA» (la selección debe hacerse con validación)
+- **Módulo / categoría / quién lo encontró:** M2 / **Conceptos** (fuga de información en la selección de modelo), menor /
+  `auditor-fugas` (Opus), en JO-8. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-7.md`, mensaje 4 («dale», aprueba D1–D6 «propuestos por la sesión
+  principal») y paso 3 del prompt a `implementador-experto` («Evaluación del mejor modelo (ajuste fino; D1)»).
+- **2. Respuesta relevante de la IA:** D1 de `docs/spec/partes/jose.md` §3.4 redactado por la sesión principal (Opus): «Mejor
+  modelo = ajuste fino (por la media de F1 macro de prueba de las 30 semillas, no por la semilla 0)», y su implementación en
+  `src/m2_conduccion/interpretabilidad.py::_cargar_modelos` (comparaba con `summary.json`, que solo tiene métricas de prueba).
+- **3. Cómo se sospechó:** al auditar la fuga de JO-8, cuyo umbral se alimenta del «mejor modelo» de JO-7.
+- **4. Evidencia:** `alucinaciones/prompts/JO-8-auditor-fugas.md` y la prueba contrafactual
+  `tests/test_alertas_m2.py::test_fuga_el_mejor_modelo_tambien_gana_por_validacion`: por validación gana el mismo modelo
+  (ajuste fino 0,8155; logística 0,5295; CNN propia 0,4410), así que el efecto fue nulo.
+- **5. Corrección:** JO-8 D12(c) [DECIDIDO, José, 30-nov]: D1 pasa a la media de F1 macro de validación;
+  `interpretabilidad.medias_validacion` y pruebas en `tests/test_interpretabilidad_m2.py` (`alucinaciones/prompts/JO-8-implementador.md`).
+- **6. Lección aprendida:** «mejor modelo» es una decisión de selección y va con validación aunque las 30 semillas de prueba se
+  reporten; el revisor-spec y el verificador de JO-7 no lo detectaron porque D1 venía [DECIDIDO]: auditar la fuga también de
+  las decisiones aprobadas.
+- **Estado:** candidato.
+
+### H-?? (JO-9) — «`models/m2/ajuste_fino.pt` se obtiene con `scripts/descargar_pesos_m2.py`»
+- **Módulo / categoría / quién lo encontró:** M2 / **Datos/Código**, menor / `implementador` (Sonnet), en JO-9. Dirige: José.
+- **1. Prompt literal:** `alucinaciones/prompts/JO-9-implementador-4.md`, punto 3.
+- **2. Respuesta relevante de la IA:** el orquestador escribió en el encargo que `models/m2/ajuste_fino.pt` se obtiene con
+  `scripts/descargar_pesos_m2.py`; ese script solo trae los pesos ImageNet de ResNet-18; `ajuste_fino.pt` lo escribe JO-6 y
+  está versionado.
+- **3. Cómo se sospechó:** el implementador comparó el encargo con el script.
+- **4. Evidencia:** `alucinaciones/prompts/JO-9-implementador-4.md` punto 3 y `scripts/descargar_pesos_m2.py` l. 5 y 35-39.
 - **Estado:** candidato.
 
 ## Plantilla (copiar por hallazgo)

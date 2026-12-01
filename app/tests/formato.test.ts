@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatearCuantil, formatearFecha, formatearFechaLarga, formatearNumero, formatearPorcentaje, frasesNuevas } from "../lib/formato";
+import { formatearCuantil, formatearFecha, formatearFechaLarga, formatearNumero, formatearPorcentaje, frasesNuevas, textoAyudaParametro } from "../lib/formato";
 import { escalaLineal, marcasEje, trazoBanda, trazoLinea } from "../lib/grafico";
 
 describe("formato", () => {
@@ -67,6 +67,20 @@ describe("frasesNuevas", () => {
   it("no corta dentro de paréntesis o citas con punto y sin espacio (d = 32, «...»)", () => {
     expect(frasesNuevas("Red (semilla 0, d = 32) con train. Fuente: «generated for research».", "")).toBe(
       "Red (semilla 0, d = 32) con train. Fuente: «generated for research».",
+    );
+  });
+});
+
+describe("textoAyudaParametro (globo de ayuda de un supuesto de M1)", () => {
+  const nota = "[DECIDIDO, Camila, 26-nov, CA-3c] Calibrada con train en la MISMA ventana…";
+  it("dice qué es y de dónde sale, sin las notas internas del parámetro", () => {
+    const t = textoAyudaParametro("Fracción de las sillas.", { valor: 0.61, unidad: "", supuesto: true, nota });
+    expect(t).toBe("Fracción de las sillas. Es un supuesto, sin fuente.");
+    expect(t).not.toContain("DECIDIDO");
+  });
+  it("con fuente, la cita", () => {
+    expect(textoAyudaParametro("Días de descanso.", { valor: 1, unidad: "", fuente: "Ley 2466 de 2025, art. 11", nota })).toBe(
+      "Días de descanso. Fuente: Ley 2466 de 2025, art. 11",
     );
   });
 });

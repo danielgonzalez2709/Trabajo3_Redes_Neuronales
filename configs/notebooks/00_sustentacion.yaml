@@ -8,6 +8,8 @@ demos:
     subcomando: m1
     config: configs/m1/demo.yaml
     requiere: [src/m1_demanda/experimento.py]
+    # AN-8: entrena la MLP ganadora con una semilla (72–77 s en CPU; 136 s con la máquina cargada). Límite propio de la celda.
+    timeout_s: 180
     # AN-5 (E1): en vivo, resultados y modelos deben estar en carpetas terminadas en `_demo`; cada una a su subcarpeta.
     salida_temporal:
       experimento.carpeta: resultados_demo
