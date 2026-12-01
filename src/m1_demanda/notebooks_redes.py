@@ -15,6 +15,7 @@ import io
 import json
 import shutil
 import tempfile
+import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -81,7 +82,9 @@ def correr_demo_redes(cfg: dict, carpeta: str | Path | None = None) -> Path:
     (E1); con `carpeta` los resultados van ahí (debe terminar en `_demo`). La cfg original no cambia y nada versionado se toca.
     Lo impreso no muestra rutas temporales.
     """
-    from src.m1_demanda import experimento  # importa torch: solo aquí
+    with warnings.catch_warnings():  # tqdm avisa con la ruta del equipo (y quedaría en el .ipynb versionado)
+        warnings.filterwarnings("ignore", message="IProgress not found")
+        from src.m1_demanda import experimento  # importa torch: solo aquí
 
     c = copy.deepcopy(cfg)
     resultados = Path(carpeta) if carpeta else Path(tempfile.mkdtemp(prefix="m1_", suffix=SUFIJO_DEMO))
@@ -119,7 +122,7 @@ def resultado_demo(carpeta: str | Path) -> pd.DataFrame:
         if nombre not in redes:
             filas.append({"modelo": nombre, "semilla": None, "MASE": bloque["TODAS"]["mase"]["media"],
                           "cobertura_P90": bloque["TODAS"][clave]["media"], "épocas": None, "segundos": None})
-    return pd.DataFrame(filas, columns=COLUMNAS_DEMO)
+    return pd.DataFrame(filas, columns=COLUMNAS_DEMO).astype({"semilla": "Int64", "épocas": "Int64"})  # las referencias no tienen
 
 
 # ------------------------------------------------------------------------------------------------ corrida oficial
