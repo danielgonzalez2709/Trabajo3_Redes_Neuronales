@@ -54,11 +54,11 @@ Qué se muestra de las imágenes en este trabajo, según lo que hay en el reposi
 - *Aplicación web.* La carpeta del modelo de M2 incluye 5 imágenes de ejemplo y 3 casos de paridad. Son fotografías de prueba tomadas
   de los originales de 640 × 480 del archivo crudo, no de las versiones de 224 × 224. Al abrir las cinco se ven rostros de
   conductores. Por tanto, la aplicación pública sí muestra rostros, y lo hace con
-  resolución mayor que la del repositorio procesado.
+  resolución mayor que la del repositorio procesado. El equipo decidió mantener estos cinco ejemplos (José, 1-dic-2026): es un riesgo reconocido y no
+  mitigado, que queda sujeto a la decisión sobre la redistribución de las imágenes descrita en la licencia.
 - *Resultados numéricos.* Las tablas y archivos de resultados no contienen imágenes; la galería se identifica por `id` de imagen
   (`m2_NNNNN`).
 
-<!-- revisar: José — confirmé visualmente que las cinco imágenes de ejemplo de la app (`ejemplo_1.png` a `ejemplo_5.png`), la galería de aciertos y la figura de ejemplos por clase muestran rostros; NO abrí `galeria_errores.png`, `gradcam_aciertos.png`, `gradcam_errores.png` ni `frontera_duplicados.png` (sus pies ya dicen «Contiene rostros visibles»): confirmar visualmente que esas cuatro también los muestran, y confirmar que mostrar los 5 originales de 640 × 480 en la app pública es una decisión que quieren mantener. -->
 
 Lo siguiente es recomendación, no algo implementado: para cualquier uso fuera de lo académico, difuminar o recortar los rostros en
 toda figura publicada, obtener el consentimiento de las personas fotografiadas para cada uso nuevo (el consentimiento descrito
@@ -197,4 +197,3 @@ Fuente: `docs/spec/partes/jose.md` §3.6 (JO-11 D6, D7, D8 y D9); `docs/investig
 salvedad de la OMS); `results/data/m2/alertas/resumen.json` (`costo_principal.prueba.sensibilidad` 0,973, `.especificidad` 0,506;
 la cuenta de 20 % de prevalencia es cálculo propio: FA = 1.000 · 0,8 · (1 − 0,506) y ND = 1.000 · 0,2 · (1 − 0,973)).
 
-<!-- revisar: José — (1) confirmar que mostrar rostros en la app pública (5 originales de 640 × 480) es aceptable o decidir con Daniel; (2) el escenario de prevalencia del 20 % es un cálculo agregado por el redactor (D7 pide 5, 10 y 20 %); (3) la descripción de la OMS, del PESV y del Código de Tránsito es la de JO-11, no se releyó la fuente primaria. -->
