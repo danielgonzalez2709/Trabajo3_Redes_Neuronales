@@ -290,6 +290,28 @@ detectadas por debajo del umbral de alerta»).**
   (exportar/alertas/interpretabilidad); N2 `datos._a_rgb` e `interpretabilidad._cargar_modelo` privadas usadas desde
   `exportar.py`; doble comprobación de `casos.n` (validar y `elegir_imagenes`); `_armar_resumen` con 14 parámetros.
 
+### 3.5 Demo, notebook y figuras (JO-10)
+
+**[DECIDIDO, José, 1-dic] (JO-10, parte 1: demo).** `run.py m2 --config configs/m2/demo.yaml` (etapa `demo`,
+`src/m2_conduccion/demo.py`, encadena la etapa `semillas` de JO-6 con los hiperparámetros elegidos en la búsqueda, sin búsqueda
+nueva; semilla `base_seed + run_id`).
+- D1. Toda la salida (incluidos los pesos, en `<salida.carpeta>/modelos/`) cuelga de una sola clave, `salida.carpeta`
+  (por defecto `results/data/m2_demo/`, ignorada por git), para que `salida_temporal` del notebook 00 la redirija entera; no
+  se usa `models/m2_demo/`. `validar` se niega a escribir sobre lo versionado (`results/data/m2`, sus subcarpetas, `results`, `.`).
+- D2. La logística no se recalcula (necesita la caché de características, no versionada): se lee de
+  `results/data/m2/summary.json` y la salida lo declara.
+- D3. La demo no reanuda: borra los JSON por semilla de su propia carpeta antes de correr, para que el tiempo sea siempre el de
+  una corrida completa.
+- D4. Un único `entrada.max_por_clase` para train, validación y prueba; la prueba de la demo es un submuestreo declarado y la
+  tabla final aclara que no se compara en igualdad con los resultados reales.
+- D5. Por defecto 10 imágenes por clase, hasta 3 épocas, 2 semillas (con 20 / 4 / 2 tardaba 136 s, sobre el corte de 115 s
+  de `correr_demo`); ≈ 11 s por semilla de la CNN propia y ≈ 14 s del ajuste fino en CPU.
+- Resultados (1-dic, CPU de 12 núcleos): 55–65 s de pared; sin red (`unshare -rn`) igual; dos corridas con métricas idénticas;
+  desde `correr_demo` con 1 semilla 32 s. F1 macro de la demo: CNN propia 0,081, ajuste fino 0,349 (reales 0,382 y 0,735).
+  Requiere los pesos de ImageNet locales (`scripts/descargar_pesos_m2.py`). Revisado por revisor-spec (APROBADO, 3 menores),
+  revisor-calidad (CAMBIOS → aplicados) y auditor-reproducibilidad (APROBADO). Para Daniel: añadir
+  `salida_temporal: salida.carpeta` a la entrada `m2` de `configs/notebooks/00_sustentacion.yaml`.
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
@@ -302,7 +324,7 @@ detectadas por debajo del umbral de alerta»).**
 | JO-7 | Evaluación + Grad-CAM + galerías | sáb 28 | implementador-experto (Opus) 🧠 | verificador-matematico (Opus) | Grad-CAM verificado; CAM ≡ Grad-CAM con la cabeza usada | ✅ 30-nov |
 | JO-8 | Política de alertas, generalización, medidas preventivas | sáb 28 | analista-experimentos (Sonnet) | revisor-spec (Sonnet) | Tabla por 1.000 imágenes y umbral justificado | ✅ 30-nov |
 | JO-9 | Exportación ONNX + `meta.json` + paridad | sáb 28, noche | implementador (Sonnet) | revisor-spec (Sonnet) | Paridad ONNX vs. PyTorch (probabilidades y mapa) | ✅ 1-dic |
-| JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | ⬜ |
+| JO-10 | Demo < 2 min, notebook 04, figuras | dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Corre en CPU < 2 min | 🟨 demo 1-dic |
 | JO-11 | Blog M2 + fundamentación de M2 | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Figuras mínimas numeradas y citadas | ⬜ |
 
 ## 5. Puntos calientes de alucinación
