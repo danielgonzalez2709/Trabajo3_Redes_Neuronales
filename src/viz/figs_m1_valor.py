@@ -95,11 +95,12 @@ def fig_curva_costo(resumen: dict, curva: pd.DataFrame, salida: Path) -> Path:
             continue
         r = c["r_estrella"]
         ax.axvline(r, color=color_modelo(modelo), lw=1, ls=":")
-        ax.text(r, ymax, f" r* {_coma(f'{r:.3f}')}", rotation=90, va="top", ha="left", fontsize=8, color=paleta.TINTA_SECUNDARIA)
+        ax.text(r, ymax * FACTOR_MARGEN_SUPERIOR, f" r* {_coma(f'{r:.3f}')}", rotation=90, va="top", ha="left", fontsize=8,
+                color=paleta.TINTA_SECUNDARIA)
     rd = resumen["r_defecto"]["valor"]
     ax.axvline(rd, color=paleta.TINTA_TENUE, lw=1.4, ls="-.")
-    ax.text(rd, ymin, f" r por defecto = {_coma(f'{rd:g}')}\n (supuesto, sin cifra oficial)", rotation=90, va="bottom",
-            ha="left", fontsize=8, color=paleta.TINTA_SECUNDARIA)
+    ax.text(rd, ax.get_ylim()[1], f"r por defecto = {_coma(f'{rd:g}')} \n(supuesto, sin cifra oficial) ", va="top", ha="right",
+            fontsize=8, color=paleta.TINTA_SECUNDARIA)
     ax.set_xlabel("r = costo de un pasajero sin atender / costo de un vehículo-día sobrante\n(escala logarítmica)")
     ax.set_ylabel("costo = r · sin atender + sobrantes\n(vehículos-día, escala logarítmica)")
     ax.xaxis.set_major_formatter(FuncFormatter(_fmt_r))

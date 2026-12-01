@@ -1205,7 +1205,7 @@ encontrados están arriba como «H-?? (JJ-10)»; lo demás salió correcto:
 - **2. Respuesta relevante de la IA:** primera versión de `docs/aportes/valor_pronostico_m1.md` (copia en `alucinaciones/evidencias/AN-7/valor_pronostico_m1_v1_c7738a9.md`): (a) «En estos datos la red mejora la frontera operativa»; (b) «Con el puntual quedan más pasajeros fuera» y «si perder un pasajero
   vale más que 1/10 de vehículo-día».
 - **3. Cómo se sospechó:** (a) al comparar también al revés (regresión sobre la frontera de la GRU) y en toda la rejilla de r, no solo en tres valores; (b) el propio texto decía en Limitaciones que B no son personas que se quedan en la terminal.
-- **4. Evidencia:** `alucinaciones/evidencias/AN-7/verificador_recalculo.py` y su salida: (a) en el P90 de la regresión solo 19 de 30 semillas quedan por debajo y en r ≈ 0,163 son 22 de 30 (razón de costos hasta 0,999 en r ≈ 0,215); (b) A es el 0,4 % de B y el cruce con A sería 22,5 (GRU) y 9,3 (regresión), no 0,095 y 0,047.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-7/verificador_recalculo.py` y su salida: (a) en el P90 de la regresión solo 19 de 30 semillas quedan por debajo y en r ≈ 0,163 son 22 de 30 (razón de costos hasta 1,003 en r ≈ 0,212); (b) A es el 0,4 % de B y el cruce con A sería 22,5 (GRU) y 9,3 (regresión), no 0,095 y 0,047.
 - **5. Corrección:** texto reescrito; cifras recalculadas por la sesión orquestadora.
 - **6. Lección aprendida:** comparar en tres puntos elegidos no describe una frontera completa, y un nombre («sin atender») arrastra un significado que la fórmula no tiene.
 - **Estado:** candidatos, pendientes de Andrés.

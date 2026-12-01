@@ -1,4 +1,5 @@
-<!-- AN-7 (Andrés). Texto para la sección 04 del blog; lo pega AN-9. Cifras: results/data/m1/valor_pronostico/ (resumen.json, por_ruta.csv). -->
+<!-- AN-7 (Andrés). Texto para la sección 04 del blog; lo pega AN-9. Cifras: results/data/m1/valor_pronostico/ (resumen.json, por_ruta.csv).
+Las de frontera inversa, rejilla de r, planes ganados, dispersión de umbrales y f·y contra lo observado salen de alucinaciones/evidencias/AN-7/verificador_recalculo_salida.txt. -->
 
 # Valor del pronóstico (pregunta de negocio 3)
 
@@ -31,7 +32,7 @@ evita unos 14 956 pasajeros sin atender (B) por plan a cambio de 1 424 vehículo
 
 No hay costos oficiales, así que se usa la razón r = costo de un pasajero sin atender / costo de un vehículo-día sobrante, y costo = r × sin atender + sobrantes. El P90 de la GRU cuesta menos que su puntual cuando
 r > 0,095 (0,098 ± 0,021 entre semillas); en la regresión, cuando r > 0,047. Es decir, con la GRU el P90 compensa si **exceder la ocupación planeada en un pasajero** vale más que 1/10 de vehículo-día, aproximadamente. Si r se leyera con los
-pasajeros sin silla (A), el cruce sería unas 200 veces mayor: 22,5 en la GRU y 9,3 en la regresión (verificación independiente, `alucinaciones/evidencias/AN-7/`).
+pasajeros sin silla (A), el cruce sería entre 200 y 240 veces mayor: 22,5 en la GRU y 9,3 en la regresión (verificación independiente, `alucinaciones/evidencias/AN-7/`).
 Entre todas las opciones de la GRU (media de 30 semillas), la más barata es el P50 si r < 0,011; el puntual entre 0,011 y 0,037; el **P75** entre 0,037 y 0,212; el P90 entre 0,212 y 2,19, y el P95 después. Esos límites cambian con la semilla: P75 desde
 0,038 ± 0,008, P90 desde 0,223 ± 0,064, P95 desde 2,65 ± 1,26. El r por defecto de `operacion.yaml` (1,0) es un supuesto sin cifra oficial; con él, la opción más barata de la GRU es el P90 en 29 de 30 semillas, y con la semilla 0, la de la app, el P95.
 
@@ -55,14 +56,14 @@ Fuente: Elaboración propia a partir de results/data/m1/valor_pronostico/resumen
   y en todas ellas la GRU queda por debajo. En el P50 y el P95 no hay comparación posible.
 - **Alrededor del P90 de la regresión las dos empatan.** Al revés (los puntos de la regresión sobre la frontera de la GRU), la GRU queda por debajo en 30 semillas en el puntual, el P50 y el P75, en 29 en el P95 y en solo 19 de 30 en el P90.
 - **Cada modelo con su opción más barata** (la regresión con P75, P90 y P95 para r = 0,047, 0,1 y 1), la GRU cuesta menos en 30 de 30 semillas en esos tres r, pero no en todos: en r ≈ 0,16 son 22 de 30 y el costo medio de la GRU es casi igual al de la regresión
-  cerca de r = 0,215 (razón 0,998). Además, 30 semillas no son 30 pruebas independientes: son la misma demanda y miden el azar del entrenamiento. Por plan, con las opciones óptimas del total, la GRU cuesta menos en 29, 30 y 22 de los 40 planes para r = 0,047, 0,1 y 1.
+  cerca de r = 0,215 (razón 0,998). Además, 30 semillas no son 30 pruebas independientes: son la misma demanda y miden el azar del entrenamiento. Por plan, con las opciones óptimas del total, el costo medio de la GRU es menor en 29, 30 y 22 de los 40 planes para r = 0,047, 0,1 y 1.
 - **Con la misma opción en los dos**, con el puntual y el P75 la GRU cuesta menos en 30 de 30 semillas para esos r; con el P90, en 0 de 30 para r = 0,047 y 0,1 y en 30 de 30 para r = 1; con el P95, en 0, 0 y 14; con el P50 casi nunca.
 - **La cobertura más cercana disponible:** el P90 de la GRU (0,968) frente al P95 de la regresión (0,939) tiene 6 413 vehículos-día sobrantes más y 44 042 pasajeros sin atender menos en el total de los 40 planes; por debajo de r = 0,146 la GRU cuesta más, y por encima, menos.
 
 Complejidad: la GRU tiene 10 931 parámetros y la regresión 102. Elegir la GRU (búsqueda de 25 configuraciones) costó 97 minutos y entrenar una vez, unos 4 minutos; la regresión se ajusta en 0,6 segundos y no tuvo búsqueda ni
-selección en validación (0 configuraciones). Su MASE de prueba es 1,057 ± 0,045 en la GRU y 1,099 en la regresión. La semilla 0 de la GRU, la de la app, no es la media: deja 794 835 pasajeros sin atender con el puntual y 77 806 con el P90, y su cruce r* es 0,066. La MLP cuesta menos que la regresión en 28, 29 y 30 de 30 semillas para los tres r con la mejor opción de cada una.
+selección en validación (0 configuraciones). Su MASE de prueba es 1,057 ± 0,045 en la GRU y 1,099 en la regresión. La semilla 0 de la GRU, la de la app, no es la media: deja 794 835 pasajeros sin atender con el puntual y 77 806 con el P90, y su cruce r* es 0,066. La MLP cuesta menos que la regresión en 28, 29 y 30 de 30 semillas para los tres r con la mejor opción de cada una (27 de 30 en los tres r si se fija la opción óptima de la media).
 
-**Respuesta.** En estos datos la red baja la frontera en el tramo del puntual al P75 y en el extremo alto; alrededor del P90 de la regresión la ventaja casi desaparece: entre r = 0,15 y 0,25 el costo medio de la GRU es de 92 % a 100 % del de la regresión. La mejor opción de la GRU es el P75 para
+**Respuesta.** En estos datos la red baja la frontera en el tramo del puntual al P75 y en el extremo alto; alrededor del P90 de la regresión la ventaja casi desaparece: entre r = 0,15 y 0,25 el costo medio de la GRU es de 92 % a 100,3 % del de la regresión. Las cifras de frontera inversa y de dispersión son de la verificación independiente (`alucinaciones/evidencias/AN-7/`). La mejor opción de la GRU es el P75 para
 r entre 0,037 y 0,21; su P90, que sobrecubre, es la más barata solo desde r = 0,21. Que la ventaja justifique una red cien veces más grande y su mantenimiento depende de r, y r no tiene una cifra oficial.
 
 ## Limitaciones
@@ -71,7 +72,7 @@ r entre 0,037 y 0,21; su P90, que sobrecubre, es la más barata solo desde r = 0
 - **«Sin atender (B)» no es «sin silla (A)».** En Bogotá→Sogamoso y Sogamoso→Bogotá la ocupación planeada es 0,28 y 0,39, y con el puntual esas dos rutas aportan 56 % de B en la regresión y 53 % en la GRU, con 0 pasajeros sin silla (A). Con el P90 de la GRU, Bogotá→Sogamoso sola aporta 72 % de B. B mide exceso sobre lo planeado, no personas que se quedan en la terminal; A es el 0,4 % de B con el puntual.
 - La demanda observada está censurada por la oferta: no registra a quien no encontró silla, así que B y A pueden subestimar la demanda que no se atendió.
 - Solo se cuentan abordajes en la terminal. f·y descuenta a los pasajeros en tránsito en promedio, con la fracción de train: en la prueba queda 6,4 % por encima de los abordajes reales en origen (hasta 17,9 % en Cali→Bogotá).
-- B se mide por sentido y los vehículos por corredor: la flota también hace recorridos de reposición casi vacíos que B no cuenta, así que B castiga el sentido menos cargado.
+- B se mide por sentido y los vehículos por corredor: la flota también hace recorridos de reposición, que se suponen vacíos, que B no cuenta, así que B castiga el sentido menos cargado.
 - Los planes se traslapan: las fechas se repiten entre orígenes y las cifras no son de días independientes.
 - La mejor red se eligió con validación, pero la mejor opción (punto o cuantil) se elige mirando la prueba, lo que es optimista. El P90 y el P95 de las redes sobrecubren y no se recalibraron tras ver la prueba.
 - Plan del 2023-12-01 (fin de año; el mismo de CA-6): con la GRU (media de 30 semillas), 27 224 pasajeros sin atender con el puntual y 1 681 con el P90; 285 y 1 630 vehículos-día sobrantes.

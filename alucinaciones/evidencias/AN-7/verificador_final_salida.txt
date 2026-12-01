@@ -1,0 +1,10 @@
+r=.16 22 r=.163 22
+mín de semillas en rejilla fina .12-.3: (np.int64(21), np.float64(0.165))
+razón .15-.25 min/max (np.float64(0.9242501267083308), np.float64(0.15)) (np.float64(1.0026715365940768), np.float64(0.2121))
+global (np.float64(0.1781621251484316), np.float64(10.0)) (np.float64(1.002394904925535), np.float64(0.2118361135248502))
+r cuyo costo medio más barato es P75+ vs punto, todo r>.0371: True
+22.49/.0952 236.2394957983193 9.30/.04665 199.35691318327977 sobr% 0.046573758168044876 14956: 14956.343908914001 1424.4841666666666
+r* plan con costo medio <: 29 | por semilla, planes ganados: media 30.0 min 22 max 37
+0.1 plan con costo medio <: 30 | por semilla, planes ganados: media 32.0 min 23 max 40
+1 plan con costo medio <: 22 | por semilla, planes ganados: media 23.3 min 18 max 29
+sem.0 cuerda P90 reg:
