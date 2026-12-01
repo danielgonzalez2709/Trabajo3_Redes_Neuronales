@@ -8,3 +8,6 @@ Corrige lo que pidió `revisor-calidad` en la copia `…/Trabajo_3/t3-an7` (mism
 5. No cambies ningún resultado ni formato de salida: corre el módulo en `mktemp -d`/`valor_pronostico` y demuestra con `cmp` que los 6 archivos son idénticos byte a byte a los versionados. Regenera las figuras con `python -c "from src.viz import figs_m1_valor as f; print(f.generar())"`.
 6. Nota: tu duda 1 era incorrecta: `src/comun/cli.py:_figures` recorre todos los `src/viz/figs_*.py`; quita cualquier frase del código o las pruebas que diga lo contrario.
 7. `pytest tests/test_valor_pronostico_m1.py tests/test_no_network.py -q` y pega la salida. Borra `/tmp/prof.out`, que creaste tú. Informe conciso.
+
+## Corrección (enviada tras el lanzamiento)
+Punto 7: no borrar `/tmp/prof.out`; Andrés no lo ha pedido.
