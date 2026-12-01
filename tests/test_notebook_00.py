@@ -93,3 +93,11 @@ def test_demo_m3_corre_en_menos_de_2_minutos_sin_tocar_lo_versionado(monkeypatch
     assert res["estado"] == "ok", res.get("salida", "")[-2000:]
     assert res["segundos"] < 120
     assert {p: p.stat().st_mtime_ns for p in versionados} == antes
+
+
+def test_la_demo_de_m1_escribe_resultados_y_modelos_en_carpetas_demo_temporales():
+    """`run.py m1` en vivo exige que experimento.carpeta y experimento.modelos terminen en `_demo` (AN-5, E1)."""
+    demo = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))["demos"]["m1"]
+    salida = demo["salida_temporal"]
+    assert set(salida) == {"experimento.carpeta", "experimento.modelos", "salida.carpeta"}
+    assert all(v.endswith("_demo") for v in salida.values())

@@ -61,7 +61,7 @@
 
 ## Pendientes
 1. Hora de la entrega y fecha de la sustentación.
-2. Daniel: DA-6 (ya no espera AN-5), DA-7 con el ONNX real (JO-7/JO-9), DA-9; DA-10 (clips T1–T7 y P1–P4 a `video/public/clips/`, música); celdas M1 y M2 de DA-11 (M1 ya puede usar `run.py m1`; M2 espera `configs/m2/demo.yaml` de José); grabación del video.
+2. Daniel: DA-6 (TS listo; espera `pronosticos.json` real de AN-8), DA-7 con el ONNX real (JO-7/JO-9), DA-9; DA-10 (clips T1–T7 y P1–P4 a `video/public/clips/`, música); celdas M1 y M2 de DA-11 (M1 ya puede usar `run.py m1`; M2 espera `configs/m2/demo.yaml` de José); grabación del video.
 3. Juan José:
    - PR de JJ-10 (JJ-6 ya en `main`, PR #15): blog 07, `notebooks/05_m3.*`, `src/m3_recomendacion/notebook.py`, `tests/test_notebook_05.py`, `negocio.py` y `test_negocio_m3.py` (`en_el_limite`), `results/data/m3/negocio/*` y `eda/hipotesis.json` regenerados, `configs/m3/eda.yaml`, README de M3, `docs/aportes/` y `alucinaciones/{prompts,evidencias}/JJ-10*`.
    - JJ-10: decidir los 3 `revisar` del blog 07 (canal y momento del caso de uso; efectos mínimos de JJ-2; diagnósticos y semilla de JJ-3), los 5 de `docs/aportes/etica_m3.md` y el menor 4 de R2 (blog y ética describen la forma de los correos, «nombre + dominio»: ¿solo conteos, D6?); si las cifras del bootstrap pareado pasan a `results/` (etapa de negocio); hardware de los tiempos (`TODO(dato-faltante)`).
@@ -90,6 +90,8 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-11-30 · Daniel · Recomendación del profesor («mensajes principales en el cuerpo, detalles en anexos»): sección «Anexos» al final del blog (`blog/secciones/anexos/`); 08, 11 y 13 condensadas con su detalle en los anexos A–C; las demás secciones siguen igual (decidir con cada dueño). DA-9: Resumen con M1 (GRU 1,057 y MLP 1,056 frente a 1,099). DA-11: celda de M1 en vivo (`salida_temporal` acepta {clave: subcarpeta}). DA-6: `dimensionar` real en TS con paridad (18 casos; fixture en `app/tests/fixtures/real/m1/`, regenerar con `python -m src.m1_demanda.exportar --forzar --app app/tests/fixtures/real/m1`).
+- 2026-11-30 · Daniel · DA-10: video individual editado en Remotion (composición `Individual-Daniel`, 2:59,7; toma a cámara sin silencios largos + evidencia real: commit, código de `codigo.json` generado con `video/scripts/codigo_individual.py`, app, pruebas, H-01); T1 y T2 del promocional en las escenas 2 y 3 (P1 = captura del inicio). Los .mp4 de tomas no se versionan (`video/.gitignore`); renders en `Videos/editados/` fuera del repo.
 - 2026-11-30 · Daniel · PR #26 (hook del blog: la marca de bibliografía solo cuenta sola en su línea; la página publicada salía en columnas angostas) y PR #24 (AN-4 + AN-5) fusionados; merge de `main` en `dev/juanjose` (PR #25) con MEMORIA y PLAN conciliados.
 - 2026-11-30 · Juan José · JJ-10 ✅: cierre de M3 (discusión y aprendizajes del blog 07, notebook 05, demo con los 4 `--set`, `en_el_limite` fuera de H-M3-7..9, ética para Camila y hallazgos para Andrés); R1–R3 aprobados; 5 candidatos.
 - 2026-11-30 · Andrés · AN-5 ✅: 30 semillas por red (0 fallidas) y 40 orígenes de prueba de M1; GRU (elegida por validación) 1,057 ± 0,045 y MLP 1,056 ± 0,048 de MASE de prueba frente a regresión 1,099; pinball de P90 y P95 peor que la regresión, sin recalibrar (declarado); `pred_test` de la semilla 0 (GRU y MLP); candidatos de AN-5 en la cacería.

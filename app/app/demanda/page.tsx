@@ -1,7 +1,8 @@
 "use client";
 // Demanda y operación (M1): pronóstico a 30 días con banda del cuantil elegido y flota/conductores por día.
-// Los parámetros salen de operacion.json (cada uno con su fuente o marcado como supuesto) y la función de dimensionamiento
-// de esta etapa es PROVISIONAL (juguete): la real es la de Camila (núcleo §5.4), en DA-6.
+// Los parámetros salen de operacion.json (cada uno con su fuente o marcado como supuesto). La función de dimensionamiento es
+// la que declara `funcion`: la real de Camila (`dimensionar`, núcleo §5.4, DA-6) o la de juguete; la real usa también el
+// pronóstico del sentido de regreso, porque vehículos y conductores son del corredor.
 import { useMemo, useState } from "react";
 import { ControlNumerico } from "../../components/ControlNumerico";
 import { GraficoSerie } from "../../components/GraficoSerie";
@@ -13,7 +14,7 @@ import {
   resolverParametro, validarCoherenciaM1, validarOperacion, validarPronosticos, type OperacionJson, type Parametro, type Pronosticos,
 } from "../../lib/contratos";
 import { cargarJson } from "../../lib/datos";
-import { parametrosBase, tablaOperacion } from "../../lib/dimensionar";
+import { parametrosBase, rutaRegreso, tablaOperacion } from "../../lib/dimensionar";
 import { formatearCuantil, formatearFecha, formatearFechaLarga, formatearNumero } from "../../lib/formato";
 import estilos from "../modulo.module.css";
 
@@ -62,7 +63,12 @@ function Contenido({ pronosticos, operacion }: DatosM1) {
   const [rutaId, setRutaId] = useState(pronosticos.rutas[0].ruta_id);
   const [cambios, setCambios] = useState<Record<string, number>>({});
   const ruta = pronosticos.rutas.find((r) => r.ruta_id === rutaId) ?? pronosticos.rutas[0];
-  const base = useMemo(() => parametrosBase(operacion.parametros, ruta.ruta_id), [operacion, ruta]);
+  const real = operacion.funcion === "dimensionar";
+  const base = useMemo(() => parametrosBase(operacion.parametros, ruta.ruta_id, real), [operacion, ruta, real]);
+  const regreso = useMemo(
+    () => (real ? pronosticos.rutas.find((r) => r.ruta_id === rutaRegreso(ruta.ruta_id))?.pronostico ?? [] : []),
+    [real, pronosticos, ruta],
+  );
   const efectivos = useMemo(() => {
     const e = { ...base };
     for (const c of operacion.controles) {
@@ -71,7 +77,10 @@ function Contenido({ pronosticos, operacion }: DatosM1) {
     }
     return e;
   }, [base, cambios, operacion, ruta]);
-  const filas = useMemo(() => tablaOperacion(ruta.pronostico, pronosticos.cuantiles, efectivos), [ruta, pronosticos.cuantiles, efectivos]);
+  const filas = useMemo(
+    () => tablaOperacion(ruta.pronostico, pronosticos.cuantiles, efectivos, operacion.funcion, regreso),
+    [ruta, pronosticos.cuantiles, efectivos, operacion.funcion, regreso],
+  );
   const cuantilTexto = formatearCuantil(efectivos["globales.cuantil"]);
   const total = filas.reduce((s, f) => s + f.demanda, 0);
   const puntual = ruta.pronostico.reduce((s, d) => s + d.punto, 0);
