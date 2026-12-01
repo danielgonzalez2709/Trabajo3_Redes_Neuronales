@@ -1,0 +1,36 @@
+# M1 — valor del pronóstico (AN-7; negocio 3 del Anexo; spec de Andrés §3.5, G1–G12 [DECIDIDO, Andrés, 1-dic]).
+# Uso: python -m src.m1_demanda.valor_pronostico --config configs/m1/valor_pronostico.yaml [--set clave.subclave=valor]
+# No entrena, no carga torch ni .pt: solo LEE los pronósticos de la prueba (AN-5) y usa `dimensionar()` de Camila tal cual.
+# Los costos NO tienen fuente oficial: el costo es  r · (pasajeros sin atender) + (vehículos-día sobrantes)  con r variable
+# (TODO(dato-faltante): costos reales de un pasajero sin atender y de un vehículo-día sobrante).
+
+datos:
+  operacion: configs/m1/operacion.yaml            # parámetros y calibración con train, igual que `run.py m1-operacion`
+  evaluacion: configs/m1/evaluacion.yaml          # tramos de h y último origen de la prueba (núcleo §5.3)
+  mejor_red: results/data/m1/mejor_red.json       # la mejor red se LEE de aquí (T5), nunca se escribe a mano
+  summary: results/data/m1/summary.json           # MASE, cobertura, parámetros y tiempos (AN-5)
+  presupuesto: results/data/m1/referencia/presupuesto.json   # presupuesto de las referencias (CA-5)
+  pred_test: results/data/m1/pred_test_{modelo}.parquet
+  pred_semilla: results/data/m1/semillas/pred/{modelo}_seed{run_id}.parquet
+
+modelos:
+  referencia_principal: regresion_calendario      # G1: la mejor referencia (sin búsqueda ni selección en validación)
+  otras_referencias: [ingenuo_estacional]
+  redes: [red_mlp, red_gru]                       # la mejor es la de mejor_red.json; debe estar en esta lista
+
+opciones: [punto, q0.5, q0.75, q0.9, q0.95]      # G7: punto y los cuantiles del arnés (núcleo §5.3)
+opcion_punto: punto                               # r* «punto → P90»
+opcion_alta: q0.9
+
+semillas:
+  n: null                  # null = summary.n_semillas (30); run_id = 0 … n − 1
+  run_id_app: 0            # la semilla de la app: pred_test_<red> debe ser idéntico a ella
+
+costo:
+  r_min: 1.0e-3            # rejilla logarítmica de r = costo de un pasajero sin atender / costo de un vehículo-día sobrante
+  r_max: 10
+  n_puntos: 200
+  r_comparacion: [0.1, 1.0]   # además del r* de la regresión (punto → P90)
+
+salida:
+  carpeta: results/data/m1/valor_pronostico        # solo esta carpeta (el módulo rechaza otra)
