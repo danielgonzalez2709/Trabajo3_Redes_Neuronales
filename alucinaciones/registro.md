@@ -969,6 +969,47 @@ evidencia no cuenta.
   vez de dejarla genérica.
 - **Estado:** candidato.
 
+### H-?? (CA-10e) — «Nada de prueba decide el veredicto» mientras el MASE de prueba decidía H-M1-8 (veredictos de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Código** (Conceptos; moderada) / cazador-alucinaciones (Opus), verificación de
+  CA-10e, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10e.md` (analista-experimentos, Sonnet). **El origen es una contradicción del
+  prompt de la orquestadora:** la línea 23 pone el «MASE de prueba por ruta» como evidencia (b) de H-M1-8, y las líneas 27–28
+  dicen «Nada de prueba entra en (b) salvo como contraste rotulado».
+- **2. Respuesta relevante de la IA:** `src/m1_demanda/veredictos.py` (versión del analista, docstring, línea 28: la prueba «no
+  cambia el veredicto») y el blog 03, sección 7 (línea ~594: «Nada de prueba decide»). Pero `combinar()` sí usaba el estado de (b)
+  de H-M1-8, calculado con el MASE de prueba de `results/data/m1/summary.json`.
+- **3. Cómo se sospechó:** el verificador leyó qué entradas recibe `combinar()` y no solo el docstring.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10e/ca10e_h8_prueba_decide.py` → `.out`: con datos reales, (b) = apoya → confirmada;
+  al cambiar en memoria SOLO el MASE de prueba de 52001-52356 a 9,9, (b) = mixta → **no concluyente**.
+- **5. Corrección:** decisión de Camila (1-dic): el MASE de prueba y el contraste de CA-6 salen de la regla y quedan como
+  `contexto_prueba` rotulado. El veredicto de H-M1-8 sale de (a), y queda confirmada. `tests/test_veredictos_m1.py` tiene una
+  prueba contrafactual: cambiar el MASE de prueba de 5,0 a 0,1 no mueve el veredicto.
+- **6. Lección aprendida:** un prompt con dos instrucciones incompatibles produce código que cumple una y un texto que proclama la
+  otra. Una regla del tipo «X no decide» se prueba con un contrafactual sobre X, no leyendo el docstring.
+- **Estado:** candidato.
+
+### H-?? (CA-10e) — H-M1-5 juzgada por el signo aislado de `fin_de_anio`, anidada en las vacaciones escolares (veredictos de M1)
+- **Módulo / categoría / quién lo encontró:** M1 / **Conceptos** (Matemáticas; moderada) / cazador-alucinaciones (Opus),
+  verificación de CA-10e, 1-dic-2026. Dirige: Camila.
+- **1. Prompt literal:** `alucinaciones/prompts/CA-10e.md`, línea 20. **La regla la escribió la orquestadora:** «signo del coeficiente
+  de la variable de calendario correspondiente en la `regresion_calendario`», sin pedir que se revisara la colinealidad. El
+  analista (Sonnet) la aplicó tal cual.
+- **2. Respuesta relevante de la IA:** `results/data/m1/eda/veredictos.json` y el blog 03 (primera versión de CA-10e). Para H-M1-5,
+  (b) = mixta porque el coeficiente de `fin_de_anio` es positivo en 4 rutas y negativo en 2 (−0,021 y −0,016), así que H-M1-5
+  quedó «no concluyente». El blog lo atribuía a que las medias recientes «pueden absorber diciembre (no se verificó)».
+- **3. Cómo se sospechó:** diciembre está dentro de las vacaciones escolares, así que un coeficiente parcial de `fin_de_anio`
+  mide el efecto ADICIONAL sobre vacaciones, no el de fin de año.
+- **4. Evidencia:** `alucinaciones/evidencias/CA-10e/ca10e_colinealidad.py` → `.out` y `ca10e_recalculo.out`. En train,
+  `fin_de_anio` cae dentro de vacaciones en 59 de 59 días en 4 ciudades y en 57 de 59 en Cali (correlación 0,60). El efecto total
+  vacaciones + fin_de_anio es positivo en las 6 rutas (+0,03 a +0,23). Sin la columna de vacaciones, `fin_de_anio` sale positivo en
+  las 6 (+0,026 a +0,193). La causa dominante es el anidamiento, no las medias recientes.
+- **5. Corrección:** decisión de Camila (1-dic): (b) de H-M1-5 = efecto total vacaciones + fin_de_anio, con lo que queda
+  **confirmada**. El blog explica la colinealidad, y los coeficientes se presentan como efectos parciales sobre log1p, condicionados
+  y sin error estándar válido.
+- **6. Lección aprendida:** antes de leer el signo de un coeficiente como «el efecto» de una variable, revisar si está anidada o
+  correlacionada con otras (tabla de co-ocurrencia en train) y leer la combinación que corresponde al enunciado.
+- **Estado:** candidato.
+
 ## Plantilla (copiar por hallazgo)
 ### H-XX — título corto
 - **Módulo / categoría / quién lo encontró:**
