@@ -99,14 +99,14 @@ def fig_curva_costo(resumen: dict, curva: pd.DataFrame, salida: Path) -> Path:
                 color=paleta.TINTA_SECUNDARIA)
     rd = resumen["r_defecto"]["valor"]
     ax.axvline(rd, color=paleta.TINTA_TENUE, lw=1.4, ls="-.")
-    ax.text(rd, ax.get_ylim()[1], f"r por defecto = {_coma(f'{rd:g}')} \n(supuesto, sin cifra oficial) ", va="top", ha="right",
+    ax.text(rd, ax.get_ylim()[1], f" r por defecto = {_coma(f'{rd:g}')}\n (supuesto, sin cifra oficial)", va="top", ha="left",
             fontsize=8, color=paleta.TINTA_SECUNDARIA)
     ax.set_xlabel("r = costo de un pasajero sin atender / costo de un vehículo-día sobrante\n(escala logarítmica)")
     ax.set_ylabel("costo = r · sin atender + sobrantes\n(vehículos-día, escala logarítmica)")
     ax.xaxis.set_major_formatter(FuncFormatter(_fmt_r))
     ax.yaxis.set_major_formatter(FuncFormatter(_fmt_miles))
     ax.set_title("Costo de planear con el pronóstico puntual o con el P90 según el valor de r", loc="left", fontsize=12)
-    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=8)
+    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 0.88), fontsize=8)
     _pie(fig, FUENTE + " Líneas verticales de puntos: r* donde el P90 empieza a costar menos que el puntual.")
     fig.tight_layout()
     return guardar_figura(fig, salida / NOMBRE_CURVA)
