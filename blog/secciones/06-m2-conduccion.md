@@ -786,8 +786,8 @@ Esto es lo que justifica que la app calcule CAM en el navegador.
 
 **Qué mira el modelo.** No hay anotación de dónde está el conductor, el teléfono o el fondo, de modo que **no se calculó ninguna métrica
 de «mira al conductor»** (D7 de JO-7): el análisis es cualitativo. La [[fig:m2-gradcam-aciertos]] y la [[fig:m2-gradcam-errores]]
-muestran las mismas 20 imágenes de las galerías con el mapa de las dos redes. En el ajuste fino los mapas de los aciertos se concentran
-en la zona del conductor (tronco, brazos y manos, y cabeza), y en las imágenes de teléfono sobre la mano que lo sostiene cerca del
+muestran las mismas 20 imágenes de las galerías con el mapa de las dos redes. En el ajuste fino los mapas de la mayoría de los aciertos se
+concentran en la zona del conductor (tronco, brazos y manos, y cabeza; excepción: en m2_01031 el mapa cae sobre el parabrisas), y en las imágenes de teléfono sobre la mano que lo sostiene cerca del
 oído o del regazo; en los errores el mapa sigue sobre el conductor y no sobre las ventanas o el fondo. Los mapas de la CNN propia son menos
 consistentes: en varias imágenes se concentran en el vidrio, la ventana o zonas del fondo y no en el conductor. Con una rejilla de 7 × 7 no se
 puede afirmar si el modelo se apoya en el teléfono o en la mano, ni se debe leer el mapa como una explicación causal. Respuesta a la
