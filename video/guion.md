@@ -19,7 +19,7 @@
 | 5 | 1:05–1:30 | Pantalla: **Conducción distractiva**. Se elige una imagen de ejemplo y se sube otra. Aparecen la clase, las probabilidades, la alerta y el mapa. Se mueve el umbral y la alerta cambia | «Sube una foto de la cabina. El modelo dice qué está haciendo el conductor y qué tan seguro está. En fotos que nunca vio, acierta cerca de 73 de cada 100. Tú eliges el umbral, y el mapa te muestra dónde miró la red.» | José (T5), pantalla P3 |
 | 6 | 1:30–1:55 | Pantalla: **Recomendación de destinos**. Se busca un usuario y se ven su historial y su top 5. Luego, en «perfil nuevo», se marcan preferencias y aparece la lista | «Elige un usuario y mira su historial y los destinos que le recomendamos. ¿Un cliente nuevo? Marca lo que le gusta y su lista aparece al instante.» | Juan José (T6), pantalla P4 |
 | 7 | 1:55–2:15 | Remotion: **«¿Por qué confiar?»**. Aparecen tres reglas («Mismos datos», «Mismo presupuesto de búsqueda», «30 semillas por modelo») y las cajas reales de las 30 semillas de M3 | Camila: «No te prometemos magia. Cada red compite contra un modelo de referencia, con los mismos datos y el mismo presupuesto.» Andrés: «Repetimos cada entrenamiento con 30 semillas. Y te contamos qué ganó y qué no: en las fotos de cabina ganó la red; en los destinos, nada superó al azar.» | Camila (T4), Andrés (T3), voz |
-| 8 | 2:15–2:25 | Clip grupal: los 5 caminan hacia la cámara, con sus nombres en pantalla | Todos: «Somos Daniel, Camila, Andrés, José y Juan José, de la Universidad Nacional.» Daniel: «Pruébala.» | Todos (T7) |
+| 8 | 2:15–2:25 | Remotion: **«El equipo»**, una tarjeta por integrante con lo que hizo (sin toma grupal: el equipo decidió no grabarla) | (música) | Remotion |
 | 9 | 2:25–2:30 | Remotion: URL de la app con su QR, enlaces al reporte y al repositorio, y «UNAL · Redes neuronales · 2026-02» | (música final) | Remotion |
 
 Suma: 10 + 15 + 10 + 30 + 25 + 25 + 20 + 10 + 5 = 150 s = **2:30**.
@@ -42,7 +42,6 @@ Cada quien graba sus tomas y las sube a la carpeta compartida con el nombre de l
 | T4 | Camila | Su frase de la escena 4 y la de la escena 7, a cámara | `t4-camila.mp4` | ~10 s + ~8 s |
 | T5 | José | Escena 5, a cámara o en voz en off | `t5-jose.mp4` | ~25 s |
 | T6 | Juan José | Escena 6, a cámara o en voz en off | `t6-juanjose.mp4` | ~25 s |
-| T7 | Los 5 | Plano grupal de la escena 8: caminan hacia la cámara y Daniel dice «Pruébala» | `t7-grupo.mp4` | ~15 s |
 | P1 | Daniel | Pantalla: inicio de la app | `p1-inicio.mp4` | ~15 s |
 | P2 | Camila | Pantalla: demanda (ruta, banda, cuantil y ocupación) | `p2-demanda.mp4` | ~40 s |
 | P3 | José | Pantalla: conducción (ejemplo, subir una imagen, mapa y umbral) | `p3-conduccion.mp4` | ~35 s |
@@ -54,12 +53,11 @@ Cada quien graba sus tomas y las sube a la carpeta compartida con el nombre de l
 - **Pantalla:** en https://trabajo3-redes-neuronales.vercel.app/, con el navegador en pantalla completa a 1920×1080, sin
   pestañas ni notificaciones y con el cursor lento. Graben con OBS o con Xbox Game Bar (Win + G). No graben voz en la pantalla,
   porque la voz va en la toma T.
-- **Antes de grabar P2 y P3:** hoy las páginas de demanda y conducción todavía muestran datos de juguete, con un aviso
-  amarillo. No se graban hasta que estén los modelos reales: AN-8 para M1 y JO-9 para M2. Si no llegan a tiempo, se decide en
-  grupo.
+- **P2 y P3:** la app ya tiene los modelos reales de M1 (AN-8) y M2 (JO-9); la página de conducción tarda en cargar el modelo
+  la primera vez: empiecen a grabar cuando ya esté listo.
 
 ## Pendiente
-- Tomas T1–T7 y P1–P4.
+- Tomas T3–T6 y P2–P4 (T1, T2 y P1 de Daniel ya están).
 - Música con licencia verificada.
 - Render final (`npm --prefix video run render`), subida a YouTube como no listado y enlace en la app (`URL_VIDEO_PROMOCIONAL`)
   y en el blog.

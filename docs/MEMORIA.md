@@ -72,7 +72,7 @@
 
 ## Pendientes
 1. Hora de la entrega y fecha de la sustentación.
-2. Daniel: DA-6 (el pronóstico real ya está: `pronosticos.json` de AN-8), DA-7 con el ONNX real (JO-7/JO-9), DA-9; DA-10 (clips T1–T7 y P1–P4 a `video/public/clips/`, música); celdas M1 y M2 de DA-11 (M1 ya puede usar `run.py m1`; M2 espera `configs/m2/demo.yaml` de José); grabación del video.
+2. Daniel: DA-6 ✅, DA-7 ✅, DA-9; DA-10 (clips T1–T7 y P1–P4 a `video/public/clips/`, música); celdas M1 y M2 de DA-11 (M1 ya puede usar `run.py m1`; M2 espera `configs/m2/demo.yaml` de José); grabación del video.
 3. Camila: cerrar CA-8 (AN-8 ya exporta `operacion.json` real); CA-7 y CA-10 esperan CA-6.
 4. Juan José:
    - PR de JJ-10 (JJ-6 ya en `main`, PR #15): blog 07, `notebooks/05_m3.*`, `src/m3_recomendacion/notebook.py`, `tests/test_notebook_05.py`, `negocio.py` y `test_negocio_m3.py` (`en_el_limite`), `results/data/m3/negocio/*` y `eda/hipotesis.json` regenerados, `configs/m3/eda.yaml`, README de M3, `docs/aportes/` y `alucinaciones/{prompts,evidencias}/JJ-10*`.
@@ -102,6 +102,8 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-12-01 · Daniel · DA-6 ✅ y DA-7 ✅ (las tres páginas de la app con modelos reales; conducción muestra el aviso del modelo). Blog 08 y anexo A al día con el estado de entrega. Video: sin toma grupal (escena 8 = animación del equipo).
+- 2026-12-01 · Daniel · PR #30 (AN-8) fusionado: `/demanda` con pronóstico y operación reales y la `dimensionar` real (DA-6). Tras la revisión: la página muestra el `aviso` del pronóstico, los globos de ayuda ya no traen las notas internas de los parámetros (siguen en «Todos los parámetros») y el regreso no se lista ahí; la celda de M1 del notebook 00 describe la demo de AN-8 y tiene `timeout_s: 180` propio (`correr_demo` lo lee de la config).
 - 2026-12-01 · Andrés · AN-8 ✅: `run.py export` escribe `pronosticos.json` y `operacion.json` reales de M1 (semilla 0, sin reentrenar); demos `demo.yaml` (72–77 s, MASE 1,0799) y `demo_gru.yaml` (80–85 s); notebook 02 (≈ 75 s); X1–X12 y F1–F4; avisos a Camila y Daniel.
 - 2026-12-01 · José · JO-9 ✅: ONNX real de M2 (ajuste fino, float32, 44,7 MB) con `meta.json` y paridad (PyTorch, ONNX Runtime y onnxruntime-web); ejemplos desde originales de 640×480; D13–D15; pruebas de la app adaptadas; 1 candidato.
 - 2026-11-30 · José · JO-8 ✅: política de alertas de M2 (turning sin alerta; c = 5 → umbral 0,20; 206 FA y 16 ND por 1.000 imágenes de prueba), D8–D12; JO-7 D1 pasa a validación; 1 candidato.
