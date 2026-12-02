@@ -85,7 +85,7 @@
 
 ## Pendientes
 1. Fecha de la sustentación. Términos de acceso de ImageNet para los pesos de ResNet-18 (`data/fuentes.md`, `TODO(cita)`).
-2. Daniel: DA-6 ✅, DA-7 ✅, DA-9; DA-10 (todas las tomas en el promocional; faltan música, render y enlaces de YouTube en `blog/docs/index.md` y `app/lib/enlaces.ts`); DA-11 ✅ (notebook 00 con las tres demos en vivo).
+2. Daniel: DA-6 ✅, DA-7 ✅, DA-9; DA-10 (promocional en YouTube, https://youtu.be/xuaj4F9O7h0, enlazado en blog, README y app; faltan los videos individuales); DA-11 ✅ (notebook 00 con las tres demos en vivo).
 3. Camila: cerrar CA-8 (AN-8 ya exporta `operacion.json` real); CA-7 y CA-10 esperan CA-6.
 4. Juan José:
    - PR de JJ-10 (JJ-6 ya en `main`, PR #15): blog 07, `notebooks/05_m3.*`, `src/m3_recomendacion/notebook.py`, `tests/test_notebook_05.py`, `negocio.py` y `test_negocio_m3.py` (`en_el_limite`), `results/data/m3/negocio/*` y `eda/hipotesis.json` regenerados, `configs/m3/eda.yaml`, README de M3, `docs/aportes/` y `alucinaciones/{prompts,evidencias}/JJ-10*`.
@@ -116,6 +116,7 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-12-01 · Daniel · PR #44 fusionado. DA-10: promocional renderizado (2:30, música generada, fuera del repo) y publicado en YouTube; enlace en blog, README y app.
 - 2026-12-01 · Daniel · PR #43 (AN-10) fusionado (la prueba de `max_diferencia_relativa` de AN-6 se compara con su tolerancia: era ruido de punto flotante del runner). Blog 11 y anexo B con los 9 hallazgos. DA-10: tomas de Andrés, Camila y Juan José en las escenas 4, 6 y 7 del promocional.
 - 2026-12-01 · Andrés · AN-10 ✅: cacería consolidada (9 confirmados, blog 12, registro con puntos 7–9), verificada por cazador-alucinaciones y revisor-spec.
 - 2026-12-01 · Andrés · AN-9 ✅: blog 04 (redes de M1) y anexo E (métricas completas, MAE y RMSE por ruta) con 7 referencias nuevas; 13 candidatos en la cacería (12 corregidos; H4 sin corregir en spec y `hpo.py` por decisión de Andrés, 1-dic: la huella de AN-4 y el blog ya está corregido). Cierre de documentación por `documentador` (prompt `AN-9-documentador.md`).

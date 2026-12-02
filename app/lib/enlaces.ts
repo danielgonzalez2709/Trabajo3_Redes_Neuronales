@@ -7,7 +7,7 @@ export const URL_REPORTE_TECNICO = "https://danielgonzalez2709.github.io/Trabajo
 export const URL_REPOSITORIO = "https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales";
 
 /** Video promocional (DA-10). null = pendiente. */
-export const URL_VIDEO_PROMOCIONAL: string | null = null;
+export const URL_VIDEO_PROMOCIONAL: string | null = "https://youtu.be/xuaj4F9O7h0";
 
 /** Videos de contribución individual (uno por integrante). null = pendiente. */
 export const URL_VIDEOS_INDIVIDUALES: string | null = null;
