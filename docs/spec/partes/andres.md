@@ -318,7 +318,7 @@ procesados); no importa torch, no entrena ni recalcula métricas; cifras, mejor 
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ✅ |
 | AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ✅ |
 | AN-9 | Blog: redes de M1 y fundamentación de M1 (incluye las aclaraciones de A7) | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ✅ (1-dic). Pendiente de Daniel: la línea `--8<-- "secciones/anexos/E-m1-redes.md"` en `blog/docs/index.md` |
-| AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ⬜ |
+| AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ✅ (1-dic; 9 confirmados) |
 
 ## 5. Puntos calientes de alucinación
 - MASE con la escala equivocada (escala en test en vez de train, o ingenuo no estacional).
