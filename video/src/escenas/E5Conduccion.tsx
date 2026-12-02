@@ -16,7 +16,7 @@ export const E5Conduccion: React.FC = () => {
           <Toma
             name="P3 · pantalla de conducción"
             premountFor={fps}
-            archivo=""
+            archivo="p3-conduccion.mp4"
             toma="P3"
             quien="José (pantalla)"
             texto="Se elige una imagen de ejemplo y se sube otra; aparecen la clase, las probabilidades, la alerta y el mapa; se mueve el umbral."
@@ -29,8 +29,10 @@ export const E5Conduccion: React.FC = () => {
         presentador={
           <Toma
             name="T5 · José"
+            from={fps}
+            durationInFrames={Math.round(16.4 * fps)}
             premountFor={fps}
-            archivo=""
+            archivo="t5-jose.mp4"
             toma="T5"
             quien="José"
             texto="«Sube una foto de la cabina. El modelo dice qué está haciendo el conductor y qué tan seguro está. En fotos que nunca vio, acierta cerca de 73 de cada 100. Tú eliges el umbral, y el mapa te muestra dónde miró la red.»"

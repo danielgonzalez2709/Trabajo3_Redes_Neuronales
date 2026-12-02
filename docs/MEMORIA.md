@@ -85,7 +85,7 @@
 
 ## Pendientes
 1. Fecha de la sustentación. Términos de acceso de ImageNet para los pesos de ResNet-18 (`data/fuentes.md`, `TODO(cita)`).
-2. Daniel: DA-6 ✅, DA-7 ✅, DA-9; DA-10 (faltan T5 y P3 de José, música, render y enlaces de YouTube en `blog/docs/index.md` y `app/lib/enlaces.ts`); DA-11 ✅ (notebook 00 con las tres demos en vivo).
+2. Daniel: DA-6 ✅, DA-7 ✅, DA-9; DA-10 (todas las tomas en el promocional; faltan música, render y enlaces de YouTube en `blog/docs/index.md` y `app/lib/enlaces.ts`); DA-11 ✅ (notebook 00 con las tres demos en vivo).
 3. Camila: cerrar CA-8 (AN-8 ya exporta `operacion.json` real); CA-7 y CA-10 esperan CA-6.
 4. Juan José:
    - PR de JJ-10 (JJ-6 ya en `main`, PR #15): blog 07, `notebooks/05_m3.*`, `src/m3_recomendacion/notebook.py`, `tests/test_notebook_05.py`, `negocio.py` y `test_negocio_m3.py` (`en_el_limite`), `results/data/m3/negocio/*` y `eda/hipotesis.json` regenerados, `configs/m3/eda.yaml`, README de M3, `docs/aportes/` y `alucinaciones/{prompts,evidencias}/JJ-10*`.
