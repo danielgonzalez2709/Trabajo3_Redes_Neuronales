@@ -7,9 +7,9 @@ neuronales y algoritmos bioinspirados, UNAL 2026-02.
 - Spec (fuente de verdad, con el enunciado en el Anexo): [`docs/spec/SPEC.md`](docs/spec/SPEC.md) · specs personales en
   [`docs/spec/partes/`](docs/spec/partes/) · tablero: [`docs/spec/PLAN.md`](docs/spec/PLAN.md)
 - Estado actual: [`docs/MEMORIA.md`](docs/MEMORIA.md)
-- Reporte (blog): [danielgonzalez2709.github.io/Trabajo3_Redes_Neuronales](https://danielgonzalez2709.github.io/Trabajo3_Redes_Neuronales/) (en construcción)
-- Aplicación web: [trabajo3-redes-neuronales.vercel.app](https://trabajo3-redes-neuronales.vercel.app/) (por ahora con datos de juguete; se actualiza con los modelos reales)
-- Video promocional: pendiente
+- Reporte (blog): [danielgonzalez2709.github.io/Trabajo3_Redes_Neuronales](https://danielgonzalez2709.github.io/Trabajo3_Redes_Neuronales/)
+- Aplicación web: [trabajo3-redes-neuronales.vercel.app](https://trabajo3-redes-neuronales.vercel.app/) (con los modelos reales de los tres módulos)
+- Video promocional: [youtu.be/xuaj4F9O7h0](https://youtu.be/xuaj4F9O7h0)
 
 ## Instalación (Python 3.12)
 
