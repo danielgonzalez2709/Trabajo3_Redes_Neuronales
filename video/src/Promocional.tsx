@@ -1,6 +1,6 @@
 // Video promocional (video/guion.md): 9 escenas seguidas, 2:30 a 30 fps (4 500 cuadros). Las duraciones son las del
 // guion; si una cambia aquí, cambia también en Root.tsx (carpeta Escenas) y en la duración total.
-import { Audio, interpolate, Series, staticFile, useVideoConfig } from "remotion";
+import { Series, useVideoConfig } from "remotion";
 import { E1Gancho } from "./escenas/E1Gancho";
 import { E2Retos } from "./escenas/E2Retos";
 import { E3App } from "./escenas/E3App";
@@ -13,16 +13,7 @@ import { E9Cierre } from "./escenas/E9Cierre";
 
 export const Promocional: React.FC = () => {
   const { fps } = useVideoConfig();
-  // Música generada con video/scripts/musica.py (sin obras de terceros): más alta donde no hay voz (escenas 1, 8 y 9) y baja
-  // bajo las voces (escenas 2 a 7, cuadros 300–3900).
-  const volumen = (f: number) =>
-    interpolate(f, [0, 270, 330, 3870, 3930, 4500], [0.45, 0.45, 0.1, 0.1, 0.45, 0.45], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    });
   return (
-    <>
-    <Audio src={staticFile("musica/fondo.m4a")} volume={volumen} />
     <Series>
       <Series.Sequence name="1 · Gancho" durationInFrames={300} premountFor={fps}>
         <E1Gancho />
@@ -52,6 +43,5 @@ export const Promocional: React.FC = () => {
         <E9Cierre />
       </Series.Sequence>
     </Series>
-    </>
   );
 };
