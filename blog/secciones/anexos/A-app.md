@@ -66,7 +66,11 @@ Con los archivos reales, la página usa la función de dimensionamiento de M1 (`
 sentidos del corredor: toma la demanda del regreso del pronóstico de la ruta contraria, el mismo día y al mismo cuantil. Muestra
 debajo del gráfico el aviso del pronóstico.
 
-<!-- pendiente: captura con el pronóstico real. -->
+::: figura app-demanda
+Título: Página «Demanda y operación» con el pronóstico real de la ruta Bogotá → Sogamoso al cuantil 90 %
+Fuente: Captura de pantalla propia de la aplicación (compilación estática de `app/` en `main`, servida en local el 2026-12-01).
+![Controles de ruta y supuestos a la izquierda; tarjetas de demanda, despachos, vehículos y conductores; gráfico de la historia, el pronóstico puntual y la banda hasta el cuantil 90 %, y el aviso del pronóstico](figures/app/app_demanda.png)
+:::
 
 #### Página «Conducción distractiva»
 
@@ -91,7 +95,11 @@ ajustable y un selector para ver el mapa de otra clase.
 Con el modelo real, el umbral por defecto es 0,20 y «Conducción segura» y «Giro» no disparan alerta; los dos vienen de
 `meta.json`, que exporta M2.
 
-<!-- pendiente: captura con el modelo real. -->
+::: figura app-conduccion
+Título: Página «Conducción distractiva» con el modelo real sobre una imagen de ejemplo de prueba
+Fuente: Captura de pantalla propia de la aplicación (compilación estática de `app/` en `main`, servida en local el 2026-12-01). Imagen de ejemplo del conjunto de M2 [@afridi2024].
+![Miniaturas de ejemplo, la imagen analizada junto a su mapa CAM en viridis, la clase asignada «Otras actividades» con la decisión «Con alerta» y la barra de probabilidad de cada clase](figures/app/app_conduccion.png)
+:::
 
 #### Página «Recomendación de destinos»
 
@@ -111,13 +119,23 @@ Controles y resultados (`app/app/recomendacion/page.tsx`):
   Spec), cuando un nombre se repite la app lo muestra como «Nombre (#id)».
 
 La red de esta página es la de la semilla 0. La paridad con Python se comprueba con los 14 casos de `casos_paridad.json`, que
-deben coincidir en 9 decimales (`app/tests/servido.test.ts`).
+deben coincidir en 9 decimales (`app/tests/servido.test.ts`). La [[fig:app-recomendacion]] muestra el caso de un usuario existente:
+su top-5 son cinco destinos distintos que se llaman igual, Taj Mahal, con su número de destino.
+
+::: figura app-recomendacion
+Título: Página «Recomendación de destinos» con el top-5 de un usuario existente
+Fuente: Captura de pantalla propia de la aplicación (compilación estática de `app/` en `main`, servida en local el 2026-12-01).
+![Selector de usuario y control de K a la izquierda; a la derecha, el historial del Usuario 1 y sus cinco destinos recomendados con su puntaje, y la nota sobre los datos](figures/app/app_recomendacion.png)
+:::
 
 #### Limitaciones técnicas
 
 - **M2 corre en la CPU del navegador.** El modelo se ejecuta con el proveedor WebAssembly y un solo hilo, que se eligió para no
   exigir cabeceras de aislamiento de origen cruzado (`app/lib/onnx.ts`). El tiempo de respuesta depende del equipo de quien la
-  use. El modelo real pesa unos 45 MB (float32), así que la primera carga de la página tarda. <!-- pendiente: medir el tiempo por imagen con el modelo real -->
+  use. El modelo real pesa unos 45 MB (float32), así que la primera carga de la página tarda: hay que descargar el modelo (43,7 MB) y el motor WebAssembly (14,2 MB). Medido el 1 de
+  diciembre de 2026 en un portátil con Intel Core i5-11400H y 8 GB de RAM, con la app servida en local (sin la descarga por internet):
+  el primer resultado aparece unos 0,6 s después de abrir la página, y cada imagen nueva tarda entre 0,15 y 0,19 s (10 mediciones
+  sobre los 5 ejemplos).
 - **El top-K de los usuarios existentes viene precalculado.** La app lee `top_k` de `usuarios.json`; solo el perfil nuevo se
   recalcula en el navegador. Cambiar K en un usuario existente solo recorta una lista ya calculada.
 - **El pronóstico de M1 no se recalcula en la app.** Se exporta una vez desde Python con una fecha de origen fija; la app solo
