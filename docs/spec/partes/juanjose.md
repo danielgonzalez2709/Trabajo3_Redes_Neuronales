@@ -345,7 +345,7 @@ Recall@K (M3), de las pruebas de M2 (José) y de la vigencia de la Res. 264 (Cam
 | JJ-8 | Fundamentación matemática común | mié 25–dom 29 | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Cubre todo lo usado por los tres módulos | ✅ 1-dic |
 | JJ-9 | Bibliografía APA 7 verificada | continuo–dom 29 | investigador-fuentes (Sonnet) | cazador-alucinaciones (Opus) | Toda entrada con DOI o URL que resuelve y citada en el texto | ✅ 1-dic |
 | JJ-10 | Demo < 2 min, notebook 05, blog M3 | dom 29 | implementador (Sonnet) + redactor-tecnico (Sonnet) | auditor-entregables (Haiku) | Corre en CPU < 2 min | ✅ 30-nov |
-| JJ-11 | Clon limpio en otra máquina | lun 30 | auditor-reproducibilidad (Haiku) | — | Tabla requisito / resultado / evidencia | ⬜ |
+| JJ-11 | Clon limpio en otra máquina | lun 30 | auditor-reproducibilidad (Haiku) | — | Tabla requisito / resultado / evidencia | ✅ |
 
 ## 5. Puntos calientes de alucinación
 - Si el conjunto de Kaggle es real o sintético, y sus columnas (la IA suele describir otro conjunto de viajes).

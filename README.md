@@ -10,6 +10,7 @@ neuronales y algoritmos bioinspirados, UNAL 2026-02.
 - Reporte (blog): [danielgonzalez2709.github.io/Trabajo3_Redes_Neuronales](https://danielgonzalez2709.github.io/Trabajo3_Redes_Neuronales/)
 - Aplicación web: [trabajo3-redes-neuronales.vercel.app](https://trabajo3-redes-neuronales.vercel.app/) (con los modelos reales de los tres módulos)
 - Video promocional: [youtu.be/xuaj4F9O7h0](https://youtu.be/xuaj4F9O7h0)
+- Videos de contribución individual: [youtu.be/I63OY92_mGI](https://youtu.be/I63OY92_mGI)
 
 ## Instalación (Python 3.12)
 
@@ -53,7 +54,7 @@ error; las configs heredan con `hereda: base.yaml`. Todos los parámetros se cam
 ```bash
 .venv\Scripts\python run.py --help                         # lista de subcomandos
 .venv\Scripts\python run.py m1 --help                      # ayuda de un subcomando (--config, --set)
-.venv\Scripts\python -m pytest -q                          # pruebas
+.venv\Scripts\python -m pytest -q -m "not lento"          # pruebas (las mismas de la CI)
 .venv\Scripts\mkdocs build --strict -f blog/mkdocs.yml     # blog (reporte técnico)
 .venv\Scripts\python -m src.m1_demanda.sintetico           # serie sintética de M1 (solo desarrollo)
 ```
@@ -61,8 +62,8 @@ error; las configs heredan con `hereda: base.yaml`. Todos los parámetros se cam
 `mkdocs build` imprime un aviso informativo de Material sobre MkDocs 2.0; se silencia con `NO_MKDOCS_2_WARNING=1`
 (PowerShell: `$env:NO_MKDOCS_2_WARNING = "1"`).
 
-### Se habilita cuando el dueño entrega su tarea
-Las configs (`configs/`) las crea cada dueño en su tarea; hasta entonces estos comandos responden «pendiente».
+### Comandos por módulo
+Cada módulo trae sus configs en `configs/<módulo>/`; la tabla dice quién es el dueño de cada comando.
 
 | Comando | Qué hace | Config | Dueño (ID) |
 | --- | --- | --- | --- |
@@ -81,8 +82,8 @@ Las configs (`configs/`) las crea cada dueño en su tarea; hasta entonces estos 
 | `run.py m3`, `run.py m3-hpo` | demo o completo; búsqueda Optuna | `configs/m3/` | Juan José (JJ-5) |
 
 `export` (modelos → `app/public/model/{m1,m2,m3}/` + casos de paridad) y `figures` (regenera las figuras desde `results/`)
-reciben sus módulos de cada dueño; `notebooks` (`.py` → `.ipynb` ejecutado en modo demo) espera los notebooks. La app
-(ver «App en local») ya levanta con datos de juguete; el blog en vivo (`mkdocs serve -f blog/mkdocs.yml`) llega después.
+cubren los tres módulos; `notebooks` convierte y ejecuta los seis notebooks en modo demo (`.py` → `.ipynb`). La app
+(ver «App en local») sirve los modelos reales; el blog en vivo se ve con `mkdocs serve -f blog/mkdocs.yml`.
 
 ## App en local
 La app (`app/`) es un sitio estático de Next.js: los modelos corren en el navegador y no necesita internet ni servidor. Requiere
@@ -98,25 +99,28 @@ Los archivos de los modelos viven en `app/public/model/{m1,m2,m3}/` y sus contra
 `app/lib/contratos.ts`. Los `.wasm` de onnxruntime-web se sirven desde la propia app (`app/public/ort/`, copiados de
 `node_modules/onnxruntime-web/dist`; si se cambia la versión de onnxruntime-web hay que volver a copiarlos).
 
-**Datos de juguete (DA-5).** Mientras llegan los modelos reales, `app/public/model/` trae archivos ficticios con
-`"juguete": true` y cada página lo avisa. El juguete vive como fixture de pruebas en `app/tests/fixtures/juguete/` y se
-regenera (semilla fija, mismo resultado) con:
+**Datos de juguete (DA-5).** `app/public/model/` sirve los modelos reales de los tres módulos (`"juguete": false`). Los
+archivos ficticios con los que se armó la app antes de tenerlos (`"juguete": true`; cada página lo avisaba) quedan como
+fixture de pruebas en `app/tests/fixtures/juguete/` y se regeneran (semilla fija, mismo resultado) con:
 
 ```bash
 .venv\Scripts\python scripts/generar_juguetes_app.py     # escribe app/tests/fixtures/juguete/{m1,m2,m3}
 .venv\Scripts\python scripts/generar_juguetes_app.py --salida app/public/model   # solo para volver a servir el juguete
 .venv\Scripts\python -m pytest -q tests/test_juguetes_app.py   # incluye la paridad ONNX vs. PyTorch
 ```
-Los dueños de cada módulo reemplazan los archivos de `app/public/model/<módulo>/` con el mismo esquema y `"juguete": false`
-(todo el módulo a la vez). Las pruebas de lo servido (`app/tests/servido.test.ts`) valen para juguete y real; las de lógica
-usan el fixture, así que no fallan cuando llega un modelo real.
+`run.py export` regenera los archivos reales de `app/public/model/<módulo>/` con el mismo esquema. Las pruebas de lo servido
+(`app/tests/servido.test.ts`) valen para juguete y real; las de lógica usan el fixture.
 
 ## Pruebas
 
 ```bash
-.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m pytest -q -m "not lento"   # lo que corre la CI
+.venv\Scripts\python -m pytest -q                    # todo, incluidas las lentas
 ```
-Las pruebas lentas llevan el marcador `lento`; la CI corre `pytest -q -m "not lento"`.
+Las pruebas lentas llevan el marcador `lento` y la CI no las corre. Dos de ellas (M3: `red.pt` bit a bit y las coordenadas
+t-SNE de la exportación) solo pasan en la máquina que exportó (Windows): en otro sistema operativo difieren en el último
+bit o en la posición del dibujo, sin cambiar ninguna métrica (`docs/aportes/JJ-11_clon_limpio.md`). `npm run dev` reescribe
+`app/next-env.d.ts`; ese cambio se puede descartar con `git checkout -- app/next-env.d.ts`.
 
 ## Semillas
 Semilla efectiva = `base_seed + run_id` (`src/comun/seeds.py`); cada config declarará su `base_seed` cuando

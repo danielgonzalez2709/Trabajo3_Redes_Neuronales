@@ -14,6 +14,7 @@ y Juan José González Morales
 - Repositorio: [github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales](https://github.com/danielgonzalez2709/Trabajo3_Redes_Neuronales)
 - Aplicación web: [trabajo3-redes-neuronales.vercel.app](https://trabajo3-redes-neuronales.vercel.app/)
 - Video promocional: [youtu.be/xuaj4F9O7h0](https://youtu.be/xuaj4F9O7h0)
+- Videos de contribución individual: [youtu.be/I63OY92_mGI](https://youtu.be/I63OY92_mGI)
 
 --8<-- "secciones/00-resumen.md"
 
