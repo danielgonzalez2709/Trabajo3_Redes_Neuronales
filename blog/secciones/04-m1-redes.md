@@ -163,7 +163,7 @@ Se entrenan dos redes **globales** (una sola para las seis rutas) con embedding 
 
 ::: tabla m1-redes-modelos
 Título: Configuración y tamaño de las dos redes finales (ganadoras de la búsqueda)
-Fuente: `results/data/m1/hpo_ensayos.json` (`ganadora.params`), `results/data/m1/arquitectura/red_{mlp,gru}.json` y `results/data/m1/summary.json` (`n_parametros`, `tiempo_busqueda_s`, `tiempo_total_s`). Los tiempos son CPU de un hilo y suman los procesos; el procesador (AMD Ryzen 5 3500U) está registrado solo en `summary.json` para las 30 semillas, no para la búsqueda (`TODO(dato-faltante)`).
+Fuente: `results/data/m1/hpo_ensayos.json` (`ganadora.params`), `results/data/m1/arquitectura/red_{mlp,gru}.json` y `results/data/m1/summary.json` (`n_parametros`, `tiempo_busqueda_s`, `tiempo_total_s`). Los tiempos son CPU de un hilo (AMD Ryzen 5 3500U, el equipo de Andrés: la búsqueda y las 30 semillas se corrieron en la misma máquina; el procesador consta en `summary.json` y que la búsqueda usó el mismo equipo es confirmación de Andrés, 1-dic) y suman los procesos.
 
 | | MLP | GRU |
 |---|---|---|
