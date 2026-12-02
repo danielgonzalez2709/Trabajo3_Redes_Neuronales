@@ -37,7 +37,7 @@ export const E5Conduccion: React.FC = () => {
             inicio={0}
             compacto
             silenciar={false}
-            style={{ position: "absolute", left: 140, top: 800, width: 1640, height: 170 }}
+            style={{ position: "absolute", left: 140, top: 720, width: 520, height: 292, borderRadius: 24, overflow: "hidden" }}
           />
         }
       />

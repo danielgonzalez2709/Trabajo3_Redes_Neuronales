@@ -16,7 +16,7 @@ export const E4Demanda: React.FC = () => {
           <Toma
             name="P2 · pantalla de demanda"
             premountFor={fps}
-            archivo=""
+            archivo="p2-demanda.mp4"
             toma="P2"
             quien="Camila (pantalla)"
             texto="Se elige una ruta; aparece el pronóstico a 30 días con su banda; se mueven el cuantil y otro parámetro y cambian despachos, vehículos y conductores."
@@ -30,29 +30,30 @@ export const E4Demanda: React.FC = () => {
           <>
             <Toma
               name="T3 · Andrés (pronóstico)"
-              durationInFrames={15 * fps}
+              durationInFrames={Math.round(4.9 * fps)}
               premountFor={fps}
-              archivo=""
+              archivo="t3-andres-e4.mp4"
               toma="T3"
               quien="Andrés"
               texto="«Elige una ruta y mira cuántos pasajeros se esperan en los próximos 30 días, con su banda de incertidumbre.»"
               inicio={0}
               compacto
               silenciar={false}
-              style={{ position: "absolute", left: 140, top: 800, width: 1640, height: 170 }}
+              style={{ position: "absolute", left: 140, top: 720, width: 520, height: 292, borderRadius: 24, overflow: "hidden" }}
             />
             <Toma
               name="T4 · Camila (operación)"
               from={15 * fps}
+              durationInFrames={7 * fps}
               premountFor={fps}
-              archivo=""
+              archivo="t4-camila-e4.mp4"
               toma="T4"
               quien="Camila"
               texto="«¿Prefieres no dejar a nadie en la terminal? Sube el cuantil y mira cuánta flota y cuántos conductores harían falta.»"
               inicio={0}
               compacto
               silenciar={false}
-              style={{ position: "absolute", left: 140, top: 800, width: 1640, height: 170 }}
+              style={{ position: "absolute", left: 140, top: 720, width: 520, height: 292, borderRadius: 24, overflow: "hidden" }}
             />
           </>
         }

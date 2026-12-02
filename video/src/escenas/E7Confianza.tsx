@@ -90,16 +90,31 @@ export const E7Confianza: React.FC = () => {
         </div>
       </div>
       <Toma
-        name="T3/T4 · Camila y Andrés (voz)"
+        name="T4 · Camila (voz y cámara)"
+        durationInFrames={Math.round(7.8 * fps)}
         premountFor={fps}
-        archivo=""
-        toma="T4 + T3"
-        quien="Camila y Andrés"
-        texto="Camila: «No te prometemos magia. Cada red compite contra un modelo de referencia, con los mismos datos y el mismo presupuesto.» Andrés: «Repetimos cada entrenamiento con 30 semillas. Y te contamos qué ganó y qué no: en las fotos de cabina ganó la red; en los destinos, nada superó al azar.»"
+        archivo="t4-camila-e7.mp4"
+        toma="T4"
+        quien="Camila"
+        texto="«No te prometemos magia. Cada red compite contra un modelo de referencia, con los mismos datos y el mismo presupuesto.»"
         inicio={0}
         compacto
         silenciar={false}
-        style={{ position: "absolute", left: 140, top: 815, width: 1640, height: 200 }}
+        style={{ position: "absolute", left: 1420, top: 800, width: 400, height: 225, borderRadius: 24, overflow: "hidden" }}
+      />
+      <Toma
+        name="T3 · Andrés (voz y cámara)"
+        from={Math.round(8.2 * fps)}
+        durationInFrames={11 * fps}
+        premountFor={fps}
+        archivo="t3-andres-e7.mp4"
+        toma="T3"
+        quien="Andrés"
+        texto="«Repetimos cada entrenamiento con 30 semillas. Y te contamos qué ganó y qué no: en las fotos de cabina ganó la red; en los destinos, nada superó al azar.»"
+        inicio={0}
+        compacto
+        silenciar={false}
+        style={{ position: "absolute", left: 1420, top: 800, width: 400, height: 225, borderRadius: 24, overflow: "hidden" }}
       />
     </AbsoluteFill>
   );

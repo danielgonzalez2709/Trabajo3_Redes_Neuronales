@@ -16,7 +16,7 @@ export const E6Recomendacion: React.FC = () => {
           <Toma
             name="P4 · pantalla de recomendación"
             premountFor={fps}
-            archivo=""
+            archivo="p4-recomendacion.mp4"
             toma="P4"
             quien="Juan José (pantalla)"
             texto="Se busca un usuario existente y se ven su historial y su top-K; luego perfil nuevo: se marcan preferencias y aparece la lista."
@@ -29,15 +29,17 @@ export const E6Recomendacion: React.FC = () => {
         presentador={
           <Toma
             name="T6 · Juan José"
+            from={Math.round(1.5 * fps)}
+            durationInFrames={Math.round(10.5 * fps)}
             premountFor={fps}
-            archivo=""
+            archivo="t6-juanjose.mp4"
             toma="T6"
             quien="Juan José"
             texto="«Elige un usuario y mira su historial y los destinos que le recomendamos. ¿Un cliente nuevo? Marca lo que le gusta y su lista aparece al instante.»"
             inicio={0}
             compacto
             silenciar={false}
-            style={{ position: "absolute", left: 140, top: 800, width: 1640, height: 170 }}
+            style={{ position: "absolute", left: 140, top: 720, width: 520, height: 292, borderRadius: 24, overflow: "hidden" }}
           />
         }
       />
