@@ -1,0 +1,97 @@
+sin_registro desde 2021-06-01: 0
+escala MASE (train hasta fin_entrenamiento): {'11001-15759': np.float64(463.71), '11001-76001': np.float64(691.75), '15759-11001': np.float64(432.8), '52001-52356': np.float64(151.85), '52356-52001': np.float64(185.66), '76001-11001': np.float64(456.73)}
+
+=== dispersion.json recalculado ===
+11001-15759: dias 579 media 2290.4 pares 572 razon 104.3  k0(fin_entrenamiento) 22.17
+11001-76001: dias 579 media 3979.2 pares 572 razon 105.9  k0(fin_entrenamiento) 37.92
+15759-11001: dias 579 media 3316.8 pares 572 razon 53.9  k0(fin_entrenamiento) 62.68
+52001-52356: dias 579 media 1451.8 pares 572 razon 18.4  k0(fin_entrenamiento) 83.46
+52356-52001: dias 579 media 1359.7 pares 572 razon 23.4  k0(fin_entrenamiento) 60.66
+76001-11001: dias 579 media 2673.9 pares 572 razon 72.1  k0(fin_entrenamiento) 37.62
+
+=== referencias (deterministas) ===
+regresion_calendario {'mae': np.float64(440.806), 'pin0.5': np.float64(223.201), 'cob0.5': np.float64(0.475), 'pin0.75': np.float64(188.451), 'cob0.75': np.float64(0.707), 'pin0.9': np.float64(109.634), 'cob0.9': np.float64(0.877), 'pin0.95': np.float64(69.129), 'cob0.95': np.float64(0.939), 'mase': np.float64(1.099)} tramos {'1-7': np.float64(1.055), '8-14': np.float64(1.082), '15-30': np.float64(1.126)} h1/h7 {1: np.float64(1.336), 7: np.float64(1.42)}
+   por ruta MASE {'11001-15759': np.float64(1.63), '11001-76001': np.float64(0.819), '15759-11001': np.float64(1.395), '52001-52356': np.float64(0.993), '52356-52001': np.float64(0.868), '76001-11001': np.float64(0.891)}
+   por ruta cob0.9 {'11001-15759': np.float64(0.839), '11001-76001': np.float64(0.945), '15759-11001': np.float64(0.732), '52001-52356': np.float64(0.903), '52356-52001': np.float64(0.962), '76001-11001': np.float64(0.878)}
+   summary MASE 1.0992448455767152
+ingenuo_estacional {'mae': np.float64(547.7), 'pin0.5': np.float64(273.902), 'cob0.5': np.float64(0.532), 'pin0.75': np.float64(229.643), 'cob0.75': np.float64(0.734), 'pin0.9': np.float64(137.316), 'cob0.9': np.float64(0.871), 'pin0.95': np.float64(85.837), 'cob0.95': np.float64(0.934), 'mase': np.float64(1.357)} tramos {'1-7': np.float64(1.26), '8-14': np.float64(1.317), '15-30': np.float64(1.417)} h1/h7 {1: np.float64(1.729), 7: np.float64(1.479)}
+   por ruta MASE {'11001-15759': np.float64(1.85), '11001-76001': np.float64(1.08), '15759-11001': np.float64(1.675), '52001-52356': np.float64(1.229), '52356-52001': np.float64(1.048), '76001-11001': np.float64(1.26)}
+   por ruta cob0.9 {'11001-15759': np.float64(0.832), '11001-76001': np.float64(0.906), '15759-11001': np.float64(0.806), '52001-52356': np.float64(0.889), '52356-52001': np.float64(0.912), '76001-11001': np.float64(0.884)}
+   summary MASE 1.356946529543378
+
+=== redes: 30 semillas desde semillas/pred ===
+red_gru n = 30
+   mase: media 1.0566 desv 0.0448 min 0.9757 max 1.1463
+   mae: media 407.5391 desv 16.4538 min 378.2195 max 438.1668
+   pin0.5: media 220.4019 desv 13.1456 min 198.5944 max 246.2244
+   pin0.75: media 176.5311 desv 6.1084 min 167.7911 max 192.8188
+   pin0.9: media 123.6293 desv 6.6181 min 113.6377 max 140.2294
+   pin0.95: media 112.2056 desv 9.3315 min 97.5325 max 129.5756
+   cob0.5: media 0.3395 desv 0.0571 min 0.2442 max 0.4582
+   cob0.75: media 0.8087 desv 0.0351 min 0.7332 max 0.8764
+   cob0.9: media 0.9683 desv 0.0125 min 0.9335 max 0.9851
+   cob0.95: media 0.9983 desv 0.0015 min 0.9943 max 1.0000
+   semillas MASE < regresión: 24 ; pinball P90 > regresión: 30
+   sin run_id 0..4: 1.0503 0.042
+   semilla 0: MASE 1.1163 MAE 438.17 cob0.9 0.9335 cob0.95 0.9943
+   11001-15759: MASE 1.482 ± 0.205  mediana 1.456  mejores que regresión 22  cob0.9 media 0.887 semilla0 0.723
+   11001-76001: MASE 0.732 ± 0.031  mediana 0.723  mejores que regresión 30  cob0.9 media 0.956 semilla0 0.938
+   15759-11001: MASE 1.124 ± 0.030  mediana 1.124  mejores que regresión 30  cob0.9 media 0.988 semilla0 0.975
+   52001-52356: MASE 1.183 ± 0.125  mediana 1.167  mejores que regresión 0  cob0.9 media 1.000 semilla0 0.999
+   52356-52001: MASE 0.904 ± 0.075  mediana 0.895  mejores que regresión 11  cob0.9 media 1.000 semilla0 1.000
+   76001-11001: MASE 0.914 ± 0.030  mediana 0.912  mejores que regresión 8  cob0.9 media 0.979 semilla0 0.966
+   tramos media {'1-7': 1.007, '8-14': 1.03, '15-30': 1.09}
+   h1/h7 media {1: 1.119, 7: 1.243}
+red_mlp n = 30
+   mase: media 1.0563 desv 0.0484 min 0.9765 max 1.1565
+   mae: media 419.4908 desv 22.6662 min 385.2361 max 468.0502
+   pin0.5: media 225.2139 desv 20.2341 min 192.5896 max 273.5900
+   pin0.75: media 182.5833 desv 13.7672 min 162.9739 max 229.2365
+   pin0.9: media 129.2202 desv 25.3753 min 100.9461 max 194.4617
+   pin0.95: media 118.1305 desv 27.7474 min 63.6671 max 172.8112
+   cob0.5: media 0.3478 desv 0.0677 min 0.1865 max 0.4599
+   cob0.75: media 0.7718 desv 0.0521 min 0.6718 max 0.8781
+   cob0.9: media 0.9581 desv 0.0290 min 0.8710 max 0.9928
+   cob0.95: media 0.9973 desv 0.0042 min 0.9807 max 1.0000
+   semillas MASE < regresión: 24 ; pinball P90 > regresión: 24
+   sin run_id 0..4: 1.0554 0.0486
+   semilla 0: MASE 1.0799 MAE 421.97 cob0.9 0.871 cob0.95 0.9807
+   11001-15759: MASE 1.737 ± 0.298  mediana 1.701  mejores que regresión 12  cob0.9 media 0.870 semilla0 0.657
+   11001-76001: MASE 0.747 ± 0.035  mediana 0.751  mejores que regresión 29  cob0.9 media 0.958 semilla0 0.932
+   15759-11001: MASE 1.135 ± 0.037  mediana 1.124  mejores que regresión 30  cob0.9 media 0.961 semilla0 0.842
+   52001-52356: MASE 0.960 ± 0.042  mediana 0.954  mejores que regresión 24  cob0.9 media 0.998 semilla0 0.982
+   52356-52001: MASE 0.906 ± 0.054  mediana 0.895  mejores que regresión 6  cob0.9 media 0.996 semilla0 0.927
+   76001-11001: MASE 0.852 ± 0.014  mediana 0.849  mejores que regresión 30  cob0.9 media 0.966 semilla0 0.887
+   tramos media {'1-7': 1.01, '8-14': 1.038, '15-30': 1.084}
+   h1/h7 media {1: 1.153, 7: 1.309}
+
+=== amplitud P95 − P50 (media de filas, media de semillas) ===
+red_gru media de semillas 2472.3 ; semilla 0 2220.2
+red_mlp media de semillas 2570.2 ; semilla 0 1286.6
+regresión 917.0
+
+=== estructura de la prueba ===
+filas 7200 orígenes 40 días de la semana de los orígenes ['Friday'] pares por ruta [1200] fechas distintas 303
+orígenes por fecha min/max 1 5
+26–31 dic: orígenes [datetime.date(2023, 12, 1)] h [np.int64(25), np.int64(26), np.int64(27), np.int64(28), np.int64(29), np.int64(30)]
+anómalos de prueba: [['15759-11001', Timestamp('2023-05-21 00:00:00')], ['15759-11001', Timestamp('2023-05-22 00:00:00')], ['52356-52001', Timestamp('2023-01-01 00:00:00')]]
+anómalos de train: [['11001-76001', Timestamp('2021-06-01 00:00:00')], ['76001-11001', Timestamp('2021-06-01 00:00:00')]]
+
+=== temporada alta: fecha >= 2023-12-10, semilla 0 ===
+red_gru: filas 276 (fin_de_anio: 276) fechas 22 orígenes 4  MAE fin de año 529.9  MAE total 438.2  cob P90 0.967  sesgo -104.1  r(total) 0.849
+red_mlp: filas 276 (fin_de_anio: 276) fechas 22 orígenes 4  MAE fin de año 484.2  MAE total 422.0  cob P90 0.895  sesgo 30.8  r(total) 0.859
+regresion_calendario: filas 276 (fin_de_anio: 276) fechas 22 orígenes 4  MAE fin de año 563.4  MAE total 440.8  cob P90 0.819  sesgo -101.3  r(total) 0.835
+ingenuo_estacional: filas 276 (fin_de_anio: 276) fechas 22 orígenes 4  MAE fin de año 760.3  MAE total 547.7  cob P90 0.736  sesgo -464.8  r(total) 0.748
+
+=== peores (origen, ruta) de la GRU semilla 0 por MAE ===
+origen      ruta_id    
+2023-09-08  11001-15759    1228.608350
+2023-11-24  11001-15759    1223.318587
+2023-12-01  11001-15759    1167.009888
+2023-08-11  11001-15759    1161.921012
+Name: e, dtype: float64
+días sobre P95 en 11001-15759 desde 2023-12-01: 2 de 30
+
+=== curvas: mejores épocas ===
+red_gru min 16 max 57 n 30 semilla0 mejor 46 parada 61 tiempo suma 7115.0
+red_mlp min 11 max 87 n 30 semilla0 mejor 87 parada 102 tiempo suma 1245.7

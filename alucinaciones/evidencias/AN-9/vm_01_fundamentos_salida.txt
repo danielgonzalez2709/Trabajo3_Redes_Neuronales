@@ -1,0 +1,57 @@
+=== 1. GRU: ecuación (8) a mano vs nn.GRU (2 capas, d=4, u=32, L=56) ===
+max|mano - nn.GRU| = 1.6653345369377348e-16
+max|variante Cho - nn.GRU| (debe ser > 0) = 0.13478821003599686
+--- código del repo (CodificadorRecurrente) contra nn.GRU con los mismos pesos ---
+max|repo c - h_L mano| = 1.1102230246251565e-16
+3(ud+u²+2u): d=4 -> 3648 ; d=32 -> 6336 ; suma 9984 ; numel nn.GRU = 9984
+decodificador entradas=51, oculta=832, salida=85
+total GRU a mano = 10931  total MLP a mano = 9203  MLP primera capa = 7200  segunda = 1056
+red_gru n_parametros json = 10931 ; capas: [('codificador.recurrente', 9984), ('embedding', 24), ('decodificador.oculta', 832), ('decodificador.activacion', 0), ('decodificador.dropout', 0), ('decodificador.salida', 85), ('theta_ruta', 6)]
+   config_modelo: {'tipo': 'gru', 'ventana': 56, 'capas': 2, 'unidades': 32, 'dim_embedding': 4, 'unidades_decodificador': 16, 'k_inicial_maximo': 1000}
+red_mlp n_parametros json = 9203 ; capas: [('codificador.red.0', 0), ('codificador.red.1.0', 7200), ('codificador.red.1.1', 0), ('codificador.red.1.2', 0), ('codificador.red.2.0', 1056), ('codificador.red.2.1', 0), ('codificador.red.2.2', 0), ('embedding', 24), ('decodificador.oculta', 832), ('decodificador.activacion', 0), ('decodificador.dropout', 0), ('decodificador.salida', 85), ('theta_ruta', 6)]
+   config_modelo: {'tipo': 'mlp', 'ventana': 56, 'capas': 2, 'unidades': 32, 'dim_embedding': 4, 'unidades_decodificador': 16, 'k_inicial_maximo': 1000}
+red_gru numel instanciado = 10931 ; parametros_teoricos = 10931
+red_mlp numel instanciado = 9203 ; parametros_teoricos = 9203
+
+=== 2. Pinball: minimizador del pinball esperado ===
+τ=0.5: argmin muestral 994.7 vs cuantil 1000.0; L'(q0) FD 0.200000 vs F(q0)-τ 0.200000
+τ=0.75: argmin muestral 1490.9 vs cuantil 1498.8; L'(q0) FD -0.050000 vs F(q0)-τ -0.050000
+τ=0.9: argmin muestral 2152.6 vs cuantil 2157.5; L'(q0) FD -0.200000 vs F(q0)-τ -0.200000
+τ=0.95: argmin muestral 2681.9 vs cuantil 2682.9; L'(q0) FD -0.250000 vs F(q0)-τ -0.250000
+discreto τ=0.5: argmin entero [44] ; cuantil inf{q: F(q)>=τ} = 44; F en él 0.5014
+   pendiente en q=43.5 : -0.013074 vs F(q)-τ -0.013074
+discreto τ=0.9: argmin entero [90] ; cuantil inf{q: F(q)>=τ} = 90; F en él 0.9026
+   pendiente en q=89.5 : -0.001416 vs F(q)-τ -0.001416
+discreto τ=0.95: argmin entero [107] ; cuantil inf{q: F(q)>=τ} = 107; F en él 0.9520
+   pendiente en q=106.5 : -0.000118 vs F(q)-τ -0.000118
+grad torch en empate τ=0.5: -0.0000 ; (1-2τ)/2 = 0.0000
+grad torch en empate τ=0.9: -0.4000 ; (1-2τ)/2 = -0.4000
+ALD τ=0.25: ∫f = 1.000000, P(Y<=q) = 0.250000
+ALD τ=0.9: ∫f = 1.000000, P(Y<=q) = 0.900000
+
+=== 3. Poisson y binomial negativa ===
+Poisson y=0: ec.(4) 3.0000000000  -logpmf scipy 3.0000000000  repo 3.0000000000
+Poisson y=7: ec.(4) 2.0628259382  -logpmf scipy 2.0628259382  repo 2.0628259382
+Poisson y=250: ec.(4) 8.7437370304  -logpmf scipy 8.7437370304  repo 8.7437370304
+Poisson y=3000: ec.(4) 73.6051458361  -logpmf scipy 73.6051458361  repo 73.6051458361
+BN μ=50,k=3,y=60: ec.(6) 4.5663122934  scipy 4.5663122934  repo 4.5663122934
+   ∫ Poisson·Gamma dλ = 1.039623e-02 ; pmf BN = 1.039623e-02
+   E=50.0000 (μ=50) Var=883.3333  μ+μ²/k=883.3333
+BN μ=2290,k=22.0,y=1800: ec.(6) 7.4621395929  scipy 7.4621395929  repo 7.4621395929
+   ∫ Poisson·Gamma dλ = 5.744258e-04 ; pmf BN = 5.744258e-04
+   E=2290.0000 (μ=2290) Var=240658.1818  μ+μ²/k=240658.1818
+BN μ=5,k=0.5,y=0: ec.(6) 1.1989476364  scipy 1.1989476364  repo 1.1989476364
+   ∫ Poisson·Gamma dλ = 3.015113e-01 ; pmf BN = 3.015113e-01
+   E=5.0000 (μ=5) Var=55.0000  μ+μ²/k=55.0000
+BN μ=1000,k=1000.0,y=1200: ec.(6) 13.9617931135  scipy 13.9617931135  repo 13.9617931135
+   ∫ Poisson·Gamma dλ = 8.639077e-07 ; pmf BN = 8.639136e-07
+   E=1000.0000 (μ=1000) Var=2000.0000  μ+μ²/k=2000.0000
+k=100: ec.(6) 3.815944 vs Poisson completa 3.906793
+k=10000: ec.(6) 3.904811 vs Poisson completa 3.906793
+k=1e+06: ec.(6) 3.906773 vs Poisson completa 3.906793
+∂/∂μ FD -0.03488372 vs (k+y)/(k+μ)-y/μ -0.03488372
+argmin_μ Σ ec.(6) con k fijo = 39.20000 ; media = 39.20000
+DeepAR pmf α=0.25 μ=30 z=17: 2.60105113e-02 ; ec.(6) con k=1/α: 2.60105113e-02
+
+=== 3b. k0 y razón de dispersion.json recomputados desde data/processed/m1 ===
+columnas: ['ruta_id', 'origen_divipola', 'destino_divipola', 'fecha', 'pasajeros', 'despachos', 'sin_registro', 'anomalo']

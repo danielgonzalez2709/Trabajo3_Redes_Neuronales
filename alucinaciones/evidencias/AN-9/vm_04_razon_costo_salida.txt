@@ -1,0 +1,2 @@
+(a) mejor opción por semilla: min 0.9207 max 0.9417
+(b) opción fija de la media:  min 0.9243 max 1.0027 ; en r=0,215 0.9981 ; r del máximo 0.2121

@@ -1473,3 +1473,21 @@ encontrados están arriba como «H-?? (JJ-10)»; lo demás salió correcto:
 - **5. Corrección:** (a)–(c) corregidas (AN-6c, AN-6e) y con pruebas; (d) el pie de F4 dice lo que hace el código (aclaración G1); la nota de AN-4 no se toca (archivo congelado): se aclara en el blog (AN-9).
 - **6. Lección aprendida:** una figura se lee contra los datos y contra el código que representa; y una corrección no se da por hecha hasta ver desaparecer la frase de todos los archivos.
 - **Estado:** candidatos menores, pendientes de Andrés (AN-10).
+
+### H-?? (AN-9, 13 candidatos M1, sin número) — Afirmaciones de la sección 04 del blog, del anexo E y de la spec
+- **Módulo / categoría / quién lo encontró:** M1 / Matemáticas, Código, Datos, Bibliografía y Conceptos (ver cada punto) / `verificador-matematico` (Opus; `alucinaciones/evidencias/AN-9/vm_01`–`vm_06`) y `cazador-alucinaciones` (Opus; `alucinaciones/evidencias/AN-9/cazador.md`). Dirige: Andrés.
+- **1. Prompts literales:** `alucinaciones/prompts/AN-9-{redactor-tecnico,verificador-matematico,cazador-alucinaciones,investigador-fuentes}.md`. H2 (texto de A7) no tiene prompt guardado: lo escribió la sesión orquestadora el 29-nov (SIN PROMPT).
+- **2. Candidatos (menores):**
+  - VM-E1 (Matemáticas, redactor): «las redes ganan en P50 y P75». Corregido.
+  - VM-E2 (Matemáticas, redactor): ventaja por tramo «menor que una desviación» generalizada sin calcular. Corregido.
+  - VM-E3 (Código/Conceptos, docstring de `perdidas.nll_poisson`, AN-2): «log y! se omite al entrenar»; el anexo D1 entrena la Poisson completa. Corregido el 1-dic en `src/m1_demanda/perdidas.py` (solo el comentario; 865 pruebas en verde).
+  - VM-M1 (Bibliografía, prompt del orquestador): «Cho no lleva sesgos». Corregido.
+  - VM-M4 (Matemáticas, `docs/aportes/valor_pronostico_m1.md`): dos lecturas de «opción más barata». Corregido.
+  - L = 28 en lugar de 56 (Datos, prompt del orquestador; corregido por el redactor).
+  - H1 (Bibliografía): «apéndice A.1» de Cho et al. no está en la versión del DOI (solo en arXiv). Corregido.
+  - H2 (Datos, SIN PROMPT): «un solo origen pronostica del 26 al 31-dic» era del 25 al 31, h = 24 a 30. Corregido en blog 04 (dos lugares) y `andres.md` A7.
+  - H3 (Conceptos, redactor): «el error cuadrático supone ruido simétrico». Corregido.
+  - H4 (Conceptos; prompts `AN-4.md` l. 38–39 y `AN-4d.md`): «las verosimilitudes no están en la misma escala» frente a la Poisson completa. Corregido en el blog; **sin corregir** en `andres.md` S1 (l. 170–171) ni en `src/m1_demanda/hpo.py:329`.
+  - H5 y H6 (Conceptos, redactor): «el embedding comparte estructura» y «SGD necesita una tasa mayor», sin medir. Quitadas del blog.
+  - H7 (Datos, redactor): CPU de la búsqueda no registrado. Corregido (`TODO(dato-faltante)` en blog 04).
+- **Estado:** candidatos menores; Andrés decide si cuentan (numeración en AN-10). H4 queda sin corregir en la spec (`andres.md` S1) y en `hpo.py:329` por decisión de Andrés (1-dic): la huella de AN-4 vigila ese archivo y el blog ya está corregido. Las 4 marcas `revisar: Andrés` y el `TODO(cita)` de la binomial negativa con k quedaron resueltos el 1-dic (binomial en términos de α de DeepAR).
