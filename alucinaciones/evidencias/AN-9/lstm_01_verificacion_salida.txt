@@ -1,0 +1,2 @@
+max |a mano - nn.LSTM| = 1.1102230246251565e-16
+parámetros nn.LSTM = 448 ; 4(u d + u² + 2u) = 448

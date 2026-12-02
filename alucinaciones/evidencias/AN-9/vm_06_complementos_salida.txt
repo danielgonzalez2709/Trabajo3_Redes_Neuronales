@@ -1,0 +1,11 @@
+épocas de parada de los 50 ensayos: max 128 ; estados {'completado'}
+red_gru MASE por tramo, media {'1-7': 1.007, '8-14': 1.03, '15-30': 1.09} desv {'1-7': 0.041, '8-14': 0.04, '15-30': 0.051}
+red_mlp MASE por tramo, media {'1-7': 1.01, '8-14': 1.038, '15-30': 1.084} desv {'1-7': 0.052, '8-14': 0.05, '15-30': 0.047}
+cruces de cuantiles en 64 archivos: 0 ; cuantiles negativos: 0
+11001 días de vacaciones en train conocibles con < 30 días: []
+76001 días de vacaciones en train conocibles con < 30 días: []
+15759 días de vacaciones en train conocibles con < 30 días: []
+52001 días de vacaciones en train conocibles con < 30 días: [datetime.date(2022, 1, 3), datetime.date(2022, 1, 4), datetime.date(2022, 1, 5)]
+52356 días de vacaciones en train conocibles con < 30 días: []
+claves curva: ['modelo', 'semilla', 'fin', 'perdida_train', 'perdida_val', 'mejor_epoca', 'epoca_parada', 'paciencia', 'max_epocas', 'n_train', 'n_val', 'hilos', 'version_torch', 'tiempo_s']
+{'modelo': 'red_gru', 'semilla': 2026, 'fin': '2022-09-30', 'mejor_epoca': 46, 'epoca_parada': 61, 'paciencia': 15, 'max_epocas': 200, 'n_train': 2586, 'n_val': 378, 'hilos': 1, 'version_torch': '2.15.0+cpu', 'tiempo_s': 133.91086546698352}

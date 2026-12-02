@@ -90,8 +90,9 @@ def nll_poisson(tasa: Tensor, y: Tensor, mascara: Tensor | None = None, completa
 
     Derivación desde la pmf de Y ~ Poisson(λ):
         P(Y = y) = e^{−λ}·λ^y / y!   ⇒   −log P = λ − y·log λ + log y!,   con log y! = lgamma(y + 1).
-    log y! no depende de λ: sin ella no cambian ni el gradiente (1 − y/λ) ni el mínimo (λ = media de y), y por eso se omite al
-    entrenar. COMPARAR la Poisson con la binomial negativa exige `completa=True`: esta última siempre lleva su constante.
+    log y! no depende de λ: sin ella no cambian ni el gradiente (1 − y/λ) ni el mínimo (λ = media de y). Aun así el entrenamiento la incluye
+    (`completa=True`, `redes.perdida_total`), y COMPARAR la Poisson con la binomial negativa exige `completa=True`: esta última siempre
+    lleva su constante.
 
     tasa = λ > 0 e y >= 0, en pasajeros/día y con la misma forma. NaN: se ignora donde `mascara` es False (docstring del
     módulo). Se calcula en doble precisión y devuelve un escalar del tipo de `tasa`.

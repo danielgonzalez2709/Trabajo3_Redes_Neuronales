@@ -1,0 +1,5 @@
+regresión punto: dentro del rango 30/30, GRU por debajo 30/30
+regresión q0.5: dentro del rango 30/30, GRU por debajo 30/30
+regresión q0.75: dentro del rango 30/30, GRU por debajo 30/30
+regresión q0.9: dentro del rango 30/30, GRU por debajo 19/30
+regresión q0.95: dentro del rango 30/30, GRU por debajo 29/30
