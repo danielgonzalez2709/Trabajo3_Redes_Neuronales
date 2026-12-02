@@ -85,7 +85,7 @@
 
 ## Pendientes
 1. Fecha de la sustentación. Términos de acceso de ImageNet para los pesos de ResNet-18 (`data/fuentes.md`, `TODO(cita)`).
-2. Daniel: DA-6 ✅, DA-7 ✅, DA-9; línea del anexo E (AN-9) en `blog/docs/index.md`; blog 11 dice «36 candidatos» sin mencionar los 9 confirmados (AN-10); DA-10 (clips T1–T7 y P1–P4 a `video/public/clips/`, música); DA-11 ✅ (notebook 00 con las tres demos en vivo); grabación del video.
+2. Daniel: DA-6 ✅, DA-7 ✅, DA-9; DA-10 (todas las tomas en el promocional; faltan música, render y enlaces de YouTube en `blog/docs/index.md` y `app/lib/enlaces.ts`); DA-11 ✅ (notebook 00 con las tres demos en vivo).
 3. Camila: cerrar CA-8 (AN-8 ya exporta `operacion.json` real); CA-7 y CA-10 esperan CA-6.
 4. Juan José:
    - PR de JJ-10 (JJ-6 ya en `main`, PR #15): blog 07, `notebooks/05_m3.*`, `src/m3_recomendacion/notebook.py`, `tests/test_notebook_05.py`, `negocio.py` y `test_negocio_m3.py` (`en_el_limite`), `results/data/m3/negocio/*` y `eda/hipotesis.json` regenerados, `configs/m3/eda.yaml`, README de M3, `docs/aportes/` y `alucinaciones/{prompts,evidencias}/JJ-10*`.
@@ -116,6 +116,7 @@
 - Ver `alucinaciones/registro.md`. Las inconsistencias del diccionario de M1 son hallazgos de datos, no alucinaciones, salvo que una IA haya afirmado lo contrario con prompt literal guardado.
 
 ## Bitácora (más reciente arriba)
+- 2026-12-01 · Daniel · PR #43 (AN-10) fusionado (la prueba de `max_diferencia_relativa` de AN-6 se compara con su tolerancia: era ruido de punto flotante del runner). Blog 11 y anexo B con los 9 hallazgos. DA-10: tomas de Andrés, Camila y Juan José en las escenas 4, 6 y 7 del promocional.
 - 2026-12-01 · Andrés · AN-10 ✅: cacería consolidada (9 confirmados, blog 12, registro con puntos 7–9), verificada por cazador-alucinaciones y revisor-spec.
 - 2026-12-01 · Andrés · AN-9 ✅: blog 04 (redes de M1) y anexo E (métricas completas, MAE y RMSE por ruta) con 7 referencias nuevas; 13 candidatos en la cacería (12 corregidos; H4 sin corregir en spec y `hpo.py` por decisión de Andrés, 1-dic: la huella de AN-4 y el blog ya está corregido). Cierre de documentación por `documentador` (prompt `AN-9-documentador.md`).
 - 2026-12-01 · Andrés · AN-6 ✅: 13 figuras de las redes de M1 (`src/viz/figs_m1_redes.py`, solo lee `results/`) y `sensibilidad_red` (base = `pred_test`, diferencia 0); pies en `docs/aportes/figuras_m1_redes.md`; F1–F13 y G1–G3; 4 candidatos.

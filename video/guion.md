@@ -57,7 +57,9 @@ Cada quien graba sus tomas y las sube a la carpeta compartida con el nombre de l
   la primera vez: empiecen a grabar cuando ya esté listo.
 
 ## Pendiente
-- Tomas T3–T6 y P2–P4 (T1, T2 y P1 de Daniel ya están).
+- Todas las tomas están en las escenas (1-dic): T1, T2, P1, T3 (`t3-andres-e4.mp4`, `t3-andres-e7.mp4`), T4
+  (`t4-camila-e4.mp4`, `t4-camila-e7.mp4`), T5, T6, P2, P3 y P4: recortadas a la frase y a 1080p con ffmpeg; P2, P3 y P4
+  aceleradas para caber en su escena (40 → 29,5 s, 38 → 24,5 s y 44 → 24,5 s) y P3 y P4 sin la barra del navegador.
 - Música con licencia verificada.
 - Render final (`npm --prefix video run render`), subida a YouTube como no listado y enlace en la app (`URL_VIDEO_PROMOCIONAL`)
   y en el blog.

@@ -28,8 +28,9 @@ subagentes. Las personas escribieron el Spec, tomaron las decisiones marcadas co
 cada pull request y decidieron qué se corregía. Cuando una decisión se delegó en la IA (JO-4, por ejemplo), quedó escrita como
 delegada, con su justificación, para que el integrante la pueda defender.
 
-**Lo que los revisores atraparon.** El registro de la cacería tiene 36 candidatos: 20 de M3, 8 de M2, 7 de M1 y 1 común
-(`alucinaciones/registro.md`). En 25 de ellos el detector fue uno de los tres verificadores adversariales en Opus
+**Lo que los revisores atraparon.** Al 29-nov, cuando se escribió esta sección, el registro de la cacería tenía 36 candidatos: 20 de
+M3, 8 de M2, 7 de M1 y 1 común (`alucinaciones/registro.md`); a la entrega tiene entre 75 y 90, y nueve se confirmaron como
+hallazgos (H-01 a H-09, en la sección «Cacería de la alucinación»). En 25 de aquellos 36 el detector fue uno de los tres verificadores adversariales en Opus
 (`verificador-matematico`, `auditor-fugas` o `cazador-alucinaciones`); el resto lo encontraron el `revisor-spec`, el
 `revisor-calidad`, la propia sesión principal o un integrante. Sin esos verificadores habrían llegado al reporte, entre otros:
 

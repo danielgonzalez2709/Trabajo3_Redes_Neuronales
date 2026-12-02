@@ -13,7 +13,7 @@ type RotuloProps = {
 const RotuloInner: React.FC<RotuloProps> = ({ titulo, apoyo, acento, style }) => (
   <div style={{ position: "absolute", fontFamily: FUENTE, color: COLOR.crema, ...style }}>
     <div style={{ width: 90, height: 10, borderRadius: 5, background: acento, marginBottom: 26 }} />
-    <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1.02, letterSpacing: -2 }}>{titulo}</div>
+    <div style={{ fontSize: Math.max(...titulo.split(/\s+/).map((p) => p.length)) > 11 ? 68 : 96, fontWeight: 800, lineHeight: 1.02, letterSpacing: -2 }}>{titulo}</div>
     <div style={{ fontSize: 44, lineHeight: 1.3, marginTop: 22, color: COLOR.cremaSuave, maxWidth: 560 }}>{apoyo}</div>
   </div>
 );

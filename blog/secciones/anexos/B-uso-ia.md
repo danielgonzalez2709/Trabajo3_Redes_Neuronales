@@ -122,8 +122,8 @@ Fuente: `alucinaciones/prompts/DA-1-revision.md` y `DA-1d.md` (DA-1); `alucinaci
 
 Dos aclaraciones sobre estos ejemplos. Primero, son defectos del código y de la documentación que generó la IA y que el flujo
 atrapó antes de que otro integrante los consumiera; por sí solos no son «hallazgos de la cacería» hasta que tengan su prompt
-literal, la respuesta de la IA y la evidencia, con las seis partes que pide el enunciado (a la entrega el registro tiene 36 candidatos y Andrés, que consolida la cacería, decide cuáles se numeran como hallazgos;
-ver la sección «Cacería de la alucinación»). Segundo, las inconsistencias entre el diccionario de datos.gov.co
+literal, la respuesta de la IA y la evidencia, con las seis partes que pide el enunciado (a la entrega el registro tiene entre 75 y 90 candidatos y Andrés, que consolidó la cacería, numeró nueve como hallazgos,
+H-01 a H-09; ver la sección «Cacería de la alucinación»). Segundo, las inconsistencias entre el diccionario de datos.gov.co
 y los datos mismos, documentadas en la sección de datos de M1, son un hallazgo sobre los datos, no una alucinación, salvo que alguna
 IA haya afirmado lo contrario con un prompt guardado.
 
