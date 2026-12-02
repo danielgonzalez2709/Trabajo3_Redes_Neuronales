@@ -52,14 +52,14 @@ obligatorio y comprobado por el arnés). Son cambios que una persona aprobó por
 
 **Lo que ningún revisor atrapó.** Algunos defectos aparecieron después, al usar el trabajo:
 
-- La marca `\bibliografia` del blog (H-01) pasó todos los builds hasta que alguien escribió la primera cita.
+- La marca `\bibliografia` del blog (H-09) pasó todos los builds hasta que alguien escribió la primera cita.
 - `test_no_network` reescribía los JSON de M3 de la app en cada corrida de la suite desde que existió el exportador; lo reportaron
   Andrés y José al ver archivos modificados que no habían tocado.
 - Una prueba de M1 usa `/tmp` como ruta absoluta: pasa en la integración continua (Linux) y falla en los computadores con Windows del equipo.
 
 Los tres se corrigieron o están anotados, y los dos primeros llevan ahora una prueba que los detecta.
 
-La prueba de H-01 ya sirvió: mientras se escribía esta misma sección, un script de la sesión de Daniel volvió a guardar la
+La prueba de H-09 ya sirvió: mientras se escribía esta misma sección, un script de la sesión de Daniel volvió a guardar la
 marca con un carácter de retroceso, y esta vez `tests/test_blog.py` lo detectó antes del commit.
 
 **Costo.** El flujo no es gratis: 212 prompts guardados, tareas con hasta seis vueltas de implementador (JO-3) y revisores que a

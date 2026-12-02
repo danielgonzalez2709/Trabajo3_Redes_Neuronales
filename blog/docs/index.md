@@ -55,6 +55,8 @@ Los anexos traen el detalle técnico que respalda el cuerpo del reporte: cada se
 
 --8<-- "secciones/anexos/D-m2.md"
 
+--8<-- "secciones/anexos/E-m1-redes.md"
+
 ## Referencias
 
 \bibliografia

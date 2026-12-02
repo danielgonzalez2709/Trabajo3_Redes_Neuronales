@@ -1,0 +1,104 @@
+=== 50 ensayos (para comparar con E-m1-redes.md l.42-99) ===
+mlp  0 mlp  3x16  L56 emb4 dec32 adam lr 2.09e-03 do 0.235 wd 1.62e-05 poi val 1.144 estado completado
+mlp  1 mlp  2x32  L56 emb4 dec32 sgd lr 1.41e-02 do 0.156 wd 7.38e-05 bin val 1.089 estado completado
+mlp  2 mlp  3x64  L56 emb4 dec32 adam lr 9.50e-04 do 0.196 wd 9.66e-03 bin val 1.143 estado completado
+mlp  3 mlp  3x128 L28 emb2 dec16 sgd lr 3.02e-02 do 0.246 wd 1.01e-03 bin val 1.114 estado completado
+mlp  4 mlp  3x128 L14 emb2 dec64 adam lr 8.88e-04 do 0.091 wd 5.36e-03 poi val 1.170 estado completado
+mlp  5 mlp  3x64  L28 emb2 dec64 sgd lr 8.56e-03 do 0.266 wd 2.53e-03 bin val 1.137 estado completado
+mlp  6 mlp  2x32  L56 emb2 dec16 sgd lr 2.15e-03 do 0.248 wd 3.95e-04 bin val 1.135 estado completado
+mlp  7 mlp  2x128 L56 emb4 dec32 adam lr 2.74e-04 do 0.103 wd 5.50e-04 bin val 1.108 estado completado
+mlp  8 mlp  2x64  L14 emb3 dec16 adam lr 1.97e-04 do 0.007 wd 6.62e-03 bin val 1.107 estado completado
+mlp  9 mlp  1x32  L56 emb2 dec64 sgd lr 2.56e-03 do 0.126 wd 5.92e-05 bin val 1.180 estado completado
+mlp 10 mlp  2x32  L56 emb3 dec32 sgd lr 8.15e-02 do 0.016 wd 1.47e-04 bin val 1.123 estado completado
+mlp 11 mlp  1x64  L14 emb3 dec16 adam lr 1.20e-04 do 0.024 wd 6.09e-03 bin val 1.095 estado completado
+mlp 12 mlp  1x64  L14 emb3 dec16 adam lr 1.17e-04 do 0.124 wd 5.53e-04 poi val 1.162 estado completado
+mlp 13 mlp  1x64  L14 emb4 dec16 adam lr 4.28e-04 do 0.010 wd 2.62e-05 bin val 1.136 estado completado
+mlp 14 mlp  1x64  L14 emb3 dec32 adam lr 2.99e-03 do 0.051 wd 6.08e-04 bin val 1.125 estado completado
+mlp 15 mlp  2x32  L56 emb4 dec32 sgd lr 1.35e-02 do 0.117 wd 1.13e-05 bin val 1.101 estado completado
+mlp 16 mlp  1x64  L14 emb2 dec16 adam lr 1.08e-04 do 0.130 wd 8.92e-03 bin val 1.177 estado completado
+mlp 17 mlp  1x64  L14 emb3 dec16 adam lr 6.37e-04 do 0.153 wd 2.14e-05 bin val 1.111 estado completado
+mlp 18 mlp  1x64  L14 emb3 dec16 adam lr 1.48e-03 do 0.198 wd 1.31e-06 bin val 1.104 estado completado
+mlp 19 mlp  1x32  L56 emb4 dec32 sgd lr 8.51e-02 do 0.207 wd 1.89e-04 bin val 1.133 estado completado
+mlp 20 mlp  1x64  L14 emb3 dec16 adam lr 2.26e-04 do 0.063 wd 1.07e-06 bin val 1.091 estado completado
+mlp 21 mlp  1x64  L14 emb4 dec16 adam lr 2.02e-04 do 0.053 wd 1.18e-06 bin val 1.131 estado completado
+mlp 22 mlp  1x64  L28 emb3 dec16 adam lr 3.02e-04 do 0.043 wd 1.36e-03 bin val 1.154 estado completado
+mlp 23 mlp  1x64  L14 emb2 dec16 adam lr 1.57e-04 do 0.051 wd 1.13e-04 bin val 1.186 estado completado
+mlp 24 mlp  2x32  L56 emb4 dec16 sgd lr 7.21e-03 do 0.184 wd 1.91e-06 bin val 1.084 estado completado
+secuencial  0 gru  2x64  L56 emb4 dec32 adam lr 2.09e-03 do 0.235 wd 1.62e-05 poi val 1.091 estado completado
+secuencial  1 lstm 1x16  L56 emb4 dec32 sgd lr 1.41e-02 do 0.156 wd 7.38e-05 bin val 1.117 estado completado
+secuencial  2 gru  1x32  L56 emb4 dec32 adam lr 9.50e-04 do 0.196 wd 9.66e-03 bin val 1.121 estado completado
+secuencial  3 lstm 2x64  L28 emb2 dec16 sgd lr 3.02e-02 do 0.246 wd 1.01e-03 bin val 1.170 estado completado
+secuencial  4 gru  1x64  L14 emb2 dec64 adam lr 8.88e-04 do 0.091 wd 5.36e-03 poi val 1.224 estado completado
+secuencial  5 lstm 1x32  L28 emb2 dec64 sgd lr 8.56e-03 do 0.266 wd 2.53e-03 bin val 1.081 estado completado
+secuencial  6 lstm 1x16  L56 emb2 dec16 sgd lr 2.15e-03 do 0.248 wd 3.95e-04 bin val 1.130 estado completado
+secuencial  7 lstm 2x64  L56 emb4 dec32 adam lr 2.74e-04 do 0.103 wd 5.50e-04 bin val 1.117 estado completado
+secuencial  8 lstm 2x32  L14 emb3 dec16 adam lr 1.97e-04 do 0.007 wd 6.62e-03 bin val 1.153 estado completado
+secuencial  9 gru  2x16  L56 emb2 dec64 sgd lr 2.56e-03 do 0.126 wd 5.92e-05 bin val 1.160 estado completado
+secuencial 10 lstm 1x32  L14 emb2 dec64 sgd lr 6.88e-02 do 0.184 wd 7.97e-04 bin val 1.110 estado completado
+secuencial 11 gru  2x64  L28 emb4 dec32 adam lr 2.77e-03 do 0.204 wd 6.65e-06 poi val 1.056 estado completado
+secuencial 12 gru  2x64  L28 emb3 dec32 adam lr 2.75e-03 do 0.095 wd 1.32e-05 poi val 1.101 estado completado
+secuencial 13 lstm 1x32  L28 emb2 dec64 sgd lr 7.93e-03 do 0.285 wd 2.10e-06 bin val 1.098 estado completado
+secuencial 14 lstm 1x16  L28 emb3 dec64 sgd lr 1.04e-03 do 0.265 wd 6.25e-03 bin val 1.176 estado completado
+secuencial 15 lstm 1x32  L14 emb2 dec64 sgd lr 6.70e-03 do 0.272 wd 7.25e-03 bin val 1.101 estado completado
+secuencial 16 gru  1x32  L28 emb2 dec64 sgd lr 9.98e-02 do 0.214 wd 1.07e-05 bin val 1.127 estado completado
+secuencial 17 gru  2x64  L28 emb3 dec32 adam lr 1.19e-04 do 0.156 wd 7.63e-05 poi val 1.141 estado completado
+secuencial 18 gru  2x64  L28 emb4 dec32 sgd lr 2.81e-02 do 0.068 wd 8.55e-03 poi val 1.126 estado completado
+secuencial 19 gru  2x64  L28 emb4 dec64 adam lr 5.34e-04 do 0.201 wd 2.32e-06 poi val 1.126 estado completado
+secuencial 20 gru  1x64  L14 emb4 dec32 adam lr 1.35e-03 do 0.154 wd 6.63e-06 poi val 1.134 estado completado
+secuencial 21 gru  2x32  L56 emb4 dec32 adam lr 2.76e-03 do 0.279 wd 2.30e-05 poi val 1.080 estado completado
+secuencial 22 lstm 1x32  L28 emb2 dec64 sgd lr 4.20e-03 do 0.296 wd 7.37e-05 poi val 1.211 estado completado
+secuencial 23 gru  2x32  L56 emb4 dec32 adam lr 2.77e-03 do 0.282 wd 1.44e-03 poi val 1.079 estado completado
+secuencial 24 gru  2x32  L56 emb4 dec16 adam lr 2.97e-03 do 0.288 wd 1.11e-04 poi val 1.059 estado completado
+claves de un ensayo: ['numero', 'params', 'estado', 'valor', 'metricas', 'mejor_epoca', 'epoca_parada', 'n_parametros', 'tiempo_s']
+mlp 24 paradas [102, 38, 47, 75, 42]
+mlp 1 paradas [37, 26, 35, 55, 32]
+mlp 20 paradas [70, 88, 46, 83, 75]
+secuencial 11 paradas [51, 25, 31, 36, 38]
+secuencial 24 paradas [61, 50, 44, 72, 44]
+secuencial 23 paradas [46, 40, 28, 28, 29]
+
+=== valor del pronóstico: promedio por plan desde tabla.csv / semillas.csv ===
+regresión punto: B 20845 A 86 sobr 245 falt 474
+regresión q0.9: B 3789 A 1 sobr 1041 falt 76
+GRU punto: n 30 B 15820 A 63 sobr 242 falt 411 | total B 632790 ± 100828  sobr 9665 ± 1920
+GRU q0.9: n 30 B 863 A 0 sobr 1666 falt 36 | total B 34537 ± 15162  sobr 66644 ± 6561
+GRU semilla 0 total B punto 794835 P90 77806
+necesarios por plan 5187.9 pasajeros origen por plan 277775.2283125456
+GRU 242/5188 = 4.66 %
+Δ punto→P90 GRU por plan: B 14956 sobr 1424
+r* GRU (media 30) 0.0952  r* regresión 0.0467
+r* por semilla: media 0.0979 desv 0.0213  semilla 0 0.0659
+GRU media: opción más barata por r: q0.5 [(np.float64(0.0114), np.str_('punto')), (np.float64(0.0371), np.str_('q0.75')), (np.float64(0.2121), np.str_('q0.9')), (np.float64(2.1928), np.str_('q0.95'))]
+r=1: más barata por semilla {'q0.9': 29, 'q0.95': 1} semilla0 q0.95
+P90 más barata desde r (por semilla): media 0.223 desv 0.064 n 30
+r=0.047: GRU < regresión en 30/30 ; costo medio GRU/regresión = 0.8695
+r=0.1: GRU < regresión en 30/30 ; costo medio GRU/regresión = 0.8422
+r=0.16: GRU < regresión en 22/30 ; costo medio GRU/regresión = 0.9299
+r=1.0: GRU < regresión en 30/30 ; costo medio GRU/regresión = 0.7272
+r=0.215: GRU < regresión en 28/30 ; costo medio GRU/regresión = 0.9381
+   r=0.15 razón 0.9207
+   r=0.16 razón 0.9299
+   r=0.17 razón 0.9365
+   r=0.18 razón 0.9402
+   r=0.19 razón 0.9417
+   r=0.20 razón 0.9412
+   r=0.21 razón 0.9392
+   r=0.22 razón 0.9365
+   r=0.23 razón 0.9323
+   r=0.24 razón 0.9271
+   r=0.25 razón 0.9213
+
+=== sensibilidad_red.json ===
+11001-15759 {'sin_festivo': 4591, 'sin_puente': -5285, 'sin_semana_santa': 0, 'sin_jueves_viernes_santo': 0, 'sin_fin_de_anio': -10490, 'sin_vacaciones': -12136}
+11001-76001 {'sin_festivo': 1479, 'sin_puente': -4458, 'sin_semana_santa': 0, 'sin_jueves_viernes_santo': 0, 'sin_fin_de_anio': -4124, 'sin_vacaciones': -15835}
+15759-11001 {'sin_festivo': 722, 'sin_puente': -1778, 'sin_semana_santa': 0, 'sin_jueves_viernes_santo': 0, 'sin_fin_de_anio': -5002, 'sin_vacaciones': -4750}
+52001-52356 {'sin_festivo': 734, 'sin_puente': -319, 'sin_semana_santa': 0, 'sin_jueves_viernes_santo': 0, 'sin_fin_de_anio': -2172, 'sin_vacaciones': -2240}
+52356-52001 {'sin_festivo': 775, 'sin_puente': -102, 'sin_semana_santa': 0, 'sin_jueves_viernes_santo': 0, 'sin_fin_de_anio': -276, 'sin_vacaciones': -1415}
+76001-11001 {'sin_festivo': -79, 'sin_puente': -1814, 'sin_semana_santa': 0, 'sin_jueves_viernes_santo': 0, 'sin_fin_de_anio': -3283, 'sin_vacaciones': -4515}
+sin_festivo activos {'11001-15759': 2, '11001-76001': 2, '15759-11001': 2, '52001-52356': 2, '52356-52001': 2, '76001-11001': 2} fuera {'11001-15759': 0, '11001-76001': 0, '15759-11001': 0, '52001-52356': 0, '52356-52001': 0, '76001-11001': 0}
+sin_puente activos {'11001-15759': 8, '11001-76001': 8, '15759-11001': 8, '52001-52356': 8, '52356-52001': 8, '76001-11001': 8} fuera {'11001-15759': 0, '11001-76001': 0, '15759-11001': 0, '52001-52356': 0, '52356-52001': 0, '76001-11001': 0}
+sin_semana_santa activos {'11001-15759': 0, '11001-76001': 0, '15759-11001': 0, '52001-52356': 0, '52356-52001': 0, '76001-11001': 0} fuera {'11001-15759': 0, '11001-76001': 0, '15759-11001': 0, '52001-52356': 0, '52356-52001': 0, '76001-11001': 0}
+sin_jueves_viernes_santo activos {'11001-15759': 0, '11001-76001': 0, '15759-11001': 0, '52001-52356': 0, '52356-52001': 0, '76001-11001': 0} fuera {'11001-15759': 0, '11001-76001': 0, '15759-11001': 0, '52001-52356': 0, '52356-52001': 0, '76001-11001': 0}
+sin_fin_de_anio activos {'11001-15759': 22, '11001-76001': 22, '15759-11001': 22, '52001-52356': 22, '52356-52001': 22, '76001-11001': 22} fuera {'11001-15759': 0, '11001-76001': 0, '15759-11001': 0, '52001-52356': 0, '52356-52001': 0, '76001-11001': 0}
+sin_vacaciones activos {'11001-15759': 28, '11001-76001': 28, '15759-11001': 28, '52001-52356': 28, '52356-52001': 28, '76001-11001': 21} fuera {'11001-15759': 22, '11001-76001': 22, '15759-11001': 22, '52001-52356': 22, '52356-52001': 22, '76001-11001': 5}
+reproduccion_base {'tolerancia_relativa': 1e-05, 'max_diferencia_relativa': 0.0}

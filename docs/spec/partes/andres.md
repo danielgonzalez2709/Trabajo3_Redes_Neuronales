@@ -84,7 +84,7 @@ nunca como variable de entrada. Ojo con el salto de nivel del tránsito en 11001
 - **A7 Regla 0.9** [DECIDIDO, Andrés, 29-nov]: «conocible 30 días antes» se lee como «conocible en el origen del pronóstico», igual
   que Camila (CA-5). Para h < 30 admite datos fijados con menos de 30 días de antelación; medido: solo 3 días de vacaciones de
   52001 en train (2022-01-03..05). **Se declara en el blog** (AN-9, sección 04, junto con la poca evidencia del fin de año en
-  prueba: del 26 al 31-dic-2023 lo pronostica un solo origen).
+  prueba: del 25 al 31-dic-2023 (h = 24 a 30) lo pronostica un solo origen; corregido el 1-dic, antes decía 26 al 31).
 
 Toda variable usada en el origen t se conoce en t (rezagos ≤ t; calendario sí, porque es conocible). `test_fuga_m1.py` lo prueba.
 
@@ -293,6 +293,19 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-8.md`. X1–X12 salen del
 - **Avisado a Camila y Daniel:** archivos que cambiaron y que la semilla exportada no es la media. DA-6 (fórmula real en `app/lib/dimensionar.ts`) ya está en `main`, así que los parámetros reales no rompen
   `/demanda`. Daniel hizo que `correr_demo` acepte subcarpetas `_demo` (`salida_temporal` como dict): F2 ya no aplica. Queda en sus archivos: el texto del notebook 00 (aún dice «diminuta, 3 épocas, 2 semillas, 15 s»).
 
+### 3.7 Figuras de las redes (AN-6) [DECIDIDO, Andrés, 1-dic]
+Prompt literal y aclaraciones: `alucinaciones/prompts/AN-6.md`. F1–F13 salen del prompt; G1–G3 los precisan y mandan donde difieren. `src/viz/figs_m1_redes.py` solo lee `results/` (y demanda y calendario
+procesados); no importa torch, no entrena ni recalcula métricas; cifras, mejor red y origen, leídos. Nunca lee `results/data/m1/redes/`. Pies listos para AN-9: `docs/aportes/figuras_m1_redes.md`.
+- **F1** `m1_redes_pronostico_vs_real.png` (mejor red, semilla 0, último origen, 6 rutas, banda P50–P90, P95, regresión, `fin_de_anio` sombreado) · **F1b** `m1_redes_prueba_completa.png` (días 1–7 de los 40
+  orígenes) · **F2** `m1_redes_error_horizonte.png` (los orígenes son todos viernes: h y día de la semana van juntos) · **F3** `m1_redes_arquitectura_{gru,mlp}.png` · **F4** `m1_redes_curvas_{gru,mlp}.png`
+  (*G1:* la pérdida de validación usa 378 ejemplos con orígenes diarios, no los 9 orígenes) · **F5** `m1_redes_busqueda.png` · **F6** `m1_redes_cajas_semillas.png` (pinball del P90 peor que la regresión en 30 de 30
+  semillas de la GRU y 24 de 30 de la MLP) · **F7** `m1_redes_mase_por_ruta.png` · **F11** `m1_redes_predichos_vs_observados.png` · **F13** `m1_redes_peores_pronosticos.png` (los tres son de Bogotá→Sogamoso).
+- **F12** `python -m src.m1_demanda.sensibilidad_red` → `results/data/m1/sensibilidad_red.json` (recarga la GRU de la semilla 0; el base reproduce `pred_test` con diferencia 0) y `m1_redes_sensibilidad_calendario.png`.
+  *G2:* las entradas de calendario se apagan solo en los 30 días futuros. Muestra lo que la red aprendió; no es causal. Añadido en la revisión: `dias_fuera_de_train` por escenario y ruta;
+  con «sin vacaciones», 22 de 28 días (5 de 21 en Cali→Bogotá) son combinaciones que no existen en train (la red extrapola) y el pie lo dice.
+- **F8** `tests/test_figs_m1_redes.py` y `tests/test_sensibilidad_red_m1.py`. **F9** las 13 PNG se miraron una por una. **F10** pies con cifras y su origen. *G3:* el núcleo no se toca en esta tarea.
+- **Generar:** `python -c "from src.viz import figs_m1_redes as f; f.generar()"`; `run.py figures` también las genera, pero reescribe las de otros.
+
 ## 4. Tareas
 | ID | Tarea | Fecha | Agente (modelo) | + Verificador | Aceptación | Estado |
 |---|---|---|---|---|---|---|
@@ -301,11 +314,11 @@ Prompt literal y respuestas: `alucinaciones/prompts/AN-8.md`. X1–X12 salen del
 | AN-3 | MLP y red secuencial (§3.3) | mié 25–jue 26 | implementador-experto (Opus) 🧠 | auditor-fugas (Opus) + verificador-matematico (Opus) | Entrenan sobre sintéticos; parámetros desde config | ✅ (29-nov) |
 | AN-4 | Búsqueda Optuna (§3.4) | dom 29 | implementador (Sonnet) + analista-experimentos (Sonnet) | revisor-spec (Sonnet) + auditor-fugas (Opus) | `hpo_ensayos.json` con presupuesto y tiempo | ✅ (30-nov) |
 | AN-5 | 30 semillas + pronósticos de test (§3.4b) 🧠 | lun 30 | implementador-experto (Opus) + analista-experimentos (Sonnet) | auditor-fugas (Opus) | 30 archivos por red; `pred_test_*.parquet` según §5.3 | ✅ |
-| AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ⬜ |
+| AN-6 | Figuras de redes de M1 | sáb 28 | implementador (Sonnet) | auditor-entregables (Haiku) | Figuras mínimas de M1 y comunes por red | ✅ (1-dic) |
 | AN-7 | Negocio 3: valor del pronóstico (§3.5) | sáb 28 | analista-experimentos (Sonnet) | verificador-matematico (Opus) | Tabla punto vs. P90 × red vs. referencia; curva de costo | ✅ |
 | AN-8 | Exportación a la app + demo + notebook 02 | sáb 28–dom 29 | implementador (Sonnet) | auditor-reproducibilidad (Haiku) | Demo < 2 min; JSON según contrato | ✅ |
-| AN-9 | Blog: redes de M1 y fundamentación de M1 (incluye las aclaraciones de A7) | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ⬜ |
-| AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ⬜ |
+| AN-9 | Blog: redes de M1 y fundamentación de M1 (incluye las aclaraciones de A7) | dom 29, 8 p. m. | redactor-tecnico (Sonnet) | verificador-matematico (Opus) | Ecuaciones LSTM/GRU, derivaciones, definiciones | ✅ (1-dic). Pendiente de Daniel: la línea `--8<-- "secciones/anexos/E-m1-redes.md"` en `blog/docs/index.md` |
+| AN-10 | Cacería consolidada | dom 29–lun 30 | cazador-alucinaciones (Opus) | — | ≥ 5 hallazgos, ≥ 3 categorías, ≥ 1 por módulo, plantilla de 6 puntos | ✅ (1-dic; 9 confirmados) |
 
 ## 5. Puntos calientes de alucinación
 - MASE con la escala equivocada (escala en test en vez de train, o ingenuo no estacional).

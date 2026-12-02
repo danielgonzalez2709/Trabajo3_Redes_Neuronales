@@ -1,0 +1,30 @@
+== 1. Orígenes por fecha, fin de año 2023 (pred_test_red_gru.parquet) ==
+            n_origenes                  origenes         h
+fecha                                                     
+2023-12-20           2  [2023-11-24, 2023-12-01]  [19, 26]
+2023-12-21           2  [2023-11-24, 2023-12-01]  [20, 27]
+2023-12-22           2  [2023-11-24, 2023-12-01]  [21, 28]
+2023-12-23           2  [2023-11-24, 2023-12-01]  [22, 29]
+2023-12-24           2  [2023-11-24, 2023-12-01]  [23, 30]
+2023-12-25           1              [2023-12-01]      [24]
+2023-12-26           1              [2023-12-01]      [25]
+2023-12-27           1              [2023-12-01]      [26]
+2023-12-28           1              [2023-12-01]      [27]
+2023-12-29           1              [2023-12-01]      [28]
+2023-12-30           1              [2023-12-01]      [29]
+2023-12-31           1              [2023-12-01]      [30]
+fechas con un solo origen: 2023-12-25 ... 2023-12-31 (7 fechas)
+
+== 2. Escala de las NLL (nats por día) ==
+k =    1e+00: NLL BN = 6.704635
+k =    1e+01: NLL BN = 5.509881
+k =    1e+03: NLL BN = 4.283985
+k =    1e+06: NLL BN = 4.267372
+k =    1e+09: NLL BN = 4.267370
+Poisson completa = 4.267370; Poisson sin log y! = -1409.743019
+
+== 3. CPU registrado ==
+hpo_ensayos.json evidencia: cpu = NO REGISTRADO | hilos = 1 | device = cpu
+summary.json evidencia: cpu = AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx/x86_64/AVX2
+summary.json claves con 'rmse' en TODAS de red_gru: ['rmse']
+fecha: 2026-12-01
