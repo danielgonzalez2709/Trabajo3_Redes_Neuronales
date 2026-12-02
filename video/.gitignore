@@ -10,6 +10,3 @@ out
 public/clips/*.mp4
 public/clips/*.m4a
 public/individual/*.mp4
-
-# Música de fondo: la genera video/scripts/musica.py (wav -> ffmpeg -> m4a); no se versiona.
-public/musica/
