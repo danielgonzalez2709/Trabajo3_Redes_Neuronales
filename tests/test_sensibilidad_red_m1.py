@@ -520,6 +520,10 @@ def _iguales(a, b, ruta="$"):
         assert len(a) == len(b), ruta
         for i, (x, y) in enumerate(zip(a, b, strict=True)):
             _iguales(x, y, f"{ruta}[{i}]")
+    elif ruta.endswith(".max_diferencia_relativa"):
+        # Mide el ruido de punto flotante de la reproducción (0 en una CPU, 2,5e-7 en otra del CI): basta con que las dos
+        # corridas queden dentro de la tolerancia que se declara en el mismo JSON.
+        assert max(a, b) <= 1e-5, ruta
     elif isinstance(a, float) or isinstance(b, float):
         assert a == pytest.approx(b, rel=1e-5, abs=1e-9), ruta
     else:
