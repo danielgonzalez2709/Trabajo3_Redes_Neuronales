@@ -1,7 +1,9 @@
 """Música de fondo del promocional, generada aquí (sin muestras ni obras de terceros, así que no hay licencia que verificar).
 
 Progresión C–G–Am–F a 96 BPM: colchón de acordes, arpegio suave y un pulso leve. Se escribe un WAV estéreo de 44,1 kHz;
-`ffmpeg` lo pasa a `public/musica/fondo.m4a`.
+`ffmpeg` lo pasa a `public/musica/fondo.m4a` (no se versiona):
+
+    ffmpeg -i fondo.wav -c:a aac -b:a 160k video/public/musica/fondo.m4a
 
     .venv/Scripts/python video/scripts/musica.py video/public/musica/fondo.wav
 """
