@@ -10,4 +10,4 @@ export const URL_REPOSITORIO = "https://github.com/danielgonzalez2709/Trabajo3_R
 export const URL_VIDEO_PROMOCIONAL: string | null = "https://youtu.be/xuaj4F9O7h0";
 
 /** Videos de contribución individual (uno por integrante). null = pendiente. */
-export const URL_VIDEOS_INDIVIDUALES: string | null = null;
+export const URL_VIDEOS_INDIVIDUALES: string | null = "https://youtu.be/I63OY92_mGI";
