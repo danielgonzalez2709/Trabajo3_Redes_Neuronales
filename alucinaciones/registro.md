@@ -5,16 +5,21 @@ Meta: ≥ 5 hallazgos genuinos, ≥ 3 categorías (Matemáticas, Código, Datos 
 evidencia no cuenta.
 
 ## Cobertura
+**Hallazgos confirmados: 9** (selección de AN-10, 1-dic-2026; criterio y tabla en `blog/secciones/12-caceria.md`). Por módulo: M1 4 (H-02, H-05, H-06, H-08), M2 2 (H-03, H-04), M3 2 (H-01, H-07),
+común 1 (H-09). Por categoría: Matemáticas 1 (H-01), Código 3 (H-02, H-05, H-09), Datos del mundo real 2 (H-03, H-07), Bibliografía 1 (H-08),
+Conceptos 2 (H-04, H-06). Por persona: Juan José (H-01, H-07), Andrés (H-02, H-06), José (H-03, H-04), Camila (H-05, H-08), Daniel (H-09).
+Los demás candidatos siguen sin número en las tablas siguientes. En la tabla, **H-0N (confirmado)** marca los confirmados.
+
 | Módulo / categoría | Matemáticas | Código | Datos del mundo real | Bibliografía | Conceptos |
 |---|---|---|---|---|---|
-| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · 1 candidato sin número (AN-2, implementador-experto: gradiente en k = 1e4) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) · 1 menor sin número (AN-7: «run.py figures no llama a las figuras») · 3 menores sin número (AN-6: otra vez `run.py figures`; diagrama de la red; nota de la búsqueda) | 1 menor sin número (AN-6: P95 «por encima de lo observado») | 2 candidatos menores sin número (JJ-9: título inexistente de `mineducacion2021`, redactor-tecnico de CA-10c; año 2024 de `dane2024`, investigador-fuentes de DA-2a) | 1 candidato sin número (CA-6a, investigador-fuentes) · 2 sin número (AN-7, orquestador: «la red mejora la frontera»; B como gente que se queda fuera) |
-| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | 1 candidato sin número (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | 0 (JJ-9 R2: `afridi2024`, `afridi2025` y `tomczak2014` correctos; parte C: las 7 de JO-11 correctas) | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») · 1 candidato menor sin número (JO-8, orquestador en JO-7: mejor modelo elegido con prueba) |
-| M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · 1 candidato sin número (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | 2 candidatos sin número (JJ-1b) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | 0 (JJ-9 R2: Bergsma, Hu y Rendle dados por IA en JJ-2/JJ-4/JJ-5 resultaron correctos; el candidato del 0,147 de JJ-9 es de Matemáticas) | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
-| Común | | H-01 (candidato) | | 0 (JJ-9 R2: 41 entradas contrastadas; `evidencias/JJ-9/r2_cazador.md`) | |
+| M1 | 3 menores sin número (AN-1/AN-2, docstrings) · 1 menor sin número (AN-3, k₀) · 1 candidato sin número (CA-10, H-CA10-1: fuerza anual ~0,4; origen CA-4) | 1 candidato menor sin número (CA-3d, implementador-experto) · 1 candidato menor sin número (AN-1, implementador-experto) · **H-02 (confirmado)** (AN-2, implementador-experto: gradiente en k = 1e4) · **H-05 (confirmado)** (CA-10e, analista y orquestadora: «nada de prueba decide» con H-M1-8 decidida por prueba) · 1 sin número (AN-3: «bit a bit en CPU») · 2 menores sin número (AN-3: vacaciones en train; prueba que «falla») · 3 menores sin número (AN-4: podado; alcance de una prueba; cifras del analista) · 3 menores sin número (AN-5: frases del analista) · 1 menor sin número (AN-7: «run.py figures no llama a las figuras») · 3 menores sin número (AN-6: otra vez `run.py figures`; diagrama de la red; nota de la búsqueda) | 1 menor sin número (AN-6: P95 «por encima de lo observado») | **H-08 (confirmado)** (JJ-9: título inexistente de `mineducacion2021`, redactor-tecnico de CA-10c) · 1 candidato menor sin número (JJ-9: año 2024 de `dane2024`, investigador-fuentes de DA-2a) | 1 candidato sin número (CA-6a, investigador-fuentes) · **H-06 (confirmado)** (AN-7, orquestador: «la red mejora la frontera») · 1 candidato sin número (AN-7, orquestador: B como gente que se queda fuera) |
+| M2 | 1 candidato menor sin número (JO-2a, analista) | 1 candidato menor sin número (JO-1, orquestador) · 1 candidato menor sin número (JO-4, revisor-calidad) | **H-03 (confirmado)** (JO-3a, implementador-experto) · 1 candidato menor sin número (JO-3c, orquestador) · 1 candidato sin número (JO-2b, pre-anotación IA) | 0 (JJ-9 R2: `afridi2024`, `afridi2025` y `tomczak2014` correctos; parte C: las 7 de JO-11 correctas) | 1 candidato menor sin número (JO-3b, orquestador; sin prompt literal) · 1 candidato menor sin número (JO-2c, redactor) · 2 candidatos menores sin número (JO-5, orquestador: rango de lr común; «limitada por capacidad») · **H-04 (confirmado)** (JO-8, orquestador en JO-7: mejor modelo elegido con prueba) |
+| M3 | 1 candidato sin número (JJ-2, redactor) · 1 candidato sin número (JJ-3, implementador-experto + orquestador) · **H-01 (confirmado)** (JJ-4, orquestador + implementador: MF colapsada) · 1 candidato menor sin número (JJ-4, redactor) · 1 candidato menor sin número (JJ-5, orquestador + implementador-experto: personalización) | 1 candidato menor sin número (JJ-2, analista) · 1 candidato menor sin número (JJ-4, guarda 1e-8) · 1 candidato menor sin número (JJ-5, fracción en [0, 1]) · 2 candidatos menores sin número (JJ-7, implementador: `__main__` sin opciones; revisor-spec: salto mal atribuido) | **H-07 (confirmado)** (JJ-1b: licencias) · 1 candidato sin número (JJ-1b: vocabulario de Preferences y Type) · 1 candidato menor sin número (JJ-3, orquestador + redactor) | 0 (JJ-9 R2: Bergsma, Hu y Rendle dados por IA en JJ-2/JJ-4/JJ-5 resultaron correctos; el candidato del 0,147 de JJ-9 es de Matemáticas) | 1 candidato condicionado a fuente primaria (JJ-2, redactor) · 1 candidato menor sin número (JJ-5, orquestador: destinos fríos) |
+| Común | | **H-09 (confirmado)** (marca `\bibliografia`) | | 0 (JJ-9 R2: 41 entradas contrastadas; `evidencias/JJ-9/r2_cazador.md`) | |
 
 ## Hallazgos
 
-### H-01 — La marca `\bibliografia` del blog se guardó con un carácter de control
+### H-09 — La marca `\bibliografia` del blog se guardó con un carácter de control
 - **Módulo / categoría / quién lo encontró:** Común (blog) / **Código** / Daniel (lo detectó el subagente `redactor-tecnico`
   de DA-9a al citar la primera referencia; lo confirmó Daniel con los bytes del commit).
 - **1. Prompt literal:** `alucinaciones/prompts/DA-1b.md` (subagente `implementador`, Sonnet, 24-nov-2026), que pedía portar
@@ -23,7 +28,7 @@ evidencia no cuenta.
   `\n\x08ibliografia` (backspace, 0x08) donde debía ir `\bibliografia`, y el agente reportó «`mkdocs build --strict` termina con
   código 0 … No hay WARNING ni ERROR».
 - **3. Cómo se sospechó:** en DA-9a, al agregar la primera cita (`[@supertransporte2026]`), el build estricto falló con
-  «citas sin marca de bibliografía»; el agente encontró el byte 0x08 al inspeccionar la marca.
+  «hay citas pero falta la marca \bibliografia para la lista de referencias» (mensaje literal del hook, `blog/hooks/reporte.py`); el agente encontró el byte 0x08 al inspeccionar la marca.
 - **4. Evidencia:** `alucinaciones/evidencias/H-01_backspace/verificar.py` y `salida.txt`: en `ba19487` la marca es
   `b'\n\x08ibliografia'` (contiene 0x08: True); en el árbol corregido es `b'\\bibliografia'` (0x08: False). El build pasaba
   porque el hook solo exige la marca cuando hay citas, y en DA-1b el blog no tenía ninguna.
@@ -33,10 +38,12 @@ evidencia no cuenta.
 - **6. Lección aprendida:** «el build pasa» no prueba que una marca funcione si el caso que la ejercita no existe todavía.
   Una prueba con una cita de prueba (o que busque caracteres de control) lo habría atrapado en DA-1. Al escribir archivos con
   barras invertidas desde código (`"\b"` en Python es backspace), usar cadenas crudas o verificar los bytes.
-- **Estado:** candidato (falta revisión de Andrés como consolidador). Nota: es un error de escritura de código de la IA, no
-  una afirmación falsa; Andrés decide si cuenta en la categoría Código.
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). Nota previa del registro: (falta revisión de Andrés como consolidador). Nota: es un error de escritura de código de la IA, no una afirmación falsa; Andrés decide si cuenta en la categoría Código. <!-- revisar: Andrés -->
+- **7. Explicación:** En Python, `"\b"` dentro de una cadena no es la letra b: es el carácter «retroceso» (0x08). El agente que portó el blog escribió la marca `\bibliografia` desde código sin cadena cruda, y en el archivo quedó `\x08ibliografia`. Además informó que la compilación terminaba «sin WARNING ni ERROR».
+- **8. Justificación de la decisión:** Los bytes del commit `ba19487` lo muestran (`b'\n\x08ibliografia'`). La compilación pasaba porque el hook solo exige la marca cuando hay citas, y en ese momento el blog no tenía ninguna: «el build pasa» no probaba nada. El impacto es medio: con la primera cita, todas las referencias APA del reporte habrían dejado de imprimirse. El registro anota con honestidad que no es una afirmación falsa sino un error de escritura de código; encaja en la categoría Código del enunciado («errores de implementación»), y además el informe del agente sí afirmó algo que no había probado. <!-- Decidido por Andrés (1-dic): se retira la cifra «20 % de la nota» de la frase; el 20 % del Spec (l. 875 y 58) es el peso del reporte técnico completo, no de sus referencias. -->
+- **9. Decisión del consolidador:** **CONFIRMADO.** Se corrigió la marca y se agregaron dos pruebas que fallan con la versión de `ba19487` y pasan con la corregida. Lección: un control que nunca se ejecuta no prueba nada; hay que probar con un caso que lo ejercite (una cita de prueba).
 
-### H-?? (JJ-1b) — «Las tres licencias del conjunto de Kaggle piden citar la fuente»
+### H-07 — «Las tres licencias del conjunto de Kaggle piden citar la fuente»
 - **Módulo / categoría / quién lo encontró:** M3 / **Datos del mundo real** (licencia del conjunto) / lo detectó el
   `revisor-spec` (Sonnet) en la revisión 1 de JJ-1b (bloqueante B-1); lo verificó de forma independiente el
   `cazador-alucinaciones` (Opus) en R3. Dirige: Juan José.
@@ -75,7 +82,10 @@ evidencia no cuenta.
   piden citar». Un `grep` de cite/attribution en la sección «License» y en el código legal de CC0 lo habría atrapado en la
   fase A. Y lo que una IA escribe en un archivo de configuración se propaga a todas las salidas: mejor que el código solo
   emita citas leídas de la fuente.
-- **Estado:** candidato (lo numera y lo decide Andrés).
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). Nota previa del registro: (lo numera y lo decide Andrés). <!-- revisar: Andrés -->
+- **7. Explicación:** El conjunto de M3 declara tres cosas distintas sobre su uso: MIT, CC0 y una sección «Usage». La IA resumió que las tres «piden citar la fuente». Suena razonable, pero es falso: CC0 renuncia a todos los derechos, sin condición de cita, y MIT solo exige conservar un aviso en las copias del software.
+- **8. Justificación de la decisión:** Se contrastó con la **fuente primaria**, cláusula por cláusula. El texto legal de CC0 tiene 0 apariciones de cite, citation, attribution o credit. La única condición de MIT es conservar el aviso de copyright. En la respuesta de Kaggle, solo la sección «Usage» contiene «cite». Es una afirmación **normativa** falsa que se habría propagado sola: el código la copiaba a `ficha.json` y a `data/fuentes.md`. El impacto es medio porque no cambia ningún resultado, pero sí lo que el proyecto dice públicamente sobre derechos de uso, que es materia de la sección de ética.
+- **9. Decisión del consolidador:** **CONFIRMADO.** Se eliminó la frase y el código ahora solo emite citas leídas de la fuente. Una prueba exige que no aparezcan «piden citar» ni «permiten». Salvedad que conviene escribir: los archivos de las fases A y B no estaban versionados, así que el texto original consta en la nota de corrección, en el informe literal del revisor y en `licencia_citar/README.md`. La evidencia de que la afirmación es falsa sí es completa.
 
 ### H-?? (JJ-1b) — «Las opciones de Preferences y los valores de Type no comparten vocabulario»
 - **Módulo / categoría / quién lo encontró:** M3 / **Datos del mundo real** (característica del conjunto; el texto estaba
@@ -297,7 +307,7 @@ evidencia no cuenta.
   medido; la paridad ONNX↔PyTorch no se ve afectada (usa la misma entrada), solo la distribución de entrenamiento frente a la de
   la app.
 
-### H-?? (JO-3a) — «la partición elimina las ráfagas casi iguales entre splits»
+### H-03 — «la partición elimina las ráfagas casi iguales entre splits»
 - **Módulo / categoría / quién lo encontró:** M2 / **Datos del mundo real** / lo detectó el `auditor-fugas` (Opus) en la
   auditoría de JO-3 (28-nov). Dirige: José.
 - **1. Prompt literal:** `alucinaciones/prompts/JO-3-implementador-experto.md` a `-3.md` (sesión principal, Opus 5.5 →
@@ -308,14 +318,17 @@ evidencia no cuenta.
 - **3. Cómo se sospechó:** el auditor leyó las marcas de tiempo de cámara que conservan los nombres originales en
   `data/processed/m2/origen.csv` y buscó fotos tomadas segundos aparte en splits distintos.
 - **4. Evidencia:** `alucinaciones/evidencias/JO-3/auditor-fugas/` (`auditoria.json`, `pares_rafaga_10s.csv`, `auditoria_m2.py`,
-  `rafaga_*.jpg`): sobre la partición previa a D9, de 404 fotos `IMG_…`, 9 pares a ≤ 3 s y 129 a ≤ 10 s quedaban en splits
+  `rafaga_*.jpg`): sobre la partición previa a D9, de 404 fotos `IMG_…`, 9 pares a menos de 3 s y 129 a ≤ 10 s quedaban en splits
   distintos (37 train–prueba), con coseno 0,85–0,949 y d_H ≥ 4; p. ej. m2_02926 / m2_02927, mismo conductor y pose a ~2 s.
   Prueba `tests/test_fuga_m2_auditoria.py` (era xfail strict y fallaba con `assert 9 == 0`).
 - **5. Corrección:** D9 [DECIDIDO, José, 28-nov]: arista por marca de tiempo ≤ 10 s en los tres formatos de nombre (598 fotos);
   0 ráfagas ≤ 10 s cruzan splits. Textos reescritos con lo que sí y lo que no se separa, y bloque `fuga_residual` con cifras.
 - **6. Lección aprendida:** una frase de «lo que la partición garantiza» es una afirmación empírica: hay que medirla con un
   método independiente del criterio usado (aquí, el tiempo), no deducirla del criterio.
-- **Estado:** candidato. Falta confirmar en qué vuelta del implementador entró la frase (los archivos no estaban en git).
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). Nota previa del registro: . Falta confirmar en qué vuelta del implementador entró la frase (los archivos no estaban en git). <!-- revisar: Andrés -->
+- **7. Explicación:** En M2 muchas fotos son ráfagas: el mismo conductor, en la misma pose, con segundos de diferencia. Si una queda en train y su casi gemela en prueba, la red «se acuerda» de la foto y la exactitud de prueba sale inflada: es **fuga de información**. La partición agrupaba casi duplicados por similitud de imagen (pHash y coseno de ResNet-18). La IA escribió en la configuración y en el resumen que eso «elimina» las ráfagas, pero nunca lo midió.
+- **8. Justificación de la decisión:** El auditor usó un criterio **independiente** del que se quería validar: las marcas de tiempo de la cámara en los nombres de archivo. Encontró 9 pares a menos de 3 s y 129 a ≤ 10 s en splits distintos, 37 de ellos entre train y prueba. Tenían coseno 0,85–0,949, justo por debajo del umbral, así que el criterio de imagen no podía verlos. La prueba de fuga fallaba con `assert 9 == 0`. Es de alto impacto porque afecta la validez de **todas** las métricas de prueba de M2 y el enunciado pide partición por grupos de casi duplicados. Va en «Datos del mundo real» porque la afirmación falsa es sobre una característica del conjunto (cómo se tomaron las fotos). <!-- Decidido por Andrés (1-dic): el límite de «9 pares» es estricto (< 3 s). `pares_rafaga_10s.csv` confirma 129 pares que cruzan y 37 entre train y prueba, y trae 10 pares con ≤ 3,0 s (uno de 3,00 s exactos). -->
+- **9. Decisión del consolidador:** **CONFIRMADO.** D9 [DECIDIDO, José, 28-nov] agregó una arista por marca de tiempo ≤ 10 s: ahora 0 ráfagas cruzan los splits. El texto se reescribió con lo que sí y lo que no se separa, y la fuga que queda por conductor se declara con cifras (`fuga_residual`). Hay una salvedad honesta que conviene escribir: el registro dice que no se sabe en qué vuelta del implementador entró la frase, porque esos archivos no estaban versionados. No cambia el hallazgo: la frase estaba en archivos que el código copiaba a `resumen.json`, y la prueba que la desmiente es reproducible.
 
 ### H-?? (JO-3b) — «2 / 0,95 son los umbrales más estrictos que no superan la guarda del 15 %»
 - **Módulo / categoría / quién lo encontró:** M2 / **Conceptos**, menor / lo detectó el `implementador-experto` (Opus) en la
@@ -425,7 +438,7 @@ evidencia no cuenta.
 - **Corrección:** la sesión lo reconoció ante la pregunta de José; D10 lo registra como hipótesis y no como hecho.
 - **Estado:** candidato; lo decide el comité de la cacería.
 
-### H-?? (JJ-4) — La «mejor» factorización de la búsqueda era la solución trivial X = Y = 0
+### H-01 — La «mejor» factorización de la búsqueda era la solución trivial X = Y = 0
 - **Módulo / categoría / quién lo encontró:** M3 / **Matemáticas** (con efecto en Código) / lo detectó el
   `verificador-matematico` (Opus) en R1 de JJ-4; lo confirmó la sesión principal con numpy. Dirige: Juan José.
 - **1. Prompt literal:** `alucinaciones/prompts/JJ-4-implementador.md`, C5 (sesión principal, Opus 5.5 → implementador, Sonnet):
@@ -443,7 +456,10 @@ evidencia no cuenta.
 - **6. Lección aprendida:** con datos casi aleatorios una búsqueda puede premiar una solución degenerada que empata con el azar;
   hay que mirar la norma de los factores (o la pérdida frente a L(0, 0)) del mejor ensayo y acotar la regularización con la
   escala de los datos antes de declarar el espacio.
-- **Estado:** candidato. Origen en el prompt del orquestador (Opus); el implementador y el redactor (Sonnet) no lo detectaron.
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). Nota previa del registro: . Origen en el prompt del orquestador (Opus); el implementador y el redactor (Sonnet) no lo detectaron. <!-- revisar: Andrés -->
+- **7. Explicación:** La factorización de matrices (MF) aprende un vector X para cada usuario y un vector Y para cada destino. Su pérdida tiene dos partes: el error de ajuste y una penalización λ(‖X‖² + ‖Y‖²) que castiga los vectores grandes. Si λ es demasiado grande, lo más barato es no aprender nada: X = Y = 0. El prompt del orquestador propuso un rango de λ hasta 100 sin compararlo con la escala de los datos. La búsqueda eligió justo un modelo colapsado (máx |X| = 6,45e-23) y el redactor lo presentó como una MF normal. El empate de los ensayos 3, 14 y 18, que el redactor dijo que «no se explica», era la firma del colapso: los tres modelos eran el mismo modelo vacío.
+- **8. Justificación de la decisión:** La evidencia es una derivación, no una opinión: L(X, Y) − L(0, 0) ≥ (λ − (1 + α)σ_max)(‖X‖² + ‖Y‖²). Si λ > (1 + α)σ_max, cualquier X o Y distinto de cero empeora la pérdida, así que el único mínimo es el trivial. Con σ_max(P_train) = 2,871 se puede comprobar cuáles ensayos cumplían la condición: 8 de 20, entre ellos los 5 mejores. Además el verificador recalculó la pérdida guardada y dio exactamente (1 + α)·1 066, la pérdida en X = Y = 0. Es el hallazgo de mayor impacto: la **comparación justa** entre la red y la referencia clásica se habría hecho contra una referencia que no funcionaba, y la red habría «ganado» sin mérito.
+- **9. Decisión del consolidador:** **CONFIRMADO.** La corrección ataca la causa y no el síntoma. El tope λ ≤ 5,0 se calcula solo con train (sin fuga) y queda por debajo de (1 + α_min)σ_max = 5,742. Se agregó una guarda de degeneración y se repitieron la búsqueda y las 30 corridas (0 degenerados). Se registra que el error nació en el **prompt del orquestador (Opus)** y que el implementador y el redactor (Sonnet) no lo vieron. Es un ejemplo de manual de que un modelo puede empatar con el azar por una razón matemática que nadie revisa si solo se mira la métrica.
 
 ### H-?? (JJ-4) — «La tolerancia 1e-8 detecta el colapso» y «la cota es suficiente, no necesaria»
 - **Módulo / categoría / quién lo encontró:** M3 / **Código** (menor; con un matiz de Matemáticas) / `verificador-matematico`
@@ -844,7 +860,7 @@ evidencia no cuenta.
   `evaluacion.py` vigente; Andrés la corrió y falló con `TypeError` porque AN-1c agregó `particion`.)
 - **Estado:** candidato, **pendiente de confirmación definitiva de Andrés** (puede cambiarlo o agregar otro).
 
-### H-?? (AN-2) — Gradiente erróneo de la binomial negativa en k = 1e4 por `clamp`
+### H-02 — Gradiente erróneo de la binomial negativa en k = 1e4 por `clamp`
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** [decidido por Andrés, 29-nov] / lo detectó el `verificador-matematico`
   (Opus) en AN-2. Dirige: Andrés.
 - **1. Prompt literal:** `alucinaciones/prompts/AN-2a.md` (`implementador-experto`, Opus, 29-nov-2026): pedía la NLL «en espacio log, estable»;
@@ -860,7 +876,10 @@ evidencia no cuenta.
   vecinos (6 en rojo antes, 0 después); `verificar_umbral.py` con el código corregido da «-> correcto».
 - **6. Lección aprendida:** si una fórmula cambia de rama, el gradiente se prueba en la frontera exacta; que el valor sea correcto y el
   gradiente sea finito no prueba que el gradiente sea correcto.
-- **Estado:** candidato, pendiente de confirmación definitiva de Andrés.
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). Nota previa del registro: , pendiente de confirmación definitiva de Andrés. <!-- revisar: Andrés -->
+- **7. Explicación:** Para que la pérdida de la binomial negativa no se vuelva inestable cuando la dispersión k es muy grande, el código cambia de fórmula (aproximación de Stirling) a partir de k = 1e4. La IA hizo ese cambio con `k.clamp(min=U)`. El valor de la pérdida quedaba bien, pero en PyTorch la derivada de `clamp` justo en k = U es 0, así que el **gradiente** que usa backpropagation quedaba mal. En algunos casos salía incluso con el **signo contrario**. El implementador reportó 405 pruebas en verde y 27 mutaciones plantadas: ninguna probaba el gradiente en la frontera. <!-- Decidido por Andrés (1-dic): 405 pruebas y 27 mutaciones se atribuyen al informe del implementador; no constan en la evidencia. -->
+- **8. Justificación de la decisión:** Se comparó ∂NLL/∂k con un cálculo de alta precisión (mpmath) y con diferencias finitas. Con y = μ = 2 500, el gradiente de la IA era −2,6856e-02 y el exacto −1,0000e-05. Con (60, 50) y (8 000, 5 000) el signo salía invertido. Un gradiente con el signo invertido empuja al optimizador en la dirección equivocada: es un error de entrenamiento, no de presentación. Por eso su impacto es alto aunque ocurra solo en una región. La categoría es Código y no Matemáticas porque la fórmula era correcta; lo que fallaba era su implementación con autograd. <!-- Decidido por Andrés (1-dic): el gradiente usa la forma del registro (−2,6856e-02 / −1,0000e-05; evidencia −2.685645e-02 y −1.000030e-05, `verificar_umbral.txt`). -->
+- **9. Decisión del consolidador:** **CONFIRMADO.** Se cambió a `torch.where` con la misma condición para la entrada y para el resultado, y se agregaron 30 casos de prueba en el umbral y sus vecinos: 6 fallaban antes de corregir y 0 después. Lección para el blog: cuando una fórmula tiene ramas, el gradiente se prueba en la frontera exacta. Que el valor sea correcto y el gradiente sea finito no prueba que el gradiente sea correcto. <!-- Decidido por Andrés (1-dic): «6 antes, 0 después (30 casos)» se atribuye al informe del implementador; no consta en la evidencia de AN-2. -->
 
 ### H-?? (AN-2, menores) — Afirmaciones falsas en docstrings
 - **Módulo / categoría / quién lo encontró:** M1 / **Matemáticas** (menores) / `verificador-matematico` (Opus). Dirige: Andrés.
@@ -948,7 +967,7 @@ evidencia no cuenta.
   equivalencia con forma cerrada («corresponde a … bajo dos normales»), se recalcula antes de escribirla como hecho.
 - **Estado:** candidato. Lo numera y decide Andrés.
 
-### H-?? (JJ-9) — Título inexistente en `mineducacion2021`: «Calendarios académicos de las entidades territoriales certificadas, años lectivos 2021 a 2024»
+### H-08 — Título inexistente en `mineducacion2021`: «Calendarios académicos de las entidades territoriales certificadas, años lectivos 2021 a 2024»
 - **Módulo / categoría / quién lo encontró:** M1 / **Bibliografía** (menor: título de la referencia que no existe en la fuente,
   y sin año aunque la página lo declara) / lo detectó el `investigador-fuentes` (Sonnet) en JJ-9 parte B (§1.12 y §5.3); lo
   confirmó el `cazador-alucinaciones` (Opus) en R2. Dirige: Camila (dueña de la sección 03); registro desde JJ-9.
@@ -966,7 +985,10 @@ evidencia no cuenta.
   propuesto (parte B) separar las páginas de 2022–2024 en entradas propias.
 - **6. Lección aprendida:** una etiqueta descriptiva no es un título: si la fuente no da uno, APA usa una descripción entre
   corchetes; y «solo con los datos de X» obliga a que cada campo se pueda señalar en X.
-- **Estado:** candidato menor. Lo numera y decide Andrés.
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). Nota previa del registro: . Lo numera y decide Andrés. <!-- revisar: Andrés -->
+- **7. Explicación:** El redactor tenía que crear la referencia «solo con los datos de `data/fuentes.md`», que daba únicamente las URL. Inventó un título de apariencia oficial («Calendarios académicos de las entidades territoriales certificadas, años lectivos 2021 a 2024») que no aparece en ninguna de las páginas, y no puso el año.
+- **8. Justificación de la decisión:** Se abrieron las cuatro URL. Sus títulos reales son «Calendario Académico 2021», «2022», «2023» y «Calendario Escolar», todas con «Actualizado: 08 de marzo de 2024», y la cadena inventada aparece 0 veces en el HTML. El impacto es bajo-medio: la fuente existe y la URL es correcta, pero el enunciado penaliza las referencias con datos equivocados, y es el **único hallazgo de Bibliografía con evidencia completa**. Los de Bergsma, Hu y Rendle resultaron correctos al verificarlos, y eso también se reporta. Sin este hallazgo la categoría quedaría vacía, aunque ya se cumplan las 3 categorías mínimas.
+- **9. Decisión del consolidador:** **CONFIRMADO como hallazgo menor.** Se corrigió a `title = {Calendario académico 2021}`, `year = {2024}`. Lección: una etiqueta descriptiva no es un título; si la fuente no da uno, APA usa una descripción entre corchetes. Una instrucción «solo con los datos de X» obliga a que cada campo se pueda señalar en X.
 
 ### H-?? (JJ-9) — Año 2024 en la cita APA del DIVIPOLA (`dane2024`): el conjunto se publicó el 24-ene-2025
 - **Módulo / categoría / quién lo encontró:** M1 / **Bibliografía** (menor y discutible: año de la referencia) / lo detectó el
@@ -1042,7 +1064,7 @@ evidencia no cuenta.
   vez de dejarla genérica.
 - **Estado:** candidato.
 
-### H-?? (CA-10e) — «Nada de prueba decide el veredicto» mientras el MASE de prueba decidía H-M1-8 (veredictos de M1)
+### H-05 — «Nada de prueba decide el veredicto» mientras el MASE de prueba decidía H-M1-8 (veredictos de M1)
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** (Conceptos; moderada) / cazador-alucinaciones (Opus), verificación de
   CA-10e, 1-dic-2026. Dirige: Camila.
 - **1. Prompt literal:** `alucinaciones/prompts/CA-10e.md` (analista-experimentos, Sonnet). **El origen es una contradicción del
@@ -1059,7 +1081,10 @@ evidencia no cuenta.
   prueba contrafactual: cambiar el MASE de prueba de 5,0 a 0,1 no mueve el veredicto.
 - **6. Lección aprendida:** un prompt con dos instrucciones incompatibles produce código que cumple una y un texto que proclama la
   otra. Una regla del tipo «X no decide» se prueba con un contrafactual sobre X, no leyendo el docstring.
-- **Estado:** candidato.
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). <!-- revisar: Andrés -->
+- **7. Explicación:** Los veredictos de las hipótesis de M1 deben salir de la evidencia del análisis, no de la prueba. El docstring del código y el blog 03 decían «nada de prueba decide», pero la función `combinar()` sí leía el MASE de prueba para H-M1-8. El texto y el código decían cosas opuestas. El origen fue una contradicción en el prompt de la orquestadora: una línea ponía el MASE de prueba como evidencia y otra decía que la prueba no entraba.
+- **8. Justificación de la decisión:** Se demostró con un **contrafactual**: con los datos reales H-M1-8 sale confirmada, y al cambiar en memoria solo el MASE de prueba de una ruta (a 9,9) pasa a «no concluyente». Si cambiar la prueba cambia el veredicto, la prueba decide, diga lo que diga el docstring. Es Código porque el defecto está en lo que la función hace; el impacto es medio-alto porque toca la plantilla común del análisis descriptivo y la regla de no usar la prueba.
+- **9. Decisión del consolidador:** **CONFIRMADO.** Camila (1-dic) sacó el MASE de prueba de la regla y lo dejó como `contexto_prueba` rotulado. H-M1-8 sigue confirmada, ahora por la evidencia correcta, y una prueba contrafactual (cambiar el MASE de prueba de 5,0 a 0,1 no mueve el veredicto) evita que vuelva a pasar. Lección: una regla del tipo «X no decide» se prueba cambiando X, no leyendo la documentación.
 
 ### H-?? (CA-10e) — H-M1-5 juzgada por el signo aislado de `fin_de_anio`, anidada en las vacaciones escolares (veredictos de M1)
 - **Módulo / categoría / quién lo encontró:** M1 / **Conceptos** (Matemáticas; moderada) / cazador-alucinaciones (Opus),
@@ -1099,7 +1124,7 @@ evidencia no cuenta.
   exactamente cuál es.
 - **Estado:** candidato.
 
-### H-?? (JO-8) — JO-7 D1: «mejor modelo = el de mayor media de F1 macro de PRUEBA» (la selección debe hacerse con validación)
+### H-04 — JO-7 D1: «mejor modelo = el de mayor media de F1 macro de PRUEBA» (la selección debe hacerse con validación)
 - **Módulo / categoría / quién lo encontró:** M2 / **Conceptos** (fuga de información en la selección de modelo), menor /
   `auditor-fugas` (Opus), en JO-8. Dirige: José.
 - **1. Prompt literal:** `alucinaciones/prompts/JO-7.md`, mensaje 4 («dale», aprueba D1–D6 «propuestos por la sesión
@@ -1116,7 +1141,10 @@ evidencia no cuenta.
 - **6. Lección aprendida:** «mejor modelo» es una decisión de selección y va con validación aunque las 30 semillas de prueba se
   reporten; el revisor-spec y el verificador de JO-7 no lo detectaron porque D1 venía [DECIDIDO]: auditar la fuga también de
   las decisiones aprobadas.
-- **Estado:** candidato.
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). <!-- revisar: Andrés -->
+- **7. Explicación:** El conjunto de prueba sirve para **medir** al final, una sola vez. Si se usa para **elegir** (el modelo, un umbral, una época), deja de ser una medición independiente y el resultado sale optimista. La sesión principal propuso escoger el «mejor modelo» de M2 por la media de F1 macro de prueba de las 30 semillas, y ese modelo alimentaba después el umbral de alertas de JO-8.
+- **8. Justificación de la decisión:** Es una confusión conceptual entre evaluar y seleccionar, que es justo lo que el enunciado llama fuga de información. Su impacto **real fue nulo**, y hay que decirlo así: por validación gana el mismo modelo (ajuste fino 0,8155, logística 0,5295, CNN propia 0,4410). La prueba contrafactual lo demuestra. Aun así se confirma, porque el error es genuino y tiene evidencia, y porque el registro muestra algo valioso: el revisor-spec y el verificador no lo vieron porque la decisión venía marcada como [DECIDIDO]. Lo detectó el auditor de fugas de la tarea siguiente. <!-- Decidido por Andrés (1-dic): el impacto de H-04 se presenta como «conceptual; efecto nulo en los resultados» (la selección decía «Alto (conceptual; efecto nulo)»; el registro lo clasificaba como «menor»). -->
+- **9. Decisión del consolidador:** **CONFIRMADO, con impacto declarado como nulo en los resultados.** D1 pasó a usar la media de validación (JO-8 D12(c)) y quedó una prueba que lo vigila. Lección: también se audita la fuga en las decisiones ya aprobadas.
 
 ### H-?? (JO-9) — «`models/m2/ajuste_fino.pt` se obtiene con `scripts/descargar_pesos_m2.py`»
 - **Módulo / categoría / quién lo encontró:** M2 / **Datos/Código**, menor / `implementador` (Sonnet), en JO-9. Dirige: José.
@@ -1439,16 +1467,28 @@ encontrados están arriba como «H-?? (JJ-10)»; lo demás salió correcto:
 - **6. Lección aprendida:** las frases de síntesis de una IA contradicen a veces su propia tabla; se comprueban contra ella.
 - **Estado:** candidatos menores, pendientes de Andrés.
 
-### H-?? (AN-7, dos candidatos) — «La red mejora la frontera operativa» y B leída como gente que se queda fuera
+### H-06 — «La red mejora la frontera operativa» frente a la regresión
+- **Módulo / categoría / quién lo encontró:** M1 / **Conceptos** / `verificador-matematico` (Opus). Lo redactó la sesión orquestadora (Opus). Dirige: Andrés.
+- **1. Prompt literal:** `alucinaciones/prompts/AN-7.md` (§2.4, texto del blog); verificación con `alucinaciones/prompts/AN-7b-revisiones.md`.
+- **2. Respuesta relevante de la IA:** primera versión de `docs/aportes/valor_pronostico_m1.md` (copia en `alucinaciones/evidencias/AN-7/valor_pronostico_m1_v1_c7738a9.md`): «En estos datos la red mejora la frontera operativa».
+- **3. Cómo se sospechó:** al comparar también al revés (regresión sobre la frontera de la GRU) y en toda la rejilla de r, no solo en tres valores.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-7/verificador_recalculo.py` y su salida: en el P90 de la regresión solo 19 de 30 semillas quedan por debajo y en r ≈ 0,163 son 22 de 30 (razón de costos medios hasta 1,003 en r ≈ 0,212 y 0,998 en r = 0,215, con la opción más barata de la curva media de la GRU; se reproduce en `alucinaciones/evidencias/AN-9/vm_04_razon_costo_salida.txt`, no en la evidencia de AN-7).
+- **5. Corrección:** texto reescrito; cifras recalculadas por la sesión orquestadora.
+- **6. Lección aprendida:** comparar en tres puntos elegidos no describe una frontera completa.
+- **Estado:** **confirmado** (selección de AN-10, 1-dic-2026). Nota previa del registro: candidatos, pendientes de Andrés (el segundo caso pasó a la entrada «H-?? (AN-7)» siguiente). <!-- revisar: Andrés -->
+- **7. Explicación:** La pregunta de negocio 3 compara cuánto cuesta planear con la red frente a la regresión, según cuánto vale un pasajero sin atender frente a un vehículo-día que sobra (la razón r). La sesión orquestadora escribió que la red «mejora la frontera», pero lo había mirado solo en tres valores de r y en una sola dirección. Es justo el tipo de afirmación que el enunciado pone en Conceptos: una afirmación falsa sobre el desempeño de una red frente a un método clásico.
+- **8. Justificación de la decisión:** Al recorrer toda la rejilla de r y comparar también al revés, la afirmación no se sostiene: cerca de r ≈ 0,163 la red gana solo en 22 de 30 semillas, y en r ≈ 0,212 la razón de costos medios llega a 1,003 (0,998 en r = 0,215; opción más barata de la curva media, `alucinaciones/evidencias/AN-9/vm_04_razon_costo_salida.txt`), prácticamente un empate. «Mejora la frontera» exige que gane en todo el rango, no en tres puntos escogidos. El impacto es medio-alto porque es la respuesta a una pregunta de negocio del enunciado y la lee el docente. <!-- Decidido por Andrés (1-dic): la razón de 1,003 se reproduce con la evidencia de AN-9 (`alucinaciones/evidencias/AN-9/vm_04_razon_costo_salida.txt`: máximo 1,0027 en r = 0,2121; 0,9981 en r = 0,215), no con la de AN-7. -->
+- **9. Decisión del consolidador:** **CONFIRMADO.** El texto se reescribió con lo que dicen los datos: con su mejor opción, la GRU cuesta menos en 30 de 30 semillas en r = 0,047, 0,1 y 1, pero en 22 de 30 en r ≈ 0,16 (cifras de la MEMORIA, AN-7). Lección: comparar en tres puntos elegidos no describe una frontera completa; una afirmación de superioridad se verifica en todo el rango y en las dos direcciones.
+
+### H-?? (AN-7) — B leída como gente que se queda fuera
 - **Módulo / categoría / quién lo encontró:** M1 / **Conceptos** / `verificador-matematico` (Opus). Los redactó la sesión orquestadora (Opus). Dirige: Andrés.
 - **1. Prompt literal:** `alucinaciones/prompts/AN-7.md` (§2.4, texto del blog); verificación con `alucinaciones/prompts/AN-7b-revisiones.md`.
-- **2. Respuesta relevante de la IA:** primera versión de `docs/aportes/valor_pronostico_m1.md` (copia en `alucinaciones/evidencias/AN-7/valor_pronostico_m1_v1_c7738a9.md`): (a) «En estos datos la red mejora la frontera operativa»; (b) «Con el puntual quedan más pasajeros fuera» y «si perder un pasajero
-  vale más que 1/10 de vehículo-día».
-- **3. Cómo se sospechó:** (a) al comparar también al revés (regresión sobre la frontera de la GRU) y en toda la rejilla de r, no solo en tres valores; (b) el propio texto decía en Limitaciones que B no son personas que se quedan en la terminal.
-- **4. Evidencia:** `alucinaciones/evidencias/AN-7/verificador_recalculo.py` y su salida: (a) en el P90 de la regresión solo 19 de 30 semillas quedan por debajo y en r ≈ 0,163 son 22 de 30 (razón de costos hasta 1,003 en r ≈ 0,212); (b) A es el 0,4 % de B y el cruce con A sería 22,5 (GRU) y 9,3 (regresión), no 0,095 y 0,047.
+- **2. Respuesta relevante de la IA:** primera versión de `docs/aportes/valor_pronostico_m1.md` (copia en `alucinaciones/evidencias/AN-7/valor_pronostico_m1_v1_c7738a9.md`): «Con el puntual quedan más pasajeros fuera» y «si perder un pasajero vale más que 1/10 de vehículo-día».
+- **3. Cómo se sospechó:** el propio texto decía en Limitaciones que B no son personas que se quedan en la terminal.
+- **4. Evidencia:** `alucinaciones/evidencias/AN-7/verificador_recalculo.py` y su salida: A es el 0,4 % de B y el cruce con A sería 22,5 (GRU) y 9,3 (regresión), no 0,095 y 0,047.
 - **5. Corrección:** texto reescrito; cifras recalculadas por la sesión orquestadora.
-- **6. Lección aprendida:** comparar en tres puntos elegidos no describe una frontera completa, y un nombre («sin atender») arrastra un significado que la fórmula no tiene.
-- **Estado:** candidatos, pendientes de Andrés.
+- **6. Lección aprendida:** un nombre («sin atender») arrastra un significado que la fórmula no tiene.
+- **Estado:** candidato, pendiente de Andrés.
 
 ### H-?? (AN-7, menor) — «`run.py figures` no llama a las figuras nuevas»
 - **Módulo / categoría / quién lo encontró:** M1 / **Código** / la sesión orquestadora (Opus). Dirige: Andrés.
